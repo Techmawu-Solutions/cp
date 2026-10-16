@@ -3,7 +3,7 @@ import type { PageBackground, Stroke } from "@/lib/types";
 import { mathAsset } from "@/components/classroom/board-math";
 
 /**
- * Draws whiteboard items (spec section 32): pen strokes, shapes, text and graphs.
+ * Draws whiteboard items (spec section 32): pen strokes, shapes, text, graphs and pictures.
  * Everything is described in board coordinates and redrawn at the canvas's
  * size, so every screen — and the saved image — shows the same board.
  */
@@ -14,7 +14,7 @@ export const textPx = (size: number, w: number) => ((size * 3 + 12) * w) / 1000;
 
 const images = new Map<string, HTMLImageElement>();
 
-/** A page background image, or null while it loads (`onReady` is called once it has). */
+/** A page background or picture, or null while it loads (`onReady` is called once it has). */
 function backgroundImage(url: string, onReady?: () => void): HTMLImageElement | null {
   let img = images.get(url);
   if (!img) {
@@ -27,15 +27,14 @@ function backgroundImage(url: string, onReady?: () => void): HTMLImageElement | 
   return null;
 }
 
-/** Waits until page backgrounds are loaded — before saving pages as images. */
-export async function prepareBackgrounds(backgrounds: (PageBackground | undefined)[]) {
+/** Waits until page backgrounds and pictures on the pages are loaded — before saving pages as images. */
+export async function prepareBackgrounds(backgrounds: (PageBackground | undefined)[], strokes: Stroke[] = []) {
+  const urls = [...backgrounds.map((b) => b?.url), ...strokes.map((s) => (s.kind === "image" ? s.src : undefined))].filter((u): u is string => !!u);
   await Promise.all(
-    backgrounds
-      .filter((b): b is PageBackground => !!b)
-      .map((b) => {
-        const img = images.get(b.url) ?? (backgroundImage(b.url), images.get(b.url)!);
-        return img.decode().catch(() => {});
-      }),
+    [...new Set(urls)].map((url) => {
+      const img = images.get(url) ?? (backgroundImage(url), images.get(url)!);
+      return img.decode().catch(() => {});
+    }),
   );
 }
 
@@ -71,9 +70,13 @@ export function paintStrokes(ctx: CanvasRenderingContext2D, strokes: Stroke[], w
     ctx.lineWidth = 1;
     ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
   }
-  const needsLayer = !!background || strokes.some((s) => s.eraser || s.highlight);
+  // Pictures sit on the page under the writing, like a document: the eraser never removes them.
+  const pictures = strokes.filter((s) => s.kind === "image");
+  for (const s of pictures) paintPicture(ctx, s, w, h, onAsset);
+  const ink = pictures.length ? strokes.filter((s) => s.kind !== "image") : strokes;
+  const needsLayer = !!background || pictures.length > 0 || ink.some((s) => s.eraser || s.highlight);
   if (!needsLayer || typeof document === "undefined") {
-    for (const s of strokes) paintStroke(ctx, s, w, h, onAsset);
+    for (const s of ink) paintStroke(ctx, s, w, h, onAsset);
     return;
   }
   layer ??= document.createElement("canvas");
@@ -83,8 +86,42 @@ export function paintStrokes(ctx: CanvasRenderingContext2D, strokes: Stroke[], w
   }
   const lc = layer.getContext("2d")!;
   lc.clearRect(0, 0, w, h);
-  for (const s of strokes) paintStroke(lc, s, w, h, onAsset);
+  for (const s of ink) paintStroke(lc, s, w, h, onAsset);
   ctx.drawImage(layer, 0, 0);
+}
+
+/** A picture placed on the board (x, y, width, height), or a light box while it loads. */
+function paintPicture(ctx: CanvasRenderingContext2D, s: Stroke, w: number, h: number, onAsset?: () => void) {
+  const [x = 0, y = 0, bw = 0, bh = 0] = s.pts;
+  const img = s.src ? backgroundImage(s.src, onAsset) : null;
+  if (img) ctx.drawImage(img, x * w, y * h, bw * w, bh * h);
+  else {
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillRect(x * w, y * h, bw * w, bh * h);
+  }
+}
+
+let measurer: CanvasRenderingContext2D | null = null;
+
+/** Size of a text or formula item in board units (0–1 of the board's width and height), or null while a formula prepares. */
+export function measureItem(s: Stroke): { w: number; h: number } | null {
+  const W = 1000;
+  const H = (W * 9) / 16;
+  if (s.kind === "math" && s.tex) {
+    const asset = mathAsset(s.tex, s.color);
+    if (!asset) return null;
+    const box = mathBox(s, asset, W);
+    return { w: box.width / W, h: box.height / H };
+  }
+  if (s.kind === "text" && s.text && typeof document !== "undefined") {
+    measurer ??= document.createElement("canvas").getContext("2d");
+    if (!measurer) return null;
+    const px = textPx(s.size, W);
+    measurer.font = `500 ${px}px ui-sans-serif, system-ui, sans-serif`;
+    const lines = s.text.split("\n");
+    return { w: Math.max(...lines.map((l) => measurer!.measureText(l).width)) / W, h: (lines.length * px * 1.25) / H };
+  }
+  return null;
 }
 
 /** Pixel size of a formula on a board `w` px wide (MathJax measures in ex; one ex is about half the text size). */
@@ -163,6 +200,8 @@ export function paintStroke(ctx: CanvasRenderingContext2D, s: Stroke, w: number,
     }
   } else if (kind === "graph" && s.graph) {
     paintGraph(ctx, s.graph, x0, y0, s.pts[2]! * w, s.pts[3]! * h, w / 1000);
+  } else if (kind === "image") {
+    paintPicture(ctx, s, w, h, onAsset);
   }
   ctx.restore();
 }

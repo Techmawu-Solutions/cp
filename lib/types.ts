@@ -954,9 +954,9 @@ export interface PlatformSettings {
 
 // ---------------------------------------------------------------- whiteboard / flip charts (spec section 32)
 
-export type StrokeKind = "pen" | "line" | "arrow" | "rect" | "ellipse" | "triangle" | "text" | "math" | "graph";
+export type StrokeKind = "pen" | "line" | "arrow" | "rect" | "ellipse" | "triangle" | "text" | "math" | "graph" | "image";
 
-/** One item on the whiteboard: a pen stroke, a shape, a text label or a graph. */
+/** One item on the whiteboard: a pen stroke, a shape, a text label, a graph or a picture. */
 export interface Stroke {
   id: string;
   /** User who drew it. */
@@ -971,14 +971,19 @@ export interface Stroke {
   highlight?: boolean;
   /**
    * In 0–1 board coordinates (the board is 16:9): pen — x0, y0, x1, y1…;
-   * shapes — the two corners of the drag; text and maths — top-left; graph — x, y,
-   * width, height of its box.
+   * shapes — the two corners of the drag; text and maths — top-left; graph and
+   * picture — x, y, width, height of its box.
    */
   pts: number[];
   text?: string;
   /** LaTeX for a "math" item. */
   tex?: string;
   graph?: GraphSpec;
+  /**
+   * An "image" item's picture. The prototype keeps it as a data URL;
+   * production uploads it and keeps the file's address.
+   */
+  src?: string;
 }
 
 /** A whiteboard (flip chart) page. */

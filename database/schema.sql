@@ -1389,8 +1389,9 @@ CREATE TABLE flip_charts (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Strokes are the whiteboard's own editable items (pen, shapes, text, maths,
--- graphs) in 0–1 board coordinates, as JSON. A page can sit on a document page
--- or picture (an imported PDF page, a presented slide).
+-- graphs, pictures) in 0–1 board coordinates, as JSON. A picture item keeps the
+-- address of its uploaded file (files) in `src`, with its box in `pts`. A page
+-- can sit on a document page or picture (an imported PDF page, a presented slide).
 CREATE TABLE flip_chart_pages (
   id                 BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   flip_chart_id      BIGINT UNSIGNED NOT NULL,

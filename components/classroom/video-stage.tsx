@@ -68,7 +68,8 @@ export const LAYOUT_LABEL: Record<StageLayout, string> = { speaker: "Speaker vie
  *   filmstrip of everyone else
  * - gallery: every member as an equal tile
  * - focus: the main stage only, no filmstrip
- * Screen share, a presentation or the whiteboard take the main stage.
+ * Screen share, a presentation, a video played for everyone or the whiteboard
+ * take the main stage.
  */
 export function VideoStage({
   layout,
@@ -79,6 +80,7 @@ export function VideoStage({
   screenImage,
   presentation,
   whiteboard,
+  media,
   speakerVideoRef,
   reactions,
   hideNoVideo = false,
@@ -96,6 +98,8 @@ export function VideoStage({
   screenImage?: string | null;
   presentation?: { title: string; body: string } | null;
   whiteboard?: React.ReactNode;
+  /** A video the teacher is playing for the class (spec section 32.3). */
+  media?: React.ReactNode;
   speakerVideoRef: React.RefObject<HTMLVideoElement | null>;
   reactions: Reaction[];
   /** Leave out members whose camera is off. */
@@ -108,7 +112,7 @@ export function VideoStage({
   onShowShared?: () => void;
 }) {
   const streamFor = (p: Participant) => (p.isSelf ? localStream : null);
-  const sharing = !!screenStream || !!screenImage || !!presentation || !!whiteboard;
+  const sharing = !!screenStream || !!screenImage || !!presentation || !!whiteboard || !!media;
   const visible = participants.filter((p) => (!hideSelf || !p.isSelf) && (!hideNoVideo || p.camOn));
   const pin = (p: Participant) => (onPin ? () => onPin(pinnedId === p.id ? null : p.id) : undefined);
   // The speaker's video element feeds picture-in-picture, so only the tile that holds the main view gets the ref.
@@ -121,7 +125,7 @@ export function VideoStage({
         <>
           {sharing && onShowShared && (
             <button type="button" onClick={onShowShared} className="flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600/90 px-3 py-1.5 text-sm text-white hover:bg-blue-600">
-              <Monitor className="size-4" /> {whiteboard ? "The whiteboard" : presentation ? "A presentation" : "A screen"} is being shared — show it
+              <Monitor className="size-4" /> {whiteboard ? "The whiteboard" : media ? "A video" : presentation ? "A presentation" : "A screen"} is being shared — show it
             </button>
           )}
           <div
@@ -142,6 +146,8 @@ export function VideoStage({
           <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl bg-slate-900">
             {whiteboard ? (
               whiteboard
+            ) : media ? (
+              media
             ) : screenStream ? (
               <>
                 <StreamVideo stream={screenStream} className="object-contain" videoRef={speakerVideoRef} />

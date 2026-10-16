@@ -14,6 +14,7 @@ import {
   BookOpenText,
   CalendarClock,
   ChevronDown,
+  Clapperboard,
   Coffee,
   DoorOpen,
   Expand,
@@ -68,6 +69,9 @@ import { ChatPanel } from "@/components/classroom/chat-panel";
 import { ParticipantPanel } from "@/components/classroom/participant-panel";
 import { PollPanel } from "@/components/classroom/poll-panel";
 import { Whiteboard, boardImage } from "@/components/classroom/whiteboard";
+import { SharedVideoStage } from "@/components/classroom/shared-video";
+import { PlayVideoDialog } from "@/components/classroom/play-video-dialog";
+import { expectedPosition, videoAt, type SharedVideo } from "@/lib/shared-video";
 import { prepareBoardMath } from "@/components/classroom/board-math";
 import { pageHasContent } from "@/lib/board";
 import { prepareBackgrounds } from "@/components/classroom/board-paint";
@@ -162,6 +166,9 @@ function Room({ liveId }: { liveId: string }) {
   const [presentOpen, setPresentOpen] = useState(false);
   const [presentingBoard, setPresentingBoard] = useState(false);
   const presenting = stage.state.mode === "presentation" || (presentingBoard && whiteboard);
+  // A video the teacher plays for everyone (spec section 32.3): each screen plays it, in step with the teacher.
+  const [videoOpen, setVideoOpen] = useState(false);
+  const media = stage.state.mode === "media" ? (stage.state.media ?? null) : null;
   // The teacher sees the page they're on; students see the pinned page (or else the teacher's page).
   const shownPageId = visiblePageId(stage.state);
   const boardPage = isHost ? stage.state.pages[stage.state.page] : stage.state.pages.find((p) => p.id === shownPageId);
@@ -263,7 +270,7 @@ function Room({ liveId }: { liveId: string }) {
     if (isHost || prevMode.current === stageMode) return;
     prevMode.current = stageMode;
     if (stageMode !== "video") {
-      toast.message(stageMode === "whiteboard" ? "The teacher opened the whiteboard" : stageMode === "presentation" ? "The teacher is presenting" : "The teacher is sharing their screen");
+      toast.message(stageMode === "whiteboard" ? "The teacher opened the whiteboard" : stageMode === "presentation" ? "The teacher is presenting" : stageMode === "media" ? "The teacher is playing a video" : "The teacher is sharing their screen");
     }
   }, [stageMode, isHost]);
   const allowedToDraw = !isHost && canDraw(stage.state.drawers, me.user.id);
@@ -282,6 +289,7 @@ function Room({ liveId }: { liveId: string }) {
   // ------------------------------------------------------------ pause (spec section 32): a break with a countdown
   const pauseState = stage.state.pause ?? null;
   const startPause = (minutes: number) => {
+    pauseVideo();
     stage.pause(minutes);
     pauseLive(liveId, minutes);
     room.muteAll(true);
@@ -324,7 +332,7 @@ function Room({ liveId }: { liveId: string }) {
   const finishBreakout = async () => {
     if (!bo) return;
     const withBoards = bo.rooms.filter((r) => (bo.boards[r.id]?.length ?? 0) > 0);
-    await prepareBoardMath(withBoards.flatMap((r) => bo.boards[r.id]!));
+    await Promise.all([prepareBoardMath(withBoards.flatMap((r) => bo.boards[r.id]!)), prepareBackgrounds([], withBoards.flatMap((r) => bo.boards[r.id]!))]);
     const saved = saveWhiteboardPages(
       liveId,
       withBoards.map((r) => boardImage(bo.boards[r.id]!)),
@@ -428,6 +436,26 @@ function Room({ liveId }: { liveId: string }) {
   const hands = room.inRoom.filter((p) => p.handRaised && !p.isSelf).length;
   const openPoll = room.polls.find((p) => p.open);
 
+  /** Holds the class's video where it is (before a break, or while the board is open over it). */
+  const pauseVideo = () => {
+    const m = stage.state.media;
+    if (m?.playing) stage.updateMedia(videoAt(m, expectedPosition(m), false));
+  };
+  const playVideo = (v: SharedVideo) => {
+    stopScreen();
+    setPresentingBoard(false);
+    stage.playMedia(v);
+    toast.success("Playing for everyone", { description: "Students see and hear it in their own player, in step with yours. Pause, move or stop it from the bar under the video." });
+  };
+  const stopVideo = () => {
+    stage.stopMedia();
+    toast.message("Video stopped for everyone");
+  };
+  const courseVideos = useStore((st) => st.contents)
+    .filter((c) => c.courseId === ctx.live!.courseId && c.type === "video" && c.url && !c.url.startsWith("blob:"))
+    .sort((a, b) => a.order - b.order)
+    .map((c) => ({ id: c.id, title: c.title, url: c.url! }));
+
   const [noScreenShare, setNoScreenShare] = useState(false);
   const stopScreen = () => {
     screenStream?.getTracks().forEach((t) => t.stop());
@@ -464,6 +492,7 @@ function Room({ liveId }: { liveId: string }) {
         setScreenStream(null);
         stage.setMode("video");
       });
+      if (stage.state.media) stage.stopMedia();
       if (!withSound)
         toast.warning("Your screen is shared without sound", {
           description: "To share a video's sound, share a browser tab or your entire screen and turn on “Share audio” in the browser's picker. Sharing a single app window doesn't include sound.",
@@ -507,7 +536,7 @@ function Room({ liveId }: { liveId: string }) {
       const next = continueLiveLater(liveId, continueAt.at, continueAt.minutes);
       if (next) toast.success(`${next.title} scheduled`, { description: `Students have been told it continues ${new Date(continueAt.at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` });
     }
-    await prepareBackgrounds(stage.state.pages.map((p) => p.background));
+    await prepareBackgrounds(stage.state.pages.map((p) => p.background), stage.state.pages.flatMap((p) => p.strokes));
     const pages = stage.state.pages.filter(pageHasContent).map((p) => boardImage(p.strokes, 1600, "image/png", p.background));
     const saved = saveWhiteboardPages(liveId, pages);
     if (saved) toast.success(`Whiteboard saved to the course`, { description: `${saved} page${saved === 1 ? "" : "s"} added for students to look back at.` });
@@ -606,6 +635,7 @@ function Room({ liveId }: { liveId: string }) {
   const presentPages = (backgrounds: PageBackground[], what: string) => {
     if (!backgrounds.length) return;
     stopScreen();
+    if (stage.state.media) stage.stopMedia();
     stage.loadPages(
       backgrounds.map((background) => ({ id: "", strokes: [], background })),
       { replace: false, keepPrivate: false },
@@ -742,9 +772,10 @@ function Room({ liveId }: { liveId: string }) {
             screenStream={screenStream}
             screenImage={!isHost && stage.state.mode === "screen" ? stage.frame : null}
             presentation={!activeRoom && presenting ? (stage.state.presentation ?? null) : null}
+            media={!activeRoom && media ? <SharedVideoStage key={media.url} video={media} isHost={isHost} onChange={isHost ? stage.updateMedia : undefined} onStop={isHost ? stopVideo : undefined} /> : undefined}
             whiteboard={
               activeRoom && bo ? (
-                <Whiteboard label={`${activeRoom.name}'s whiteboard — everyone in the room can draw`} strokes={bo.boards[activeRoom.id] ?? []} selfId={me.user.id} canDraw onStroke={(st) => stage.drawStroke(st, activeRoom.id)} onUndo={() => stage.undo(activeRoom.id)} />
+                <Whiteboard label={`${activeRoom.name}'s whiteboard — everyone in the room can draw`} strokes={bo.boards[activeRoom.id] ?? []} selfId={me.user.id} canDraw onStroke={(st) => stage.drawStroke(st, activeRoom.id)} onUndo={() => stage.undo(activeRoom.id)} onRemove={(itemId) => stage.removeItem(itemId, activeRoom.id)} />
               ) : whiteboard ? (
                 <Whiteboard
                   label={answeringLabel}
@@ -757,6 +788,7 @@ function Room({ liveId }: { liveId: string }) {
                   canDraw={iCanDraw}
                   onStroke={stage.drawStroke}
                   onUndo={stage.undo}
+                  onRemove={stage.removeItem}
                   host={
                     isHost
                       ? {
@@ -864,12 +896,15 @@ function Room({ liveId }: { liveId: string }) {
         onScreen={toggleScreen}
         whiteboard={whiteboard}
         onWhiteboard={() => {
-          if (!whiteboard) return stage.setMode("whiteboard");
-          // Closing the board goes back to what was showing before it (a presentation or screen share); pages are kept.
-          const back = stage.state.prevMode === "presentation" && stage.state.presentation ? "presentation" : stage.state.prevMode === "screen" && screenStream ? "screen" : "video";
+          if (!whiteboard) {
+            pauseVideo();
+            return stage.setMode("whiteboard");
+          }
+          // Closing the board goes back to what was showing before it (a presentation, screen share or video); pages are kept.
+          const back = stage.state.prevMode === "presentation" && stage.state.presentation ? "presentation" : stage.state.prevMode === "screen" && screenStream ? "screen" : stage.state.prevMode === "media" && stage.state.media ? "media" : "video";
           stage.setMode(back);
           setPresentingBoard(false);
-          if (stage.state.pages.some(pageHasContent)) toast.message("Board hidden — your pages are kept", { description: back === "video" ? "Tap Whiteboard to show them again. To stop drawing without hiding the board, use the Pointer tool." : `Back to your ${back === "screen" ? "screen share" : "presentation"}. Tap Whiteboard to show the board again.` });
+          if (stage.state.pages.some(pageHasContent)) toast.message("Board hidden — your pages are kept", { description: back === "video" ? "Tap Whiteboard to show them again. To stop drawing without hiding the board, use the Pointer tool." : back === "media" ? "Back to the video — press play to carry on. Tap Whiteboard to show the board again." : `Back to your ${back === "screen" ? "screen share" : "presentation"}. Tap Whiteboard to show the board again.` });
         }}
         presenting={presenting}
         onBackground={isHost ? () => setBackgroundOpen(true) : undefined}
@@ -881,6 +916,8 @@ function Room({ liveId }: { liveId: string }) {
           } else setPresentOpen(true);
         }}
         boardHasDocs={stage.state.pages.some((p) => !!p.background)}
+        videoOn={!!media}
+        onVideo={() => (media ? stopVideo() : setVideoOpen(true))}
         onPip={pip}
         onEnd={() => setConfirmEnd(true)}
         canEnd={!!me.can("live_classes.end")}
@@ -907,6 +944,9 @@ function Room({ liveId }: { liveId: string }) {
             </Button>
             <Button variant="outline" className="h-auto justify-start py-2.5" onClick={() => (setNoScreenShare(false), stage.setMode("whiteboard"))}>
               <Presentation /> <span className="text-left">Open the whiteboard</span>
+            </Button>
+            <Button variant="outline" className="h-auto justify-start py-2.5 sm:col-span-2" onClick={() => (setNoScreenShare(false), setVideoOpen(true))}>
+              <Clapperboard /> <span className="text-left">Play a YouTube or Vimeo video for everyone</span>
             </Button>
           </div>
           <DialogFooter>
@@ -939,8 +979,10 @@ function Room({ liveId }: { liveId: string }) {
           onPresentLesson={(l) => presentPages(lessonPages(l.title, l.body), l.title)}
           onImport={(backgrounds) => presentPages(backgrounds, backgrounds[0]?.label?.split(" · ")[0] ?? "the document")}
           onShareScreen={() => void toggleScreen()}
+          onPlayVideo={() => setVideoOpen(true)}
         />
       )}
+      {isHost && <PlayVideoDialog open={videoOpen} onOpenChange={setVideoOpen} courseVideos={courseVideos} onPlay={playVideo} />}
       {confirmEnd && <EndClassDialog boardHasContent={stage.state.pages.some(pageHasContent)} savedChart={stage.state.chart?.title ?? null} onCancel={() => setConfirmEnd(false)} onEnd={(c, keep) => (setConfirmEnd(false), endClass(c, keep))} durationMinutes={ctx.live!.durationMinutes} breakoutOpen={!!bo} now={now} />}
     </div>
   );
@@ -987,6 +1029,8 @@ function Toolbar({
   hands,
   controls,
   boardHasDocs,
+  videoOn,
+  onVideo,
   paused,
   onPause,
   onResume,
@@ -1014,6 +1058,8 @@ function Toolbar({
   hands: number;
   controls: { allowVideo: boolean; allowUnmute: boolean };
   boardHasDocs: boolean;
+  videoOn: boolean;
+  onVideo: () => void;
   paused: boolean;
   onPause: (minutes: number) => void;
   onResume: () => void;
@@ -1062,6 +1108,11 @@ function Toolbar({
       {isHost && onPresent && (
         <ToolButton label="Present" active={presenting} onClick={onPresent}>
           <BookOpenText />
+        </ToolButton>
+      )}
+      {isHost && (
+        <ToolButton label={videoOn ? "Stop video" : "Play video"} active={videoOn} onClick={onVideo}>
+          <Clapperboard />
         </ToolButton>
       )}
       {/* Shows or hides the board (with any PDF on it). It is not the pen: drawing is switched on and off with the board's own tools. */}

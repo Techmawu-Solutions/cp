@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Circle, Copy, Download, Eraser, Eye, EyeOff, FileUp, Hand, Highlighter, LineChart, Minus, MoreVertical, Pencil, Pin, PinOff, Plus, Pointer, Sigma, Square, Trash2, Triangle, Type, Undo2, Users, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Circle, Copy, Download, Eraser, Eye, EyeOff, FileUp, Hand, Highlighter, ImagePlus, LineChart, Loader2, Minus, MoreVertical, MousePointer2, Pencil, Pin, PinOff, Plus, Pointer, Sigma, Square, Trash2, Triangle, Type, Undo2, Users, ZoomIn, ZoomOut } from "lucide-react";
+import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { FlipChartMenu, type FlipChartActions } from "@/components/classroom/flip-chart-menu";
@@ -10,7 +11,9 @@ import { DocImportDialog, type CourseFile } from "@/components/classroom/doc-imp
 import { GraphDialog, type GraphPlace } from "@/components/classroom/graph-dialog";
 import { MathDialog } from "@/components/classroom/math-dialog";
 import { prepareBoardMath, textToTex } from "@/components/classroom/board-math";
-import { BOARD_BG, boardImage, paintStroke, paintStrokes, prepareBackgrounds, textPx } from "@/components/classroom/board-paint";
+import { BOARD_BG, boardImage, measureItem, paintStroke, paintStrokes, prepareBackgrounds, textPx } from "@/components/classroom/board-paint";
+import { imageBackground } from "@/components/classroom/pdf-import";
+import { clampMove, isBoxed, itemAt, itemBox, moveItem, placePicture, resizeBoxed } from "@/lib/board-items";
 import { uid } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 import type { BoardPage, Drawers, Stroke, StrokeKind } from "@/components/classroom/stage-sync";
@@ -22,7 +25,10 @@ const COLORS = ["#0f172a", "#dc2626", "#2563eb", "#16a34a", "#ca8a04", "#7c3aed"
 /** The highlighter uses a bright version of the chosen colour (black highlights yellow). */
 const HIGHLIGHT: Record<string, string> = { "#0f172a": "#facc15", "#dc2626": "#f87171", "#2563eb": "#60a5fa", "#16a34a": "#4ade80", "#ca8a04": "#facc15", "#7c3aed": "#c084fc" };
 
-type Tool = "pen" | "highlighter" | "eraser" | "line" | "arrow" | "rect" | "ellipse" | "triangle" | "text" | "math" | "laser" | "pan";
+type Tool = "pen" | "highlighter" | "eraser" | "line" | "arrow" | "rect" | "ellipse" | "triangle" | "text" | "math" | "laser" | "pan" | "select";
+
+/** A drag with the Select tool: moving an item, or resizing a picture or graph by its corner. */
+type Drag = { mode: "move" | "resize"; from: { x: number; y: number }; orig: Stroke; now: Stroke };
 
 /** View zoom steps (each person zooms their own view; the board itself doesn't change). */
 const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3];
@@ -71,10 +77,10 @@ const firstName = (n: string) => n.split(" ")[0] ?? n;
 
 /**
  * Shared whiteboard (spec section 32 teaching). It draws whatever items it's given
- * — pen strokes, shapes, text and graphs — so every screen in the class
- * shows the same board; items are sent out as they're drawn. The board is
- * 16:9 on every screen so drawings line up. Pointer events cover mouse, pen
- * and touch.
+ * — pen strokes, shapes, text, graphs and pictures — so every screen in the
+ * class shows the same board; items are sent out as they're drawn, and again
+ * when they're moved or changed (same id). The board is 16:9 on every screen
+ * so drawings line up. Pointer events cover mouse, pen and touch.
  */
 export function Whiteboard({
   strokes,
@@ -82,6 +88,7 @@ export function Whiteboard({
   canDraw,
   onStroke,
   onUndo,
+  onRemove,
   host,
   label,
   background,
@@ -93,6 +100,8 @@ export function Whiteboard({
   canDraw: boolean;
   onStroke: (s: Stroke) => void;
   onUndo: () => void;
+  /** Removes one item (the Select tool's Delete). */
+  onRemove?: (id: string) => void;
   host?: BoardHostTools;
   label?: string;
   background?: PageBackground;
@@ -121,26 +130,38 @@ export function Whiteboard({
   const [importOpen, setImportOpen] = useState(false);
   // Where the next formula goes (the maths tool: tap the board, then write it).
   const [mathAt, setMathAt] = useState<{ x: number; y: number } | null>(null);
-  // Text being typed: where on the board, and the board's width then (for the font size).
-  const [textAt, setTextAt] = useState<{ x: number; y: number; boardPx: number } | null>(null);
+  // Text being typed: where on the board, the board's width then (for the font size), and the item being edited, if any.
+  const [textAt, setTextAt] = useState<{ x: number; y: number; boardPx: number; editId?: string } | null>(null);
   const [text, setText] = useState("");
+  // The Select tool: the picked item, and the drag under way (shown here at once, sent to the class a few dozen times a second).
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [addingPicture, setAddingPicture] = useState(false);
+  const pictureInput = useRef<HTMLInputElement>(null);
   const current = useRef<Stroke | null>(null);
   const lastSent = useRef(0);
   const strokesRef = useRef(strokes);
   const backgroundRef = useRef(background);
+  const hiddenRef = useRef<string | undefined>(undefined);
+  const dragRef = useRef<Drag | null>(null);
   // Latest redraw, for the resize observer and for formulas that finish preparing later.
   const redrawRef = useRef(() => {});
 
   const redraw = () => {
     const c = canvas.current;
     if (!c || !c.width) return;
-    const list = current.current && !strokesRef.current.some((s) => s.id === current.current!.id) ? [...strokesRef.current, current.current] : strokesRef.current;
+    const moving = dragRef.current?.now;
+    let list = current.current && !strokesRef.current.some((s) => s.id === current.current!.id) ? [...strokesRef.current, current.current] : strokesRef.current;
+    // An item being dragged is drawn where it is now; text being edited is hidden under its text field.
+    if (moving || hiddenRef.current) list = list.flatMap((s) => (s.id === hiddenRef.current ? [] : s.id === moving?.id ? [moving] : [s]));
     paintStrokes(c.getContext("2d")!, list, c.width, c.height, () => redrawRef.current(), backgroundRef.current);
   };
 
   useEffect(() => {
     strokesRef.current = strokes;
     backgroundRef.current = background;
+    hiddenRef.current = textAt?.editId;
+    dragRef.current = drag;
     redrawRef.current = redraw;
     redraw();
   });
@@ -174,10 +195,95 @@ export function Whiteboard({
   const commitText = () => {
     // Text with $…$ in it becomes a formula (the words stay as words).
     const tex = text.trim() ? textToTex(text.trim()) : null;
-    if (textAt && text.trim()) onStroke(tex ? { id: uid("stk"), by: selfId, kind: "math", color, size, pts: [textAt.x, textAt.y], tex } : { id: uid("stk"), by: selfId, kind: "text", color, size, pts: [textAt.x, textAt.y], text: text.trim() });
+    const edited = textAt?.editId ? strokes.find((s) => s.id === textAt.editId) : undefined;
+    // Editing keeps the item (same id, same author), so it changes in place for everyone; emptying it removes it.
+    const base = edited ? { id: edited.id, by: edited.by } : { id: uid("stk"), by: selfId };
+    if (textAt && text.trim()) onStroke(tex ? { ...base, kind: "math", color, size, pts: [textAt.x, textAt.y], tex } : { ...base, kind: "text", color, size, pts: [textAt.x, textAt.y], text: text.trim() });
+    else if (edited) onRemove?.(edited.id);
     setTextAt(null);
     setText("");
   };
+
+  // ------------------------------------------------------------ Select tool: move, resize, edit and delete items
+  // The teacher can move anything on the board; a student who may draw moves their own items.
+  const canMove = (s: Stroke) => !!host || s.by === selfId;
+  const selected = selectedId ? strokes.find((s) => s.id === selectedId) : undefined;
+  const shownSelected = drag && drag.now.id === selectedId ? drag.now : selected;
+  const selectedBox = shownSelected && canDraw ? itemBox(shownSelected, measureItem) : null;
+
+  /** Opens a text item's words for editing, in place. */
+  const editText = (s: Stroke) => {
+    commitText();
+    setColor(s.color);
+    setSize(s.size);
+    setText(s.text ?? "");
+    setTextAt({ x: s.pts[0] ?? 0, y: s.pts[1] ?? 0, boardPx: canvas.current!.getBoundingClientRect().width, editId: s.id });
+  };
+  const removeSelected = () => {
+    if (!selected || !onRemove) return;
+    onRemove(selected.id);
+    setSelectedId(null);
+  };
+  /** A colour or size picked while an item is selected changes that item. */
+  const restyleSelected = (change: { color?: string; size?: number }) => {
+    if (tool !== "select" || !selected || isBoxed(selected)) return;
+    onStroke({ ...selected, ...change, color: change.color ? (selected.highlight ? (HIGHLIGHT[change.color] ?? change.color) : change.color) : selected.color });
+  };
+
+  /** Puts a picture on the board (centred, or where it was dropped) and selects it so it can be moved and resized. */
+  const addPicture = async (file: File, at?: { x: number; y: number }) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("That isn't a picture", { description: "Add a JPG, PNG, GIF or WebP image." });
+      return;
+    }
+    setAddingPicture(true);
+    try {
+      const pic = await imageBackground(file, file.name);
+      const item: Stroke = { id: uid("stk"), by: selfId, kind: "image", color: "#000000", size: 1, pts: placePicture(pic.w, pic.h, 0.5, 0.7, at), src: pic.url };
+      onStroke(item);
+      setTool("select");
+      setSelectedId(item.id);
+    } catch {
+      toast.error("This picture couldn't be opened", { description: "Try saving it as JPG or PNG first." });
+    } finally {
+      setAddingPicture(false);
+    }
+  };
+  // Paste a picture (e.g. a screenshot) straight onto the board.
+  const addPictureRef = useRef(addPicture);
+  useEffect(() => {
+    addPictureRef.current = addPicture;
+  });
+  useEffect(() => {
+    if (!canDraw) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, [contenteditable=true]")) return;
+      const file = Array.from(e.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
+      if (!file) return;
+      e.preventDefault();
+      void addPictureRef.current(file);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [canDraw]);
+  // Delete or Backspace removes the selected item; Escape lets go of it.
+  const removeRef = useRef(removeSelected);
+  useEffect(() => {
+    removeRef.current = removeSelected;
+  });
+  useEffect(() => {
+    if (!selectedId || tool !== "select") return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement | null)?.closest("input, textarea, [contenteditable=true]")) return;
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        removeRef.current();
+      } else if (e.key === "Escape") setSelectedId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedId, tool]);
 
   const panning = tool === "pan" || !canDraw;
   const startPan = (e: React.PointerEvent) => {
@@ -208,6 +314,18 @@ export function Whiteboard({
       return;
     }
     const [x, y] = point(e);
+    if (tool === "select") {
+      // The corner handle of a selected picture or graph resizes it; anything else picks up the item under the pointer.
+      const box = selected && isBoxed(selected) ? itemBox(selected, measureItem) : null;
+      const handle = box && Math.abs(x - (box.x + box.w)) < 0.02 && Math.abs(y - (box.y + box.h)) < 0.035;
+      const hit = handle ? selected : itemAt(strokes, x, y, measureItem, canMove);
+      setSelectedId(hit?.id ?? null);
+      if (!hit) return;
+      e.preventDefault();
+      canvas.current!.setPointerCapture(e.pointerId);
+      setDrag({ mode: handle ? "resize" : "move", from: { x, y }, orig: hit, now: hit });
+      return;
+    }
     if (tool === "math") {
       e.preventDefault();
       setMathAt({ x, y });
@@ -216,6 +334,9 @@ export function Whiteboard({
     if (tool === "text") {
       // Stop the browser's mouse-down focus handling, which would blur the new text field straight away.
       e.preventDefault();
+      // Tapping words already on the board opens them for editing.
+      const words = itemAt(strokes, x, y, measureItem, (s) => s.kind === "text" && canMove(s));
+      if (words) return editText(words);
       commitText();
       setTextAt({ x, y, boardPx: canvas.current!.getBoundingClientRect().width });
       return;
@@ -245,6 +366,19 @@ export function Whiteboard({
       moveLaser(e);
       return;
     }
+    if (drag) {
+      const [x, y] = point(e);
+      let now: Stroke;
+      if (drag.mode === "resize") now = resizeBoxed(drag.orig, x, y);
+      else {
+        const box = itemBox(drag.orig, measureItem);
+        const d = box ? clampMove(box, x - drag.from.x, y - drag.from.y) : { dx: x - drag.from.x, dy: y - drag.from.y };
+        now = moveItem(drag.orig, d.dx, d.dy);
+      }
+      setDrag({ ...drag, now });
+      send(now);
+      return;
+    }
     const s = current.current;
     if (!s) return;
     const [x, y] = point(e);
@@ -263,6 +397,11 @@ export function Whiteboard({
   };
   const up = (e?: React.PointerEvent) => {
     panFrom.current = null;
+    if (drag) {
+      // A tap without moving just selects; a real move is sent once more so everyone ends on the same spot.
+      if (drag.now !== drag.orig) send(drag.now, true);
+      setDrag(null);
+    }
     if (current.current) send(current.current, true);
     current.current = null;
     // A finger lifted from the board puts the laser away.
@@ -284,9 +423,10 @@ export function Whiteboard({
   }, []);
   const shownLaser = onLaser ? myLaser : laser;
 
-  /** Picking any other tool puts the laser pointer away. */
+  /** Picking any other tool puts the laser pointer away (and lets go of a selected item). */
   const chooseTool = (t: Tool) => {
     if (t !== "laser") hideLaser();
+    if (t !== "select") setSelectedId(null);
     setTool(t);
   };
 
@@ -328,9 +468,23 @@ export function Whiteboard({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          <button onClick={() => chooseTool("text")} className={cn(btn, tool === "text" && "bg-slate-700")} aria-label="Text" title="Text — tap the board, then type" aria-pressed={tool === "text"}>
+          <button onClick={() => chooseTool("text")} className={cn(btn, tool === "text" && "bg-slate-700")} aria-label="Text" title="Text — tap the board, then type; tap text on the board to change it" aria-pressed={tool === "text"}>
             <Type className="size-4" />
           </button>
+          <button onClick={() => pictureInput.current?.click()} disabled={addingPicture} className={btn} aria-label="Add a picture" title="Add a picture — or paste one, or drop it on the board">
+            {addingPicture ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
+          </button>
+          <input
+            ref={pictureInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void addPicture(f);
+              e.target.value = "";
+            }}
+          />
           <button onClick={() => chooseTool("math")} className={cn(btn, tool === "math" && "bg-slate-700")} aria-label="Equation" title="Equation or formula (LaTeX) — tap the board where it should go" aria-pressed={tool === "math"}>
             <Sigma className="size-4" />
           </button>
@@ -348,14 +502,17 @@ export function Whiteboard({
               <Pointer className="size-4" />
             </button>
           )}
+          <button onClick={() => chooseTool("select")} className={cn(btn, tool === "select" && "bg-slate-700")} aria-label="Select and move" title="Select — drag text, pictures, shapes and drawings to move them; drag a picture's corner to resize" aria-pressed={tool === "select"}>
+            <MousePointer2 className="size-4" />
+          </button>
           <button onClick={() => chooseTool("pan")} className={cn(btn, tool === "pan" && "bg-slate-700")} aria-label="Pointer" title="Pointer — look without drawing; drag to move the page when zoomed in" aria-pressed={tool === "pan"}>
             <Hand className="size-4" />
           </button>
           <span className="mx-0.5 h-5 w-px bg-slate-600" />
           {COLORS.map((c) => (
-            <button key={c} onClick={() => (setColor(c), tool === "eraser" && chooseTool("pen"))} className={cn("size-5 rounded-full border-2", color === c && tool !== "eraser" ? "border-white" : "border-transparent")} style={{ background: c }} aria-label={`Colour ${c}`} />
+            <button key={c} onClick={() => (setColor(c), restyleSelected({ color: c }), tool === "eraser" && chooseTool("pen"))} className={cn("size-5 rounded-full border-2", color === c && tool !== "eraser" ? "border-white" : "border-transparent")} style={{ background: c }} aria-label={`Colour ${c}`} />
           ))}
-          <input type="range" min={2} max={16} value={size} onChange={(e) => setSize(Number(e.target.value))} className="mx-1 w-14 accent-blue-500" aria-label="Size" title="Line and text size" />
+          <input type="range" min={2} max={16} value={size} onChange={(e) => setSize(Number(e.target.value))} onPointerUp={() => restyleSelected({ size })} onKeyUp={() => restyleSelected({ size })} className="mx-1 w-14 accent-blue-500" aria-label="Size" title="Line and text size" />
           <button onClick={onUndo} className={btn} aria-label="Undo my last stroke" title="Undo">
             <Undo2 className="size-4" />
           </button>
@@ -404,7 +561,7 @@ export function Whiteboard({
                 onClick={async () => {
                   await prepareBoardMath(strokes);
                   const a = document.createElement("a");
-                  await prepareBackgrounds([background]);
+                  await prepareBackgrounds([background], strokes);
                   a.href = boardImage(strokes, 1600, "image/png", background);
                   a.download = `whiteboard-page-${host.page + 1}.png`;
                   a.click();
@@ -422,12 +579,28 @@ export function Whiteboard({
       {/* Size containment lets the board be exactly 16:9 at the largest size that fits, on any screen; zooming scales it inside a scrollable view. */}
       <div className="relative min-h-0 flex-1">
       <div ref={viewport} className={cn("flex size-full", zoom > 1 ? "overflow-auto" : "overflow-hidden")} style={{ containerType: "size" }}>
-        <div className="relative m-auto shrink-0" style={{ width: `calc(min(100cqw, calc(100cqh * 16 / 9)) * ${zoom})`, aspectRatio: "16 / 9" }}>
+        <div
+          className="relative m-auto shrink-0"
+          style={{ width: `calc(min(100cqw, calc(100cqh * 16 / 9)) * ${zoom})`, aspectRatio: "16 / 9" }}
+          // A picture dragged in from the computer lands where it's dropped.
+          onDragOver={canDraw ? (e) => Array.from(e.dataTransfer.items).some((i) => i.type.startsWith("image/")) && e.preventDefault() : undefined}
+          onDrop={
+            canDraw
+              ? (e) => {
+                  const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith("image/"));
+                  if (!file) return;
+                  e.preventDefault();
+                  const r = e.currentTarget.getBoundingClientRect();
+                  void addPicture(file, { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+                }
+              : undefined
+          }
+        >
           <canvas
             ref={canvas}
             className={cn(
               "size-full touch-none rounded-lg",
-              panning ? (zoom > 1 ? "cursor-grab active:cursor-grabbing" : "") : tool === "laser" ? "cursor-none" : tool === "text" ? "cursor-text" : tool === "math" ? "cursor-copy" : "cursor-crosshair",
+              panning ? (zoom > 1 ? "cursor-grab active:cursor-grabbing" : "") : tool === "laser" ? "cursor-none" : tool === "text" ? "cursor-text" : tool === "math" ? "cursor-copy" : tool === "select" ? (drag ? "cursor-grabbing" : "cursor-default") : "cursor-crosshair",
             )}
             style={{ background: BOARD_BG }}
             onPointerDown={down}
@@ -456,11 +629,34 @@ export function Whiteboard({
                 }
               }}
               onBlur={commitText}
-              placeholder="Type, then Enter ($…$ for maths)"
+              placeholder={textAt.editId ? "Change the text, then Enter (empty removes it)" : "Type, then Enter ($…$ for maths)"}
               aria-label="Text on the board"
               className="absolute min-w-40 border-b-2 border-dashed border-blue-500 bg-transparent font-medium outline-none"
               style={{ left: `${textAt.x * 100}%`, top: `${textAt.y * 100}%`, color, fontSize: textPx(size, textAt.boardPx), lineHeight: 1 }}
             />
+          )}
+          {tool === "select" && selectedBox && shownSelected && (
+            // The selected item: a frame around it, a corner handle for pictures and graphs, and its actions.
+            <div
+              className="pointer-events-none absolute rounded-sm border-2 border-dashed border-blue-500"
+              style={{ left: `${selectedBox.x * 100}%`, top: `${selectedBox.y * 100}%`, width: `${selectedBox.w * 100}%`, height: `${selectedBox.h * 100}%` }}
+            >
+              {isBoxed(shownSelected) && <span className="absolute -right-1.5 -bottom-1.5 size-3 cursor-nwse-resize rounded-sm border-2 border-white bg-blue-500 shadow" aria-hidden />}
+              {!drag && (
+                <span className={cn("pointer-events-auto absolute left-0 flex items-center gap-0.5 rounded-md bg-slate-900/90 p-0.5 text-white shadow", selectedBox.y > 0.12 ? "-top-9" : "-bottom-9")}>
+                  {shownSelected.kind === "text" && (
+                    <button type="button" onClick={() => editText(shownSelected)} className="flex items-center gap-1 rounded px-1.5 py-1 text-xs hover:bg-slate-700" title="Change the text">
+                      <Type className="size-3.5" /> Edit
+                    </button>
+                  )}
+                  {onRemove && (
+                    <button type="button" onClick={removeSelected} className="flex items-center gap-1 rounded px-1.5 py-1 text-xs hover:bg-red-600" title="Delete (Delete key)">
+                      <Trash2 className="size-3.5" /> Delete
+                    </button>
+                  )}
+                </span>
+              )}
+            </div>
           )}
           {!host && (
             <span className={cn("absolute bottom-2 left-2 rounded px-2 py-1 text-xs text-white", canDraw ? "bg-emerald-600/90" : "bg-slate-900/80")}>

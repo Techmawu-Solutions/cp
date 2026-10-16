@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { BookText, FileText, FileUp, ImageIcon, Loader2, MonitorUp, Presentation } from "lucide-react";
+import { BookText, Clapperboard, FileText, FileUp, ImageIcon, Loader2, MonitorUp, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -34,7 +34,8 @@ export interface CourseLesson {
  * In "present" mode (spec section 32.2) it is the Present picker: a lesson from the
  * course, a course document, or a PDF/picture from the computer — shown to the
  * class straight away on the board, where the teacher can write on it, point
- * with the laser and everyone can zoom.
+ * with the laser and everyone can zoom. It also leads to playing a video for
+ * everyone (spec section 32.3).
  */
 export function DocImportDialog({
   open,
@@ -45,6 +46,7 @@ export function DocImportDialog({
   lessons = [],
   onPresentLesson,
   onShareScreen,
+  onPlayVideo,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -54,6 +56,8 @@ export function DocImportDialog({
   lessons?: CourseLesson[];
   onPresentLesson?: (lesson: CourseLesson) => void;
   onShareScreen?: () => void;
+  /** Opens "Play a video for the class". */
+  onPlayVideo?: () => void;
 }) {
   const presenting = mode === "present";
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -161,6 +165,22 @@ export function DocImportDialog({
                   ))}
                 </ul>
               </div>
+            )}
+            {presenting && onPlayVideo && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenChange(false);
+                  onPlayVideo();
+                }}
+                className="flex w-full items-center gap-2 rounded-md border px-2.5 py-2 text-left text-sm hover:bg-muted"
+              >
+                <Clapperboard className="size-4 shrink-0 text-red-600" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">Play a video</span>
+                  <span className="block text-xs text-muted-foreground">YouTube, Vimeo or a video link — plays on every screen with sound, no screen sharing</span>
+                </span>
+              </button>
             )}
             <button type="button" onClick={() => input.current?.click()} disabled={!!loading} className="flex w-full flex-col items-center gap-1.5 rounded-xl border-2 border-dashed p-6 text-sm hover:bg-muted/50">
               {loading ? <Loader2 className="size-6 animate-spin text-muted-foreground" /> : <FileUp className="size-6 text-muted-foreground" />}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uid } from "@/lib/helpers";
 import type { BoardPage, Stroke } from "@/lib/types";
+import type { SharedVideo } from "@/lib/shared-video";
 
 // Whiteboard items and pages are stored with saved flip charts, so their types live in lib/types.
 export type { BoardPage, Stroke, StrokeKind } from "@/lib/types";
@@ -10,7 +11,8 @@ export type { BoardPage, Stroke, StrokeKind } from "@/lib/types";
 /**
  * What the teacher puts on the class's main stage, kept in step for everyone
  * in the room (spec section 32): the whiteboard (every pen stroke, as it's drawn),
- * a presentation, or a screen share — and back to the teacher's video.
+ * a presentation, a screen share or a video played for everyone — and back to
+ * the teacher's video.
  *
  * In production these messages travel on the live video provider's data
  * channel (e.g. LiveKit data packets) and the screen share is a video track.
@@ -20,7 +22,7 @@ export type { BoardPage, Stroke, StrokeKind } from "@/lib/types";
  * With no teacher tab open, a simulated teacher drives the stage.
  */
 
-export type StageMode = "video" | "whiteboard" | "presentation" | "screen";
+export type StageMode = "video" | "whiteboard" | "presentation" | "screen" | "media";
 
 
 export type Drawers = "none" | "all" | string[];
@@ -30,6 +32,8 @@ export interface StageState {
   /** What was on the stage before the whiteboard opened, so closing the board goes back to it. */
   prevMode?: StageMode;
   presentation?: { title: string; body: string };
+  /** The video the teacher is playing for the class (spec section 32.3): kept while the board is open over it. */
+  media?: SharedVideo | null;
   /** Whiteboard pages, like a flip chart. `page` is the one the teacher is on. */
   pages: BoardPage[];
   page: number;
@@ -123,6 +127,7 @@ type Msg =
   | { k: "bo"; from: string; req: BreakoutRequest }
   | { k: "frame"; data: string }
   | { k: "laser"; at: Laser | null }
+  | { k: "media"; media: SharedVideo }
   | { k: "handover"; state: StageState }
   | { k: "bye" }
   | { k: "ended" };
@@ -151,7 +156,7 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
       const saved = sessionStorage.getItem(storeKey);
       if (saved) {
         const restored = JSON.parse(saved) as StageState;
-        return { ...EMPTY, ...restored, pages: asPages(restored.pages), mode: "video" };
+        return { ...EMPTY, ...restored, pages: asPages(restored.pages), mode: "video", media: null };
       }
     } catch {
       /* ignore */
@@ -220,6 +225,8 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
         // The pointer fades if the teacher stops moving it (or their tab goes away).
         clearTimeout(laserTimer.current);
         if (m.at) laserTimer.current = setTimeout(() => setLaser(null), 2500);
+      } else if (m.k === "media") {
+        if (!isHost) setState((s) => ({ ...s, media: m.media }));
       } else if (m.k === "ended") {
         if (!isHost) setEnded(true);
       } else if (m.k === "bye") {
@@ -328,6 +335,19 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
   const clearPage = useCallback(() => commit((s) => ({ ...s, pages: s.pages.map((p, i) => (i === s.page ? { ...p, strokes: [] } : p)) })), [commit]);
   const setDrawers = useCallback((drawers: Drawers) => commit((s) => ({ ...s, drawers })), [commit]);
 
+  // ------------------------------------------------------------ a video played for everyone (teacher, spec section 32.3)
+  /** Puts a video on the stage; every screen plays it itself. */
+  const playMedia = useCallback((media: SharedVideo) => commit((s) => ({ ...s, mode: "media", media })), [commit]);
+  /** Play, pause and seek: only the video's timing is sent, not the whole stage. */
+  const updateMedia = useCallback(
+    (media: SharedVideo) => {
+      setState((s) => (s.media ? { ...s, media } : s));
+      post({ k: "media", media });
+    },
+    [post],
+  );
+  const stopMedia = useCallback(() => commit((s) => ({ ...s, mode: s.mode === "media" ? "video" : s.mode, prevMode: s.prevMode === "media" ? "video" : s.prevMode, media: null })), [commit]);
+
   // ------------------------------------------------------------ pause (teacher)
   const pause = useCallback((minutes: number) => commit((s) => ({ ...s, pause: { since: new Date().toISOString(), until: new Date(Date.now() + minutes * 60_000).toISOString() } })), [commit]);
   const extendPause = useCallback((minutes: number) => commit((s) => (s.pause ? { ...s, pause: { ...s.pause, until: new Date(Math.max(Date.now(), Date.parse(s.pause.until)) + minutes * 60_000).toISOString() } } : s)), [commit]);
@@ -374,6 +394,16 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
     [post, selfId, myPageId, sendable],
   );
 
+  /** Removes one item from the board (the Select tool's Delete). */
+  const removeItem = useCallback(
+    (id: string, room?: string) => {
+      const pageId = room ? undefined : myPageId();
+      setState((s) => removeStroke(s, pageId, id, room));
+      if (sendable(pageId, room)) post({ k: "undo", pageId, id, room });
+    },
+    [post, myPageId, sendable],
+  );
+
   const sendFrame = useCallback((data: string) => post({ k: "frame", data }), [post]);
   /** Teacher: passes the whole board to the teacher's newer session before this one closes. */
   const handOver = useCallback(() => post({ k: "handover", state: stateRef.current }), [post]);
@@ -409,7 +439,7 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
     return () => clearInterval(timer);
   }, [simulated, isHost, lesson]);
 
-  return { state, frame, laser, sendLaser, handOver, simulated, hostConnected, hostLeft, ended, announceEnded, setMode, setPage, addPage, duplicatePage, movePage, deletePage, pinPage, loadPages, setChart, clearPage, setDrawers, drawStroke, undo, sendFrame, pause, extendPause, resume, setBreakout, request };
+  return { state, frame, laser, sendLaser, handOver, simulated, hostConnected, hostLeft, ended, announceEnded, setMode, setPage, addPage, duplicatePage, movePage, deletePage, pinPage, loadPages, setChart, clearPage, setDrawers, playMedia, updateMedia, stopMedia, drawStroke, undo, removeItem, sendFrame, pause, extendPause, resume, setBreakout, request };
 }
 
 function applyStroke(s: StageState, pageId: string | undefined, stroke: Stroke, room?: string): StageState {

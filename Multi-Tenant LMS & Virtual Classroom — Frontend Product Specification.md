@@ -1843,6 +1843,7 @@ Where the browser does not support native picture-in-picture, the button should 
 ## Teaching
 
 - Screen sharing (with the shared screen's sound — see 32.1)
+- Play a video for everyone — YouTube, Vimeo or a video link, in step on every screen (32.3)
 - File sharing
 - Polls
 - Quiz
@@ -1876,13 +1877,22 @@ Whatever the teacher puts on the main stage appears on every student's screen at
     - **Laser pointer** (teacher) — students see a glowing red dot where the teacher points; it fades when the teacher stops moving it.
     - **Pen** — tapping the pen again puts it down (back to the pointer); the board and the presentation stay on screen.
     - **Hide board** goes back to what was showing before the board opened — the lesson presentation or the screen share — instead of the teacher's video, and keeps every page (a message says so). Opening the board no longer stops a screen share.
-  - Tools: pointer, laser pointer, pen, **highlighter**, **shapes** (line, arrow, rectangle, circle/ellipse, triangle — drag to draw), **text** (tap the board, type, Enter), **graph plotter**, eraser, colours, size, undo (your own last item), clear page and download page. On phones the tools sit in a strip above the board so they never cover it.
+  - Tools: pointer, laser pointer, pen, **highlighter**, **shapes** (line, arrow, rectangle, circle/ellipse, triangle — drag to draw), **text** (tap the board, type, Enter), **pictures**, **select and move**, **graph plotter**, eraser, colours, size, undo (your own last item), clear page and download page. On phones the tools sit in a strip above the board so they never cover it.
+  - **Text** — the **T** tool: tap where it should go, type, press Enter. Tapping text already on the board with the T tool opens it for changing in place; emptying it removes it.
+  - **Pictures** — the picture tool adds a photo, diagram or screenshot (JPG, PNG, GIF, WebP) to the page. A picture can also be **pasted** (Ctrl + V, e.g. a screenshot) or **dragged in** from the computer, where it lands at the drop point. It arrives centred at a sensible size and selected, ready to move and resize. Pictures sit on the page **under the writing**, like a document: pen and highlighter go on top of them, and the eraser never removes them. They are kept in saved flip charts, page downloads, the PDF and the pages saved to the course.
+  - **Select and move** — the arrow tool picks up any item on the page — text, a formula, a picture, a graph, a shape or a pen drawing — and drags it to a new place. A selected item has a dashed frame and its actions:
+    - **Resize** a picture or graph by dragging its corner handle (pictures keep their proportions);
+    - **Edit** text in place;
+    - **Delete** (or the Delete key); Escape lets go of it;
+    - picking a **colour** or **size** while an item is selected changes that item.
+    - Items can't be dragged right off the page. Every move, resize, edit and delete reaches students live. The teacher can move anything on the board; a student who has been allowed to draw (or who is in a breakout room) can move and delete their own items.
   - **Equations and formulas (LaTeX)** — the **∑** tool: tap where it should go, then type LaTeX or start from symbol buttons (fraction, root, powers, subscripts, ±, ×, ÷, ≤, ≥, ≈, ∞, Greek letters, ∑, ∫, limits, vectors, degrees, growing brackets, matrices) and ready-made formulas — maths (quadratic formula, Pythagoras, series, integrals, simultaneous equations), physics (Newton's second law, equations of motion, E = mc², Ohm's law, gravitation, waves) and chemistry (`\ce{2H2 + O2 -> 2H2O}`, equilibria, ions). A live preview shows exactly what goes on the board; mistakes (e.g. a missing brace) are explained and must be fixed first. Text typed with the text tool can include maths between `$…$` (e.g. "Speed: $v = \frac{d}{t}$ in m/s"). Formulas are rendered by MathJax as vector shapes, so they're sharp at any size, identical on every screen, and kept in saved board images; MathJax loads only when a board uses maths.
   - **Graph plotter** — *Plot a graph* takes up to four functions of x (e.g. `2x + 1`, `x^2 - 4`, `sin(x)`, `1/x`; powers, brackets, implicit multiplication such as `3(x+1)`, sin cos tan sqrt abs ln log exp, pi, e) and/or lists of coordinates (`(1, 2) (3, 5)` or one pair per line), with options to join points and show their coordinates. Axes, grid, tick labels and a key are drawn automatically; the range fits the data (or is set by hand). A live preview shows the result; the graph goes on the left half, right half or whole board. Graphs are stored as their definition, so they stay sharp at any size and on every screen. Expressions are parsed safely (no code execution) and gaps/asymptotes aren't joined.
   - **Who can draw** (whiteboard tools): *Only me*, *Everyone*, or **ask one student to answer** — only that student can draw until the teacher picks someone else or *Only me*. The student is told "Your turn — answer on the board"; everyone else sees "*Name* is answering". Several specific students can be allowed from their ⋮ menu in Participants (*Let draw on whiteboard*); a pen icon marks them in the list. Students who may draw get the same tools (except clear, pages and download).
   - **Saved to the course** — when the class ends, each whiteboard page is added to the course (latest module) as an image, "Whiteboard — *class title* (page n)".
 - **Presentation** — the lesson the teacher presents appears for everyone.
 - **Screen share** — the teacher's screen (with sound, section 32.1) appears for everyone.
+- **Video** — a YouTube, Vimeo or video-file link the teacher plays for the class (section 32.3), playing on every screen in step with the teacher's.
 - Stopping any of them takes everyone back to the teacher's video. Students watching in Gallery view are switched to the shared content and told what the teacher opened.
 - **Late joiners and reconnects** get the current stage — including the whole board so far — as soon as they join.
 - When the teacher ends the class, every student's screen goes to the class-ended page.
@@ -1937,6 +1947,7 @@ Time in a breakout room counts as time in class. The recording covers the main r
 | A lesson from this course | The course's text lessons (drawn onto 16:9 pages; long lessons flow onto several pages) |
 | A document from this course | The course's PDFs and pictures |
 | A file from the computer | **PDF, JPG, PNG, GIF, WebP** |
+| A video | **Play a video** opens the video pop-up (section 32.3) |
 
 - PowerPoint, Word and Excel files are presented by **saving them as PDF first** (File → Save as → PDF) — or, to show them in their own app, by **sharing the screen** (a button for this is in the picker). Phones and tablets can't share their screen (Section 32.1), so on those devices teachers present a lesson or document instead.
 - For a PDF the teacher chooses the pages (up to 40 at a time) and whether tall pages are shown whole or as top and bottom halves.
@@ -1977,6 +1988,38 @@ A single app window       No sound (browser limitation)           No sound
 ```
 
 So to play a video from a desktop application with sound, the teacher shares their **entire screen** (Windows/ChromeOS) or opens the video in a **browser tab** and shares that tab. Phones and tablets cannot share their screen from the browser.
+
+**For a YouTube or Vimeo video, or a video file online, there is a better way: Play video (section 32.3).** It needs no screen share, works from phones and tablets, and students get the video at full quality with its own sound.
+
+## 32.3 Playing a Video for Everyone
+
+The teacher can play a video for the class without opening it in another tab and sharing that tab.
+
+**Starting a video**
+
+- **Play video** in the class toolbar (teacher) opens a pop-up, *Play a video for the class*. It is also offered in the **Present** picker and in the phone and tablet explanation for screen sharing.
+- The teacher pastes a link: **YouTube** (watch, youtu.be, Shorts, embed and live links), **Vimeo**, or a direct link to an **MP4 or WebM** file. The pop-up recognises it at once and shows what it found — a YouTube preview picture, the kind of video and the start time — or explains what's wrong with the link. A link with a start time (e.g. `?t=90` or `&t=1m30s`) starts there.
+- The course's own video lessons are listed underneath and start with one tap.
+- **Play for everyone** puts the video on the main stage and it **starts playing straight away** on the teacher's screen and every student's screen. It replaces a screen share or presentation that was showing.
+
+**Students watch it in their own player, in step with the teacher**
+
+- Each screen plays the video from YouTube, Vimeo or the file's address itself, so students get it at full picture quality with its **own sound**, and the teacher's internet connection doesn't have to carry it.
+- Only the teacher's actions are sent to the class: **play, pause and moving to a point**. Students' players follow at once. Every moment each player checks it is still in step, and one that has drifted more than two seconds (for example after buffering) is moved back into step. The teacher's real position is sent every few seconds, so a pause to buffer on the teacher's side doesn't leave students ahead.
+- **Students who join late** start at the point the class has reached.
+- Students can't pause, skip or seek — clicks on the picture don't reach the player. They see *Playing* or *Paused by the teacher*, a progress bar and the time, and they can change **their own volume or mute** (only on their screen).
+- If a browser refuses to start a video with sound before the person has tapped the page, the student sees **Tap to watch with the class**, and one tap joins in at the right point.
+
+**The teacher's controls** — under the video: play/pause for everyone (clicking the picture does the same), back and forward 10 seconds, a seek bar that moves everyone to that point, the time and length, the teacher's own volume, and **Stop video**, which takes everyone back to the teacher's video. The toolbar button reads **Stop video** while a video is playing.
+
+**With the rest of the class**
+
+- Opening the **whiteboard** pauses the video where it is; **Hide board** goes back to it, ready to carry on.
+- **Pausing the class** for a break pauses the video too.
+- Sharing the screen or presenting a document stops the video.
+- A video whose owner doesn't allow it to be played on other sites shows that message, with **Close the video** for the teacher.
+
+Production: play, pause and seek travel on the live video provider's data channel, like whiteboard strokes. The video itself isn't relayed or re-recorded: each device plays it from its source. The prototype relays the teacher's actions between browser tabs of the same browser.
 
 ---
 
@@ -3234,7 +3277,8 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **Recommendations from ClassProject Open are not stored.** ClassProject stores only each student's extra interests and hidden subjects (Section 49.2). The courses come from Open's partner API.
 - **Not stored in the database:**
   - the teacher's camera background, which stays on their device;
-  - the live room's moment-to-moment state, which travels through the live video provider.
+  - the live room's moment-to-moment state, which travels through the live video provider — including a video the teacher is playing for the class (section 32.3).
+- **Whiteboard pictures are files.** A picture on a whiteboard page (section 32) is stored as an uploaded file; the page's items keep its address with its place and size, so saved flip charts reopen with their pictures.
 
 **The schema is kept up to date with this specification.** Any change that adds, changes or removes information the platform keeps also updates `database/schema.sql` and its README.
 
@@ -3986,3 +4030,4 @@ The prototype and this specification are updated together; each change to the pr
 | Oct 2026 | Content types: PDF, E-book, Presentation and File merged into one **Document** type, labelled from the file (PDF, Slides, Word document, Spreadsheet, Image); uploads limited to formats the viewer can show. Also in the class library | 25.2, 25.3, 26, 58.1 |
 | Oct 2026 | Fix: YouTube video lessons added by teachers showed YouTube error 153 (the embed address lost its provider, so no referrer was sent); any YouTube link form now plays (watch, youtu.be, Shorts, embed, with start time) | 27 |
 | Oct 2026 | Promotion, repeating and graduation. Each school has ordered class levels with a final year (School Settings → Class levels), and the class form uses them. **Academic → Promotion & Graduation** moves students into the new year: classes are matched one level up by programme and stream (2A1 → 3A1); each student is promoted, repeats, graduates or leaves; new classes and subject registrations are created; it can be undone until the new session starts. A final-year class can graduate early. Graduates keep read-only alumni access for a chosen time, opening on their last session, with their parents following them until it ends. Within a year, Copy structure can carry students forward. Students have a Class history. Schools progress by class or by student (universities and colleges), set by the Super Administrator; schools that progress by student get course registrations from their records system instead | 5, 6.6, 18, 22.4, 58.1 |
+| Oct 2026 | Live class: **Play video** — the teacher pastes a YouTube, Vimeo or video-file link (or picks a course video) in a pop-up and it starts playing on every screen, in step with the teacher's play, pause and seek, with its own sound and no screen share; late joiners start where the class is; students control only their volume. Whiteboard: **pictures** (upload, paste or drag in; they sit under the writing), a **Select** tool to move any item, resize pictures and graphs, edit text in place and delete items, and tapping existing text with the text tool edits it | 32, 32.1, 32.2, 32.3, 58.1 |
