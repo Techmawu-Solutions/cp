@@ -2,22 +2,22 @@ import { CATALOGUE_SUBJECTS } from "@/lib/data/catalogue";
 import type { Subject } from "@/lib/types";
 
 /**
- * ClassProject Open — the separate global MOOC platform (its own repo, cpopen) —
+ * Katon360 Classroom Open — the separate global MOOC platform (its own repo, cpopen) —
  * and the one link to it: subject-based course recommendations for students
  * (spec section 49.2; Open spec section 25).
  *
- * In production ClassProject calls Open's signed partner API with the
+ * In production Katon360 Classroom calls Open's signed partner API with the
  * student's catalogue subject codes and level only — never who the student is —
  * and caches the answer for 24 h. Until that API exists, this file is a mock of
  * Open's catalogue and applies the same matching rules (Open spec section 25.4).
  */
 
-export const MOOC_NAME = "ClassProject Open";
+export const MOOC_NAME = "Katon360 Classroom Open";
 /**
  * Where Open lives, or null when no Open site is connected. In development it's the
  * clickable prototype in the cpopen repo (`npm run dev` there serves it on port 3001).
  * A deployment links out only when NEXT_PUBLIC_MOOC_URL points at a real Open site;
- * otherwise students preview courses inside ClassProject and see no dead link.
+ * otherwise students preview courses inside Katon360 Classroom and see no dead link.
  */
 export const MOOC_URL: string | null = process.env.NEXT_PUBLIC_MOOC_URL || (process.env.NODE_ENV === "development" ? "http://localhost:3001" : null);
 
@@ -27,7 +27,7 @@ export interface MoocCourse {
   title: string;
   provider: string;
   summary: string;
-  /** ClassProject catalogue subject codes the course serves (spec section 17.1). */
+  /** Katon360 Classroom catalogue subject codes the course serves (spec section 17.1). */
   subjects: string[];
   /** Topic inside the subject, used in the reason ("Elective Mathematics — quadratic functions"). */
   topic: string;
@@ -44,7 +44,7 @@ export interface MoocCourse {
   /** Goes beyond the school syllabus (reason "next level"). */
   beyond?: boolean;
   outline: string[];
-  /** An introduction students can watch inside ClassProject, from a public YouTube video. */
+  /** An introduction students can watch inside Katon360 Classroom, from a public YouTube video. */
   intro?: { youtubeId: string; title: string; channel: string };
 }
 
@@ -84,21 +84,21 @@ const C = (
 export const MOOC_CATALOGUE: MoocCourse[] = [
   // Mathematics
   C("quadratic-functions-made-visual", "Quadratic Functions, Made Visual", "KNUST Mathematics", ["EMATH", "MATH"], "quadratic functions", ["SHS1", "SHS3"], "intermediate", 6, "See what a, b and c do to a parabola, then solve real problems with graphs and the formula.", ["Graphs of y = ax² + bx + c", "Completing the square", "The quadratic formula", "Word problems"], { exam: "WASSCE" }),
-  C("wassce-core-maths-sprint", "WASSCE Core Maths Sprint", "ClassProject Open", ["MATH"], "exam practice", ["SHS2", "SHS3"], "intermediate", 12, "Past-question practice by topic with worked solutions and a spaced-review plan up to exam day.", ["Number & numeration", "Algebra", "Geometry & mensuration", "Statistics & probability"], { exam: "WASSCE" }),
+  C("wassce-core-maths-sprint", "WASSCE Core Maths Sprint", "Katon360 Classroom Open", ["MATH"], "exam practice", ["SHS2", "SHS3"], "intermediate", 12, "Past-question practice by topic with worked solutions and a spaced-review plan up to exam day.", ["Number & numeration", "Algebra", "Geometry & mensuration", "Statistics & probability"], { exam: "WASSCE" }),
   C("fractions-to-percentages", "From Fractions to Percentages", "Accra Maths Circle", ["MATH"], "fractions and percentages", ["JHS1", "SHS1"], "beginner", 4, "Build confidence with fractions, decimals and percentages using market-day examples.", ["Equivalent fractions", "Decimals", "Percentages", "Profit and loss"], { exam: "BECE" }),
   C("calculus-first-steps", "Calculus: First Steps", "University of Ghana", ["EMATH"], "differentiation", ["SHS2", "SHS3"], "advanced", 10, "Limits, rates of change and derivatives — the ideas behind them, not just the rules.", ["Rates of change", "Limits", "Derivatives", "Applications"], { beyond: true, intro: { youtubeId: "WUvTyaaNkzM", title: "The essence of calculus", channel: "3Blue1Brown" } }),
   C("statistics-in-everyday-life", "Statistics in Everyday Life", "Ashesi University", ["MATH", "EMATH", "ECON"], "statistics", ["SHS1", "SHS3"], "beginner", 5, "Averages, spread and charts with real Ghanaian data — and how numbers can mislead.", ["Collecting data", "Averages", "Spread", "Reading charts critically"]),
   // Sciences
   C("forces-and-motion-labs", "Forces and Motion — Virtual Labs", "KNUST Physics", ["PHY", "ISCI"], "forces and motion", ["SHS1", "SHS3"], "intermediate", 7, "Run virtual experiments on speed, acceleration and Newton's laws, then explain what you saw.", ["Speed and velocity", "Acceleration", "Newton's laws", "Momentum"], { exam: "WASSCE" }),
-  C("electricity-at-home", "Electricity at Home", "ClassProject Open", ["PHY", "AE", "ISCI"], "circuits", ["JHS3", "SHS3"], "beginner", 4, "Current, voltage and resistance through the wiring in your own house — safely.", ["Circuits", "Ohm's law", "Power and bills", "Safety"]),
+  C("electricity-at-home", "Electricity at Home", "Katon360 Classroom Open", ["PHY", "AE", "ISCI"], "circuits", ["JHS3", "SHS3"], "beginner", 4, "Current, voltage and resistance through the wiring in your own house — safely.", ["Circuits", "Ohm's law", "Power and bills", "Safety"]),
   C("chemistry-of-the-kitchen", "The Chemistry of the Kitchen", "University of Cape Coast", ["CHEM", "ISCI", "FN"], "reactions", ["SHS1", "SHS3"], "beginner", 5, "Acids, bases and reactions you can see while cooking.", ["Acids and bases", "Reactions", "Mixtures", "Food chemistry"]),
   C("organic-chemistry-essentials", "Organic Chemistry Essentials", "KNUST Chemistry", ["CHEM"], "organic chemistry", ["SHS2", "SHS3"], "advanced", 9, "Hydrocarbons, functional groups and naming — with 3D models you can turn.", ["Hydrocarbons", "Functional groups", "Naming", "Reactions"], { exam: "WASSCE" }),
   C("cells-genes-and-you", "Cells, Genes and You", "Noguchi Memorial Institute", ["BIO", "ISCI"], "cells and genetics", ["SHS1", "SHS3"], "intermediate", 6, "From cells to DNA to inheritance — with malaria and sickle-cell as case studies.", ["Cells", "DNA", "Inheritance", "Health case studies"]),
   C("climate-and-ecosystems", "Climate and Ecosystems of West Africa", "University of Ghana", ["BIO", "GEOG", "GAGRIC"], "ecosystems", ["JHS2", "SHS3"], "beginner", 5, "Savannah, forest and coast: how climate shapes life and farming.", ["Ecosystems", "Climate", "Human impact", "Adapting"]),
   // Computing
-  C("python-for-beginners", "Python for Beginners", "ClassProject Open", ["ICT", "COMP"], "programming", ["JHS2", "SHS3"], "beginner", 8, "Write your first programs on a phone or laptop — games, quizzes and calculators.", ["Variables", "Decisions", "Loops", "Your first project"], { beyond: true, intro: { youtubeId: "rfscVS0vtbw", title: "Learn Python — Full Course for Beginners", channel: "freeCodeCamp.org" } }),
+  C("python-for-beginners", "Python for Beginners", "Katon360 Classroom Open", ["ICT", "COMP"], "programming", ["JHS2", "SHS3"], "beginner", 8, "Write your first programs on a phone or laptop — games, quizzes and calculators.", ["Variables", "Decisions", "Loops", "Your first project"], { beyond: true, intro: { youtubeId: "rfscVS0vtbw", title: "Learn Python — Full Course for Beginners", channel: "freeCodeCamp.org" } }),
   C("spreadsheets-that-think", "Spreadsheets That Think", "Ghana Tech Lab", ["ICT", "FACC", "BMGT"], "spreadsheets", ["SHS1", "SHS3"], "beginner", 5, "Formulas, charts and budgets in spreadsheets — skills every job asks for.", ["Formulas", "Functions", "Charts", "A budget project"]),
-  C("how-the-internet-works", "How the Internet Works", "ClassProject Open", ["ICT"], "networks", ["JHS1", "SHS3"], "beginner", 3, "Packets, addresses and staying safe online.", ["Packets", "Addresses", "The web", "Online safety"]),
+  C("how-the-internet-works", "How the Internet Works", "Katon360 Classroom Open", ["ICT"], "networks", ["JHS1", "SHS3"], "beginner", 3, "Packets, addresses and staying safe online.", ["Packets", "Addresses", "The web", "Online safety"]),
   C("intro-to-ai", "Introduction to Artificial Intelligence", "Ashesi University", ["COMP", "ICT"], "artificial intelligence", ["SHS2", "SHS3"], "intermediate", 6, "What AI can and can't do, how it learns from data, and how to use it responsibly.", ["What is AI?", "Learning from data", "Using AI tools well", "AI and society"], { beyond: true, intro: { youtubeId: "aircAruvnKk", title: "But what is a neural network?", channel: "3Blue1Brown" } }),
   // English and languages
   C("writing-that-works", "Writing That Works", "University of Cape Coast", ["ENG", "LIT"], "essay writing", ["JHS2", "SHS3"], "intermediate", 6, "Plan, draft and edit essays and letters that examiners — and employers — want to read.", ["Planning", "Paragraphs", "Letters and reports", "Editing"], { exam: "WASSCE" }),
@@ -115,7 +115,7 @@ export const MOOC_CATALOGUE: MoocCourse[] = [
   C("smart-farming", "Smart Farming", "University for Development Studies", ["GAGRIC", "CROP", "ANH"], "modern agriculture", ["SHS1", "SHS3"], "beginner", 6, "Soil, water and data — farming methods that raise yields.", ["Soil health", "Irrigation", "Pests", "Farm records"]),
   C("technical-drawing-cad", "From Technical Drawing to CAD", "Accra Technical University", ["TD", "BC"], "CAD", ["SHS1", "SHS3"], "intermediate", 8, "Move from paper drawings to free CAD software on a laptop.", ["Projections", "Dimensions", "CAD basics", "A house plan"], { beyond: true }),
   C("nutrition-for-life", "Nutrition for Life", "University of Ghana", ["FN", "MIL", "BIO"], "nutrition", ["JHS2", "SHS3"], "beginner", 4, "Balanced diets on a budget, food safety and healthy habits.", ["Nutrients", "Balanced diets", "Food safety", "Meal planning"]),
-  C("study-skills-that-stick", "Study Skills That Stick", "ClassProject Open", [], "study skills", ["JHS1", "SHS3"], "beginner", 2, "Spaced practice, self-testing and planning — how to learn more in less time.", ["How memory works", "Self-testing", "Spacing", "Planning revision"]),
+  C("study-skills-that-stick", "Study Skills That Stick", "Katon360 Classroom Open", [], "study skills", ["JHS1", "SHS3"], "beginner", 2, "Spaced practice, self-testing and planning — how to learn more in less time.", ["How memory works", "Self-testing", "Spacing", "Planning revision"]),
 ];
 
 // ------------------------------------------------------------------ levels and subjects
@@ -209,10 +209,10 @@ export function recommendMooc({ subjects, interests = [], hidden = [], level, li
   return [...out, ...later].slice(0, limit);
 }
 
-/** Where "Open on ClassProject Open" goes: the course page with anonymous referral details (Open spec section 25.2). Null when no Open site is connected. */
+/** Where "Open on Katon360 Classroom Open" goes: the course page with anonymous referral details (Open spec section 25.2). Null when no Open site is connected. */
 export const moocCourseUrl = (r: Pick<MoocRecommendation, "course" | "subject">, level: string | null): string | null => {
   if (!MOOC_URL) return null;
-  const q = new URLSearchParams({ ref: "classproject" });
+  const q = new URLSearchParams({ ref: "katon360-classroom" });
   if (r.subject) q.set("subject", r.subject);
   if (level) q.set("level", level);
   return `${MOOC_URL}/courses/${r.course.slug}?${q}`;

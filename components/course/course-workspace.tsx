@@ -467,7 +467,7 @@ function OutcomesReminder({ courseId }: { courseId: string }) {
 }
 
 /**
- * The ClassProject library for this course's subject and level (spec section 25.3):
+ * The Katon360 Classroom library for this course's subject and level (spec section 25.3):
  * students see it after the teacher's sections. Staff see what's there and can preview it.
  */
 function ClassLibraryNote({ courseId, subjectId, classId }: { courseId: string; subjectId: string; classId: string }) {
@@ -481,7 +481,7 @@ function ClassLibraryNote({ courseId, subjectId, classId }: { courseId: string; 
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-4">
       <Library className="size-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
-        <p className="font-medium">Class library from ClassProject</p>
+        <p className="font-medium">Class library from Katon360 Classroom</p>
         <p className="text-sm text-muted-foreground">
           {sections.length} topic{sections.length === 1 ? "" : "s"} · {count} material{count === 1 ? "" : "s"} for {d.byId.subject.get(subjectId)?.name}, {d.byId.class.get(classId)?.level}: {sections.map((sec) => sec.title).join(", ")}. Students see them after your sections, and they count towards progress.
         </p>

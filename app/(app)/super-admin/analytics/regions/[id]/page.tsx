@@ -8,7 +8,7 @@ import { ScopeAnalytics } from "@/components/analytics/scope-analytics";
 import { BreakdownTable } from "@/components/analytics/breakdown-table";
 import { useStore } from "@/lib/store";
 import { aggregate, byDistrict } from "@/lib/analytics";
-import { countryById, regionById, labelWord } from "@/lib/data/geography";
+import { countryById, labelWord, regionById, regionTitle } from "@/lib/data/geography";
 
 /** Regional analytics (spec section 45). A region is a state in Nigeria; the labels follow the country. */
 export default function RegionPage() {
@@ -22,7 +22,7 @@ export default function RegionPage() {
   return (
     <RequirePermission perm={["analytics.region", "analytics.national", "analytics.global"]}>
       <PageHeader
-        title={`${region.name} ${country.regionLabel}`}
+        title={regionTitle(region)}
         description={`${country.name} · capital: ${region.capital}`}
         breadcrumbs={[{ label: "Analytics", href: "/super-admin/analytics" }, { label: country.name, href: `/super-admin/analytics/countries/${country.id}` }, { label: region.name }]}
       />

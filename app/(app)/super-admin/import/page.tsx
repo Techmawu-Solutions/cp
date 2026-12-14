@@ -11,11 +11,12 @@ import { UrlTabs } from "@/components/common/url-tabs";
 import { AppSelect } from "@/components/common/app-select";
 import { EmptyState } from "@/components/common/empty-state";
 import { RequirePermission } from "@/components/layout/app-shell";
-import { ProgrammeImport, StudentImport, SubjectImport, TeacherImport, TemplateButton, programmeTemplate, studentTemplate, subjectTemplate, teacherTemplate } from "@/components/admin/bulk-imports";
-import { CATEGORY_SHORT } from "@/lib/school-meta";
+import { ProgrammeImport, StudentImport, studentImportHelp, SubjectImport, TeacherImport, TemplateButton, programmeTemplate, studentTemplate, subjectTemplate, teacherTemplate } from "@/components/admin/bulk-imports";
+import { categoriesShort } from "@/lib/school-meta";
 import { COUNTRIES, DEFAULT_COUNTRY, countryById, countryIdOf } from "@/lib/data/geography";
 import { sessionLabel, useCurrentUser } from "@/lib/session";
 import { useStore } from "@/lib/store";
+import { studentRules } from "@/lib/students";
 import type { ID } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -66,13 +67,13 @@ function ImportTab({ tab }: { tab: Tab }) {
   const allowed = !!me?.can(TAB_PERM[tab]);
 
   const copy: Record<Tab, { title: string; text: string }> = {
-    students: { title: "Import Students", text: "Choose the country and school, then upload a CSV or Excel file of its students. They're placed into the chosen session's classes by class name, and the 12-digit index number (JHS index + admission year) finds students already registered anywhere on the platform. Student IDs are generated." },
+    students: { title: "Import Students", text: "Choose the country and school, then upload a CSV or Excel file of its students. They're placed into the chosen session's classes by class name. The columns depend on the school's level, so choose the school before downloading the template." },
     teachers: { title: "Import Teachers", text: "Choose the country and school, then upload a CSV or Excel file of its teachers. Each is invited by email; blank staff IDs are generated. Assign subjects and classes afterwards." },
     subjects: { title: "Import Subjects", text: `Add subjects to ${country.name}'s catalogue, which every school in ${country.name} chooses from. Each country has its own catalogue; codes or names already in it are skipped as duplicates.` },
     programmes: { title: "Import Programmes", text: `Add programmes to ${country.name}'s catalogue, which every school in ${country.name} chooses from. Each country has its own catalogue; codes or names already in it are skipped as duplicates.` },
   };
   const template = () => {
-    if (tab === "students") studentTemplate(sessionClasses);
+    if (tab === "students") studentTemplate(studentRules(school!), sessionClasses);
     else if (tab === "teachers") teacherTemplate();
     else if (tab === "subjects") subjectTemplate();
     else programmeTemplate();
@@ -80,7 +81,7 @@ function ImportTab({ tab }: { tab: Tab }) {
 
   return (
     <>
-      <PageHeader title={copy[tab].title} description={copy[tab].text} breadcrumbs={[{ label: "Import Data" }, { label: copy[tab].title.replace("Import ", "") }]} actions={<TemplateButton onClick={template} />} />
+      <PageHeader title={copy[tab].title} description={copy[tab].text} breadcrumbs={[{ label: "Import Data" }, { label: copy[tab].title.replace("Import ", "") }]} actions={(tab !== "students" || school) && <TemplateButton onClick={template} />} />
       {!allowed ? (
         <EmptyState title="You don't have access to this page" description="Your role doesn't include the permission needed for this page. A Super Administrator can grant it under Access Control → Permissions." />
       ) : (
@@ -118,6 +119,7 @@ function ImportTab({ tab }: { tab: Tab }) {
             <EmptyState title="Choose a school" description={`Pick the school in ${country.name} the file belongs to. Records are created inside that school only.`} />
           ) : tab === "students" ? (
             <>
+              <p className="mb-3 text-sm text-muted-foreground">{studentImportHelp(studentRules(school!))}</p>
               {!sessionId && <p className="mb-3 text-sm text-amber-700 dark:text-amber-400">This school has no academic session yet, so students are created without a class. Place them once its sessions are set up.</p>}
               <StudentImport key={`${schoolId}:${sessionId}`} schoolId={schoolId!} sessionId={sessionId ?? null} classes={sessionClasses} viewHref={`/super-admin/users?role=student`} />
             </>
@@ -150,12 +152,12 @@ function SchoolSelect({ countryId, value, onChange }: { countryId: ID; value?: I
           />
         }
       >
-        <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected ? `${selected.name} · ${CATEGORY_SHORT[selected.type]}` : `Search ${options.length} schools…`}</span>
+        <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected ? `${selected.name} · ${categoriesShort(selected.categories)}` : `Search ${options.length} schools…`}</span>
         <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
       </PopoverTrigger>
       <PopoverContent className="w-(--anchor-width) min-w-72 p-0" align="start">
         <Command>
-          <CommandInput placeholder="School name, WAEC or EMIS code…" />
+          <CommandInput placeholder="School name or code…" />
           <CommandList>
             <CommandEmpty>No school found.</CommandEmpty>
             <CommandGroup>
@@ -169,7 +171,7 @@ function SchoolSelect({ countryId, value, onChange }: { countryId: ID; value?: I
                   }}
                 >
                   <span className="min-w-0 flex-1 truncate">{o.name}</span>
-                  <span className="text-xs text-muted-foreground">{CATEGORY_SHORT[o.type]}</span>
+                  <span className="text-xs text-muted-foreground">{categoriesShort(o.categories)}</span>
                   <Check className={cn("size-4", o.id === value ? "opacity-100" : "opacity-0")} />
                 </CommandItem>
               ))}

@@ -19,7 +19,7 @@ import { useTenant } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { GuardianAlertSettings, SmsMessage } from "@/lib/types";
 
-const KIND_LABEL: Record<SmsMessage["kind"], string> = { live_absent: "Not joined", live_left_early: "Left early" };
+const KIND_LABEL: Partial<Record<SmsMessage["kind"], string>> = { live_absent: "Not joined", live_left_early: "Left early" };
 
 /** Guardian SMS alerts for live classes (spec section 49.1.8): settings and the log of texts sent. */
 export default function GuardianAlertsPage() {
@@ -37,8 +37,8 @@ function Alerts() {
   const [draft, setDraft] = useState<GuardianAlertSettings>(saved);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const valid = draft.lateAfterMinutes >= 1 && draft.lateAfterMinutes <= 60 && draft.awayMinutes >= 1 && draft.awayMinutes <= 30;
-  const rows = db.smsMessages.filter((m) => m.schoolId === school?.id).sort((a, b) => b.sentAt.localeCompare(a.sentAt));
-  const live = (id: string) => db.liveSessions.find((l) => l.id === id);
+  const rows = db.smsMessages.filter((m) => m.schoolId === school?.id && m.kind !== "signin_code").sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+  const live = (id: string | undefined) => db.liveSessions.find((l) => l.id === id);
 
   return (
     <>

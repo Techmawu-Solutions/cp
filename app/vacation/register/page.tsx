@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CATEGORY_LABEL, STUDENT_SCHOOL_LEVELS } from "@/lib/school-meta";
+import { CATEGORY_LABEL, STUDENT_SCHOOL_LEVELS, categoriesLabel } from "@/lib/school-meta";
 import { SchoolNotListed, SchoolPicker } from "@/components/vacation/school-picker";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
@@ -63,7 +63,7 @@ function Register() {
       <ol className="mt-4 mb-6 flex flex-wrap items-center gap-2 text-sm">
         {STEPS.map((s, i) => (
           <li key={s} className="flex items-center gap-2">
-            <span className={cn("flex size-6 items-center justify-center rounded-full border text-xs", i < step && "border-orange-600 bg-orange-600 text-white", i === step && "border-orange-600 text-orange-600")}>{i < step ? <Check className="size-3.5" /> : i + 1}</span>
+            <span className={cn("flex size-6 items-center justify-center rounded-full border text-xs", i < step && "border-primary bg-primary text-primary-foreground", i === step && "border-primary text-primary")}>{i < step ? <Check className="size-3.5" /> : i + 1}</span>
             <span className={i === step ? "font-medium" : "text-muted-foreground"}>{s}</span>
             {i < STEPS.length - 1 && <span className="h-px w-5 bg-border" />}
           </li>
@@ -75,8 +75,8 @@ function Register() {
           {step === 0 && (
             <div className="grid gap-3 sm:grid-cols-2">
               {v.classes.map((c) => (
-                <button key={c.id} onClick={() => (setClassId(c.id), setBundleId(""), setPicked(new Set()))} className={cn("flex items-center gap-3 rounded-xl border p-4 text-left transition-colors hover:border-orange-400", classId === c.id && "border-orange-600 bg-orange-500/5 ring-2 ring-orange-500/30")}>
-                  <GraduationCap className="size-6 text-orange-600" />
+                <button key={c.id} onClick={() => (setClassId(c.id), setBundleId(""), setPicked(new Set()))} className={cn("flex items-center gap-3 rounded-xl border p-4 text-left transition-colors hover:border-primary/60", classId === c.id && "border-primary bg-primary/5 ring-2 ring-primary/30")}>
+                  <GraduationCap className="size-6 text-primary" />
                   <span>
                     <span className="block font-semibold">{c.name}</span>
                     <span className="text-xs text-muted-foreground">
@@ -100,10 +100,10 @@ function Register() {
                   const bq = quote(db, { bundleId: b.id, subjectIds: [] });
                   const overlap = b.subjectIds.filter((id) => alreadyPaid.has(id)).length;
                   return (
-                    <button key={b.id} onClick={() => setBundleId(b.id)} disabled={overlap === b.subjectIds.length} className={cn("rounded-xl border p-4 text-left transition-colors hover:border-orange-400 disabled:opacity-50", bundleId === b.id && "border-orange-600 bg-orange-500/5 ring-2 ring-orange-500/30")}>
+                    <button key={b.id} onClick={() => setBundleId(b.id)} disabled={overlap === b.subjectIds.length} className={cn("rounded-xl border p-4 text-left transition-colors hover:border-primary/60 disabled:opacity-50", bundleId === b.id && "border-primary bg-primary/5 ring-2 ring-primary/30")}>
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-semibold">{b.name}</p>
-                        {b.featured && <Badge className="bg-orange-600 text-white">Popular</Badge>}
+                        {b.featured && <Badge className="bg-primary text-primary-foreground">Popular</Badge>}
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">{b.subjectIds.map((id) => v.subjects.find((x) => x.id === id)?.name).join(" · ")}</p>
                       <p className="mt-3 text-xl font-bold">{fmtGhs(b.price)}</p>
@@ -118,7 +118,7 @@ function Register() {
                   {subjects.map((s) => {
                     const paid = alreadyPaid.has(s.id);
                     return (
-                      <label key={s.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-3", picked.has(s.id) && "border-orange-600 bg-orange-500/5", paid && "cursor-not-allowed opacity-60")}>
+                      <label key={s.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-3", picked.has(s.id) && "border-primary bg-primary/5", paid && "cursor-not-allowed opacity-60")}>
                         <Checkbox disabled={paid} checked={picked.has(s.id)} onCheckedChange={(c) => setPicked((p) => { const n = new Set(p); if (c) n.add(s.id); else n.delete(s.id); return n; })} />
                         <span className="size-2.5 rounded-full" style={{ background: s.color }} />
                         <span className="flex-1 text-sm font-medium">{s.name}</span>
@@ -197,7 +197,7 @@ function Register() {
                       <ArrowLeft /> Back
                     </Button>
                   )}
-                  <Button className="flex-1 bg-orange-600 text-white hover:bg-orange-500" disabled={!canContinue} onClick={() => setStep(step + 1)}>
+                  <Button className="flex-1" disabled={!canContinue} onClick={() => setStep(step + 1)}>
                     Continue <ArrowRight />
                   </Button>
                 </div>
@@ -235,11 +235,11 @@ function AccountStep({ onReady, isStaff, schoolName }: { onReady: (a: { existing
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <Row label="Name" value={me.user.name} />
-          <Row label="Email" value={me.user.email} />
-          {home.school && home.school.kind !== "vacation" && <Row label="School" value={`${home.school.name} · ${CATEGORY_LABEL[home.school.type]}`} />}
+          <Row label="Email" value={me.user.email ?? "—"} />
+          {home.school && home.school.kind !== "vacation" && <Row label="School" value={`${home.school.name} · ${categoriesLabel(home.school.categories)}`} />}
           {home.className && <Row label="Class" value={home.className} />}
           {home.student?.guardianName && <Row label="Guardian" value={`${home.student.guardianName} · ${home.student.guardianPhone}`} />}
-          <Button className="mt-3 w-full bg-orange-600 text-white hover:bg-orange-500" onClick={() => onReady({ existingUserId: me.user.id })}>
+          <Button className="mt-3 w-full" onClick={() => onReady({ existingUserId: me.user.id })}>
             Continue to payment <ArrowRight />
           </Button>
           <button className="w-full text-center text-xs text-muted-foreground underline" onClick={() => useStore.getState().logout()}>
@@ -269,10 +269,10 @@ function AccountStep({ onReady, isStaff, schoolName }: { onReady: (a: { existing
         <PathCard
           selected={who === "new"}
           onSelect={() => (setWho("new"), setErr(null))}
-          tone="orange"
+          tone="brand"
           icon={UserPlus}
           title="I'm new here"
-          text="First time with ClassProject? Create your account in about 2 minutes."
+          text="First time with Katon360 Classroom? Create your account in about 2 minutes."
         />
         <PathCard
           selected={who === "existing"}
@@ -314,7 +314,7 @@ function AccountStep({ onReady, isStaff, schoolName }: { onReady: (a: { existing
             </Button>
             <p className="text-center text-xs text-muted-foreground">
               No account yet?{" "}
-              <button className="text-orange-600 underline" onClick={() => setWho("new")}>
+              <button className="text-primary underline" onClick={() => setWho("new")}>
                 Register as a new student
               </button>
             </p>
@@ -323,10 +323,10 @@ function AccountStep({ onReady, isStaff, schoolName }: { onReady: (a: { existing
       )}
 
       {who === "new" && (
-        <Card className="border-t-4 border-t-orange-600">
+        <Card className="border-t-4 border-t-primary">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <UserPlus className="size-5 text-orange-600" /> Create your account
+              <UserPlus className="size-5 text-primary" /> Create your account
             </CardTitle>
             <CardDescription>You&apos;ll use this to join {schoolName}.</CardDescription>
           </CardHeader>
@@ -374,11 +374,11 @@ function AccountStep({ onReady, isStaff, schoolName }: { onReady: (a: { existing
             </Field>
             {err && <p className="text-sm text-destructive sm:col-span-2">{err}</p>}
             <Button
-              className="bg-orange-600 text-white hover:bg-orange-500 sm:col-span-2"
+              className="sm:col-span-2"
               onClick={() => {
                 if (!n.firstName.trim() || !n.lastName.trim()) return setErr("Enter your name");
                 if (!/^\S+@\S+\.\S+$/.test(n.email)) return setErr("Enter a valid email");
-                if (db.users.some((u) => u.email.toLowerCase() === n.email.trim().toLowerCase())) return setErr("An account with this email already exists — choose “I already have an account”.");
+                if (db.users.some((u) => u.email?.toLowerCase() === n.email.trim().toLowerCase())) return setErr("An account with this email already exists — choose “I already have an account”.");
                 if (!/^\+?[\d\s]{9,16}$/.test(n.phone)) return setErr("Enter a valid phone number");
                 if (!n.currentSchoolType) return setErr("Select the level of your current school (Basic, JHS or SHS)");
                 if (!n.guardianName.trim() || !/^\+?[\d\s]{9,16}$/.test(n.guardianPhone)) return setErr("Enter your parent/guardian's name and phone");
@@ -395,10 +395,10 @@ function AccountStep({ onReady, isStaff, schoolName }: { onReady: (a: { existing
   );
 }
 
-function PathCard({ selected, onSelect, tone, icon: Icon, title, text }: { selected: boolean; onSelect: () => void; tone: "orange" | "sky"; icon: React.ElementType; title: string; text: string }) {
+function PathCard({ selected, onSelect, tone, icon: Icon, title, text }: { selected: boolean; onSelect: () => void; tone: "brand" | "sky"; icon: React.ElementType; title: string; text: string }) {
   const t =
-    tone === "orange"
-      ? { ring: "border-orange-600 bg-orange-500/5 ring-2 ring-orange-500/30", hover: "hover:border-orange-400", chip: "bg-orange-600 text-white", icon: "bg-orange-500/15 text-orange-600", check: "text-orange-600" }
+    tone === "brand"
+      ? { ring: "border-primary bg-primary/5 ring-2 ring-primary/30", hover: "hover:border-primary/60", chip: "bg-primary text-primary-foreground", icon: "bg-primary/15 text-primary", check: "text-primary" }
       : { ring: "border-sky-600 bg-sky-500/5 ring-2 ring-sky-500/30", hover: "hover:border-sky-400", chip: "bg-sky-600 text-white", icon: "bg-sky-500/15 text-sky-600", check: "text-sky-600" };
   return (
     <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className={cn("relative flex items-start gap-3 rounded-xl border-2 p-4 pr-10 text-left transition-colors", t.hover, selected && t.ring)}>
@@ -444,7 +444,7 @@ function PaymentStep({ reg, onPaid }: { reg: VacationRegistration; onPaid: (r: V
       <CardContent className="space-y-4">
         <div className="grid gap-2 sm:grid-cols-2">
           {(["momo_mtn", "momo_telecel", "momo_airteltigo", "card"] as PaymentMethod[]).map((m) => (
-            <button key={m} onClick={() => setMethod(m)} className={cn("flex items-center gap-3 rounded-lg border p-3 text-left text-sm", method === m && "border-orange-600 bg-orange-500/5 ring-2 ring-orange-500/30")}>
+            <button key={m} onClick={() => setMethod(m)} className={cn("flex items-center gap-3 rounded-lg border p-3 text-left text-sm", method === m && "border-primary bg-primary/5 ring-2 ring-primary/30")}>
               {m === "card" ? <CreditCard className="size-5" /> : <Smartphone className={cn("size-5", m === "momo_mtn" ? "text-yellow-500" : m === "momo_telecel" ? "text-red-500" : "text-blue-500")} />}
               {PAYMENT_LABEL[m]}
             </button>
@@ -474,7 +474,7 @@ function PaymentStep({ reg, onPaid }: { reg: VacationRegistration; onPaid: (r: V
             <AlertDescription>A payment prompt was sent to {phone}. Approve it with your Mobile Money PIN… (simulated)</AlertDescription>
           </Alert>
         )}
-        <Button size="lg" className="h-11 w-full bg-orange-600 text-base text-white hover:bg-orange-500" disabled={busy} onClick={pay}>
+        <Button size="lg" className="h-11 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={pay}>
           {busy ? <Loader2 className="animate-spin" /> : null} Pay {fmtGhs(reg.amount)}
         </Button>
         <p className="text-center text-xs text-muted-foreground">Prototype: no real payment is taken.</p>
@@ -508,7 +508,7 @@ function Receipt({ reg, onGo }: { reg: VacationRegistration; onGo: () => void })
           <Button variant="outline" onClick={() => window.print()}>
             <Printer /> Print receipt
           </Button>
-          <Button className="bg-orange-600 text-white hover:bg-orange-500" onClick={onGo}>
+          <Button onClick={onGo}>
             Go to Vacation Classes <ArrowRight />
           </Button>
         </div>

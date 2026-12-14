@@ -8,6 +8,8 @@ import { SchoolForm } from "@/components/forms/school-form";
 import { BrandingSettings, ContentProtectionSettings } from "@/components/school/branding-settings";
 import { LevelsSettings } from "@/components/school/levels-settings";
 import { RequirePermission } from "@/components/layout/app-shell";
+import { takenSchoolCodes } from "@/lib/school-codes";
+import { updateSchoolProfile } from "@/lib/actions";
 import { useStore } from "@/lib/store";
 import { useTenant } from "@/lib/session";
 
@@ -15,7 +17,6 @@ export default function SchoolSettingsPage() {
   const { school } = useTenant();
   const schools = useStore((s) => s.schools);
   if (!school) return null;
-  const others = schools.filter((s) => s.id !== school.id);
   return (
     <RequirePermission perm="academic_sessions.update">
       <PageHeader title="School Settings" description="Your school's profile, branding, content rules and class levels." />
@@ -26,19 +27,17 @@ export default function SchoolSettingsPage() {
         <Card className="max-w-3xl">
           <CardHeader>
             <CardTitle>School profile</CardTitle>
-            <CardDescription>WAEC and GES EMIS codes must be unique across the platform. Status and structure are managed by the platform administrator.</CardDescription>
+            <CardDescription>School codes must be unique across the platform. Status and structure are managed by the platform administrator.</CardDescription>
           </CardHeader>
           <CardContent>
             <SchoolForm
               initial={school}
-              takenCodes={{ waec: new Set(others.map((s) => s.waecCode)), emis: new Set(others.map((s) => s.emisCode)) }}
+              takenCodes={takenSchoolCodes(schools, school.id)}
               submitLabel="Save changes"
               onSubmit={(v) => {
-                const st = useStore.getState();
-                st.update("schools", school.id, { ...v, shortName: v.shortName.toUpperCase(), website: v.website || undefined });
-                st.audit({ schoolId: school.id, action: "School profile updated", target: v.name, category: "school" });
+                updateSchoolProfile(school.id, v, "School profile updated");
                 toast.success("School profile saved");
-              if (!school.waecCode && !school.emisCode && (v.waecCode || v.emisCode)) toast.message("Sign in with your school code from now on", { description: `Next time, sign in with ${v.waecCode || v.emisCode} (WAEC or GES EMIS code) and your password — not your email.`, duration: 12000 });
+              if (!school.waecCode && !school.emisCode && (v.waecCode || v.emisCode)) toast.message("Sign in with your school code from now on", { description: `Next time, sign in with your school code, ${v.waecCode || v.emisCode}, and your password — not your email.`, duration: 12000 });
                 offerUsernameGeneration(school.id);
               }}
             />

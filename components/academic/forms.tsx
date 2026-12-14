@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
+import { isCalendarYearName, suggestYear, yearNameProblem } from "@/lib/academic-year";
 import type { Programme, SchoolClass, SessionType, Subject, Teacher } from "@/lib/types";
 
 const Actions = ({ onCancel, label }: { onCancel: () => void; label: string }) => (
@@ -23,13 +24,18 @@ const Actions = ({ onCancel, label }: { onCancel: () => void; label: string }) =
 
 const yearSchema = z
   .object({
-    name: z.string().regex(/^\d{4}\/\d{4}$/, "Use the format 2027/2028"),
+    name: z
+      .string()
+      .trim()
+      .superRefine((v, ctx) => {
+        const message = yearNameProblem(v);
+        if (message) ctx.addIssue({ code: "custom", message });
+      }),
     startDate: z.string().min(1, "Required"),
     endDate: z.string().min(1, "Required"),
     type: z.enum(["semester", "term", "vacation"]),
     sessions: z.array(z.object({ name: z.string().min(1, "Required"), startDate: z.string().min(1, "Required"), endDate: z.string().min(1, "Required") })).min(1),
   })
-  .refine((v) => Number(v.name.slice(5)) === Number(v.name.slice(0, 4)) + 1, { message: "The second year must follow the first", path: ["name"] })
   .refine((v) => v.endDate > v.startDate, { message: "Must be after the start date", path: ["endDate"] })
   .superRefine((v, ctx) =>
     v.sessions.forEach((s, i) => {
@@ -39,33 +45,6 @@ const yearSchema = z
     }),
   );
 export type YearValues = z.infer<typeof yearSchema>;
-
-export function suggestYear(startYear: number, type: SessionType): YearValues {
-  const y = startYear;
-  return {
-    name: `${y}/${y + 1}`,
-    startDate: `${y}-09-01`,
-    endDate: `${y + 1}-07-31`,
-    type,
-    sessions:
-      type === "vacation"
-        ? [
-            { name: "Christmas Vacation Classes", startDate: `${y}-12-14`, endDate: `${y + 1}-01-08` },
-            { name: "Easter Vacation Classes", startDate: `${y + 1}-04-06`, endDate: `${y + 1}-04-24` },
-            { name: "Long Vacation Classes", startDate: `${y + 1}-07-27`, endDate: `${y + 1}-08-28` },
-          ]
-        : type === "semester"
-        ? [
-            { name: "Semester 1", startDate: `${y}-09-01`, endDate: `${y}-12-18` },
-            { name: "Semester 2", startDate: `${y + 1}-01-11`, endDate: `${y + 1}-07-23` },
-          ]
-        : [
-            { name: "Term 1", startDate: `${y}-09-08`, endDate: `${y}-12-11` },
-            { name: "Term 2", startDate: `${y + 1}-01-11`, endDate: `${y + 1}-04-09` },
-            { name: "Term 3", startDate: `${y + 1}-04-26`, endDate: `${y + 1}-07-30` },
-          ],
-  };
-}
 
 /** Creates an academic year together with its semesters/terms. */
 export function AcademicSessionForm({ initial, takenYears, onSubmit, onCancel }: { initial: YearValues; takenYears: string[]; onSubmit: (v: YearValues) => void; onCancel: () => void }) {
@@ -89,7 +68,8 @@ export function AcademicSessionForm({ initial, takenYears, onSubmit, onCancel }:
               value={field.value}
               onChange={(v) => {
                 field.onChange(v);
-                replace(suggestYear(Number(form.getValues("name").slice(0, 4)) || new Date().getFullYear(), v as SessionType).sessions);
+                const name = form.getValues("name");
+                replace(suggestYear(Number(name.slice(0, 4)) || new Date().getFullYear(), v as SessionType, isCalendarYearName(name)).sessions);
               }}
               options={[
                 { value: "semester", label: "Semester" },

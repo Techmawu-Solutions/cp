@@ -8,6 +8,7 @@ import { LinkButton } from "@/components/common/link-button";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
 import { generateSchoolUsernames } from "@/lib/actions";
+import { countryOf } from "@/lib/data/geography";
 import { isValidWaec, needsSchoolUsername } from "@/lib/usernames";
 import { plural } from "@/lib/helpers";
 import type { ID } from "@/lib/types";
@@ -15,14 +16,15 @@ import type { ID } from "@/lib/types";
 /**
  * School username status for a school's students (spec section 10.1): explains that
  * students use platform usernames until the WAEC code is added, and offers to
- * generate WAEC-prefixed usernames once it is.
+ * generate WAEC-prefixed usernames once it is. Schools outside Ghana have no WAEC
+ * code: their students keep their platform usernames.
  */
 export function SchoolUsernameBanner({ schoolId }: { schoolId: ID }) {
   const me = useCurrentUser();
   const school = useStore((s) => s.schools.find((x) => x.id === schoolId));
   const pending = useStore((s) => s.students.filter((st) => st.schoolId === schoolId && needsSchoolUsername(st, school)).length);
   const total = useStore((s) => s.students.filter((st) => st.schoolId === schoolId).length);
-  if (!school || school.kind === "vacation" || total === 0) return null;
+  if (!school || school.kind === "vacation" || total === 0 || !countryOf(school).waec) return null;
 
   if (!isValidWaec(school.waecCode))
     return (

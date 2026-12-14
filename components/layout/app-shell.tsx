@@ -1,6 +1,7 @@
 "use client";
 
 import { useLiveAutoEnd } from "@/lib/live";
+import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Eye, LogOut, Menu, PanelLeftClose, PanelLeftOpen, ShieldAlert } from "lucide-react";
@@ -14,6 +15,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { UserMenu } from "@/components/layout/user-menu";
+import { SchoolLogo } from "@/components/common/user-avatar";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { FullPageLoader } from "@/components/common/full-page-loader";
 import { LinkButton } from "@/components/common/link-button";
@@ -123,9 +125,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button variant="ghost" size="icon" className="hidden lg:inline-flex" onClick={toggleSidebar} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
             {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
           </Button>
+          {school && navPortal !== "super-admin" && (
+            <Link href={PORTAL_HOME[navPortal]} className="flex min-w-0 items-center gap-2.5 rounded-lg px-1 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+              <SchoolLogo name={school.name} color={school.logoColor} src={school.logoUrl} size="sm" />
+              <span className="truncate text-sm font-semibold sm:text-base" title={school.name}>
+                {school.kind === "vacation" ? "Vacation Classes" : school.name}
+              </span>
+            </Link>
+          )}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <LanguageSwitcher />
-            {me.portal !== "parent" && <MessageBell />}
+            <MessageBell />
             <NotificationBell />
             <UserMenu />
           </div>

@@ -3,7 +3,7 @@
 import { StudentName } from "@/components/common/student-name";
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { BookPlus, GraduationCap, Pencil, UserMinus, UserPlus, Users } from "lucide-react";
+import { BookPlus, GraduationCap, KeyRound, Pencil, UserMinus, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
 import { DataTable } from "@/components/tables/data-table";
 import { ClassForm } from "@/components/academic/forms";
-import { isFinalLevel, levelsOf, progressionOf } from "@/lib/promotion";
+import { finalsOf, isFinalLevel, levelsOf, progressionOf } from "@/lib/promotion";
 import { GraduateClassDialog } from "@/components/academic/graduation";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { RequirePermission } from "@/components/layout/app-shell";
@@ -26,6 +26,8 @@ import { useSchoolData } from "@/lib/queries";
 import { teacherName, useCurrentUser } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { assignTeacher, enroll, placeStudents } from "@/lib/actions";
+import { needsActivation } from "@/lib/activation";
+import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import type { Student } from "@/lib/types";
 
 export default function ClassDetailPage() {
@@ -48,6 +50,9 @@ function ClassDetail() {
   const [subjectOpen, setSubjectOpen] = useState(false);
   const [graduating, setGraduating] = useState(false);
   const [removing, setRemoving] = useState<Set<string>>(new Set());
+  const [slipsFor, setSlipsFor] = useState<string[]>([]);
+  const users = useStore((s) => s.users);
+  const passwords = useStore((s) => s.passwords);
 
   const roster = useMemo(() => d.placements.filter((p) => p.classId === id).map((p) => d.byId.student.get(p.studentId)!).filter(Boolean), [d, id]);
   const subjects = useMemo(() => {
@@ -57,6 +62,9 @@ function ClassDetail() {
 
   if (!cls) return <EmptyState title="Class not found in this session" description="Classes belong to a single academic session. Switch session or go back to the class list." action={<Button onClick={() => router.push("/school/classes")}>Back to classes</Button>} />;
   const programme = d.byId.programme.get(cls.programmeId);
+  // With nobody ticked, the button covers everyone in the class who can't sign in yet.
+  const needSlip = roster.filter((s) => s.status === "active" && needsActivation(users.find((u) => u.id === s.userId), passwords)).map((s) => s.id);
+  const slipIds = removing.size ? [...removing] : needSlip;
 
   return (
     <>
@@ -68,7 +76,7 @@ function ClassDetail() {
           editable && (
             <>
               {/* Final-year students often leave after their exams, before the year ends (spec section 22.4). */}
-              {me?.can("students.promote") && d.school && d.school.kind !== "vacation" && progressionOf(d.school) === "cohort" && isFinalLevel(levelsOf(d.school), cls.level) && roster.some((s) => s.status === "active") && (
+              {me?.can("students.promote") && d.school && d.school.kind !== "vacation" && progressionOf(d.school) === "cohort" && isFinalLevel(levelsOf(d.school), cls.level, finalsOf(d.school)) && roster.some((s) => s.status === "active") && (
                 <Button variant="outline" onClick={() => setGraduating(true)}>
                   <GraduationCap /> Graduate class
                 </Button>
@@ -138,6 +146,11 @@ function ClassDetail() {
                       <UserMinus /> Remove {removing.size}
                     </Button>
                   )}
+                  {slipIds.length > 0 && me?.can("users.update") && (
+                    <Button variant="outline" onClick={() => setSlipsFor(slipIds)}>
+                      <KeyRound /> {`Sign-in slips (${slipIds.length})`}
+                    </Button>
+                  )}
                   <Button onClick={() => setAddOpen(true)}>
                     <UserPlus /> Add students
                   </Button>
@@ -189,6 +202,8 @@ function ClassDetail() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {d.schoolId && <SignInSlipsDialog open={slipsFor.length > 0} onOpenChange={(o) => !o && setSlipsFor([])} schoolId={d.schoolId} studentIds={slipsFor} />}
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-xl">

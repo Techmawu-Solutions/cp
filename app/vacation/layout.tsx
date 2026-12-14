@@ -18,8 +18,8 @@ export default function VacationLayout({ children }: { children: React.ReactNode
       <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
           <Link href="/vacation" className="flex min-w-0 items-center gap-2">
-            <Logo className="min-w-0 [&>span:last-child]:truncate" />
-            <span className="hidden rounded-full bg-orange-500/15 px-2 py-0.5 text-xs font-semibold text-orange-700 sm:inline dark:text-orange-300">Vacation Classes</span>
+            <Logo className="max-sm:w-32" />
+            <span className="hidden rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary sm:inline">Vacation Classes</span>
           </Link>
           <nav className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link href="/vacation#bundles" className="hidden px-2 text-sm text-muted-foreground hover:text-foreground sm:inline">
@@ -42,7 +42,7 @@ export default function VacationLayout({ children }: { children: React.ReactNode
                 Sign in
               </LinkButton>
             )}
-            <LinkButton href="/vacation/register" size="sm" className="bg-orange-600 text-white hover:bg-orange-500">
+            <LinkButton href="/vacation/register" size="sm">
               Register
             </LinkButton>
           </nav>
@@ -50,7 +50,7 @@ export default function VacationLayout({ children }: { children: React.ReactNode
       </header>
       {children}
       <footer className="mt-16 border-t py-8 text-center text-sm text-muted-foreground">
-        <p>ClassProject Vacation Classes · Live online classes with experienced teachers · vacation@classproject.com</p>
+        <p>Katon360 Classroom Vacation Classes · Live online classes with experienced teachers · vacation@katon360classroom.com</p>
       </footer>
     </div>
   );

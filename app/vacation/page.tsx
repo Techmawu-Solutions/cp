@@ -13,7 +13,7 @@ import { fmtDateLong } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 
 const FAQ = [
-  ["Who can join?", "Any student — whether or not your school uses ClassProject. If you already have an account from your school, sign in and your details are picked up; you only pay the vacation fee."],
+  ["Who can join?", "Any student — whether or not your school uses Katon360 Classroom. If you already have an account from your school, sign in and your details are picked up; you only pay the vacation fee."],
   ["How are classes delivered?", "Live online classes with experienced teachers, plus recordings, notes, quizzes and assignments you can access any time during the vacation."],
   ["How do I pay?", "MTN Mobile Money, Telecel Cash, AirtelTigo Money or a debit/credit card. You're enrolled as soon as your payment is confirmed."],
   ["Can I choose only some subjects?", "Yes. Pick a bundle for the best value, or choose individual subjects and pay for just those."],
@@ -30,7 +30,7 @@ export default function VacationLandingPage() {
   return (
     <main>
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-rose-600 text-white">
+      <section className="relative overflow-hidden bg-katon-navy text-white">
         <div className="absolute -top-20 -right-20 size-80 rounded-full bg-white/10" />
         <div className="absolute -bottom-24 left-10 size-64 rounded-full bg-white/5" />
         <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-14 md:grid-cols-[1.3fr_1fr] md:py-20">
@@ -41,7 +41,7 @@ export default function VacationLandingPage() {
             <h1 className="text-3xl leading-tight font-bold sm:text-5xl">{v.session.name}</h1>
             <p className="mt-4 max-w-xl text-lg text-white/90">Live online revision for BECE, WASSCE and every SHS level. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in Ghana.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <LinkButton href="/vacation/register" size="lg" className="h-11 bg-white px-5 text-base text-orange-700 hover:bg-white/90">
+              <LinkButton href="/vacation/register" size="lg" className="h-11 bg-white px-5 text-base text-katon-navy hover:bg-white/90">
                 Register now <ArrowRight />
               </LinkButton>
               <LinkButton href="/vacation#bundles" size="lg" variant="outline" className="h-11 border-white/50 bg-transparent px-5 text-base text-white hover:bg-white/10">
@@ -54,8 +54,8 @@ export default function VacationLandingPage() {
             <CardContent className="space-y-3">
               <p className="text-sm font-semibold">Levels</p>
               {v.classes.map((c) => (
-                <div key={c.id} className="flex items-center gap-3 rounded-lg bg-orange-50 p-2.5">
-                  <GraduationCap className="size-5 text-orange-600" />
+                <div key={c.id} className="flex items-center gap-3 rounded-lg bg-[#eef3ff] p-2.5">
+                  <GraduationCap className="size-5 text-primary" />
                   <span className="flex-1 text-sm font-medium">{c.name}</span>
                   <span className="text-xs text-slate-500">from {fmtGhs(Math.min(...v.subjectsFor(c.id).map((s) => v.priceOf(s.id))))}/subject</span>
                 </div>
@@ -77,7 +77,7 @@ export default function VacationLandingPage() {
           ].map((s, i) => (
             <Card key={s.title}>
               <CardContent className="space-y-2">
-                <span className="flex size-10 items-center justify-center rounded-full bg-orange-500/15 text-orange-600">
+                <span className="flex size-10 items-center justify-center rounded-full bg-primary/15 text-primary">
                   <s.icon className="size-5" />
                 </span>
                 <p className="text-xs font-semibold text-muted-foreground">STEP {i + 1}</p>
@@ -98,8 +98,8 @@ export default function VacationLandingPage() {
             {bundles.map((b) => {
               const q = quote(db, { bundleId: b.id, subjectIds: [] });
               return (
-                <Card key={b.id} className={cn("relative", b.featured && "ring-2 ring-orange-500")}>
-                  {b.featured && <Badge className="absolute top-3 right-3 bg-orange-600 text-white">Popular</Badge>}
+                <Card key={b.id} className={cn("relative", b.featured && "ring-2 ring-primary")}>
+                  {b.featured && <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground">Popular</Badge>}
                   <CardContent className="flex h-full flex-col gap-3">
                     <div>
                       <p className="text-lg font-semibold">{b.name}</p>
@@ -122,7 +122,7 @@ export default function VacationLandingPage() {
                           </p>
                         )}
                       </div>
-                      <LinkButton href={`/vacation/register?bundle=${b.id}${b.classIds.length === 1 ? `&class=${b.classIds[0]}` : ""}`} className="bg-orange-600 text-white hover:bg-orange-500">
+                      <LinkButton href={`/vacation/register?bundle=${b.id}${b.classIds.length === 1 ? `&class=${b.classIds[0]}` : ""}`}>
                         Choose
                       </LinkButton>
                     </div>
@@ -170,7 +170,7 @@ export default function VacationLandingPage() {
           </table>
         </div>
         <div className="mt-6 text-center">
-          <LinkButton href="/vacation/register?mode=subjects" size="lg" className="bg-orange-600 text-white hover:bg-orange-500">
+          <LinkButton href="/vacation/register?mode=subjects" size="lg">
             <UserPlus /> Choose my subjects
           </LinkButton>
         </div>
@@ -192,7 +192,7 @@ export default function VacationLandingPage() {
                     </p>
                     <p className="text-xs text-muted-foreground">{t.specialization}</p>
                   </div>
-                  <Video className="ml-auto size-4 text-orange-500" />
+                  <Video className="ml-auto size-4 text-primary" />
                 </CardContent>
               </Card>
             ))}
@@ -217,7 +217,7 @@ export default function VacationLandingPage() {
           ))}
         </div>
         <div className="mt-10 text-center">
-          <LinkButton href="/vacation/register" size="lg" className="h-auto min-h-11 max-w-full bg-orange-600 px-6 py-2 text-base whitespace-normal text-white hover:bg-orange-500">
+          <LinkButton href="/vacation/register" size="lg" className="h-auto min-h-11 max-w-full bg-primary px-6 py-2 text-base whitespace-normal text-primary-foreground hover:bg-primary/90">
             Register for {v.session.name} <ArrowRight />
           </LinkButton>
         </div>

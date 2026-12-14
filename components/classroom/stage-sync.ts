@@ -191,7 +191,7 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
   // ------------------------------------------------------------ channel
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;
-    const ch = new BroadcastChannel(`classproject-live:${liveId}`);
+    const ch = new BroadcastChannel(`katon360-classroom-live:${liveId}`);
     channel.current = ch;
     ch.onmessage = (e: MessageEvent<Msg>) => {
       const m = e.data;
@@ -422,7 +422,7 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
   // Its own short-lived channel: the teacher's page may already have left the room when this is sent.
   const announceEnded = useCallback(() => {
     if (typeof BroadcastChannel === "undefined") return;
-    const ch = new BroadcastChannel(`classproject-live:${liveId}`);
+    const ch = new BroadcastChannel(`katon360-classroom-live:${liveId}`);
     ch.postMessage({ k: "ended" } satisfies Msg);
     ch.close();
   }, [liveId]);

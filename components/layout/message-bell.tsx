@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { useMyConversations, useMyForums } from "@/lib/communication";
+import { previewOf } from "@/lib/chat";
 import { useCurrentUser } from "@/lib/session";
 import { fmtAgo } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,9 @@ export function MessageBell() {
   const convos = useMyConversations();
   const forums = useMyForums();
   const router = useRouter();
-  const unreadMessages = convos.reduce((a, c) => a + c.unread, 0);
+  // Muted and hidden chats don't add to the count; they still show unread in the list.
+  const quiet = (c: (typeof convos)[number]) => !!me && (!!c.conversation.mutedBy?.includes(me.user.id) || !!c.conversation.hiddenBy?.includes(me.user.id));
+  const unreadMessages = convos.reduce((a, c) => a + (quiet(c) ? 0 : c.unread), 0);
   const unreadForums = forums.filter((f) => f.unread > 0);
   const total = unreadMessages + unreadForums.reduce((a, f) => a + f.unread, 0);
   if (!me) return null;
@@ -36,7 +39,7 @@ export function MessageBell() {
         </div>
         <div className="max-h-80 overflow-y-auto">
           {convos.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No conversations yet.</p>}
-          {convos.slice(0, 6).map(({ conversation, others, last, unread }) => (
+          {convos.filter((c) => !c.conversation.hiddenBy?.includes(me.user.id)).slice(0, 6).map(({ conversation, others, last, unread }) => (
             <button key={conversation.id} className="flex w-full gap-3 border-b px-3 py-2.5 text-left last:border-0 hover:bg-muted/60" onClick={() => router.push(`/messages?c=${conversation.id}`)}>
               <UserAvatar name={others[0]?.name ?? "?"} color={others[0]?.avatarColor} size="sm" />
               <span className="min-w-0 flex-1">
@@ -45,8 +48,8 @@ export function MessageBell() {
                   {unread > 0 && <span className="ml-auto rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">{unread}</span>}
                 </span>
                 <span className="line-clamp-1 text-xs text-muted-foreground">
-                  {last?.senderId === me.user.id && "You: "}
-                  {last?.body}
+                  {last?.senderId === me.user.id && !last.call && "You: "}
+                  {previewOf(last, me.user.id).own ? <span data-no-translate>{previewOf(last, me.user.id).text}</span> : previewOf(last, me.user.id).text}
                 </span>
                 {last && <span className="text-[11px] text-muted-foreground">{fmtAgo(last.sentAt)}</span>}
               </span>

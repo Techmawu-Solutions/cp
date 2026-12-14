@@ -7,7 +7,7 @@ import { BreakdownTable } from "@/components/analytics/breakdown-table";
 import { CountryFilter, useCountryFilter } from "@/components/analytics/country-filter";
 import { useStore } from "@/lib/store";
 import { byDistrict } from "@/lib/analytics";
-import { countryById, regionById, labelWord } from "@/lib/data/geography";
+import { countryById, labelWord, regionById, regionTitle } from "@/lib/data/geography";
 
 export default function DistrictsPage() {
   return (
@@ -28,7 +28,7 @@ function Districts() {
       byDistrict(db, undefined, country?.id).map((d) => {
         const region = regionById(d.district.regionId);
         const c = countryById(region?.countryId);
-        return { ...d, id: d.district.id, name: d.district.name, sub: `${region?.name} ${c?.regionLabel ?? ""} · ${c?.name ?? ""}`, href: `/super-admin/analytics/districts/${d.district.id}` };
+        return { ...d, id: d.district.id, name: d.district.name, sub: `${region ? regionTitle(region) : ""} · ${c?.name ?? ""}`, href: `/super-admin/analytics/districts/${d.district.id}` };
       }),
     [db, country],
   );

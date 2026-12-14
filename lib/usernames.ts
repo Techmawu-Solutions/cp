@@ -8,7 +8,8 @@ import type { School, Student, Teacher, User } from "@/lib/types";
  *   against it.
  * - School username (students): the school's WAEC code, a sequence within the
  *   admission year, and the year's last two digits, e.g. 0010712-0042-26. Only issued once the school has a WAEC code;
- *   until then the student signs in with the platform username.
+ *   until then the student signs in with the platform username. Schools outside
+ *   Ghana have no WAEC code, so their students keep the platform username.
  * - Staff ID (teachers): collected from the teacher (Teacher.staffNumber).
  */
 
@@ -58,7 +59,7 @@ export function withIdentities<T>(key: string, items: T[], state: { users: User[
     const users = items as unknown as User[];
     const fresh = nextPlatformUsernames([...state.users, ...users], users.filter((u) => !u.username).length);
     let i = 0;
-    return users.map((u) => (u.username ? u : { ...u, username: fresh[i++]! })) as unknown as T[];
+    return users.map((u) => ({ ...u, username: u.username ?? fresh[i++]!, createdAt: u.createdAt ?? new Date().toISOString() })) as unknown as T[];
   }
   if (key === "students") {
     const students = items as unknown as Student[];
@@ -135,9 +136,9 @@ export function resolveSignIn(identifier: string, state: { users: User[]; studen
   }
 
   const adminGuard = (u: User): SignInMatch | null =>
-    signsInWithSchoolCode(u, state.schools) ? { ok: false, error: "School administrators sign in with the school's WAEC code or GES EMIS code." } : null;
+    signsInWithSchoolCode(u, state.schools) ? { ok: false, error: "School administrators sign in with the school's official code (in Ghana, the WAEC or GES EMIS code)." } : null;
 
-  const byEmail = state.users.find((u) => u.email.toLowerCase() === id);
+  const byEmail = state.users.find((u) => u.email?.toLowerCase() === id);
   if (byEmail) return adminGuard(byEmail) ?? { ok: true, userIds: [byEmail.id], via: "email" };
   const byPlatform = state.users.find((u) => u.username?.toLowerCase() === id);
   if (byPlatform) return adminGuard(byPlatform) ?? { ok: true, userIds: [byPlatform.id], via: "platform" };

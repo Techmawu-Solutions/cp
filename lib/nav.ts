@@ -54,6 +54,7 @@ export interface NavItem {
 }
 
 export const NAV: Record<Portal, NavItem[]> = {
+  // The order the product owner chose (FIXED_ORDER below); the pages inside each section still read A–Z.
   "super-admin": [
     { label: "Dashboard", href: "/super-admin/dashboard", icon: LayoutDashboard },
     {
@@ -66,30 +67,6 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Add School", href: "/super-admin/schools/new", perm: ["schools.create"] },
         { label: "Import Schools", href: "/super-admin/schools/import", perm: ["schools.create"] },
         { label: "School Administrators", href: "/super-admin/administrators", perm: ["users.view"] },
-      ],
-    },
-    {
-      label: "Users",
-      href: "/super-admin/users",
-      icon: Users,
-      perm: ["users.view"],
-      children: [
-        { label: "Students", href: "/super-admin/users?role=student" },
-        { label: "Teachers", href: "/super-admin/users?role=teacher" },
-        { label: "Administrators", href: "/super-admin/users?role=school_admin" },
-        { label: "All Users", href: "/super-admin/users" },
-      ],
-    },
-    {
-      label: "Import Data",
-      href: "/super-admin/import",
-      icon: FileUp,
-      perm: ["students.import", "teachers.create", "subjects.create", "programmes.create"],
-      children: [
-        { label: "Students", href: "/super-admin/import?tab=students", perm: ["students.import"] },
-        { label: "Teachers", href: "/super-admin/import?tab=teachers", perm: ["teachers.create"] },
-        { label: "Subjects", href: "/super-admin/import?tab=subjects", perm: ["subjects.create"] },
-        { label: "Programmes", href: "/super-admin/import?tab=programmes", perm: ["programmes.create"] },
       ],
     },
     {
@@ -106,7 +83,18 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Catalogue Requests", href: "/super-admin/catalogue?tab=requests" },
       ],
     },
-    { label: "Vacation Classes", href: "/super-admin/vacation", icon: Sun, perm: ["schools.view"] },
+    {
+      label: "Import Data",
+      href: "/super-admin/import",
+      icon: FileUp,
+      perm: ["students.import", "teachers.create", "subjects.create", "programmes.create"],
+      children: [
+        { label: "Students", href: "/super-admin/import?tab=students", perm: ["students.import"] },
+        { label: "Teachers", href: "/super-admin/import?tab=teachers", perm: ["teachers.create"] },
+        { label: "Subjects", href: "/super-admin/import?tab=subjects", perm: ["subjects.create"] },
+        { label: "Programmes", href: "/super-admin/import?tab=programmes", perm: ["programmes.create"] },
+      ],
+    },
     {
       label: "Content",
       href: "/super-admin/content",
@@ -121,16 +109,16 @@ export const NAV: Record<Portal, NavItem[]> = {
       ],
     },
     {
-      label: "Live Classroom",
-      href: "/super-admin/live",
-      icon: Video,
-      live: true,
-      perm: ["live_classes.view"],
+      label: "Analytics",
+      href: "/super-admin/analytics",
+      icon: BarChart3,
+      perm: ["analytics.global", "analytics.national", "analytics.region", "analytics.district"],
       children: [
-        { label: "Live Sessions", href: "/super-admin/live", live: true },
-        { label: "Recordings", href: "/super-admin/live?tab=recordings" },
-        { label: "Attendance", href: "/super-admin/live?tab=attendance" },
-        { label: "Reports", href: "/super-admin/live?tab=reports" },
+        { label: "Global", href: "/super-admin/analytics", perm: ["analytics.global"] },
+        { label: "Countries", href: "/super-admin/analytics/countries", perm: ["analytics.global"] },
+        { label: "Regions", href: "/super-admin/analytics/regions", perm: ["analytics.region", "analytics.national", "analytics.global"] },
+        { label: "Districts", href: "/super-admin/analytics/districts", perm: ["analytics.district", "analytics.region", "analytics.national", "analytics.global"] },
+        { label: "Schools", href: "/super-admin/analytics/schools", perm: ["analytics.school", "analytics.national", "analytics.global"] },
       ],
     },
     {
@@ -145,16 +133,16 @@ export const NAV: Record<Portal, NavItem[]> = {
       ],
     },
     {
-      label: "Analytics",
-      href: "/super-admin/analytics",
-      icon: BarChart3,
-      perm: ["analytics.global", "analytics.national", "analytics.region", "analytics.district"],
+      label: "Live Classroom",
+      href: "/super-admin/live",
+      icon: Video,
+      live: true,
+      perm: ["live_classes.view"],
       children: [
-        { label: "Global", href: "/super-admin/analytics", perm: ["analytics.global"] },
-        { label: "Countries", href: "/super-admin/analytics/countries", perm: ["analytics.global"] },
-        { label: "Regions", href: "/super-admin/analytics/regions", perm: ["analytics.region", "analytics.national", "analytics.global"] },
-        { label: "Districts", href: "/super-admin/analytics/districts", perm: ["analytics.district", "analytics.region", "analytics.national", "analytics.global"] },
-        { label: "Schools", href: "/super-admin/analytics/schools", perm: ["analytics.school", "analytics.national", "analytics.global"] },
+        { label: "Live Sessions", href: "/super-admin/live", live: true },
+        { label: "Recordings", href: "/super-admin/live?tab=recordings" },
+        { label: "Attendance", href: "/super-admin/live?tab=attendance" },
+        { label: "Reports", href: "/super-admin/live?tab=reports" },
       ],
     },
     {
@@ -180,6 +168,19 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Settings", href: "/super-admin/settings" },
       ],
     },
+    {
+      label: "Users",
+      href: "/super-admin/users",
+      icon: Users,
+      perm: ["users.view"],
+      children: [
+        { label: "Students", href: "/super-admin/users?role=student" },
+        { label: "Teachers", href: "/super-admin/users?role=teacher" },
+        { label: "Administrators", href: "/super-admin/users?role=school_admin" },
+        { label: "All Users", href: "/super-admin/users" },
+      ],
+    },
+    { label: "Vacation Classes", href: "/super-admin/vacation", icon: Sun, perm: ["schools.view"] },
   ],
   school: [
     { label: "Dashboard", href: "/school/dashboard", icon: LayoutDashboard },
@@ -289,6 +290,7 @@ export const NAV: Record<Portal, NavItem[]> = {
   parent: [
     { label: "Dashboard", href: "/parent/dashboard", icon: LayoutDashboard },
     { label: "My Children", href: "/parent/children", icon: Users },
+    { label: "Messages", href: "/messages", icon: MessageSquare },
     { label: "Notifications", href: "/notifications", icon: Bell },
   ],
 };
@@ -303,20 +305,40 @@ export const PORTAL_LABEL: Record<Portal, string> = {
 
 export const ROLE_ICON = { KeyRound };
 
-export function filterNav(items: NavItem[], can: (p: string[]) => boolean, ctx: { isVacation?: boolean; parentAccess?: boolean; labelOf?: (label: string) => string } = {}): NavItem[] {
-  return items
+export function filterNav(items: NavItem[], can: (p: string[]) => boolean, ctx: { isVacation?: boolean; parentAccess?: boolean; labelOf?: (label: string) => string; fixedOrder?: boolean } = {}): NavItem[] {
+  const { fixedOrder, ...inner } = ctx;
+  const shown = items
     // An item without its own permission uses its page's (lib/route-permissions), so menus match page access.
     .filter((i) => {
       const need = i.perm ?? requiredPermissions(i.href);
       return (!need || can(need)) && (!i.vacationOnly || !!ctx.isVacation) && (!i.schoolOnly || !ctx.isVacation) && (!i.parentAccessOnly || !!ctx.parentAccess);
     })
-    .map((i) => (i.children ? { ...i, children: filterNav(i.children, can, ctx) } : i))
-    .sort((a, b) => byLabel(a, b, ctx.labelOf ?? ((l) => l)));
+    .map((i) => (i.children ? { ...i, children: filterNav(i.children, can, inner) } : i));
+  return fixedOrder ? shown : shown.sort((a, b) => byLabel(a, b, ctx.labelOf ?? ((l) => l)));
 }
 
+/** Portals whose top-level items keep the order written in NAV instead of A–Z. */
+export const FIXED_ORDER: ReadonlySet<Portal> = new Set<Portal>(["super-admin"]);
+
 /**
- * Menus read A–Z at every level, in the language on screen (`labelOf` gives the displayed label);
+ * Other menus read A–Z at every level, in the language on screen (`labelOf` gives the displayed label);
  * Dashboard stays first as each portal's home (spec section 50.1).
  */
 const byLabel = (a: NavItem, b: NavItem, labelOf: (label: string) => string) =>
   a.label === "Dashboard" ? -1 : b.label === "Dashboard" ? 1 : labelOf(a.label).localeCompare(labelOf(b.label), undefined, { sensitivity: "base" });
+
+/** Whether a link covers the page being viewed: the page itself, or one below it. */
+export function isActive(pathname: string, search: string, href: string) {
+  const [path, query] = href.split("?");
+  if (query) return pathname === path && search.includes(query);
+  return pathname === path || pathname.startsWith(path + "/");
+}
+
+/**
+ * The one link to highlight in a section: the closest match to the page being viewed. "Add School"
+ * sits below "All Schools", so both cover `/super-admin/schools/new` and only the first is the page.
+ */
+export function activeLink(items: NavItem[], pathname: string, search: string): NavItem | undefined {
+  const closeness = (href: string) => (href.includes("?") ? 1000 : 0) + href.length;
+  return items.filter((i) => isActive(pathname, search, i.href)).sort((a, b) => closeness(b.href) - closeness(a.href))[0];
+}

@@ -1,7 +1,7 @@
 import type { LibraryMaterial, LibraryTopic } from "@/lib/types";
 
 /**
- * Demo content for the ClassProject library (spec section 25.3): shared
+ * Demo content for the Katon360 Classroom library (spec section 25.3): shared
  * learning materials by subject and level, published by the Super Administrator.
  */
 

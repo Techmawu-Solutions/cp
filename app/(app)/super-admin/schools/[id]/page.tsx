@@ -21,14 +21,15 @@ import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { SchoolForm } from "@/components/forms/school-form";
 import { UserForm } from "@/components/forms/user-form";
 import { RequirePermission } from "@/components/layout/app-shell";
-import { CATEGORY_LABEL, OWNERSHIP_LABEL } from "@/lib/school-meta";
+import { OWNERSHIP_LABEL, categoriesLabel } from "@/lib/school-meta";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
-import { setParentAccess, setProgressionModel, setSchoolStatus } from "@/lib/actions";
+import { setParentAccess, setProgressionModel, setSchoolStatus, updateSchoolProfile } from "@/lib/actions";
 import { PROGRESSION_LABEL, progressionOf } from "@/lib/promotion";
 import { AppSelect } from "@/components/common/app-select";
 import { Switch } from "@/components/ui/switch";
 import { dailySeries, schoolStats } from "@/lib/analytics";
+import { schoolCodesText, takenSchoolCodes } from "@/lib/school-codes";
 import { locationLabel } from "@/lib/data/geography";
 import { fmtAgo, fmtDate, fmtDateLong, fmtNumber, uid } from "@/lib/helpers";
 import { Users, UserSquare2, Video, NotebookPen } from "lucide-react";
@@ -77,7 +78,7 @@ function SchoolDetail() {
             <span>
               {school.name}
               <span className="mt-1 flex flex-wrap items-center gap-2 text-sm font-normal text-muted-foreground">
-                <StatusBadge status={school.status} /> {CATEGORY_LABEL[school.type]} · {OWNERSHIP_LABEL[school.ownership]} · WAEC {school.waecCode} · GES EMIS {school.emisCode}
+                <StatusBadge status={school.status} /> {categoriesLabel(school.categories)} · {OWNERSHIP_LABEL[school.ownership]} · {schoolCodesText(school)}
               </span>
             </span>
           </span>
@@ -326,12 +327,10 @@ function SchoolDetail() {
           </DialogHeader>
           <SchoolForm
             initial={school}
-            takenCodes={{ waec: new Set(db.schools.filter((s) => s.id !== school.id).map((s) => s.waecCode)), emis: new Set(db.schools.filter((s) => s.id !== school.id).map((s) => s.emisCode)) }}
+            takenCodes={takenSchoolCodes(db.schools, school.id)}
             onCancel={() => setEditOpen(false)}
             onSubmit={(v) => {
-              const st = useStore.getState();
-              st.update("schools", school.id, { ...v, shortName: v.shortName.toUpperCase(), website: v.website || undefined });
-              st.audit({ schoolId: school.id, action: "School updated", target: v.name, category: "school" });
+              updateSchoolProfile(school.id, v, "School updated");
               setEditOpen(false);
               toast.success("School updated");
               offerUsernameGeneration(school.id);

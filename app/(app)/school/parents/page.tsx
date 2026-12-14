@@ -39,7 +39,7 @@ function Parents() {
     return [...byParent.entries()]
       .map(([userId, ls]) => ({ user: users.find((u) => u.id === userId)!, links: ls.map((l) => ({ link: l, student: students.find((s) => s.id === l.studentId)! })).filter((x) => x.student) }))
       .filter((r) => r.user)
-      .filter((r) => !q.trim() || [r.user.name, r.user.email, ...r.links.map((x) => studentName(x.student))].some((t) => t.toLowerCase().includes(q.trim().toLowerCase())))
+      .filter((r) => !q.trim() || [r.user.name, r.user.email ?? "", ...r.links.map((x) => studentName(x.student))].some((t) => t.toLowerCase().includes(q.trim().toLowerCase())))
       .sort((a, b) => a.user.name.localeCompare(b.user.name));
   }, [links, users, students, school, q]);
 

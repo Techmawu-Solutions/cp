@@ -19,7 +19,7 @@ export default function ForgotPasswordPage() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Enter a valid email address.");
-    const user = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+    const user = users.find((u) => u.email?.toLowerCase() === email.trim().toLowerCase());
     // Always show the same confirmation so the form can't be used to discover accounts.
     setSentTo({ email, token: user ? btoa(user.id) : null });
   };
@@ -57,6 +57,7 @@ export default function ForgotPasswordPage() {
         <Label htmlFor="email">Email</Label>
         <Input id="email" type="email" className="h-10" value={email} onChange={(e) => (setEmail(e.target.value), setError(null))} aria-invalid={!!error} />
         {error && <p className="text-xs text-destructive">{error}</p>}
+        <p className="text-xs text-muted-foreground">No email on your account? Ask your school for a new sign-in slip.</p>
       </div>
       <Button type="submit" size="lg" className="mt-4 h-10 w-full">
         Send reset link

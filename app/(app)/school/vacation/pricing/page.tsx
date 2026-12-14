@@ -106,7 +106,7 @@ function Pricing() {
               <CardContent className="space-y-2">
                 <div className="flex items-start gap-2">
                   <p className="flex-1 font-semibold">{b.name}</p>
-                  {b.featured && <Star className="size-4 fill-orange-400 text-orange-400" />}
+                  {b.featured && <Star className="size-4 fill-primary/60 text-primary/60" />}
                   {!b.active && <Badge variant="outline">Hidden</Badge>}
                 </div>
                 <p className="text-xs text-muted-foreground">{b.classIds.length ? b.classIds.map((id) => d.byId.class.get(id)?.name).join(", ") : "All levels"}</p>

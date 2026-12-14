@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, UploadCloud, X }
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
@@ -13,8 +14,8 @@ import { cn } from "@/lib/utils";
 export interface ImportIssue {
   field: string;
   message: string;
-  /** "warning" is shown but doesn't block the row from importing. */
-  kind?: "error" | "duplicate" | "warning";
+  /** "warning" is shown but doesn't block the row from importing. "review" blocks it until someone chooses to import it anyway. */
+  kind?: "error" | "duplicate" | "review" | "warning";
 }
 
 const STEPS = ["Upload file", "Validate & preview", "Confirm import"];
@@ -81,18 +82,22 @@ export function ImportWizard<T extends Record<string, string>>({
   const [busy, setBusy] = useState(false);
   const [skipInvalid, setSkipInvalid] = useState(true);
   const [dragging, setDragging] = useState(false);
+  /** Rows someone looked at and chose to import although they may already exist. */
+  const [approved, setApproved] = useState<Set<T>>(new Set());
   const input = useRef<HTMLInputElement>(null);
 
   const issues = useMemo(() => validate(rows), [rows, validate]);
   const blocking = (list: ImportIssue[]) => list.some((i) => i.kind !== "warning");
-  const invalidCount = issues.filter(blocking).length;
+  const reviewOnly = (list: ImportIssue[]) => blocking(list) && list.every((i) => i.kind === "review" || i.kind === "warning");
+  const stopped = (i: number) => blocking(issues[i]!) && !(reviewOnly(issues[i]!) && approved.has(rows[i]!));
+  const invalidCount = rows.filter((_, i) => stopped(i)).length;
   const warningCount = issues.filter((l) => !blocking(l) && l.length > 0).length;
-  const validRows = rows.filter((_, i) => !blocking(issues[i]!));
+  const validRows = rows.filter((_, i) => !stopped(i));
   const summary = useMemo(() => {
     const counts = new Map<string, number>();
-    issues.forEach((list) => list.filter((i) => i.kind !== "warning").forEach((i) => counts.set(i.message, (counts.get(i.message) ?? 0) + 1)));
+    issues.forEach((list, i) => !approved.has(rows[i]!) && list.filter((i) => i.kind !== "warning").forEach((i) => counts.set(i.message, (counts.get(i.message) ?? 0) + 1)));
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  }, [issues]);
+  }, [issues, approved, rows]);
 
   const handleFile = async (f: File) => {
     setError(null);
@@ -112,6 +117,7 @@ export function ImportWizard<T extends Record<string, string>>({
       if (missing.length) throw new Error(`Missing required column${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}. Download the template to see the expected format.`);
       setFile(f);
       setRows(parsed as T[]);
+      setApproved(new Set());
       setStep(1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't read that file.");
@@ -187,7 +193,7 @@ export function ImportWizard<T extends Record<string, string>>({
                     <ul className="mt-1 space-y-0.5">
                       {summary.map(([msg, n]) => (
                         <li key={msg}>
-                          {n} × {msg.toLowerCase()}
+                          {n} × {msg}
                         </li>
                       ))}
                     </ul>
@@ -216,14 +222,32 @@ export function ImportWizard<T extends Record<string, string>>({
                     {rows.map((r, i) => {
                       const rowIssues = issues[i]!;
                       return (
-                        <TableRow key={i} className={cn(blocking(rowIssues) && "bg-red-500/5")}>
+                        <TableRow key={i} className={cn(stopped(i) && "bg-red-500/5")}>
                           <TableCell className="text-muted-foreground tabular-nums">{i + 2}</TableCell>
                           {previewColumns.map((c) => (
                             <TableCell key={c.key} className={cn(rowIssues.some((x) => x.field === c.key && x.kind !== "warning") && "font-medium text-red-600 dark:text-red-400")}>
                               {r[c.key] || <span className="text-muted-foreground italic">empty</span>}
                             </TableCell>
                           ))}
-                          <TableCell>{renderStatus(rowIssues)}</TableCell>
+                          <TableCell>
+                            {renderStatus(rowIssues)}
+                            {reviewOnly(rowIssues) && (
+                              <label className="mt-1.5 flex items-center gap-1.5 text-xs whitespace-nowrap">
+                                <Checkbox
+                                  checked={approved.has(r)}
+                                  onCheckedChange={(c) =>
+                                    setApproved((prev) => {
+                                      const next = new Set(prev);
+                                      if (c) next.add(r);
+                                      else next.delete(r);
+                                      return next;
+                                    })
+                                  }
+                                />
+                                Import anyway
+                              </label>
+                            )}
+                          </TableCell>
                           <TableCell>
                             <Button variant="ghost" size="icon-xs" aria-label="Remove row" onClick={() => setRows(rows.filter((_, j) => j !== i))}>
                               <X />

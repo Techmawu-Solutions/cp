@@ -16,7 +16,8 @@ import { UserForm } from "@/components/forms/user-form";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
 import { fmtAgo, uid } from "@/lib/helpers";
-import type { User } from "@/lib/types";
+import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
+import type { Student, User } from "@/lib/types";
 
 const TITLES: Record<string, string> = { student: "Students", teacher: "Teachers", school_admin: "Administrators" };
 
@@ -29,6 +30,7 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
   const studentByUser = new Map(useStore((s) => s.students).map((st) => [st.userId, st]));
   const me = useCurrentUser();
   const [editing, setEditing] = useState<User | "new" | null>(null);
+  const [slipFor, setSlipFor] = useState<Student | null>(null);
 
   const role = roles.find((r) => r.key === roleKey);
   const rows = useMemo(() => (role ? users.filter((u) => u.roleId === role.id) : users), [users, role]);
@@ -52,7 +54,7 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
           <UserAvatar name={u.name} color={u.avatarColor} size="sm" />
           <div className="min-w-0">
             <p className="truncate font-medium">{u.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+            <p className="truncate text-xs text-muted-foreground">{u.email ?? "No email"}</p>
             {u.username && <p className="truncate font-mono text-[11px] text-muted-foreground">{u.username}</p>}
           </div>
         </div>
@@ -78,6 +80,9 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
+                  // A reset link needs an email; a student without one gets a new sign-in slip (spec section 10.1).
+                  const record = !u.email && studentByUser.get(u.id);
+                  if (record) return setSlipFor(record);
                   useStore.getState().setPassword(u.id, "password");
                   toast.success("Password reset", { description: `A reset link was sent to ${u.email}. (Prototype: password set to "password".)` });
                 }}
@@ -117,7 +122,7 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
         key={roleKey}
         rows={rows}
         columns={columns}
-        search={(u) => `${u.name} ${u.email} ${u.username ?? ""} ${studentByUser.get(u.id)?.indexNumber ?? ""} ${studentByUser.get(u.id)?.studentNumber ?? ""}`}
+        search={(u) => `${u.name} ${u.email ?? ""} ${u.username ?? ""} ${studentByUser.get(u.id)?.indexNumber ?? ""} ${studentByUser.get(u.id)?.studentNumber ?? ""}`}
         searchPlaceholder="Search name, email, username, student ID or index number…"
         initialSort={{ key: "name", dir: "asc" }}
         filters={[
@@ -125,8 +130,9 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
           { key: "school", label: "Schools", options: [{ value: "__platform", label: "Platform" }, ...schools.filter((s) => users.some((u) => u.schoolId === s.id)).map((s) => ({ value: s.id, label: s.name }))], predicate: (u, v) => (v === "__platform" ? u.schoolId === null : u.schoolId === v) },
           { key: "status", label: "Statuses", options: ["active", "invited", "disabled"].map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) })), predicate: (u, v) => u.status === v },
         ]}
-        toolbar={<ExportButton filename="users" header={["Name", "Email", "Platform username", "Role", "School", "Status"]} rows={() => rows.map((u) => [u.name, u.email, u.username ?? "", roleNames(u), schoolName(u.schoolId), u.status])} />}
+        toolbar={<ExportButton filename="users" header={["Name", "Email", "Platform username", "Role", "School", "Status"]} rows={() => rows.map((u) => [u.name, u.email ?? "", u.username ?? "", roleNames(u), schoolName(u.schoolId), u.status])} />}
       />
+      {slipFor && <SignInSlipsDialog open onOpenChange={(o) => !o && setSlipFor(null)} schoolId={slipFor.schoolId} studentIds={[slipFor.id]} />}
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
@@ -139,10 +145,10 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
               onCancel={() => setEditing(null)}
               onSubmit={(v) => {
                 const st = useStore.getState();
-                const payload = { name: v.name, email: v.email, phone: v.phone, roleId: v.roleId, schoolId: v.schoolId || null, status: v.status };
+                const payload = { name: v.name, email: v.email || undefined, phone: v.phone, roleId: v.roleId, schoolId: v.schoolId || null, status: v.status };
                 if (editing === "new") {
                   st.insert("users", { id: uid("usr"), avatarColor: "#0891b2", ...payload });
-                  st.audit({ schoolId: payload.schoolId, action: "User created", target: `${v.name} (${v.email})`, category: "user" });
+                  st.audit({ schoolId: payload.schoolId, action: "User created", target: v.email ? `${v.name} (${v.email})` : v.name, category: "user" });
                   toast.success("User created");
                 } else {
                   const rolesChanged = editing.roleId !== v.roleId;

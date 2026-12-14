@@ -128,7 +128,7 @@ The CPU is often called the "brain" of the computer. It has three main parts: th
           scorm: {
             version: "1.2",
             versionLabel: "SCORM 1.2",
-            identifier: "CLASSPROJECT_COMPUTER_BASICS",
+            identifier: "KATON360_CLASSROOM_COMPUTER_BASICS",
             scos: [
               { id: "ITEM_LESSON", title: "Parts of a computer", href: "lesson.html" },
               { id: "ITEM_QUIZ", title: "Quick check", href: "quiz.html", masteryScore: 60 },

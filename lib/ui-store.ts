@@ -29,6 +29,6 @@ export const useUi = create<UiState>()(
       navigatingTo: null,
       setNavigatingTo: (navigatingTo) => set({ navigatingTo }),
     }),
-    { name: "classproject-ui", storage: createJSONStorage(() => localStorage), partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, deviceAlerts: s.deviceAlerts }) },
+    { name: "katon360-classroom-ui", storage: createJSONStorage(() => localStorage), partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, deviceAlerts: s.deviceAlerts }) },
   ),
 );

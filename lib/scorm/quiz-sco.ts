@@ -56,8 +56,8 @@ ${a.description ? `<p>${esc(a.description)}</p>` : ""}
       items.forEach(function (_, pos) { html += '<div class="row"><span>' + (pos + 1) + '.</span><select name="' + n + "_" + pos + '"><option value="">Choose…</option>' + mixed.map(function (x) { return '<option value="' + x.j + '">' + h(x.o) + "</option>"; }).join("") + "</select></div>"; }); }
     else if (q.type === "drag_words") { var bank = shuffle((q.answers || []).concat(q.distractors || []));
       (q.answers || []).forEach(function (_, b) { html += '<div class="row"><span>Blank ' + (b + 1) + '</span><select name="' + n + "_" + b + '"><option value="">Choose…</option>' + bank.map(function (w) { return '<option value="' + h(w) + '">' + h(w) + "</option>"; }).join("") + "</select></div>"; }); }
-    else html += '<textarea name="' + n + '" placeholder="' + (q.type === "file" ? "Describe your work — upload the file on ClassProject" : "Your answer") + '"></textarea>';
-    if (!AUTO[q.type]) html += '<p class="mark">Marked by your teacher on ClassProject — not scored in this package.</p>';
+    else html += '<textarea name="' + n + '" placeholder="' + (q.type === "file" ? "Describe your work — upload the file on Katon360 Classroom" : "Your answer") + '"></textarea>';
+    if (!AUTO[q.type]) html += '<p class="mark">Marked by your teacher on Katon360 Classroom — not scored in this package.</p>';
     html += '<div class="fb" id="fb' + i + '"></div></div>';
     form.insertAdjacentHTML("beforeend", html);
   });

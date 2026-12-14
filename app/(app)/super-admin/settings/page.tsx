@@ -77,8 +77,8 @@ export default function PlatformSettingsPage() {
             </label>
             <label className="flex items-center justify-between gap-4">
               <span>
-                <span className="block text-sm font-medium">ClassProject Open recommendations</span>
-                <span className="text-xs text-muted-foreground">Students see free courses from ClassProject Open matched to their subjects. Only subjects and level are shared — never who the student is.</span>
+                <span className="block text-sm font-medium">Katon360 Classroom Open recommendations</span>
+                <span className="text-xs text-muted-foreground">Students see free courses from Katon360 Classroom Open matched to their subjects. Only subjects and level are shared — never who the student is.</span>
               </span>
               <Switch checked={draft.moocRecommendations !== false} onCheckedChange={(v) => set("moocRecommendations", v)} />
             </label>

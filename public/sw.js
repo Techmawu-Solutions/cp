@@ -1,4 +1,4 @@
-/* ClassProject service worker: shows device notifications and makes the app installable. */
+/* Katon360 Classroom service worker: shows device notifications and makes the app installable. */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
@@ -11,7 +11,7 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "ClassProject", {
+    self.registration.showNotification(data.title || "Katon360 Classroom", {
       body: data.body,
       icon: "/icon-192.png",
       badge: "/icon-192.png",
@@ -21,7 +21,7 @@ self.addEventListener("push", (event) => {
   );
 });
 
-// Tapping a notification focuses an open ClassProject window (or opens one) on the linked page.
+// Tapping a notification focuses an open Katon360 Classroom window (or opens one) on the linked page.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const href = (event.notification.data && event.notification.data.href) || "/";

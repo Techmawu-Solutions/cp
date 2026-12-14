@@ -21,6 +21,7 @@ import { fmtDateLong } from "@/lib/helpers";
 import {
   OUTCOME_LABEL,
   defaultOutcome,
+  finalsOf,
   isFinalLevel,
   levelsOf,
   needsClass,
@@ -150,6 +151,7 @@ const STEPS = ["Sessions", "Classes", "Students", "Review"] as const;
 function Wizard({ school }: { school: School }) {
   const db = useStore();
   const levels = levelsOf(school);
+  const finals = finalsOf(school);
   const yearStart = (s: AcademicSession) => db.academicYears.find((y) => y.id === s.academicYearId)?.startDate ?? s.startDate;
   const sessions = db.academicSessions.filter((s) => s.schoolId === school.id).sort((a, b) => b.startDate.localeCompare(a.startDate));
   const placedIn = (id: ID) => db.placements.filter((p) => p.sessionId === id).length;
@@ -224,7 +226,7 @@ function Wizard({ school }: { school: School }) {
           </div>
         )}
 
-        {step > 0 && from && to && <Plan key={`${fromId}:${toId}`} school={school} levels={levels} from={from} to={to} step={step} setStep={setStep} label={label} />}
+        {step > 0 && from && to && <Plan key={`${fromId}:${toId}`} school={school} levels={levels} finals={finals} from={from} to={to} step={step} setStep={setStep} label={label} />}
       </CardContent>
     </Card>
   );
@@ -236,7 +238,7 @@ function Notice({ children }: { children: React.ReactNode }) {
 
 type Override = { outcome: PromotionOutcome; toClassId?: ID };
 
-function Plan({ school, levels, from, to, step, setStep, label }: { school: School; levels: string[]; from: AcademicSession; to: AcademicSession; step: number; setStep: (n: number) => void; label: (s: AcademicSession | undefined) => string }) {
+function Plan({ school, levels, finals, from, to, step, setStep, label }: { school: School; levels: string[]; finals: string[]; from: AcademicSession; to: AcademicSession; step: number; setStep: (n: number) => void; label: (s: AcademicSession | undefined) => string }) {
   const db = useStore();
   const programmeCode = useMemo(() => {
     const m = new Map(db.programmes.filter((p) => p.sessionId === from.id || p.sessionId === to.id).map((p) => [p.id, p.code]));
@@ -246,7 +248,7 @@ function Plan({ school, levels, from, to, step, setStep, label }: { school: Scho
   const byLevel = (a: SchoolClass, b: SchoolClass) => rank(a) - rank(b) || a.name.localeCompare(b.name, undefined, { numeric: true });
   const fromClasses = useMemo(() => db.classes.filter((c) => c.sessionId === from.id).sort(byLevel), [db.classes, from.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const toClasses = useMemo(() => db.classes.filter((c) => c.sessionId === to.id).sort(byLevel), [db.classes, to.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const suggested = useMemo(() => suggestClassMap(fromClasses, toClasses, levels, programmeCode), [fromClasses, toClasses, levels, programmeCode]);
+  const suggested = useMemo(() => suggestClassMap(fromClasses, toClasses, levels, programmeCode, finals), [fromClasses, toClasses, levels, programmeCode, finals]);
   const [classMap, setClassMap] = useState<Record<ID, ID | undefined>>(() => suggested.promote);
   const [overrides, setOverrides] = useState<Record<ID, Override>>({});
   const [form, setForm] = useState<GraduationForm>(() => graduationForm(from.endDate));
@@ -268,7 +270,7 @@ function Plan({ school, levels, from, to, step, setStep, label }: { school: Scho
   const rows: PlannedStudent[] = roster.map(({ student, classId }) => {
     const level = classById.get(classId)?.level ?? "";
     const o = overrides[student.id];
-    const outcome = o?.outcome ?? defaultOutcome(levels, level);
+    const outcome = o?.outcome ?? defaultOutcome(levels, level, finals);
     const toClassId = o?.toClassId ?? (outcome === "promote" ? classMap[classId] : outcome === "repeat" ? suggested.repeat[classId] : undefined);
     return { studentId: student.id, fromClassId: classId, outcome, toClassId: needsClass(outcome) ? toClassId : undefined };
   });
@@ -293,8 +295,8 @@ function Plan({ school, levels, from, to, step, setStep, label }: { school: Scho
           )}
           <div className="divide-y rounded-lg border">
             {fromClasses.map((c) => {
-              const final = isFinalLevel(levels, c.level);
-              const next = nextLevel(levels, c.level);
+              const final = isFinalLevel(levels, c.level, finals);
+              const next = nextLevel(levels, c.level, finals);
               return (
                 <div key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
                   <div className="min-w-32 flex-1">
@@ -352,7 +354,7 @@ function Plan({ school, levels, from, to, step, setStep, label }: { school: Scho
                       className="w-full sm:w-44"
                       value={r.outcome}
                       onChange={(v) => setOverrides((o) => ({ ...o, [r.studentId]: { outcome: v as PromotionOutcome } }))}
-                      options={outcomesFor(levels, level).map((o) => ({ value: o, label: OUTCOME_LABEL[o] }))}
+                      options={outcomesFor(levels, level, finals).map((o) => ({ value: o, label: OUTCOME_LABEL[o] }))}
                       aria-label={`Outcome for ${studentName(student)}`}
                     />
                     {needsClass(r.outcome) ? (

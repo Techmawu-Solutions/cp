@@ -86,7 +86,7 @@ function NotificationPrefs() {
   }, []);
 
   if (!me) return null;
-  const hasEmail = /\S+@\S+\.\S+/.test(me.user.email);
+  const hasEmail = /\S+@\S+\.\S+/.test(me.user.email ?? "");
   const emailOn = me.user.emailNotifications !== false;
   const deviceOn = deviceAlerts && permission === "granted";
 
@@ -123,7 +123,7 @@ function NotificationPrefs() {
             <span>
               <span className="block text-sm font-medium">Device notifications</span>
               <span className="text-xs text-muted-foreground">
-                {permission === "unsupported" ? "Not supported in this browser. On iPhone, add ClassProject to your Home Screen first." : permission === "denied" ? "Blocked in your browser's site settings." : "Pop-up alerts on this phone or computer, even when ClassProject is in the background."}
+                {permission === "unsupported" ? "Not supported in this browser. On iPhone, add Katon360 Classroom to your Home Screen first." : permission === "denied" ? "Blocked in your browser's site settings." : "Pop-up alerts on this phone or computer, even when Katon360 Classroom is in the background."}
               </span>
             </span>
           </span>
@@ -144,11 +144,11 @@ function NotificationPrefs() {
                 if (outcome === "accepted") setInstall(null);
               }}
             >
-              <Download /> Install ClassProject app
+              <Download /> Install Katon360 Classroom app
             </Button>
           )}
-          {!install && !standalone && <p className="text-xs text-muted-foreground">Tip: install ClassProject from your browser menu (“Install app” or “Add to Home Screen”) to get alerts like a native app.</p>}
-          {standalone && <p className="text-xs text-muted-foreground">You&apos;re using the installed ClassProject app.</p>}
+          {!install && !standalone && <p className="text-xs text-muted-foreground">Tip: install Katon360 Classroom from your browser menu (“Install app” or “Add to Home Screen”) to get alerts like a native app.</p>}
+          {standalone && <p className="text-xs text-muted-foreground">You&apos;re using the installed Katon360 Classroom app.</p>}
         </div>
       </CardContent>
     </Card>

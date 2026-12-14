@@ -13,7 +13,7 @@ import { useStore } from "@/lib/store";
 import type { School } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const DEFAULT_PRIMARY = "#2563eb";
+const DEFAULT_PRIMARY = "#0066ff";
 
 /** School admin: logo and interface colours for everyone in the school (spec section 5.2). */
 export function BrandingSettings({ school }: { school: School }) {
@@ -177,10 +177,6 @@ function Preview({ name, color, logo, primary, sidebar }: { name: string; color:
       <p className="text-sm font-medium">Preview</p>
       <div className="flex h-56 overflow-hidden rounded-xl border text-[11px] shadow-sm" aria-hidden>
         <div className="flex w-24 shrink-0 flex-col gap-1 border-r p-2" style={{ background: sbBg, color: sbFg }}>
-          <div className="mb-1 flex items-center gap-1">
-            <SchoolLogo name={name} color={color} src={logo} size="sm" className="size-5 rounded text-[8px]" />
-            <span className="truncate font-semibold">{name.split(" ")[0]}</span>
-          </div>
           <span className="rounded px-1.5 py-1 font-medium" style={{ background: active, color: activeFg }}>
             Dashboard
           </span>
@@ -190,7 +186,11 @@ function Preview({ name, color, logo, primary, sidebar }: { name: string; color:
             </span>
           ))}
         </div>
-        <div className="flex-1 space-y-2 bg-background p-3">
+        <div className="min-w-0 flex-1 space-y-2 bg-background p-3">
+          <div className="-mx-3 -mt-3 flex items-center gap-1.5 border-b px-3 py-2">
+            <SchoolLogo name={name} color={color} src={logo} size="sm" className="size-5 rounded text-[8px]" />
+            <span className="truncate font-semibold">{name}</span>
+          </div>
           <p className="text-xs font-semibold">Good morning</p>
           <div className="space-y-1 rounded-md border bg-card p-2">
             <p className="font-medium">ICT — SHS 1A</p>

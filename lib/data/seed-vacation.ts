@@ -64,9 +64,9 @@ export function seedVacation(db: DB, t: Time) {
     id: sid,
     kind: "vacation",
     guardianAlerts: { enabled: true, lateAfterMinutes: 10, awayMinutes: 5 },
-    name: "ClassProject Vacation Classes",
+    name: "Katon360 Classroom Vacation Classes",
     shortName: "EVC",
-    type: "SHS",
+    categories: ["SHS"],
     ownership: "private",
     waecCode: "",
     emisCode: "",
@@ -74,15 +74,15 @@ export function seedVacation(db: DB, t: Time) {
     districtId: DISTRICTS.find((d) => d.name === "Accra Metro")!.id,
     address: "Online — live virtual classes",
     phone: "+233 30 290 0000",
-    email: "vacation@classproject.com",
-    website: "https://classproject.com/vacation",
+    email: "vacation@katon360classroom.com",
+    website: "https://katon360classroom.com/vacation",
     logoColor: "#ea580c",
     status: "active",
     dateOnboarded: "2026-06-01T09:00:00.000Z",
     sessionStructure: "vacation",
     stats: { students: 0, teachers: 0, activeStudents: 0, activeTeachers: 0, liveClasses: 0, assignments: 0, quizzes: 0, engagement: 0 },
   });
-  const admin: User = { id: "usr_vac_admin", name: "Adwoa Mensah-Bonsu", email: "vacation@classproject.com", roleId: "role_school_admin", schoolId: sid, status: "active", lastActive: minutesFromNow(-12), avatarColor: "#ea580c" };
+  const admin: User = { id: "usr_vac_admin", name: "Adwoa Mensah-Bonsu", email: "vacation@katon360classroom.com", roleId: "role_school_admin", schoolId: sid, status: "active", lastActive: minutesFromNow(-12), avatarColor: "#ea580c" };
   db.users.push(admin);
 
   db.academicYears.push({ id: "ay_vac_2627", schoolId: sid, name: "2026/2027", startDate: "2026-09-01", endDate: "2027-08-31" });
@@ -124,7 +124,7 @@ export function seedVacation(db: DB, t: Time) {
     { id: "tch_vac_osei", userId: "usr_rv_t_osei", title: "Mr.", first: "Daniel", last: "Osei", spec: "Economics, Financial Accounting", codes: ["ECON", "FACC"], existing: true },
   ];
   teachers.forEach((tc, i) => {
-    if (!tc.existing) db.users.push({ id: tc.userId, name: `${tc.title} ${tc.first} ${tc.last}`, email: `${tc.first.toLowerCase()}.${tc.last.toLowerCase()}@vacation.classproject.com`, roleId: "role_teacher", schoolId: sid, status: "active", lastActive: at(-r.int(0, 3), r.int(8, 20)), avatarColor: AVATAR_COLORS[(i + 3) % AVATAR_COLORS.length]! });
+    if (!tc.existing) db.users.push({ id: tc.userId, name: `${tc.title} ${tc.first} ${tc.last}`, email: `${tc.first.toLowerCase()}.${tc.last.toLowerCase()}@vacation.katon360classroom.com`, roleId: "role_teacher", schoolId: sid, status: "active", lastActive: at(-r.int(0, 3), r.int(8, 20)), avatarColor: AVATAR_COLORS[(i + 3) % AVATAR_COLORS.length]! });
     db.teachers.push({ id: tc.id, userId: tc.userId, schoolId: sid, staffNumber: `EVC/T/${String(i + 1).padStart(3, "0")}`, title: tc.title, firstName: tc.first, lastName: tc.last, gender: tc.title === "Mr." ? "M" : "F", specialization: tc.spec, phone: `+233 24 ${r.int(100, 999)} ${r.int(1000, 9999)}`, status: "active" });
   });
 
@@ -214,9 +214,9 @@ export function seedVacation(db: DB, t: Time) {
     const inClass = db.enrollments.filter((e) => e.classId === math3.classId && e.subjectId === math3.subjectId).map((e) => db.students.find((x) => x.id === e.studentId)).filter((x): x is Student => !!x && !!x.guardianPhone);
     const sms = (st: Student, kind: SmsMessage["kind"], body: string, minute: number): SmsMessage => ({ id: `sms_vac_${st.id}_${kind}`, schoolId: sid, studentId: st.id, liveSessionId: "live_vac_1", kind, to: st.guardianPhone, body, sentAt: at(-1, 17, minute), status: "sent" });
     const [a1, a2, l1] = inClass.slice(-3);
-    if (a1) db.smsMessages.push(sms(a1, "live_absent", `ClassProject Vacation Classes: ${a1.firstName} has not joined today's Core Mathematics live class, which started at 5:00 PM. Please remind them to join.`, 10));
-    if (a2) db.smsMessages.push(sms(a2, "live_absent", `ClassProject Vacation Classes: ${a2.firstName} has not joined today's Core Mathematics live class, which started at 5:00 PM. Please remind them to join.`, 10));
-    if (l1) db.smsMessages.push(sms(l1, "live_left_early", `ClassProject Vacation Classes: ${l1.firstName} left today's Core Mathematics live class at 5:24 PM, before it ends at 6:00 PM, and has not rejoined.`, 29));
+    if (a1) db.smsMessages.push(sms(a1, "live_absent", `Katon360 Classroom Vacation Classes: ${a1.firstName} has not joined today's Core Mathematics live class, which started at 5:00 PM. Please remind them to join.`, 10));
+    if (a2) db.smsMessages.push(sms(a2, "live_absent", `Katon360 Classroom Vacation Classes: ${a2.firstName} has not joined today's Core Mathematics live class, which started at 5:00 PM. Please remind them to join.`, 10));
+    if (l1) db.smsMessages.push(sms(l1, "live_left_early", `Katon360 Classroom Vacation Classes: ${l1.firstName} left today's Core Mathematics live class at 5:24 PM, before it ends at 6:00 PM, and has not rejoined.`, 29));
     db.assessments.push({ id: "asm_vac_math3_q1", schoolId: sid, sessionId, courseId: math3.id, subjectId: math3.subjectId, classId: math3.classId, teacherId: math3.teacherId, title: "Diagnostic Quiz — Algebra", description: "Ten-minute check before we start.", type: "quiz", totalMarks: 6, durationMinutes: 10, dueDate: at(3, 23, 59), status: "published", createdAt: at(-1, 9), questions: [
       { id: "vq1", type: "mcq", prompt: "Solve 2x + 3 = 11.", options: ["x = 3", "x = 4", "x = 7", "x = 8"], answer: "1", marks: 2 },
       { id: "vq2", type: "true_false", prompt: "(a + b)² = a² + b²", answer: "false", marks: 2 },

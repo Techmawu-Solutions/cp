@@ -17,44 +17,63 @@ import { PageHeader } from "@/components/common/page-header";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
 import { RequirePermission } from "@/components/layout/app-shell";
-import { CATEGORY_LABEL, OWNERSHIP_LABEL, SCHOOL_CATEGORIES, SCHOOL_OWNERSHIPS, parentAccessDefault } from "@/lib/school-meta";
+import { CategoryPicker } from "@/components/forms/category-picker";
+import { PhoneInput } from "@/components/forms/phone-input";
+import { OWNERSHIP_LABEL, SCHOOL_CATEGORIES, SCHOOL_OWNERSHIPS, SHORT_NAME_MAX, categoriesLabel, parentAccessDefault } from "@/lib/school-meta";
+import { phoneProblem, redial } from "@/lib/phone";
 import { useStore } from "@/lib/store";
 import { onboardSchool, sessionNames } from "@/lib/actions";
-import { COUNTRIES, DEFAULT_COUNTRY, countryById, districtById, districtsOf, regionById, regionsOf, labelWord } from "@/lib/data/geography";
+import { isCalendarYearName, suggestYear, yearNameProblem } from "@/lib/academic-year";
+import { schoolCodeFields, takenSchoolCodes, waecNeed, type TakenCodes } from "@/lib/school-codes";
+import type { SchoolType } from "@/lib/types";
+import { COUNTRY_OPTIONS, countryById, DEFAULT_COUNTRY, districtById, districtsOf, labelWord, regionById, regionsOf } from "@/lib/data/geography";
 import { fmtDateLong } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["School", "Codes", "Location", "Administrator", "Academic year", "Sessions", "Activate"] as const;
+const STEPS = ["Location", "School", "Codes", "Administrator", "Academic year", "Sessions", "Activate"] as const;
 
-const schema = z
-  .object({
+const fieldsSchema = z.object({
     name: z.string().trim().min(3, "Enter the school's full name"),
-    shortName: z.string().trim().min(2, "2–6 characters").max(6, "2–6 characters"),
-    type: z.enum(SCHOOL_CATEGORIES),
+    shortName: z.string().trim().min(2, `2–${SHORT_NAME_MAX} characters`).max(SHORT_NAME_MAX, `2–${SHORT_NAME_MAX} characters`),
+    categories: z.array(z.enum(SCHOOL_CATEGORIES)).min(1, "Choose at least one category"),
     ownership: z.enum(SCHOOL_OWNERSHIPS, "Select public or private"),
     parentAccess: z.boolean(),
-    waecCode: z.string().trim().regex(/^\d{7}$/, "WAEC codes are 7 digits"),
-    emisCode: z.string().trim().regex(/^\d{6,10}$/, "GES EMIS codes are 6–10 digits"),
+    // Checked by schoolCodeFields, since each country has its own codes.
+    waecCode: z.string(),
+    emisCode: z.string(),
     countryId: z.string().min(1, "Select a country"),
     regionId: z.string().min(1, "Select a region"),
     districtId: z.string().min(1, "Select a district"),
     address: z.string().trim().min(3, "Enter the address"),
-    phone: z.string().trim().regex(/^\+?[\d\s]{9,16}$/, "Enter a valid phone number"),
+    phone: z.string().trim().superRefine((v, ctx) => {
+      const message = phoneProblem(v);
+      if (message) ctx.addIssue({ code: "custom", message });
+    }),
     email: z.string().trim().email("Enter a valid email"),
     website: z.union([z.literal(""), z.string().url("Enter a full URL")]),
     adminName: z.string().trim().min(3, "Enter the administrator's full name"),
     adminEmail: z.string().trim().email("Enter a valid email"),
-    adminPhone: z.string().trim().optional(),
-    yearName: z.string().regex(/^\d{4}\/\d{4}$/, "Use the format 2026/2027"),
+    adminPhone: z.string().trim().superRefine((v, ctx) => {
+      const message = v && phoneProblem(v);
+      if (message) ctx.addIssue({ code: "custom", message });
+    }),
+    yearName: z.string().superRefine((v, ctx) => {
+      const message = yearNameProblem(v);
+      if (message) ctx.addIssue({ code: "custom", message });
+    }),
     yearStart: z.string().min(1, "Pick a start date"),
     yearEnd: z.string().min(1, "Pick an end date"),
     structure: z.enum(["semester", "term"]),
     sessions: z.array(z.object({ name: z.string().min(1), startDate: z.string().min(1, "Required"), endDate: z.string().min(1, "Required") })).min(1),
     activeIndex: z.number(),
     activate: z.boolean(),
-  })
+  });
+
+/** Every check for a school in one country with these categories; the codes depend on both. */
+const schemaFor = (countryId: string, categories: SchoolType[], taken: TakenCodes) =>
+  fieldsSchema
+  .extend(schoolCodeFields(countryId, categories, taken))
   .refine((v) => v.yearEnd > v.yearStart, { message: "End date must be after the start date", path: ["yearEnd"] })
-  .refine((v) => Number(v.yearName.slice(5)) === Number(v.yearName.slice(0, 4)) + 1, { message: "The second year must follow the first", path: ["yearName"] })
   .superRefine((v, ctx) => {
     v.sessions.forEach((s, i) => {
       if (s.endDate <= s.startDate) ctx.addIssue({ code: "custom", message: "Ends before it starts", path: ["sessions", i, "endDate"] });
@@ -63,31 +82,17 @@ const schema = z
     });
   });
 
-type Values = z.infer<typeof schema>;
+type Values = z.infer<typeof fieldsSchema>;
 
 const STEP_FIELDS: (keyof Values)[][] = [
-  ["name", "shortName", "type", "ownership", "parentAccess"],
+  ["countryId", "regionId", "districtId", "address"],
+  ["name", "shortName", "categories", "ownership", "phone", "email", "website", "parentAccess"],
   ["waecCode", "emisCode"],
-  ["countryId", "regionId", "districtId", "address", "phone", "email", "website"],
   ["adminName", "adminEmail", "adminPhone"],
   ["yearName", "yearStart", "yearEnd", "structure"],
   ["sessions"],
   [],
 ];
-
-function suggestSessions(structure: "semester" | "term", startYear: number) {
-  const y = startYear;
-  return structure === "semester"
-    ? [
-        { name: "Semester 1", startDate: `${y}-09-01`, endDate: `${y}-12-18` },
-        { name: "Semester 2", startDate: `${y + 1}-01-11`, endDate: `${y + 1}-07-23` },
-      ]
-    : [
-        { name: "Term 1", startDate: `${y}-09-08`, endDate: `${y}-12-11` },
-        { name: "Term 2", startDate: `${y + 1}-01-11`, endDate: `${y + 1}-04-09` },
-        { name: "Term 3", startDate: `${y + 1}-04-26`, endDate: `${y + 1}-07-30` },
-      ];
-}
 
 export default function NewSchoolPage() {
   return (
@@ -104,19 +109,15 @@ function Wizard() {
   const [step, setStep] = useState(0);
   const y = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
 
-  const taken = useMemo(() => ({ waec: new Set(schools.map((s) => s.waecCode)), emis: new Set(schools.map((s) => s.emisCode)), emails: new Set(users.map((u) => u.email.toLowerCase())) }), [schools, users]);
+  const taken = useMemo(() => ({ ...takenSchoolCodes(schools), emails: new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))) }), [schools, users]);
   const form = useForm<Values>({
-    resolver: zodResolver(
-      schema
-        .refine((v) => !taken.waec.has(v.waecCode), { message: "Another school already uses this WAEC code", path: ["waecCode"] })
-        .refine((v) => !taken.emis.has(v.emisCode), { message: "Another school already uses this GES EMIS code", path: ["emisCode"] })
-        .refine((v) => !taken.emails.has(v.adminEmail.toLowerCase()), { message: "A user with this email already exists", path: ["adminEmail"] }),
-    ),
+    resolver: (values, context, options) =>
+      zodResolver(schemaFor(values.countryId, values.categories, taken).refine((v) => !taken.emails.has(v.adminEmail.toLowerCase()), { message: "A user with this email already exists", path: ["adminEmail"] }))(values, context, options),
     defaultValues: {
       name: "",
       shortName: "",
-      type: "SHS",
-      parentAccess: parentAccessDefault("SHS"),
+      categories: [],
+      parentAccess: false,
       waecCode: "",
       emisCode: "",
       countryId: DEFAULT_COUNTRY,
@@ -133,7 +134,7 @@ function Wizard() {
       yearStart: `${y}-09-01`,
       yearEnd: `${y + 1}-07-31`,
       structure: "semester",
-      sessions: suggestSessions("semester", y),
+      sessions: suggestYear(y, "semester").sessions,
       activeIndex: 0,
       activate: true,
     },
@@ -143,31 +144,51 @@ function Wizard() {
   const e = form.formState.errors;
   const v = form.watch();
 
+  const country = countryById(v.countryId)!;
+  const waec = waecNeed(country, v.categories);
+  /** Codes, regions, dialling codes and the school year all follow the country, so they start again when it changes. */
+  const setCountry = (id: string) => {
+    const calendar = countryById(id)!.calendarYear;
+    const year = suggestYear(calendar ? new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0) : y, calendar ? "term" : "semester", calendar);
+    for (const k of ["waecCode", "emisCode", "regionId", "districtId"] as const) form.setValue(k, "");
+    for (const k of ["phone", "adminPhone"] as const) form.setValue(k, redial(form.getValues(k), v.countryId, id));
+    form.setValue("countryId", id);
+    form.setValue("yearName", year.name);
+    form.setValue("yearStart", year.startDate);
+    form.setValue("yearEnd", year.endDate);
+    form.setValue("structure", calendar ? "term" : "semester");
+    replace(year.sessions);
+    form.clearErrors();
+  };
+
   const next = async () => {
     const ok = await form.trigger(STEP_FIELDS[step] as (keyof Values)[]);
-    if (!ok) return;
-    // Cross-field checks (uniqueness, year ranges) live on the root schema.
-    if (step === 1 && (taken.waec.has(v.waecCode) || taken.emis.has(v.emisCode))) {
-      if (taken.waec.has(v.waecCode)) form.setError("waecCode", { message: "Another school already uses this WAEC code" });
-      if (taken.emis.has(v.emisCode)) form.setError("emisCode", { message: "Another school already uses this GES EMIS code" });
+    if (!ok) {
+      // Count the step's fields as visited, so each message goes away while its field is being corrected.
+      for (const k of STEP_FIELDS[step]!) if (k !== "sessions") form.setValue(k, form.getValues(k), { shouldTouch: true });
       return;
     }
+    // Cross-field checks (the email, year ranges) live on the root schema.
     if (step === 3 && taken.emails.has(v.adminEmail.toLowerCase())) return form.setError("adminEmail", { message: "A user with this email already exists" });
     if (step === 4) {
       if (v.yearEnd <= v.yearStart) return form.setError("yearEnd", { message: "End date must be after the start date" });
       const first = Number(v.yearName.slice(0, 4));
-      if (Number(v.yearName.slice(5)) !== first + 1) return form.setError("yearName", { message: "The second year must follow the first" });
       const names = sessionNames(v.structure);
-      if (fields.length !== names.length || fields[0]?.name !== names[0] || !v.sessions[0]?.startDate.startsWith(String(first))) replace(suggestSessions(v.structure, first));
+      if (fields.length !== names.length || fields[0]?.name !== names[0] || !v.sessions[0]?.startDate.startsWith(String(first))) replace(suggestYear(first, v.structure, isCalendarYearName(v.yearName)).sessions);
     }
     setStep((s) => s + 1);
+  };
+  /** Changing the categories resets parent access to their default until the switch is touched. */
+  const setCategories = (categories: SchoolType[]) => {
+    form.setValue("categories", categories, { shouldDirty: true, shouldValidate: form.formState.isSubmitted || !!e.categories });
+    if (!form.getFieldState("parentAccess").isDirty) form.setValue("parentAccess", parentAccessDefault(categories));
   };
 
   const submit = form.handleSubmit(
     (vals) => {
       const school = onboardSchool({
-        school: { name: vals.name, shortName: vals.shortName.toUpperCase(), type: vals.type, ownership: vals.ownership, parentAccess: vals.parentAccess, countryId: vals.countryId, waecCode: vals.waecCode, emisCode: vals.emisCode, regionId: vals.regionId, districtId: vals.districtId, address: vals.address, phone: vals.phone, email: vals.email, website: vals.website || undefined },
-        admin: { name: vals.adminName, email: vals.adminEmail, phone: vals.adminPhone },
+        school: { name: vals.name, shortName: vals.shortName.toUpperCase(), categories: vals.categories, ownership: vals.ownership, parentAccess: vals.parentAccess, countryId: vals.countryId, waecCode: vals.waecCode, emisCode: vals.emisCode, regionId: vals.regionId, districtId: vals.districtId, address: vals.address, phone: vals.phone, email: vals.email, website: vals.website || undefined },
+        admin: { name: vals.adminName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
         year: { name: vals.yearName, startDate: vals.yearStart, endDate: vals.yearEnd, structure: vals.structure },
         sessions: vals.sessions,
         activeIndex: vals.activeIndex,
@@ -207,20 +228,46 @@ function Wizard() {
           <CardContent className="py-2">
             <form onSubmit={(ev) => ev.preventDefault()} noValidate className="space-y-5">
               {step === 0 && (
-                <StepIntro title="Create school" text="Basic identity of the school as it appears across the platform.">
+                <StepIntro title="Location" text="Start with the country. The school's codes, phone numbers and usual school year follow it.">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="Country" required className="sm:col-span-2">
+                      <AppSelect value={v.countryId} onChange={setCountry} options={COUNTRY_OPTIONS} aria-label="Country" />
+                    </Field>
+                    <Field label={country.regionLabel} error={e.regionId?.message} required>
+                      <Controller control={form.control} name="regionId" render={({ field }) => <AppSelect value={field.value} onChange={(val) => (field.onChange(val), form.setValue("districtId", ""))} options={regionsOf(v.countryId).map((r) => ({ value: r.id, label: r.name }))} placeholder={`Select ${labelWord(country.regionLabel)}`} aria-label={country.regionLabel} />} />
+                    </Field>
+                    <Field label={country.districtLabel} error={e.districtId?.message} required>
+                      <Controller control={form.control} name="districtId" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={districtsOf(v.regionId).map((d) => ({ value: d.id, label: d.name }))} placeholder={v.regionId ? `Select ${labelWord(country.districtLabel)}` : `Select a ${labelWord(country.regionLabel)} first`} disabled={!v.regionId} aria-label={country.districtLabel} />} />
+                    </Field>
+                    <Field label="Address" htmlFor="address" error={e.address?.message} required className="sm:col-span-2">
+                      <Input id="address" {...form.register("address")} />
+                    </Field>
+                  </div>
+                </StepIntro>
+              )}
+              {step === 1 && (
+                <StepIntro title="School" text="Basic identity of the school as it appears across the platform.">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="School name" htmlFor="name" error={e.name?.message} required className="sm:col-span-2">
-                      <Input id="name" placeholder="e.g. Keta Senior High Technical School" {...form.register("name")} />
+                      <Input id="name" {...form.register("name")} />
                     </Field>
-                    <Field label="Short name" htmlFor="shortName" error={e.shortName?.message} required hint="Shown across the platform, e.g. KSHTS">
-                      <Input id="shortName" {...form.register("shortName")} />
-                    </Field>
-                    <Field label="Category" required hint="The level the school teaches">
-                      {/* Changing the level resets parent access to that level's default until the switch is touched. */}
-                      <Controller control={form.control} name="type" render={({ field }) => <AppSelect value={field.value} onChange={(val) => (field.onChange(val), !form.getFieldState("parentAccess").isDirty && form.setValue("parentAccess", parentAccessDefault(val as Values["type"])))} options={SCHOOL_CATEGORIES.map((t) => ({ value: t, label: CATEGORY_LABEL[t] }))} />} />
+                    <Field label="Short name" htmlFor="shortName" error={e.shortName?.message} required hint={`Shown across the platform. Up to ${SHORT_NAME_MAX} characters.`}>
+                      <Input id="shortName" maxLength={SHORT_NAME_MAX} {...form.register("shortName")} />
                     </Field>
                     <Field label="School type" error={e.ownership?.message} required>
-                      <Controller control={form.control} name="ownership" render={({ field }) => <AppSelect value={field.value ?? ""} onChange={field.onChange} options={SCHOOL_OWNERSHIPS.map((t) => ({ value: t, label: OWNERSHIP_LABEL[t] }))} placeholder="Public or private" />} />
+                      <Controller control={form.control} name="ownership" render={({ field }) => <AppSelect value={field.value ?? ""} onChange={field.onChange} options={SCHOOL_OWNERSHIPS.map((t) => ({ value: t, label: OWNERSHIP_LABEL[t] }))} placeholder="Public or private" aria-label="School type" />} />
+                    </Field>
+                    <Field label="Categories" error={e.categories?.message} required className="sm:col-span-2" hint="Tick every level the school runs">
+                      <CategoryPicker value={v.categories} onChange={setCategories} />
+                    </Field>
+                    <Field label="Phone" htmlFor="phone" error={e.phone?.message} required>
+                      <Controller control={form.control} name="phone" render={({ field }) => <PhoneInput id="phone" countryId={v.countryId} value={field.value} onChange={field.onChange} onBlur={field.onBlur} />} />
+                    </Field>
+                    <Field label="Email" htmlFor="email" error={e.email?.message} required>
+                      <Input id="email" type="email" {...form.register("email")} />
+                    </Field>
+                    <Field label="Website" htmlFor="website" error={e.website?.message} className="sm:col-span-2">
+                      <Input id="website" placeholder="https://" {...form.register("website")} />
                     </Field>
                   </div>
                   <label className="mt-5 flex items-center justify-between gap-4 rounded-lg border p-4">
@@ -232,42 +279,23 @@ function Wizard() {
                   </label>
                 </StepIntro>
               )}
-              {step === 1 && (
-                <StepIntro title="WAEC / GES EMIS codes" text="Official identifiers. Each must be unique on the platform.">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="WAEC code" htmlFor="waec" error={e.waecCode?.message} required hint="7 digits, as issued by WAEC. Starts every Student ID, e.g. 0030501-0001-26">
-                      <Input id="waec" inputMode="numeric" maxLength={7} {...form.register("waecCode")} />
-                    </Field>
-                    <Field label="GES EMIS code" htmlFor="emis" error={e.emisCode?.message} required hint="Education Management Information System number issued by GES">
-                      <Input id="emis" inputMode="numeric" maxLength={10} {...form.register("emisCode")} />
-                    </Field>
-                  </div>
-                </StepIntro>
-              )}
               {step === 2 && (
-                <StepIntro title="Country, region & contact" text="Used for district, regional, national and global analytics.">
+                <StepIntro title="School codes" text="The school's official numbers. Each must be unique on the platform.">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Country" error={e.countryId?.message} required className="sm:col-span-2">
-                      <Controller control={form.control} name="countryId" render={({ field }) => <AppSelect value={field.value} onChange={(val) => (field.onChange(val), form.setValue("regionId", ""), form.setValue("districtId", ""))} options={COUNTRIES.map((c) => ({ value: c.id, label: c.name }))} />} />
+                    <Field label={country.schoolCodeLabel} htmlFor="emis" error={e.emisCode?.message} required hint={country.id === "gh" ? "The number the Ghana Education Service gave the school" : "The number the education ministry gave the school. The administrator signs in with it."}>
+                      <Input id="emis" maxLength={country.id === "gh" ? 10 : 20} {...form.register("emisCode")} />
                     </Field>
-                    <Field label={countryById(v.countryId)?.regionLabel ?? "Region"} error={e.regionId?.message} required>
-                      <Controller control={form.control} name="regionId" render={({ field }) => <AppSelect value={field.value} onChange={(val) => (field.onChange(val), form.setValue("districtId", ""))} options={regionsOf(v.countryId).map((r) => ({ value: r.id, label: r.name }))} placeholder={`Select ${labelWord(countryById(v.countryId)?.regionLabel ?? "region")}`} />} />
-                    </Field>
-                    <Field label={countryById(v.countryId)?.districtLabel ?? "District"} error={e.districtId?.message} required>
-                      <Controller control={form.control} name="districtId" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={districtsOf(v.regionId).map((d) => ({ value: d.id, label: d.name }))} placeholder={v.regionId ? `Select ${labelWord(countryById(v.countryId)?.districtLabel ?? "district")}` : `Select a ${labelWord(countryById(v.countryId)?.regionLabel ?? "region")} first`} disabled={!v.regionId} />} />
-                    </Field>
-                    <Field label="Address" htmlFor="address" error={e.address?.message} required className="sm:col-span-2">
-                      <Input id="address" {...form.register("address")} />
-                    </Field>
-                    <Field label="Phone" htmlFor="phone" error={e.phone?.message} required>
-                      <Input id="phone" type="tel" placeholder="+233 30 000 0000" {...form.register("phone")} />
-                    </Field>
-                    <Field label="Email" htmlFor="email" error={e.email?.message} required>
-                      <Input id="email" type="email" {...form.register("email")} />
-                    </Field>
-                    <Field label="Website" htmlFor="website" error={e.website?.message} className="sm:col-span-2">
-                      <Input id="website" placeholder="https://" {...form.register("website")} />
-                    </Field>
+                    {waec !== "none" && (
+                      <Field
+                        label={waec === "required" ? "WAEC code" : "WAEC code (optional)"}
+                        htmlFor="waec"
+                        error={e.waecCode?.message}
+                        required={waec === "required"}
+                        hint={waec === "required" ? "7 digits, as issued by WAEC. Starts every Student ID, e.g. 0030501-0001-26" : "7 digits. Leave empty if the school doesn't present candidates for WAEC exams."}
+                      >
+                        <Input id="waec" inputMode="numeric" maxLength={7} {...form.register("waecCode")} />
+                      </Field>
+                    )}
                   </div>
                 </StepIntro>
               )}
@@ -280,8 +308,8 @@ function Wizard() {
                     <Field label="Email" htmlFor="adminEmail" error={e.adminEmail?.message} required>
                       <Input id="adminEmail" type="email" {...form.register("adminEmail")} />
                     </Field>
-                    <Field label="Phone" htmlFor="adminPhone">
-                      <Input id="adminPhone" type="tel" {...form.register("adminPhone")} />
+                    <Field label="Phone" htmlFor="adminPhone" error={e.adminPhone?.message}>
+                      <Controller control={form.control} name="adminPhone" render={({ field }) => <PhoneInput id="adminPhone" countryId={v.countryId} value={field.value} onChange={field.onChange} onBlur={field.onBlur} />} />
                     </Field>
                   </div>
                 </StepIntro>
@@ -290,7 +318,7 @@ function Wizard() {
                 <StepIntro title="Academic year" text="The school's first academic year. More can be added later from the school workspace.">
                   <div className="grid gap-4 sm:grid-cols-3">
                     <Field label="Academic year" htmlFor="yearName" error={e.yearName?.message} required>
-                      <Input id="yearName" placeholder="2026/2027" {...form.register("yearName")} />
+                      <Input id="yearName" placeholder={country.calendarYear ? "2027" : "2026/2027"} {...form.register("yearName")} />
                     </Field>
                     <Field label="Start date" htmlFor="ys" error={e.yearStart?.message} required>
                       <Input id="ys" type="date" {...form.register("yearStart")} />
@@ -351,8 +379,9 @@ function Wizard() {
               {step === 6 && (
                 <StepIntro title="Review & activate" text="Check the details below. An active school can sign in immediately; a pending school waits for activation.">
                   <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                    <Review label="School" value={`${v.name} (${v.shortName.toUpperCase()}) · ${CATEGORY_LABEL[v.type]} · ${v.ownership ? OWNERSHIP_LABEL[v.ownership] : ""}`} />
-                    <Review label="WAEC / GES EMIS" value={`${v.waecCode} / ${v.emisCode}`} />
+                    <Review label="School" value={`${v.name} (${v.shortName.toUpperCase()}) · ${categoriesLabel(v.categories)} · ${v.ownership ? OWNERSHIP_LABEL[v.ownership] : ""}`} />
+                    {v.waecCode && <Review label="WAEC code" value={v.waecCode} />}
+                    <Review label={country.schoolCodeLabel} value={v.emisCode} />
                     <Review label="Location" value={`${districtById(v.districtId)?.name}, ${regionById(v.regionId)?.name}, ${countryById(v.countryId)?.name}`} />
                     <Review label="Contact" value={`${v.phone} · ${v.email}`} />
                     <Review label="Administrator" value={`${v.adminName} · ${v.adminEmail}`} />

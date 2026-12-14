@@ -49,7 +49,7 @@ export function ScormExportButton({ course, size }: { course: Course; size?: "sm
           <DialogHeader>
             <DialogTitle>Export as SCORM</DialogTitle>
             <DialogDescription>
-              Download this course as a SCORM package for any SCORM-conformant LMS. Each section becomes a group and each item a lesson that reports completion and time. Quizzes and assessments become self-marking SCORM quizzes that report the score, pass/fail and each answer; written answers are recorded but marked on ClassProject.
+              Download this course as a SCORM package for any SCORM-conformant LMS. Each section becomes a group and each item a lesson that reports completion and time. Quizzes and assessments become self-marking SCORM quizzes that report the score, pass/fail and each answer; written answers are recorded but marked on Katon360 Classroom.
             </DialogDescription>
           </DialogHeader>
           <RadioGroup value={version} onValueChange={(v) => setVersion(v as ExportVersion)} className="gap-3">

@@ -3,8 +3,9 @@
 import { StudentName } from "@/components/common/student-name";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Upload, ArrowRightLeft } from "lucide-react";
+import { Plus, Upload, ArrowRightLeft, KeyRound } from "lucide-react";
 import { toast } from "sonner";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -24,7 +25,9 @@ import { useCurrentUser } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { createStudents, placeStudents } from "@/lib/actions";
 import type { Student } from "@/lib/types";
-import { nextStudentNumbers, takenIndexNumbers } from "@/lib/students";
+import { knownPupils, nextStudentNumbers, pupilKey, studentRules, takenIndexNumbers } from "@/lib/students";
+import { needsActivation } from "@/lib/activation";
+import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 
 /** Student management (spec section 22). */
 export default function StudentsPage() {
@@ -44,6 +47,7 @@ function Students() {
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [moveOpen, setMoveOpen] = useState(false);
+  const [slipsFor, setSlipsFor] = useState<string[]>([]);
   const [moveTo, setMoveTo] = useState("");
   const [autoEnroll, setAutoEnroll] = useState(true);
 
@@ -52,6 +56,11 @@ function Students() {
   const schools = useStore((s) => s.schools);
   const lastActive = (s: Student) => users.find((u) => u.id === s.userId)?.lastActive;
   const platformName = (s: Student) => users.find((u) => u.id === s.userId)?.username ?? "";
+  const passwords = useStore((s) => s.passwords);
+  const userOf = new Map(users.map((u) => [u.id, u]));
+  const needsSlip = (s: Student) => s.status === "active" && needsActivation(userOf.get(s.userId), passwords);
+  const waiting = d.students.filter(needsSlip);
+  const pupils = creating && d.schoolId ? knownPupils(allStudents, schools, d.schoolId) : new Map<string, string>();
   const unplaced = d.students.filter((s) => !d.classOf.has(s.id)).length;
 
   return (
@@ -79,6 +88,18 @@ function Students() {
       />
       <SessionBanner />
       {d.schoolId && <SchoolUsernameBanner schoolId={d.schoolId} />}
+      {waiting.length > 0 && me?.can("users.update") && (
+        <Alert className="mb-4">
+          <KeyRound />
+          <AlertTitle>{waiting.length === 1 ? "1 student needs a sign-in slip" : `${waiting.length} students need a sign-in slip`}</AlertTitle>
+          <AlertDescription>
+            <p>They have no email address, so they can&apos;t be invited. A printed slip gives each one a username and a one-time code.</p>
+            <Button size="sm" variant="outline" className="mt-2" onClick={() => setSlipsFor(waiting.map((s) => s.id))}>
+              Create sign-in slips
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
       <DataTable
         rows={d.students}
         search={(s) => `${s.firstName} ${s.lastName} ${s.studentNumber} ${s.schoolUsername ?? ""} ${platformName(s)} ${s.indexNumber ?? ""} ${s.jhsIndexNumber ?? ""}`}
@@ -91,12 +112,18 @@ function Students() {
         filters={[
           { key: "class", label: "Classes", options: [{ value: "__none", label: "Not in a class" }, ...d.classes.map((c) => ({ value: c.id, label: c.name }))], predicate: (s, v) => (v === "__none" ? !d.classOf.has(s.id) : d.classOf.get(s.id) === v) },
           { key: "gender", label: "Genders", options: [{ value: "F", label: "Female" }, { value: "M", label: "Male" }], predicate: (s, v) => s.gender === v },
+          { key: "signin", label: "Sign-in", options: [{ value: "slip", label: "Needs a sign-in slip" }, { value: "never", label: "Never signed in" }], predicate: (s, v) => (v === "slip" ? needsSlip(s) : !lastActive(s)) },
         ]}
         toolbar={
           <>
             {selected.size > 0 && editable && (
               <Button variant="outline" onClick={() => setMoveOpen(true)}>
                 <ArrowRightLeft /> Assign {selected.size} to class
+              </Button>
+            )}
+            {selected.size > 0 && me?.can("users.update") && (
+              <Button variant="outline" onClick={() => setSlipsFor([...selected])}>
+                <KeyRound /> {`Sign-in slips (${selected.size})`}
               </Button>
             )}
             {me?.can("students.export") && (
@@ -129,7 +156,7 @@ function Students() {
           { key: "class", header: "Class", sort: (s) => cls(s)?.name ?? "~", cell: (s) => cls(s)?.name ?? <StatusBadge tone="amber">Unplaced</StatusBadge> },
           { key: "gender", header: "Gender", cell: (s) => (s.gender === "M" ? "Male" : "Female") },
           { key: "subjects", header: "Subjects", sort: (s) => d.enrollments.filter((e) => e.studentId === s.id).length, cell: (s) => d.enrollments.filter((e) => e.studentId === s.id).length, className: "tabular-nums" },
-          { key: "active", header: "Last active", sort: (s) => lastActive(s) ?? "", cell: (s) => { const la = lastActive(s); return la ? <span className="text-xs text-muted-foreground">{new Date(la).toLocaleDateString("en-GB")}</span> : <StatusBadge status="invited" />; } },
+          { key: "active", header: "Last active", sort: (s) => lastActive(s) ?? "", cell: (s) => { const la = lastActive(s); return la ? <span className="text-xs text-muted-foreground">{new Date(la).toLocaleDateString("en-GB")}</span> : needsSlip(s) ? <StatusBadge tone="amber">Needs slip</StatusBadge> : <StatusBadge status="invited" />; } },
         ]}
       />
 
@@ -137,9 +164,13 @@ function Students() {
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Add student</DialogTitle>
-            <DialogDescription>The student receives login details to access their courses.</DialogDescription>
+            <DialogDescription>With an email, the student is invited to sign in. Without one, print a sign-in slip from their page.</DialogDescription>
           </DialogHeader>
           <StudentForm
+            rulesFor={(classId) => studentRules(d.school!, d.byId.class.get(classId)?.level)}
+            takenEmails={new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : [])))}
+            takenNumbers={new Set(allStudents.filter((s) => s.schoolId === d.schoolId).map((s) => s.studentNumber.toLowerCase()))}
+            possibleMatch={(p) => pupils.get(pupilKey(p) ?? "")}
             classes={d.classes}
             previewNumber={(year) => nextStudentNumbers(d.school!, allStudents.filter((s) => s.schoolId === d.schoolId), [year])[0]!}
             takenIndexes={takenIndexNumbers(allStudents, schools)}
@@ -153,6 +184,8 @@ function Students() {
           />
         </DialogContent>
       </Dialog>
+
+      {d.schoolId && <SignInSlipsDialog open={slipsFor.length > 0} onOpenChange={(o) => !o && setSlipsFor([])} schoolId={d.schoolId} studentIds={slipsFor} />}
 
       <Dialog open={moveOpen} onOpenChange={setMoveOpen}>
         <DialogContent>

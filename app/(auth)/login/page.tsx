@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { LinkButton } from "@/components/common/link-button";
 import { useHydrated, useStore } from "@/lib/store";
 import { PORTAL_HOME, portalFor, useCurrentUser } from "@/lib/session";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
@@ -86,7 +87,7 @@ function LoginForm() {
           {form.formState.errors.identifier ? (
             <p className="text-xs text-destructive">{form.formState.errors.identifier.message}</p>
           ) : (
-            <p className="text-xs text-muted-foreground">School administrators: the school’s WAEC code or GES EMIS code. Teachers: staff ID, email or platform username. Students: school username (WAEC code-number-year), platform username or email.</p>
+            <p className="text-xs text-muted-foreground">School administrators: the school’s official code (WAEC or GES EMIS in Ghana). Teachers: staff ID, email or platform username. Students: the username from your school, or your email.</p>
           )}
         </div>
         <div className="space-y-2">
@@ -108,6 +109,9 @@ function LoginForm() {
           {busy ? <Loader2 className="animate-spin" /> : null}
           Sign in
         </Button>
+        <LinkButton href="/activate" variant="outline" className="h-10 w-full">
+          First time signing in? Use your sign-in slip
+        </LinkButton>
       </form>
 
       <div className="mt-10">
@@ -142,12 +146,12 @@ function LoginForm() {
           Every seeded account uses the password <code className="rounded bg-muted px-1">password</code>. Data is stored in this browser only.
         </p>
         <UsernameExamples onPick={(id) => (form.setValue("identifier", id), form.setValue("password", DEMO_PASSWORD))} />
-        <a href="/vacation" className="mt-4 flex items-center justify-between rounded-lg border border-orange-500/40 bg-orange-500/5 px-3 py-2.5 text-sm hover:bg-orange-500/10">
+        <a href="/vacation" className="mt-4 flex items-center justify-between rounded-lg border border-primary/40 bg-primary/5 px-3 py-2.5 text-sm hover:bg-primary/10">
           <span>
-            <span className="block font-medium text-orange-700 dark:text-orange-300">Vacation Classes are open</span>
+            <span className="block font-medium text-primary">Vacation Classes are open</span>
             <span className="text-xs text-muted-foreground">Any student can register — no school account needed.</span>
           </span>
-          <ArrowRight className="size-4 text-orange-600" />
+          <ArrowRight className="size-4 text-primary" />
         </a>
       </div>
     </div>

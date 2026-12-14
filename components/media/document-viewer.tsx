@@ -12,7 +12,7 @@ export { documentKind };
 /**
  * In-platform document viewer: PDFs (rendered page by page with pdf.js),
  * Word and Excel files, images and text all open inside
- * ClassProject instead of the browser's viewer or a download. Downloading is
+ * Katon360 Classroom instead of the browser's viewer or a download. Downloading is
  * offered only when `allowDownload` is set; pages are drawn as images, so
  * students can't save or copy them from the viewer.
  */

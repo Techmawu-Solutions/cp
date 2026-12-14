@@ -16,7 +16,7 @@ type Msg = { k: "who"; userId: string; from: string } | { k: "here"; userId: str
 
 /** This tab's own id, so a session never answers or closes itself. */
 const TAB = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random());
-const channelFor = (liveId: string) => (typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(`classproject-presence:${liveId}`));
+const channelFor = (liveId: string) => (typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(`katon360-classroom-presence:${liveId}`));
 
 /** "Chrome on Windows", "Safari on iPhone"… */
 export function deviceLabel(): string {

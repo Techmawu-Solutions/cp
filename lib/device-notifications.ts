@@ -2,7 +2,7 @@
 
 /**
  * Device (system) notifications. The service worker in public/sw.js shows
- * them, so they also work when ClassProject is installed as an app — on
+ * them, so they also work when Katon360 Classroom is installed as an app — on
  * Android and iOS a page can't call `new Notification()` directly. Pushes
  * that reach a closed app need the backend to send Web Push to that worker.
  */

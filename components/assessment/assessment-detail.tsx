@@ -3,7 +3,7 @@
 import { StudentName } from "@/components/common/student-name";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, FileText, Lock, Package, Pencil, Send, XCircle } from "lucide-react";
+import { CheckCircle2, FileText, Lock, Package, Pencil, PenLine, Send, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,9 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { DataTable } from "@/components/tables/data-table";
 import { ExportButton } from "@/components/tables/export-button";
+import { DocumentMarker } from "@/components/assessment/document-marker";
 import { SubmissionFileButton } from "@/components/assessment/submission-file";
+import { writtenComments } from "@/lib/document-marks";
 import { AccessDenied } from "@/components/layout/app-shell";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { ASSESSMENT_TYPES } from "@/components/assessment/assessments-table";
@@ -241,12 +243,15 @@ function GradeDialog({ submission, onClose, readOnly = false }: { submission: Su
   const d = useSchoolData();
   const [score, setScore] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [marking, setMarking] = useState(false);
   const [loaded, setLoaded] = useState<string | null>(null);
   if (submission && submission.id !== loaded) {
     setLoaded(submission.id);
     setScore(submission.score != null ? String(submission.score) : "");
     setFeedback(submission.feedback ?? "");
   }
+  // The marks change while the dialog is open, so they are read from the store, not the row that was clicked.
+  const live = useStore((s) => (submission ? s.submissions.find((x) => x.id === submission.id) : undefined)) ?? submission ?? undefined;
   const a = submission ? d.byId.assessment.get(submission.assessmentId) : undefined;
   const student = submission ? d.byId.student.get(submission.studentId) : undefined;
   const n = Number(score);
@@ -264,9 +269,18 @@ function GradeDialog({ submission, onClose, readOnly = false }: { submission: Su
         </DialogHeader>
         <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
           {submission?.fileName && (
-            <div className="flex items-center gap-2 rounded-lg border p-3 text-sm">
-              <FileText className="size-4 text-primary" /> {submission.fileName}
-              <SubmissionFileButton submission={submission} />
+            <div className="space-y-2 rounded-lg border p-3 text-sm">
+              <div className="flex items-center gap-2">
+                <FileText className="size-4 shrink-0 text-primary" /> <span className="min-w-0 truncate">{submission.fileName}</span>
+                <SubmissionFileButton submission={submission} />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 border-t pt-2">
+                <Button size="sm" variant={readOnly ? "outline" : "default"} onClick={() => setMarking(true)}>
+                  <PenLine /> {readOnly ? "See the marks on the document" : "Mark on the document"}
+                </Button>
+                <MarkCount marks={live?.marks} />
+              </div>
+              {live && <DocumentMarker submission={live} editable={!readOnly} open={marking} onOpenChange={setMarking} />}
             </div>
           )}
           {submission?.text && <p className="rounded-lg bg-muted p-3 text-sm whitespace-pre-wrap">{submission.text}</p>}
@@ -320,5 +334,21 @@ function GradeDialog({ submission, onClose, readOnly = false }: { submission: Su
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** How much the teacher has marked on the document. */
+function MarkCount({ marks }: { marks: Submission["marks"] }) {
+  if (!marks?.length) return <span className="text-xs text-muted-foreground">No marks on the document yet.</span>;
+  const written = writtenComments(marks);
+  return (
+    <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+      <span>
+        Comments: <span className="font-medium text-foreground tabular-nums">{written}</span>
+      </span>
+      <span>
+        Ticks and crosses: <span className="font-medium text-foreground tabular-nums">{marks.filter((m) => m.kind !== "comment").length}</span>
+      </span>
+    </span>
   );
 }

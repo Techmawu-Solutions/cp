@@ -15,7 +15,9 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
-import { AcademicSessionForm, suggestYear } from "@/components/academic/forms";
+import { AcademicSessionForm } from "@/components/academic/forms";
+import { suggestYear } from "@/lib/academic-year";
+import { countryOf } from "@/lib/data/geography";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { useStore } from "@/lib/store";
 import { useCurrentUser, useScope } from "@/lib/session";
@@ -174,7 +176,7 @@ function Sessions() {
             <DialogDescription>Sessions are created as Upcoming. Activate one when it begins.</DialogDescription>
           </DialogHeader>
           <AcademicSessionForm
-            initial={suggestYear(nextYear, school.sessionStructure)}
+            initial={suggestYear(nextYear, school.sessionStructure, countryOf(school).calendarYear)}
             takenYears={years.map((y) => y.name)}
             onCancel={() => setCreating(false)}
             onSubmit={(v) => {

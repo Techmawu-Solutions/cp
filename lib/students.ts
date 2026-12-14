@@ -1,4 +1,6 @@
-import type { School, Student } from "@/lib/types";
+import { countryOf } from "@/lib/data/geography";
+import { categoryOfLevel } from "@/lib/promotion";
+import type { School, SchoolType, Student } from "@/lib/types";
 
 /**
  * Student identity (spec section 22):
@@ -11,6 +13,9 @@ import type { School, Student } from "@/lib/types";
  *   12 digits, e.g. 0012345678 admitted in 2026 → 001234567826. It is unique
  *   across the platform, so it finds a student anywhere and matches imported
  *   records to existing ones.
+ *
+ * The last two are Ghana's. Which of these a student needs depends on the school's
+ * country and level: see studentRules.
  */
 export const JHS_INDEX_DIGITS = 10;
 
@@ -18,6 +23,86 @@ export const isJhsIndex = (v: string | undefined) => !!v && /^\d{10}$/.test(v);
 
 export function indexNumberOf(jhsIndex: string, admissionYear: number | string): string {
   return `${jhsIndex}${String(admissionYear).slice(-2)}`;
+}
+
+/** What a school records about its students, by country and level (spec section 22.1). */
+export interface StudentRules {
+  /** The BECE index number. Only senior high students in Ghana are certain to have one. */
+  jhsIndex: "required" | "optional" | "none";
+  /** Whether the JHS index and admission year make the platform-wide 12-digit index number. */
+  indexNumber: boolean;
+  /** The institution's own student number, used as the Student ID instead of a generated one. */
+  ownNumber: "required" | "optional" | "none";
+  /** Bulk imports need class, gender, date of birth and guardian phone, since there is no index number to tell pupils apart. */
+  fullDetails: boolean;
+  /** The school's categories have different rules, so what a student needs depends on their class. */
+  mixed?: boolean;
+}
+
+const RULES: Record<SchoolType, StudentRules> = {
+  Primary: { jhsIndex: "none", indexNumber: false, ownNumber: "none", fullDetails: true },
+  // The BECE is sat in JHS 3, and the JHS admission year would make a different 12-digit number from the SHS one.
+  JHS: { jhsIndex: "optional", indexNumber: false, ownNumber: "none", fullDetails: true },
+  SHS: { jhsIndex: "required", indexNumber: true, ownNumber: "none", fullDetails: false },
+  TVET: { jhsIndex: "optional", indexNumber: true, ownNumber: "optional", fullDetails: false },
+  College: { jhsIndex: "none", indexNumber: false, ownNumber: "required", fullDetails: false },
+  University: { jhsIndex: "none", indexNumber: false, ownNumber: "required", fullDetails: false },
+};
+
+type RulesSchool = Pick<School, "categories" | "levels"> & Partial<Pick<School, "countryId" | "regionId">>;
+
+/**
+ * The rules for a student in a class of this level. Without a level, or where it
+ * isn't clear which category the level belongs to, a school with several
+ * categories gets rules that fit all of them.
+ */
+export function studentRules(school: RulesSchool, level?: string): StudentRules {
+  // A basic school with JHS classes on its ladder runs both, whatever its categories say.
+  const categories = school.categories.includes("Primary") && !school.categories.includes("JHS") && school.levels?.some((l) => /^jhs/i.test(l)) ? (["JHS", ...school.categories] as SchoolType[]) : school.categories;
+  const { bece } = countryOf({ countryId: school.countryId, regionId: school.regionId ?? "" });
+  const rulesOf = (c: SchoolType): StudentRules => {
+    // The BECE is Ghana's: elsewhere no level has an index number, so pupils are told apart by their details.
+    if (bece || RULES[c].ownNumber === "required") return RULES[c];
+    return { ...RULES.Primary, ownNumber: RULES[c].ownNumber };
+  };
+  const category = level ? categoryOfLevel({ categories }, level) : undefined;
+  const all = (category ? [category] : categories).map(rulesOf);
+  if (all.length === 1) return all[0]!;
+  const need = (key: "jhsIndex" | "ownNumber") => (all.every((r) => r[key] === "required") ? "required" : all.every((r) => r[key] === "none") ? "none" : "optional");
+  return {
+    jhsIndex: need("jhsIndex"),
+    // A JHS admission year would make the wrong 12-digit number, so it waits until the class is known.
+    indexNumber: all.some((r) => r.indexNumber) && !all.some((r) => r.jhsIndex !== "none" && !r.indexNumber),
+    ownNumber: need("ownNumber"),
+    fullDetails: all.every((r) => r.fullDetails),
+    mixed: all.some((r) => JSON.stringify(r) !== JSON.stringify(all[0])),
+  };
+}
+
+/** Last nine digits, so 024 555 0101 and +233 24 555 0101 match. */
+const phoneKey = (phone: string | undefined) => (phone ?? "").replace(/\D/g, "").slice(-9);
+
+/**
+ * Identifies a pupil who has no index number: name, date of birth and guardian
+ * phone. Null unless all are known. Two records with the same key are probably
+ * the same child, so a person decides; they are never merged.
+ */
+export function pupilKey(p: { firstName: string; lastName: string; dateOfBirth: string; guardianPhone: string }): string | null {
+  const name = `${p.firstName} ${p.lastName}`.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").sort().join(" ");
+  const phone = phoneKey(p.guardianPhone);
+  if (!p.firstName.trim() || !p.lastName.trim() || !p.dateOfBirth || phone.length < 9) return null;
+  return `${name}|${p.dateOfBirth}|${phone}`;
+}
+
+/** Pupil keys already registered → "Name (School)": this school's students, and current students elsewhere. */
+export function knownPupils(students: Student[], schools: Pick<School, "id" | "shortName">[], schoolId: string, exceptStudentId?: string): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const s of students) {
+    if (s.id === exceptStudentId || (s.schoolId !== schoolId && s.status !== "active")) continue;
+    const k = pupilKey(s);
+    if (k) m.set(k, `${s.firstName} ${s.lastName} (${schools.find((x) => x.id === s.schoolId)?.shortName ?? "another school"})`);
+  }
+  return m;
 }
 
 /** Problem with an admission year, or null. Allows back to 1990 and up to next year. */
@@ -29,7 +114,7 @@ export function admissionYearProblem(year: string | number, now = new Date()): s
   return null;
 }
 
-/** The code that starts a school's Student IDs: its WAEC code, else its GES EMIS code, else its short name. */
+/** The code that starts a school's Student IDs: its WAEC code, else its GES EMIS or ministry code, else its short name. */
 export const studentIdPrefix = (school: Pick<School, "shortName" | "waecCode" | "emisCode">) => school.waecCode?.trim() || school.emisCode?.trim() || school.shortName.toUpperCase();
 
 /** Next free Student IDs for a school, one per admission year given (in order). */

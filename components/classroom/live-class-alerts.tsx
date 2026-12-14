@@ -9,7 +9,7 @@ import { useUi } from "@/lib/ui-store";
 import { useCurrentUser } from "@/lib/session";
 import { registerServiceWorker, showDeviceNotification } from "@/lib/device-notifications";
 
-const KEY = "classproject-live-alerted";
+const KEY = "katon360-classroom-live-alerted";
 
 function readAlerted(userId: string): string[] {
   try {
@@ -22,7 +22,7 @@ function readAlerted(userId: string): string[] {
 /**
  * Tells a student, once per class, that one of their live classes is in
  * progress: an in-app toast with a Join button and — if they've allowed it —
- * a device notification, which also appears when ClassProject is installed
+ * a device notification, which also appears when Katon360 Classroom is installed
  * as an app. Renders nothing.
  */
 export function LiveClassAlerts() {

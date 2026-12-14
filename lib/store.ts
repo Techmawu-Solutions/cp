@@ -8,6 +8,7 @@ import type { AuditLog, AppNotification, ID } from "@/lib/types";
 import { createSeed, DB_VERSION, DEMO_PASSWORD, type DB } from "@/lib/data/seed";
 import { fmtDateLong, uid } from "@/lib/helpers";
 import { accessEnded } from "@/lib/promotion";
+import { needsActivation } from "@/lib/activation";
 import { resolveSignIn, withIdentities } from "@/lib/usernames";
 import { closedSessionWrite, SESSION_CLOSED_MESSAGE } from "@/lib/session-lock";
 import { toast } from "sonner";
@@ -69,6 +70,8 @@ const idbStorage: StateStorage = {
   getItem: async (name) => {
     // One-time cleanup of the earlier localStorage copy, which could exhaust its quota.
     if (typeof localStorage !== "undefined") localStorage.removeItem(name);
+    // And of the copy kept under the platform's name before December 2026.
+    void idbDel("classproject-prototype");
     return (await idbGet<string>(name)) ?? null;
   },
   setItem: (name, value) => idbSet(name, value),
@@ -81,7 +84,7 @@ const idbStorage: StateStorage = {
  * live classroom demo relies on it). The shared database still persists
  * the last sign-in for new tabs.
  */
-const TAB_USER_KEY = "classproject:tab-user";
+const TAB_USER_KEY = "katon360-classroom:tab-user";
 const tabUser = {
   get: () => {
     try {
@@ -122,6 +125,8 @@ export const useStore = create<Store>()(
         login: (identifier, password) => {
           const match = resolveSignIn(identifier, get());
           if (!match.ok) return match;
+          // No email means no invitation: the sign-in slip's code sets the first password (spec section 10.1).
+          if (get().users.some((u) => match.userIds.includes(u.id) && needsActivation(u, get().passwords))) return { ok: false, error: "This account isn't set up yet. Use the one-time code on your sign-in slip, under \"First time signing in?\"." };
           // A school code can belong to several administrators; the password picks the account.
           const candidates = get().users.filter((u) => match.userIds.includes(u.id) && (get().passwords[u.id] ?? DEMO_PASSWORD) === password);
           if (candidates.length === 0) return { ok: false, error: "Incorrect password." };
@@ -187,7 +192,7 @@ export const useStore = create<Store>()(
       };
     },
     {
-      name: "classproject-prototype",
+      name: "katon360-classroom-prototype",
       version: DB_VERSION,
       // IndexedDB rather than localStorage: the demo database is several MB,
       // close to localStorage's ~5 MB quota, and IndexedDB writes don't block.
@@ -229,7 +234,7 @@ export function useHydrated(): boolean {
  * production the server enforces permissions and pushes these changes.
  */
 if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
-  const channel = new BroadcastChannel("classproject-access");
+  const channel = new BroadcastChannel("katon360-classroom-access");
   type AccessPatch = Partial<Pick<Store, "roles" | "users" | "teachers">>;
   let applying = false;
   channel.onmessage = (e: MessageEvent<AccessPatch>) => {

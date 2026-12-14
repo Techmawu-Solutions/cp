@@ -60,6 +60,14 @@ export function fmtDuration(seconds: number): string {
   return `${pad(h)}:${pad(m)}:${pad(s)}`;
 }
 
+/** A call's length: 2:49, or 1:02:05 past an hour. */
+export function fmtClock(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const pad = (x: number) => String(x).padStart(2, "0");
+  return `${h ? `${h}:${pad(m)}` : m}:${pad(Math.floor(seconds % 60))}`;
+}
+
 export function fmtBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;

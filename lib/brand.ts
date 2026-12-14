@@ -9,8 +9,8 @@ import { imageToDataUrl } from "@/lib/images";
  */
 
 export const BRAND_PRESETS: { name: string; hex: string }[] = [
-  { name: "ClassProject blue", hex: "#2563eb" },
-  { name: "Navy", hex: "#1e3a8a" },
+  { name: "Katon blue", hex: "#0066ff" },
+  { name: "Katon navy", hex: "#0b1a5b" },
   { name: "Forest green", hex: "#15803d" },
   { name: "Teal", hex: "#0f766e" },
   { name: "Maroon", hex: "#9f1239" },
@@ -79,6 +79,7 @@ export function brandVars(branding: { primary?: string; sidebar?: string } | und
     Object.assign(vars, {
       "--brand-sidebar": s,
       "--brand-sidebar-fg": fg,
+      "--brand-sidebar-emblem": fg === WHITE ? "brightness(0) invert(1)" : "none",
       "--brand-sidebar-muted": mix(s, fg, 0.62),
       "--brand-sidebar-accent": mix(s, fg, 0.12),
       "--brand-sidebar-border": mix(s, fg, 0.16),

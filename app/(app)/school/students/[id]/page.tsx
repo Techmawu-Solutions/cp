@@ -22,7 +22,8 @@ import { useStore } from "@/lib/store";
 import { fmtAgo, fmtDate, fmtDateTime } from "@/lib/helpers";
 import { isLive } from "@/lib/publishing";
 import { StudentLiveSummary } from "@/components/classroom/live-reports";
-import { takenIndexNumbers } from "@/lib/students";
+import { studentRules, takenIndexNumbers } from "@/lib/students";
+import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import { GuardianCard } from "@/components/school/guardian-card";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { reinstateStudent } from "@/lib/actions";
@@ -46,6 +47,7 @@ function StudentDetail() {
   const db = useStore();
   const [editOpen, setEditOpen] = useState(false);
   const [reinstating, setReinstating] = useState(false);
+  const [slipOpen, setSlipOpen] = useState(false);
   const student = d.byId.student.get(id);
   const user = db.users.find((u) => u.id === student?.userId);
   // One row per session: the class the student was in, so 2A1 last year and 3A1 this year both show (spec section 22.4).
@@ -73,8 +75,9 @@ function StudentDetail() {
       });
   }, [student, d, db.progress]);
 
-  if (!student) return <EmptyState title="Student not found" description="Students are only visible within their own school." action={<Button onClick={() => router.push("/school/students")}>Back to students</Button>} />;
+  if (!student || !d.school) return <EmptyState title="Student not found" description="Students are only visible within their own school." action={<Button onClick={() => router.push("/school/students")}>Back to students</Button>} />;
   const cls = d.byId.class.get(d.classOf.get(student.id) ?? "");
+  const rules = studentRules(d.school, cls?.level);
   const attendance = d.attendance.filter((a) => a.studentId === student.id);
   const phys = attendance.filter((a) => a.kind === "physical");
   const live = attendance.filter((a) => a.kind === "live");
@@ -100,7 +103,13 @@ function StudentDetail() {
         }
         actions={
           <>
-            {me?.can("users.update") && (
+            {/* A reset link needs an email; without one, a new sign-in slip does the same job (spec section 10.1). */}
+            {me?.can("users.update") && student.status === "active" && !user?.email && (
+              <Button variant="outline" onClick={() => setSlipOpen(true)}>
+                <KeyRound /> Sign-in slip
+              </Button>
+            )}
+            {me?.can("users.update") && user?.email && (
               <Button variant="outline" onClick={() => (useStore.getState().setPassword(student.userId, "password"), toast.success("Password reset link sent", { description: `Prototype: password set to "password"` }))}>
                 <KeyRound /> Reset password
               </Button>
@@ -126,11 +135,12 @@ function StudentDetail() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <Row label="Student ID" value={student.studentNumber} />
-              <Row label="Index number" value={student.indexNumber ?? "Not recorded"} />
-              <Row label="JHS index · admitted" value={student.jhsIndexNumber ? `${student.jhsIndexNumber} · ${student.admissionYear}` : "—"} />
+              {rules.indexNumber && <Row label="Index number" value={student.indexNumber ?? "Not recorded"} />}
+              {rules.jhsIndex !== "none" && <Row label="JHS index number" value={student.jhsIndexNumber ?? "Not recorded"} />}
+              <Row label="Admission year" value={student.admissionYear ? String(student.admissionYear) : "—"} />
               <Row label="Gender" value={student.gender === "M" ? "Male" : "Female"} />
-              <Row label="Date of birth" value={fmtDate(student.dateOfBirth)} />
-              <Row label="Email" value={user?.email ?? "—"} />
+              <Row label="Date of birth" value={student.dateOfBirth ? fmtDate(student.dateOfBirth) : "—"} />
+              <Row label="Email" value={user?.email ?? "No email"} />
               <Row label="Last active" value={user?.lastActive ? fmtAgo(user.lastActive) : "Never signed in"} />
               {student.status === "graduated" && (
                 <>
@@ -258,6 +268,8 @@ function StudentDetail() {
             <DialogTitle>Edit student</DialogTitle>
           </DialogHeader>
           <StudentForm
+            rulesFor={() => rules}
+            takenEmails={new Set(db.users.flatMap((u) => (u.id !== student.userId && u.email ? [u.email.toLowerCase()] : [])))}
             initial={{ ...student, email: user?.email }}
             classes={d.classes}
             showClass={false}
@@ -265,10 +277,10 @@ function StudentDetail() {
             onCancel={() => setEditOpen(false)}
             onSubmit={(v) => {
               const st = useStore.getState();
-              const { email, classId, ...rest } = v;
-              void classId;
+              const { email, classId, studentNumber, ...rest } = v;
+              void [classId, studentNumber];
               st.update("students", student.id, rest);
-              st.update("users", student.userId, { name: `${v.firstName} ${v.lastName}`, ...(email ? { email } : {}) });
+              st.update("users", student.userId, { name: `${v.firstName} ${v.lastName}`, email: email || undefined });
               st.audit({ schoolId: d.schoolId, action: "Student updated", target: `${v.firstName} ${v.lastName}`, category: "user" });
               toast.success("Student updated");
               setEditOpen(false);
@@ -276,6 +288,7 @@ function StudentDetail() {
           />
         </DialogContent>
       </Dialog>
+      <SignInSlipsDialog open={slipOpen} onOpenChange={setSlipOpen} schoolId={student.schoolId} studentIds={[student.id]} />
       <ConfirmDialog
         open={reinstating}
         onOpenChange={setReinstating}

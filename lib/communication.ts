@@ -3,20 +3,22 @@
 import { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import { useAcademicSession, useCurrentUser, useTenant, type CurrentUser } from "@/lib/session";
-import { uid } from "@/lib/helpers";
-import type { Course, ForumThread, ID, User } from "@/lib/types";
+import { fmtDateTime, uid } from "@/lib/helpers";
+import { parentAccessOn } from "@/lib/guardian";
+import type { ChatMeeting, Course, ForumThread, ID, MeetingHours, Message, User } from "@/lib/types";
 import type { DB } from "@/lib/data/seed";
 
 // ------------------------------------------------------------------ messaging (spec section 41.2)
 
 /**
  * Who the current user may message. Messaging never crosses schools:
- * students ↔ their own teachers; teachers ↔ their students and school staff;
- * admins ↔ school staff. Platform users can message school administrators.
+ * students ↔ their own teachers; teachers ↔ their students, those students'
+ * parents and school staff; parents ↔ their children's teachers and the school's
+ * administrators; admins ↔ school staff and parents. Platform users can message
+ * school administrators.
  */
 export function messageableUsers(db: DB, me: CurrentUser, workspaceId: ID | null = me.user.schoolId): User[] {
   const u = me.user;
-  if (me.portal === "parent") return [];
   const staffRoleIds = new Set(["role_school_admin", "role_teacher"]);
   if (!workspaceId) return db.users.filter((x) => x.roleId === "role_school_admin" && x.status !== "disabled");
   // Members of the workspace: home-school users plus anyone with a student/teacher record there (e.g. Vacation Classes).
@@ -30,14 +32,28 @@ export function messageableUsers(db: DB, me: CurrentUser, workspaceId: ID | null
     const teacherUserIds = new Set(db.teachers.filter((t) => teacherIds.has(t.id)).map((t) => t.userId));
     return sameSchool.filter((x) => teacherUserIds.has(x.id));
   }
+  /** Teacher accounts of the subjects these students are registered for this session. */
+  const teachersOf = (studentIds: Set<ID>) => {
+    const subjects = new Set(db.enrollments.filter((e) => studentIds.has(e.studentId) && e.sessionId === activeSession).map((e) => `${e.classId}:${e.subjectId}`));
+    const teacherIds = new Set(db.courses.filter((c) => c.sessionId === activeSession && subjects.has(`${c.classId}:${c.subjectId}`)).map((c) => c.teacherId));
+    return new Set(db.teachers.filter((t) => teacherIds.has(t.id)).map((t) => t.userId));
+  };
+  const parentsOn = parentAccessOn(db.schools.find((s) => s.id === workspaceId));
+  if (me.portal === "parent") {
+    const wards = new Set(db.guardianLinks.filter((l) => l.guardianUserId === u.id && l.schoolId === workspaceId).map((l) => l.studentId));
+    if (!parentsOn || !wards.size) return [];
+    const teachers = teachersOf(wards);
+    return sameSchool.filter((x) => teachers.has(x.id) || x.roleId === "role_school_admin");
+  }
   if (me.portal === "teacher") {
     const teacher = db.teachers.find((t) => t.userId === u.id && t.schoolId === workspaceId);
     const myCourses = db.courses.filter((c) => c.teacherId === teacher?.id && c.sessionId === activeSession);
     const studentIds = new Set(db.enrollments.filter((e) => myCourses.some((c) => c.classId === e.classId && c.subjectId === e.subjectId)).map((e) => e.studentId));
     const studentUserIds = new Set(db.students.filter((s) => studentIds.has(s.id)).map((s) => s.userId));
-    return sameSchool.filter((x) => studentUserIds.has(x.id) || staffRoleIds.has(x.roleId));
+    const parentIds = new Set(parentsOn ? db.guardianLinks.filter((l) => studentIds.has(l.studentId)).map((l) => l.guardianUserId) : []);
+    return sameSchool.filter((x) => studentUserIds.has(x.id) || parentIds.has(x.id) || staffRoleIds.has(x.roleId));
   }
-  return sameSchool.filter((x) => staffRoleIds.has(x.roleId));
+  return sameSchool.filter((x) => staffRoleIds.has(x.roleId) || (parentsOn && x.roleId === "role_guardian"));
 }
 
 export function useMyConversations() {
@@ -58,11 +74,85 @@ export function useMyConversations() {
   }, [me, conversations, messages, users]);
 }
 
-export function sendMessage(conversationId: ID, senderId: ID, body: string) {
+export function sendMessage(conversationId: ID, senderId: ID, body: string, more: Pick<Message, "attachments" | "replyToId" | "call" | "meetingId"> = {}) {
   const s = useStore.getState();
   const now = new Date().toISOString();
-  s.insert("messages", { id: uid("msg"), conversationId, senderId, body: body.trim(), sentAt: now, readBy: [senderId] });
-  s.update("conversations", conversationId, { lastMessageAt: now });
+  s.insert("messages", { id: uid("msg"), conversationId, senderId, body: body.trim(), sentAt: now, readBy: [senderId], ...more });
+  // A new message brings the conversation back for anyone who had hidden it.
+  s.update("conversations", conversationId, { lastMessageAt: now, hiddenBy: [] });
+}
+
+const toggled = (ids: ID[] | undefined, id: ID, on: boolean) => [...(ids ?? []).filter((x) => x !== id), ...(on ? [id] : [])];
+
+export function setConversationMuted(conversationId: ID, userId: ID, on: boolean) {
+  const s = useStore.getState();
+  s.update("conversations", conversationId, { mutedBy: toggled(s.conversations.find((c) => c.id === conversationId)?.mutedBy, userId, on) });
+}
+
+/** Takes a conversation off this person's list only; nothing is deleted. */
+export function setConversationHidden(conversationId: ID, userId: ID, on: boolean) {
+  const s = useStore.getState();
+  s.update("conversations", conversationId, { hiddenBy: toggled(s.conversations.find((c) => c.id === conversationId)?.hiddenBy, userId, on) });
+}
+
+export const setMessagePinned = (messageId: ID, on: boolean) => useStore.getState().update("messages", messageId, { pinnedAt: on ? new Date().toISOString() : undefined });
+
+/** One reaction per person: the same emoji again takes it off, another one replaces it. */
+export function reactToMessage(message: Message, userId: ID, emoji: string) {
+  const mine = message.reactions?.find((r) => r.userId === userId);
+  const others = (message.reactions ?? []).filter((r) => r.userId !== userId);
+  useStore.getState().update("messages", message.id, { reactions: mine?.emoji === emoji ? others : [...others, { userId, emoji }] });
+}
+
+// ------------------------------------------------------------------ meetings (spec section 41.2.2)
+
+/** Every meeting that involves any of these people, which says when they aren't free. */
+export function meetingsOf(db: Pick<DB, "chatMeetings" | "conversations">, userIds: ID[]): ChatMeeting[] {
+  const theirs = new Set(db.conversations.filter((c) => c.participantIds.some((p) => userIds.includes(p))).map((c) => c.id));
+  return db.chatMeetings.filter((m) => theirs.has(m.conversationId));
+}
+
+const meetingHref = (m: Pick<ChatMeeting, "conversationId">) => `/messages?c=${m.conversationId}`;
+const tellAbout = (m: ChatMeeting, toId: ID, title: string, body: string) => useStore.getState().notify({ userId: toId, schoolId: m.schoolId, kind: "meeting", title, body, href: meetingHref(m) });
+
+/** Proposes a meeting to the other person in the conversation, who accepts it, declines it or suggests another time. */
+export function requestMeeting(conversationId: ID, me: User, other: User, input: Pick<ChatMeeting, "title" | "note" | "studentId" | "startsAt" | "minutes" | "place">): ID {
+  const s = useStore.getState();
+  const schoolId = s.conversations.find((c) => c.id === conversationId)?.schoolId ?? null;
+  const meeting: ChatMeeting = { ...input, title: input.title.trim(), note: input.note?.trim() || undefined, id: uid("mtg"), schoolId, conversationId, requestedBy: me.id, awaitingId: other.id, status: "requested", createdAt: new Date().toISOString() };
+  s.insert("chatMeetings", meeting);
+  sendMessage(conversationId, me.id, "", { meetingId: meeting.id });
+  tellAbout(meeting, other.id, "Meeting request", `${me.name} would like to meet you: ${meeting.title}, ${fmtDateTime(meeting.startsAt)}.`);
+  return meeting.id;
+}
+
+/** The answer of whoever the meeting is waiting for. */
+export function answerMeeting(meeting: ChatMeeting, me: User, otherId: ID, accept: boolean, reason?: string) {
+  if (meeting.status !== "requested" || meeting.awaitingId !== me.id) return;
+  useStore.getState().update("chatMeetings", meeting.id, { status: accept ? "accepted" : "declined", reason: accept ? undefined : reason?.trim() || undefined });
+  tellAbout(meeting, otherId, accept ? "Meeting confirmed" : "Meeting declined", `${me.name} ${accept ? "accepted" : "declined"}: ${meeting.title}, ${fmtDateTime(meeting.startsAt)}.`);
+}
+
+/** Puts another time on offer, so the other person answers next. Also moves a meeting already agreed. */
+export function suggestMeetingTime(meeting: ChatMeeting, me: User, otherId: ID, startsAt: string, minutes: number) {
+  const s = useStore.getState();
+  s.update("chatMeetings", meeting.id, { startsAt, minutes, status: "requested", awaitingId: otherId });
+  // Posted again, so the new time isn't missed further up; only the newest one shows the whole card.
+  sendMessage(meeting.conversationId, me.id, "", { meetingId: meeting.id });
+  tellAbout(meeting, otherId, "New meeting time suggested", `${me.name} suggested ${fmtDateTime(startsAt)} for: ${meeting.title}.`);
+}
+
+export function cancelMeeting(meeting: ChatMeeting, me: User, otherId: ID, reason?: string) {
+  useStore.getState().update("chatMeetings", meeting.id, { status: "cancelled", reason: reason?.trim() || undefined });
+  tellAbout(meeting, otherId, "Meeting cancelled", `${me.name} cancelled: ${meeting.title}, ${fmtDateTime(meeting.startsAt)}.`);
+}
+
+export function saveMeetingHours(schoolId: ID, userId: ID, windows: MeetingHours["windows"], minutes: number) {
+  const s = useStore.getState();
+  const mine = s.meetingHours.find((h) => h.userId === userId && h.schoolId === schoolId);
+  if (!windows.length) return s.removeWhere("meetingHours", (h) => h.id === mine?.id);
+  if (mine) s.update("meetingHours", mine.id, { windows, minutes });
+  else s.insert("meetingHours", { id: uid("mth"), schoolId, userId, windows, minutes });
 }
 
 /** Returns an existing 1:1 conversation or creates one. */

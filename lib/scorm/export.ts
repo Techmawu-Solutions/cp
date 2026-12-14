@@ -57,8 +57,8 @@ function embedFor(item: ContentItem, fileHref?: string) {
     const isPdf = /\.pdf($|\?)/i.test(item.fileName ?? url);
     return `${isPdf ? `<div class="frame tall"><iframe src="${esc(url)}"></iframe></div>` : ""}<p><a href="${esc(url)}" target="_blank" rel="noreferrer" download>Open ${esc(item.fileName ?? item.title)}</a></p>`;
   }
-  if (["assignment", "quiz", "assessment"].includes(item.type)) return `<p class="note">This ${esc(item.type)} is completed on the ClassProject platform, where it is marked and recorded in the gradebook.</p>`;
-  if (item.type === "live" || item.type === "recording") return `<p class="note">Live classes and their recordings are available on the ClassProject platform.</p>${url && item.type === "recording" ? `<video src="${esc(url)}" controls style="width:100%"></video>` : ""}`;
+  if (["assignment", "quiz", "assessment"].includes(item.type)) return `<p class="note">This ${esc(item.type)} is completed on the Katon360 Classroom platform, where it is marked and recorded in the gradebook.</p>`;
+  if (item.type === "live" || item.type === "recording") return `<p class="note">Live classes and their recordings are available on the Katon360 Classroom platform.</p>${url && item.type === "recording" ? `<video src="${esc(url)}" controls style="width:100%"></video>` : ""}`;
   return "";
 }
 
@@ -111,7 +111,7 @@ const WRAPPER_JS = `(function () {
 const PAGE_CSS = `body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px;color:#0f172a;line-height:1.6}
 h1{font-size:1.6rem;margin:0 0 4px}.meta{color:#64748b;font-size:.9rem;margin-bottom:20px}.frame{position:relative;padding-top:56.25%;margin:12px 0}.frame.tall{padding-top:120%}
 .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:1px solid #e2e8f0;border-radius:8px}.note{background:#f1f5f9;padding:12px 14px;border-radius:8px}
-#scorm-done{margin-top:24px;padding:10px 18px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:1rem;cursor:pointer}#scorm-done:disabled{background:#16a34a;cursor:default}`;
+#scorm-done{margin-top:24px;padding:10px 18px;border:0;border-radius:8px;background:#0066ff;color:#fff;font-size:1rem;cursor:pointer}#scorm-done:disabled{background:#16a34a;cursor:default}`;
 
 function scoPage(course: Course, item: ContentItem, body: string) {
   return `<!doctype html>

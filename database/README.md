@@ -1,6 +1,6 @@
 # Database schema
 
-[`schema.sql`](schema.sql) is the database behind ClassRoom LMS Project, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 87 tables and 232 foreign keys (MariaDB 10.11).
+[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 98 tables and 261 foreign keys (MariaDB 10.11).
 
 ```bash
 mysql -u root -e "CREATE DATABASE classroom_lms CHARACTER SET utf8mb4"
@@ -24,7 +24,7 @@ Then reload `schema.sql` into an empty database to check it still runs.
 
 - **One shared database.** Each school is a tenant: every row a school owns has `school_id`, and the API scopes every query to the signed-in user's school. The Super Administrator sees every school.
 - **Academic records also carry `session_id`** (programmes, classes, subjects, enrollments, courses, assessments, live classes, attendance…), so one academic year's data never mixes with another's (spec section 7, section 60).
-- **No country is hard-coded.** Each school has a country (`countries`), and its own timezone, currency and locale. Its official codes are rows in `school_identifiers`, typed by `school_identifier_schemes`. Ghana is the first country, seeded with its two schemes: the WAEC code (sign-in, username prefix) and the GES EMIS code (sign-in). Money is stored as whole minor units (`*_minor`, pesewas for GHS) with its currency beside it.
+- **No country is hard-coded.** Each school has a country (`countries`), and its own timezone, currency and locale. Its official codes are rows in `school_identifiers`, typed by `school_identifier_schemes`. Ghana is the first country, seeded with its two schemes: the WAEC code (sign-in, username prefix) and the GES EMIS code (sign-in). Mozambique is the second, with one scheme, the ministry's school code (sign-in only), and `calendar_year` set because its school year is one calendar year. Money is stored as whole minor units (`*_minor`, pesewas for GHS) with its currency beside it.
 - **Vacation Classes is a tenant too** (`schools.kind = 'vacation'`). A school student who registers for vacation classes gets a second `students` row, in the vacation workspace, for the same user.
 
 ## Sign-in names (spec section 10.1)
@@ -33,9 +33,9 @@ Then reload `schema.sql` into an empty database to check it still runs.
 |---|---|---|
 | Everyone | Platform username (`cp` + number, never changes) | `users.username` (unique) |
 | Everyone with an email | Email | `users.email` (unique) |
-| Students | School username `WAECCODE-NNNN-YY` | `students.school_username` (unique) |
+| Students at schools with a WAEC code | School username `WAECCODE-NNNN-YY` | `students.school_username` (unique) |
 | Teachers | Staff ID | `teachers.staff_number` (unique within a school; the password picks the account if two schools share one) |
-| School administrators | Only the school's WAEC or GES EMIS code | `school_identifiers.value` for a scheme with `sign_in` (unique within the scheme) |
+| School administrators | Only the school's WAEC or GES EMIS code (outside Ghana, its school code) | `school_identifiers.value` for a scheme with `sign_in` (unique within the scheme) |
 
 ## Relationships
 
@@ -60,6 +60,7 @@ erDiagram
   users ||--o{ teachers : "is a"
   students ||--o{ class_placements : "placed by"
   classes ||--o{ class_placements : contains
+  schools ||--o{ school_categories : teaches
   schools ||--o{ school_levels : "class levels"
   academic_sessions ||--o{ promotion_runs : "filled by"
   promotion_runs ||--o{ promotion_outcomes : "one per student"
@@ -85,6 +86,7 @@ erDiagram
   assessments ||--o{ assessment_questions : has
   assessments ||--o{ submissions : receives
   submissions ||--o{ submission_answers : has
+  submissions ||--o{ submission_marks : "marked on the document"
   courses ||--o{ live_sessions : has
   live_sessions ||--o| recordings : produces
   live_sessions ||--o{ attendance_records : records
@@ -92,6 +94,9 @@ erDiagram
   courses ||--o{ forum_threads : "forum"
   forum_threads ||--o{ forum_posts : has
   conversations ||--o{ messages : has
+  conversations ||--o{ chat_meetings : "meetings asked for"
+  messages ||--o{ message_reactions : has
+  users ||--o| meeting_hours : "takes meetings"
   users ||--o{ flip_charts : owns
   flip_charts ||--o{ flip_chart_pages : has
   vacation_bundles ||--o{ vacation_registrations : "bought as"
@@ -103,17 +108,17 @@ erDiagram
 | Group | Tables |
 |---|---|
 | Platform | `platform_settings`, `countries`, `regions`, `districts`, `catalogue_programmes`, `catalogue_subjects`, `catalogue_subject_programmes` |
-| Tenants | `schools`, `school_levels`, `school_identifier_schemes`, `school_identifiers` |
-| Access | `permissions`, `roles`, `role_permissions`, `users`, `password_reset_tokens`, `guardian_links` |
+| Tenants | `schools`, `school_categories`, `school_levels`, `school_identifier_schemes`, `school_identifiers` |
+| Access | `permissions`, `roles`, `role_permissions`, `users`, `user_activation_codes`, `password_reset_tokens`, `guardian_links` |
 | Academic | `academic_years`, `academic_sessions`, `vacation_batches`, `catalogue_requests`, `programmes`, `teachers`, `classes`, `subjects`, `students`, `student_subject_interests`, `class_placements`, `promotion_runs`, `promotion_outcomes`, `teaching_assignments`, `enrollments` |
 | Files | `files` |
 | LMS | `courses`, `course_modules`, `content_items`, `content_learning_statements`, `lesson_progress`, `library_topics`, `library_materials`, `library_progress` |
 | SCORM | `scorm_packages`, `scorm_scos`, `scorm_attempts` |
 | Interactive video | `video_assets`, `video_caption_tracks`, `video_interaction_sets`, `video_interactions`, `video_interaction_options`, `video_interaction_attempts`, `video_interaction_attempt_options`, `video_interaction_encounters`, `video_progress`, `video_interaction_suggestions`, `learning_events` |
-| Assessments | `assessments`, `assessment_questions`, `submissions`, `submission_answers` |
+| Assessments | `assessments`, `assessment_questions`, `submissions`, `submission_answers`, `submission_marks` |
 | Live classroom | `live_sessions`, `live_session_pauses`, `live_session_breakouts`, `live_session_removals`, `recordings`, `flip_charts`, `flip_chart_pages` |
 | Attendance | `attendance_records`, `attendance_segments` |
-| Communication | `notifications`, `notification_reads`, `email_outbox`, `sms_outbox`, `conversations`, `conversation_participants`, `messages`, `message_reads`, `forum_threads`, `forum_posts`, `forum_thread_reads`, `announcements`, `school_events` |
+| Communication | `notifications`, `notification_reads`, `email_outbox`, `sms_outbox`, `conversations`, `conversation_participants`, `messages`, `message_reads`, `message_attachments`, `message_reactions`, `chat_meetings`, `meeting_hours`, `meeting_hour_windows`, `forum_threads`, `forum_posts`, `forum_thread_reads`, `announcements`, `school_events` |
 | Vacation Classes | `vacation_prices`, `vacation_price_classes`, `vacation_bundles`, `vacation_bundle_classes`, `vacation_bundle_subjects`, `vacation_registrations`, `vacation_registration_subjects`, `payments` |
 | Audit | `audit_logs` |
 
@@ -128,18 +133,23 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `schools[].countryId` (else the region's country) | `schools.country_id` |
 | `catalogueProgrammes[].countryId`, `catalogueSubjects[].countryId` (unset = Ghana) | `catalogue_programmes.country_id`, `catalogue_subjects.country_id` (codes unique per country) |
 | `COUNTRIES`, `REGIONS[].countryId` in `lib/data/geography.ts` | `countries`, `regions.country_id` |
-| `schools[].waecCode`, `schools[].gesEmisCode` | `school_identifiers` (schemes `waec` and `ges_emis`) |
+| `schools[].waecCode`, `schools[].emisCode` | `school_identifiers` (schemes `waec` and `ges_emis` in Ghana; `emisCode` is `ministry` in Mozambique) |
+| `COUNTRIES[].waec`, `schoolCodeLabel` | Which `school_identifier_schemes` the country has, their names, and which categories must have each (`required_for`) |
+| `COUNTRIES[].subregion`, `dialCode` | `countries.subregion`, `dial_code`. The length of phone numbers (`phoneDigits`, `trunkZero`) stays in code |
+| `schools[].categories` | `school_categories` (one row per category) |
+| `COUNTRIES[].calendarYear` | `countries.calendar_year` |
 | Ghana as the only country (geography, GHS prices) | `countries`; `schools.country_id`, `timezone`, `currency`, `locale` |
 | Prices and payments in cedis (`fee`, `price`, `amount`) | `*_minor` columns in pesewas, with `currency` |
 | `roles[].permissions` | `permissions`, `role_permissions` |
-| `users`, `passwords` | `users` (`password` is a hash) |
+| `users`, `passwords` | `users` (`password` is a hash; a random unusable one until the person chooses a password) |
+| `activationCodes` | `user_activation_codes` (one per user, hash only) |
 | `guardianLinks` | `guardian_links` (parent user ↔ student, with the relationship) |
 | `schools[].parentAccess` | `schools.parent_access` (set by the Super Administrator, spec section 22.3) |
-| Interface language (`localStorage` `classproject-lang` in the prototype, per device) | `users.locale` (`en`, `fr`, `pt`, `es`), so the choice follows the person to every device |
+| Interface language (`localStorage` `katon360-classroom-lang` in the prototype, per device) | `users.locale` (`en`, `fr`, `pt`, `es`), so the choice follows the person to every device |
 | `academicSessions[].batch` | `vacation_batches` |
 | `placements` | `class_placements` |
-| `schools[].levels` (unset = the category's ladder in `lib/promotion.ts`) | `school_levels` (one row per level, by position) |
-| `schools[].progressionModel` (unset = from the category) | `schools.progression_model` (set by the Super Administrator, spec section 22.4) |
+| `schools[].levels`, `finalLevels` (unset = the categories' ladder in `lib/promotion.ts`) | `school_levels` (one row per level, by position; `is_final`) |
+| `schools[].progressionModel` (unset = from the categories) | `schools.progression_model` (set by the Super Administrator, spec section 22.4) |
 | `students[].graduatedOn`, `cohortLabel`, `alumniAccessUntil` | `students.graduated_on`, `cohort_label`, `alumni_access_until` |
 | `promotionRuns` (`outcomes`) | `promotion_runs`, `promotion_outcomes` |
 | `modules` | `course_modules` |
@@ -156,14 +166,20 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `learningEvents` | `learning_events` |
 | `assessments[].questions` | `assessment_questions` |
 | `submissions[].answers` | `submission_answers` |
+| `submissions[].marks` | `submission_marks` (places as fractions of the page) |
 | `liveSessions` (`pauses`, `breakouts`, `removedUserIds`, `controls`) | `live_sessions`, `live_session_pauses`, `live_session_breakouts`, `live_session_removals` |
 | `attendance[].segments` | `attendance_segments` |
 | `notifications[].readBy` | `notification_reads` |
 | `emails` | `email_outbox` |
-| `smsMessages` | `sms_outbox` (guardian alerts, one per student, class and kind) |
+| `smsMessages` | `sms_outbox` (guardian alerts, one per student, class and kind; sign-in codes, with the code blanked out of the stored body) |
 | `schools[].guardianAlerts` | `schools.guardian_alert_*` columns |
-| `conversations[].participantIds` | `conversation_participants` |
+| `conversations[].participantIds`, `mutedBy`, `hiddenBy` | `conversation_participants` (`muted`, `hidden`) |
 | `messages[].readBy` | `message_reads` |
+| `messages[].attachments` | `message_attachments` (the file itself in `files`) |
+| `messages[].reactions` | `message_reactions` |
+| `messages[].call` | `messages.call_status`, `messages.call_seconds` |
+| `chatMeetings` | `chat_meetings` |
+| `meetingHours` (`windows`) | `meeting_hours`, `meeting_hour_windows` |
 | `forumThreads[].readBy` | `forum_thread_reads` |
 | `events` | `school_events` |
 | `progress` | `lesson_progress` (course items) and `library_progress` (library materials) |
@@ -179,5 +195,5 @@ The prototype keeps lists inside records (for example, who has read a notificati
 - `schools[].stats`: headline counts for schools the prototype doesn't load in full. The API computes them.
 - The teacher's camera background: remembered on the teacher's own device.
 - The live room's moment-to-moment state (who's on stage, hands raised, the laser pointer): it travels through the live video provider. The whiteboard is saved to `flip_chart_pages` when the teacher saves it.
-- ClassProject Open course recommendations: they come from Open's partner API, cached for 24 hours (spec section 49.2). ClassProject Open has **its own, separate database**, in `database/` of the [cpopen repository](https://github.com/Techmawu-Solutions/cpopen).
+- Katon360 Classroom Open course recommendations: they come from Open's partner API, cached for 24 hours (spec section 49.2). Katon360 Classroom Open has **its own, separate database**, in `database/` of the [cpopen repository](https://github.com/Techmawu-Solutions/cpopen).
 - The one-session-per-person rule: the video provider enforces it, because a second connection with the same identity replaces the first.

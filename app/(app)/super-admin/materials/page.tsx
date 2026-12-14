@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
 const TYPES: LibraryMaterialType[] = ["text", "video", "document", "link"];
 
 /**
- * The ClassProject library (spec section 25.3): the Super Administrator adds
+ * The Katon360 Classroom library (spec section 25.3): the Super Administrator adds
  * learning materials by subject and level; every class at that level taking
  * the subject sees them inside its course.
  */

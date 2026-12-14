@@ -16,6 +16,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { WorkspaceMenuItems } from "@/components/layout/workspace-switcher";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { useStore } from "@/lib/store";
 import { PORTAL_HOME, portalFor, useCurrentUser } from "@/lib/session";
@@ -52,11 +53,12 @@ export function UserMenu() {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="py-2">
             <p className="text-sm font-medium text-foreground">{me.user.name}</p>
-            <p className="truncate text-xs font-normal">{me.user.email}</p>
+            <p className="truncate text-xs font-normal">{me.user.email ?? me.user.username}</p>
             <p className="mt-1 text-xs font-normal">{me.roles.map((r) => r.name).join(", ")}</p>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <WorkspaceMenuItems />
         <DropdownMenuItem onClick={() => router.push("/profile")}>
           <UserRound /> Profile
         </DropdownMenuItem>

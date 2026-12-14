@@ -1,9 +1,10 @@
 "use client";
 
+import { DocumentMarker } from "@/components/assessment/document-marker";
 import { SubmissionFileButton, storeSubmissionFile, submissionFileKey } from "@/components/assessment/submission-file";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { AlarmClock, CheckCircle2, FileUp, Package, PlayCircle, Send, XCircle } from "lucide-react";
+import { AlarmClock, CheckCircle2, FileUp, Package, PenLine, PlayCircle, Send, XCircle } from "lucide-react";
 import { LinkButton } from "@/components/common/link-button";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,6 +76,7 @@ function Take({ a }: { a: Assessment }) {
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [marksOpen, setMarksOpen] = useState(false);
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const submitted = useRef(false);
@@ -156,6 +158,16 @@ function Take({ a }: { a: Assessment }) {
                 </div>
               )}
             </CardContent>
+            {pct != null && !!sub.marks?.length && (
+              <CardContent className="flex flex-wrap items-center gap-3 border-t pt-3">
+                <PenLine className="size-5 text-amber-600" />
+                <p className="flex-1 text-sm">Your teacher marked your work on the document.</p>
+                <Button size="sm" variant="outline" onClick={() => setMarksOpen(true)}>
+                  See the marks
+                </Button>
+                <DocumentMarker submission={sub} editable={false} open={marksOpen} onOpenChange={setMarksOpen} />
+              </CardContent>
+            )}
             {sub.feedback && (
               <CardContent className="border-t pt-3">
                 <p className="text-xs text-muted-foreground">Teacher feedback</p>

@@ -30,10 +30,10 @@ describe("levels", () => {
   });
 
   test("a school's own ladder wins over the default", () => {
-    const basic = { type: "Primary" as const, levels: [...DEFAULT_LEVELS.Primary, "JHS 1", "JHS 2", "JHS 3"] };
+    const basic = { categories: ["Primary" as const], levels: [...DEFAULT_LEVELS.Primary, "JHS 1", "JHS 2", "JHS 3"] };
     assert.equal(levelsOf(basic).at(-1), "JHS 3");
     assert.equal(nextLevel(levelsOf(basic), "Basic 6"), "JHS 1");
-    assert.deepEqual(levelsOf({ type: "JHS", levels: [] }), DEFAULT_LEVELS.JHS);
+    assert.deepEqual(levelsOf({ categories: ["JHS"], levels: [] }), DEFAULT_LEVELS.JHS);
   });
 
   test("next level, final level and unknown level", () => {
@@ -44,10 +44,10 @@ describe("levels", () => {
   });
 
   test("universities and colleges progress by student unless set otherwise", () => {
-    assert.equal(progressionOf({ type: "University" }), "credit");
-    assert.equal(progressionOf({ type: "College" }), "credit");
-    assert.equal(progressionOf({ type: "SHS" }), "cohort");
-    assert.equal(progressionOf({ type: "College", progressionModel: "cohort" }), "cohort");
+    assert.equal(progressionOf({ categories: ["University"] }), "credit");
+    assert.equal(progressionOf({ categories: ["College"] }), "credit");
+    assert.equal(progressionOf({ categories: ["SHS"] }), "cohort");
+    assert.equal(progressionOf({ categories: ["College"], progressionModel: "cohort" }), "cohort");
   });
 });
 

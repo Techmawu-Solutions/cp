@@ -94,7 +94,7 @@ function Teachers() {
           </DialogHeader>
           <TeacherForm
             suggestedNumber={`${d.school?.shortName}/STF/${String(d.teachers.length + 1).padStart(3, "0")}`}
-            takenEmails={users.map((u) => u.email.toLowerCase())}
+            takenEmails={users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))}
             onCancel={() => setCreating(false)}
             onSubmit={(v) => {
               const t = createTeacher(d.schoolId!, v);

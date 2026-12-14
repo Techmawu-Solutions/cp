@@ -35,14 +35,14 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 CREATE TABLE platform_settings (
   id                        TINYINT UNSIGNED NOT NULL PRIMARY KEY DEFAULT 1,
-  platform_name             VARCHAR(120) NOT NULL DEFAULT 'ClassRoom LMS Project',
+  platform_name             VARCHAR(120) NOT NULL DEFAULT 'Katon360 Classroom',
   support_email             VARCHAR(190) NOT NULL,
   default_session_structure ENUM('semester','term') NOT NULL DEFAULT 'semester',
   allow_self_registration   BOOLEAN NOT NULL DEFAULT FALSE,
   maintenance_mode          BOOLEAN NOT NULL DEFAULT FALSE,
   max_upload_mb             INT UNSIGNED NOT NULL DEFAULT 200,
   recording_retention_days  INT UNSIGNED NOT NULL DEFAULT 365,
-  -- Students see subject-matched courses from ClassProject Open (spec section 49.2).
+  -- Students see subject-matched courses from Katon360 Classroom Open (spec section 49.2).
   mooc_recommendations      BOOLEAN NOT NULL DEFAULT TRUE,
   updated_at                DATETIME NULL,
   CONSTRAINT platform_settings_single_row CHECK (id = 1)
@@ -50,7 +50,7 @@ CREATE TABLE platform_settings (
 
 -- Countries the platform serves. Each names its own first- and second-level
 -- divisions, so analytics read "Region / District" in Ghana and
--- "State / LGA" in Nigeria.
+-- "Province / District" in Mozambique.
 CREATE TABLE countries (
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   code             CHAR(2)     NOT NULL UNIQUE,          -- ISO 3166-1 alpha-2, e.g. GH
@@ -59,7 +59,12 @@ CREATE TABLE countries (
   default_locale   VARCHAR(10) NOT NULL DEFAULT 'en',
   default_timezone VARCHAR(64) NOT NULL,                 -- IANA, e.g. Africa/Accra
   region_label     VARCHAR(40) NOT NULL DEFAULT 'Region',
-  district_label   VARCHAR(40) NOT NULL DEFAULT 'District'
+  district_label   VARCHAR(40) NOT NULL DEFAULT 'District',
+  subregion        VARCHAR(40) NOT NULL,                 -- groups the country lists, e.g. West Africa
+  dial_code        VARCHAR(5)  NOT NULL,                 -- fills in phone numbers, e.g. +233
+  -- TRUE when the school year is one calendar year and is named by it ("2027"),
+  -- as in Mozambique; FALSE when it crosses two ("2026/2027").
+  calendar_year    BOOLEAN NOT NULL DEFAULT FALSE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE regions (
@@ -128,9 +133,8 @@ CREATE TABLE schools (
   -- 'vacation' is the platform-run Vacation Classes workspace (spec section 49.1).
   kind                         ENUM('school','vacation') NOT NULL DEFAULT 'school',
   name                         VARCHAR(190) NOT NULL,
-  short_name                   VARCHAR(40)  NOT NULL,
-  -- Category / level; 'Primary' is shown as "Basic School (Primary 1–6)".
-  category                     ENUM('SHS','JHS','Primary','TVET','College','University') NOT NULL,
+  short_name                   VARCHAR(15)  NOT NULL,
+  -- What the school teaches (one or more categories) is in school_categories.
   ownership                    ENUM('public','private') NOT NULL,
   -- Official codes (WAEC, GES EMIS) are in school_identifiers.
   country_id                   BIGINT UNSIGNED NOT NULL,
@@ -158,12 +162,12 @@ CREATE TABLE schools (
   guardian_alert_late_minutes  TINYINT UNSIGNED NOT NULL DEFAULT 10,
   guardian_alert_away_minutes  TINYINT UNSIGNED NOT NULL DEFAULT 5,
   -- Parents may sign in and follow their wards (spec section 22.3). Set by the Super
-  -- Administrator at onboarding (default: on for Primary and JHS); never by the school.
+  -- Administrator at onboarding (default: on when it runs Primary or JHS); never by the school.
   parent_access                BOOLEAN NOT NULL DEFAULT FALSE,
   -- How students move on each year (spec section 22.4), set by the Super Administrator:
   -- 'cohort' = classes move up a level together (Basic, JHS, SHS, most TVET);
   -- 'credit' = each student progresses on their own results (universities, most colleges).
-  -- Taken from the category when the school is created.
+  -- Taken from the categories when the school is created: 'credit' only when all are College or University.
   progression_model            ENUM('cohort','credit') NOT NULL DEFAULT 'cohort',
   status                       ENUM('active','suspended','pending','archived') NOT NULL DEFAULT 'pending',
   onboarded_on                 DATE NULL,
@@ -172,23 +176,36 @@ CREATE TABLE schools (
   KEY schools_country_idx (country_id),
   KEY schools_region_idx (region_id),
   KEY schools_district_idx (district_id),
-  KEY schools_category_idx (category, ownership),
+  KEY schools_ownership_idx (ownership),
   CONSTRAINT schools_country  FOREIGN KEY (country_id)  REFERENCES countries (id),
   CONSTRAINT schools_region   FOREIGN KEY (region_id)   REFERENCES regions (id),
   CONSTRAINT schools_district FOREIGN KEY (district_id) REFERENCES districts (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- What a school teaches: one or more categories, e.g. Primary + JHS or SHS + TVET (spec section 5).
+-- They decide its default class levels, which codes it needs and what is recorded about its students.
+CREATE TABLE school_categories (
+  school_id  BIGINT UNSIGNED NOT NULL,
+  -- 'Primary' is shown as "Basic School (Primary 1–6)".
+  category   ENUM('SHS','JHS','Primary','TVET','College','University') NOT NULL,
+  PRIMARY KEY (school_id, category),
+  KEY school_categories_category_idx (category),
+  CONSTRAINT school_categories_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- The school's class levels, lowest first (spec section 22.4): Basic 1–6, JHS 1–3,
--- SHS 1–3 or Level 100–400 by default, created from the category with the school.
--- Promotion moves each class one position up; the highest position is the final
--- year, whose students graduate. A school that runs Basic and JHS together has
--- both on one ladder. classes.level holds the name a class had when it was set,
+-- SHS 1–3 or Level 100–400 by default, created from the categories with the school.
+-- Promotion moves each class one position up, except from a final year, whose
+-- students graduate. A school that runs Basic and JHS together has both on one
+-- ladder. classes.level holds the name a class had when it was set,
 -- so closed sessions keep their levels when the ladder changes later.
 CREATE TABLE school_levels (
   id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   school_id  BIGINT UNSIGNED NOT NULL,
   name       VARCHAR(30) NOT NULL,
   position   SMALLINT UNSIGNED NOT NULL,      -- 1 = lowest
+  -- Students who complete it graduate. The highest level always is one; an SHS with TVET also has SHS 3.
+  is_final   BOOLEAN NOT NULL DEFAULT FALSE,
   created_at DATETIME NULL,
   updated_at DATETIME NULL,
   UNIQUE KEY school_levels_school_name (school_id, name),
@@ -209,6 +226,9 @@ CREATE TABLE school_identifier_schemes (
   pattern            VARCHAR(120) NULL,              -- validation regex, e.g. ^[0-9]{7}$
   sign_in            BOOLEAN NOT NULL DEFAULT FALSE,
   prefixes_usernames BOOLEAN NOT NULL DEFAULT FALSE,
+  -- The categories (school_categories.category) whose schools must have this code: those that sit
+  -- WAEC exams for the WAEC code. '' = optional for every school.
+  required_for       SET('SHS','JHS','Primary','TVET','College','University') NOT NULL DEFAULT '',
   UNIQUE KEY school_identifier_schemes_code (country_id, code),
   CONSTRAINT sis_country FOREIGN KEY (country_id) REFERENCES countries (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -269,6 +289,8 @@ CREATE TABLE users (
   -- Every user has exactly one role (spec section 9).
   role_id             BIGINT UNSIGNED NOT NULL,
   name                VARCHAR(190) NOT NULL,
+  -- NULL for anyone without one, most often students. Never made up: they first
+  -- sign in with a one-time code (user_activation_codes).
   email               VARCHAR(190) NULL UNIQUE,
   -- Platform username ('cp' + number): generated, unique platform-wide, never
   -- changed; other products integrate against it (spec section 10.1).
@@ -289,6 +311,23 @@ CREATE TABLE users (
   CONSTRAINT users_role   FOREIGN KEY (role_id)   REFERENCES roles (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- One-time sign-in codes for students without an email (spec section 10.1). The
+-- school prints them on slips or texts them to guardians; the student uses one to
+-- choose a password. One row per user: a new code replaces the old one. Only the
+-- hash is kept, and the code stops working once used, expired (14 days) or after
+-- 5 wrong tries.
+CREATE TABLE user_activation_codes (
+  user_id    BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  code_hash  VARCHAR(255) NOT NULL,
+  attempts   TINYINT UNSIGNED NOT NULL DEFAULT 0,   -- wrong tries since it was issued
+  expires_at DATETIME NOT NULL,
+  used_at    DATETIME NULL,
+  issued_by  BIGINT UNSIGNED NULL,
+  created_at DATETIME NOT NULL,
+  CONSTRAINT uac_user   FOREIGN KEY (user_id)   REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT uac_issuer FOREIGN KEY (issued_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE password_reset_tokens (
   email      VARCHAR(190) NOT NULL PRIMARY KEY,
   token      VARCHAR(255) NOT NULL,
@@ -302,7 +341,7 @@ CREATE TABLE password_reset_tokens (
 CREATE TABLE academic_years (
   id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   school_id  BIGINT UNSIGNED NOT NULL,
-  name       VARCHAR(20) NOT NULL,           -- "2026/2027"
+  name       VARCHAR(20) NOT NULL,           -- "2026/2027", or "2027" where countries.calendar_year
   start_date DATE NOT NULL,
   end_date   DATE NOT NULL,
   created_at DATETIME NULL,
@@ -466,10 +505,11 @@ CREATE TABLE students (
   -- A school student who also joins Vacation Classes has a second row here,
   -- in the vacation workspace, for the same user (spec section 49.1.1).
   school_id         BIGINT UNSIGNED NOT NULL,
-  -- Student ID, e.g. 0010712/260042 (spec section 22.1).
+  -- Student ID (spec section 22.1): generated, e.g. 0010712-0042-26, or the
+  -- institution's own student number at colleges, universities and some TVET schools.
   student_number    VARCHAR(40) NOT NULL,
   -- WAEC code, sequence in the admission year and the year: 0010712-0042-26.
-  -- NULL until the school has a WAEC code (spec section 10.1).
+  -- NULL until the school has a WAEC code, and always outside Ghana (spec section 10.1).
   school_username   VARCHAR(40) NULL UNIQUE,
   first_name        VARCHAR(80) NOT NULL,
   last_name         VARCHAR(80) NOT NULL,
@@ -477,9 +517,12 @@ CREATE TABLE students (
   date_of_birth     DATE NULL,
   guardian_name     VARCHAR(190) NULL,
   guardian_phone    VARCHAR(20)  NULL,
-  jhs_index_number  CHAR(10) NULL,             -- BECE index, digits only
+  -- BECE index, digits only. Ghana: required at SHS, optional at JHS and TVET, NULL
+  -- for basic school pupils. Other countries don't use it.
+  jhs_index_number  CHAR(10) NULL,
   admission_year    SMALLINT UNSIGNED NULL,
-  -- JHS index + two-digit admission year (12 digits), unique platform-wide.
+  -- JHS index + two-digit admission year (12 digits), unique platform-wide. SHS and
+  -- TVET in Ghana only; a JHS admission year would make a different number.
   index_number      CHAR(12) NULL UNIQUE,
   status            ENUM('active','withdrawn','graduated') NOT NULL DEFAULT 'active',
   -- Graduation (spec section 22.4). Graduates sign in read-only until
@@ -512,7 +555,7 @@ CREATE TABLE guardian_links (
   CONSTRAINT guardian_links_student  FOREIGN KEY (student_id)       REFERENCES students (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ClassProject Open recommendations (spec section 49.2): subjects a student is interested
+-- Katon360 Classroom Open recommendations (spec section 49.2): subjects a student is interested
 -- in beyond their own ('interest'), and own subjects they don't want suggestions
 -- for ('hidden'). Codes are catalogue subject codes. The recommended courses
 -- themselves come from Open's partner API and aren't stored.
@@ -737,7 +780,7 @@ CREATE TABLE content_learning_statements (
   CONSTRAINT cls_content FOREIGN KEY (content_id) REFERENCES content_items (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- The ClassProject library (spec section 25.3): learning materials the Super
+-- The Katon360 Classroom library (spec section 25.3): learning materials the Super
 -- Administrator publishes for a catalogue subject at one level. Every class at
 -- that level taking the subject — in every school — sees them in its course.
 CREATE TABLE library_topics (
@@ -1261,6 +1304,26 @@ CREATE TABLE submission_answers (
   CONSTRAINT sa_file       FOREIGN KEY (file_id)       REFERENCES files (id)                ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- The teacher's marks on a submitted PDF or picture (spec section 37.2). Places
+-- are fractions of the page (0-1); an area comment also has a width and height.
+-- Students see them once the submission is graded.
+CREATE TABLE submission_marks (
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  submission_id BIGINT UNSIGNED NOT NULL,
+  page          SMALLINT UNSIGNED NOT NULL,          -- 1-based; a picture has one page
+  x             DECIMAL(5,4) NOT NULL,
+  y             DECIMAL(5,4) NOT NULL,
+  w             DECIMAL(5,4) NULL,
+  h             DECIMAL(5,4) NULL,
+  kind          ENUM('comment','tick','cross') NOT NULL,
+  body          VARCHAR(1000) NULL,                  -- the comment; NULL for a tick or cross
+  created_by    BIGINT UNSIGNED NULL,
+  created_at    DATETIME NOT NULL,
+  KEY submission_marks_submission_idx (submission_id, page),
+  CONSTRAINT submission_marks_submission FOREIGN KEY (submission_id) REFERENCES submissions (id) ON DELETE CASCADE,
+  CONSTRAINT submission_marks_author     FOREIGN KEY (created_by)    REFERENCES users (id)       ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- -----------------------------------------------------------------------------
 -- 9. Live classroom, recordings, flip charts (spec sections 31–34)
 -- -----------------------------------------------------------------------------
@@ -1459,7 +1522,7 @@ CREATE TABLE notifications (
   id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id    BIGINT UNSIGNED NULL,
   school_id  BIGINT UNSIGNED NULL,
-  kind       ENUM('assignment','quiz','material','live_upcoming','live_starting','graded','announcement','recording','system') NOT NULL,
+  kind       ENUM('assignment','quiz','material','live_upcoming','live_starting','graded','announcement','recording','meeting','system') NOT NULL,
   title      VARCHAR(190) NOT NULL,
   body       TEXT NOT NULL,
   href       VARCHAR(500) NULL,
@@ -1487,7 +1550,7 @@ CREATE TABLE email_outbox (
   to_address VARCHAR(190) NOT NULL,
   subject    VARCHAR(255) NOT NULL,
   body       MEDIUMTEXT NOT NULL,
-  kind       ENUM('assignment','quiz','material','live_upcoming','live_starting','graded','announcement','recording','system') NOT NULL,
+  kind       ENUM('assignment','quiz','material','live_upcoming','live_starting','graded','announcement','recording','meeting','system') NOT NULL,
   href       VARCHAR(500) NULL,
   status     ENUM('queued','sent','failed') NOT NULL DEFAULT 'queued',
   queued_at  DATETIME NOT NULL,
@@ -1500,13 +1563,15 @@ CREATE TABLE email_outbox (
 
 -- Every SMS the platform sends: the SMS provider's outbox and delivery history.
 -- Today: guardian alerts for Vacation Classes (spec section 49.1.8) — one per
--- student, live class and kind, which the unique key enforces.
+-- student, live class and kind, which the unique key enforces; and sign-in codes
+-- (spec section 10.1), which have no live class and whose stored body has the code
+-- blanked out.
 CREATE TABLE sms_outbox (
   id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   school_id       BIGINT UNSIGNED NOT NULL,
   student_id      BIGINT UNSIGNED NULL,
   live_session_id BIGINT UNSIGNED NULL,
-  kind            ENUM('live_absent','live_left_early') NOT NULL,
+  kind            ENUM('live_absent','live_left_early','signin_code') NOT NULL,
   to_phone        VARCHAR(20)  NOT NULL,
   body            VARCHAR(480) NOT NULL,
   status          ENUM('queued','sent','delivered','failed') NOT NULL DEFAULT 'queued',
@@ -1531,24 +1596,106 @@ CREATE TABLE conversations (
   CONSTRAINT conversations_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- muted/hidden are this person's own choices (spec section 41.2.1); a new
+-- message clears hidden for everyone.
 CREATE TABLE conversation_participants (
   conversation_id BIGINT UNSIGNED NOT NULL,
   user_id         BIGINT UNSIGNED NOT NULL,
+  muted           BOOLEAN NOT NULL DEFAULT FALSE,
+  hidden          BOOLEAN NOT NULL DEFAULT FALSE,
   PRIMARY KEY (conversation_id, user_id),
   KEY conversation_participants_user_idx (user_id),
   CONSTRAINT cp_conversation FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
   CONSTRAINT cp_user         FOREIGN KEY (user_id)         REFERENCES users (id)         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Meetings asked for in a chat (spec section 41.2.2). awaiting_id is whose answer
+-- it waits for; suggesting another time hands it back to the other person.
+CREATE TABLE chat_meetings (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id       BIGINT UNSIGNED NULL,
+  conversation_id BIGINT UNSIGNED NOT NULL,
+  requested_by    BIGINT UNSIGNED NOT NULL,
+  awaiting_id     BIGINT UNSIGNED NOT NULL,
+  title           VARCHAR(120) NOT NULL,
+  note            VARCHAR(500) NULL,
+  student_id      BIGINT UNSIGNED NULL,                -- the child it is about, when a parent is involved
+  starts_at       DATETIME NOT NULL,
+  minutes         SMALLINT UNSIGNED NOT NULL,          -- 15, 20, 30, 45 or 60
+  place           ENUM('online','school') NOT NULL,
+  status          ENUM('requested','accepted','declined','cancelled') NOT NULL DEFAULT 'requested',
+  reason          VARCHAR(300) NULL,                   -- why it was declined or cancelled
+  created_at      DATETIME NOT NULL,
+  KEY chat_meetings_conversation_idx (conversation_id, starts_at),
+  KEY chat_meetings_awaiting_idx (awaiting_id, status),
+  CONSTRAINT chat_meetings_school       FOREIGN KEY (school_id)       REFERENCES schools (id)       ON DELETE CASCADE,
+  CONSTRAINT chat_meetings_conversation FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
+  CONSTRAINT chat_meetings_requested_by FOREIGN KEY (requested_by)    REFERENCES users (id)         ON DELETE CASCADE,
+  CONSTRAINT chat_meetings_awaiting     FOREIGN KEY (awaiting_id)     REFERENCES users (id)         ON DELETE CASCADE,
+  CONSTRAINT chat_meetings_student      FOREIGN KEY (student_id)      REFERENCES students (id)      ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The weekly times a member of staff takes meetings, per school; parents and
+-- students pick from the free slots (spec section 41.2.2).
+CREATE TABLE meeting_hours (
+  id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id    BIGINT UNSIGNED NOT NULL,
+  user_id      BIGINT UNSIGNED NOT NULL,
+  slot_minutes SMALLINT UNSIGNED NOT NULL,
+  UNIQUE KEY meeting_hours_school_user (school_id, user_id),
+  CONSTRAINT meeting_hours_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE,
+  CONSTRAINT meeting_hours_user   FOREIGN KEY (user_id)   REFERENCES users (id)   ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE meeting_hour_windows (
+  meeting_hours_id BIGINT UNSIGNED NOT NULL,
+  weekday          TINYINT UNSIGNED NOT NULL,          -- 0 = Sunday … 6 = Saturday
+  starts           TIME NOT NULL,
+  ends             TIME NOT NULL,
+  PRIMARY KEY (meeting_hours_id, weekday, starts),
+  CONSTRAINT mhw_hours FOREIGN KEY (meeting_hours_id) REFERENCES meeting_hours (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- body is empty for a call or a meeting post. A call keeps its outcome and length.
 CREATE TABLE messages (
   id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   conversation_id BIGINT UNSIGNED NOT NULL,
   sender_id       BIGINT UNSIGNED NOT NULL,
   body            TEXT NOT NULL,
+  reply_to_id     BIGINT UNSIGNED NULL,
+  meeting_id      BIGINT UNSIGNED NULL,
+  call_status     ENUM('completed','missed') NULL,
+  call_seconds    INT UNSIGNED NULL,
+  pinned_at       DATETIME NULL,
   sent_at         DATETIME NOT NULL,
   KEY messages_conversation_idx (conversation_id, sent_at),
+  KEY messages_pinned_idx (conversation_id, pinned_at),
   CONSTRAINT messages_conversation FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
-  CONSTRAINT messages_sender       FOREIGN KEY (sender_id)       REFERENCES users (id)
+  CONSTRAINT messages_sender       FOREIGN KEY (sender_id)       REFERENCES users (id),
+  CONSTRAINT messages_reply_to     FOREIGN KEY (reply_to_id)     REFERENCES messages (id)      ON DELETE SET NULL,
+  CONSTRAINT messages_meeting      FOREIGN KEY (meeting_id)      REFERENCES chat_meetings (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Files and pictures sent in a chat: up to 10 a message, 25 MB each.
+CREATE TABLE message_attachments (
+  message_id BIGINT UNSIGNED NOT NULL,
+  file_id    BIGINT UNSIGNED NOT NULL,
+  position   TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (message_id, file_id),
+  KEY message_attachments_file_idx (file_id),
+  CONSTRAINT ma_message FOREIGN KEY (message_id) REFERENCES messages (id) ON DELETE CASCADE,
+  CONSTRAINT ma_file    FOREIGN KEY (file_id)    REFERENCES files (id)    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One reaction per person per message; choosing it again removes it.
+CREATE TABLE message_reactions (
+  message_id BIGINT UNSIGNED NOT NULL,
+  user_id    BIGINT UNSIGNED NOT NULL,
+  emoji      VARCHAR(16) NOT NULL,
+  reacted_at DATETIME NOT NULL,
+  PRIMARY KEY (message_id, user_id),
+  CONSTRAINT mreact_message FOREIGN KEY (message_id) REFERENCES messages (id) ON DELETE CASCADE,
+  CONSTRAINT mreact_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE message_reads (
@@ -1788,14 +1935,18 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- 15. Reference data every install needs
 -- -----------------------------------------------------------------------------
 
-INSERT INTO platform_settings (id, platform_name, support_email) VALUES (1, 'ClassRoom LMS Project', 'support@classroomlms.example');
+INSERT INTO platform_settings (id, platform_name, support_email) VALUES (1, 'Katon360 Classroom', 'support@katon360classroom.com');
 
 -- Ghana, the first country, and its two kinds of school code (spec section 10.1).
-INSERT INTO countries (id, code, name, currency, default_locale, default_timezone, region_label, district_label) VALUES
-  (1, 'GH', 'Ghana', 'GHS', 'en', 'Africa/Accra', 'Region', 'District');
-INSERT INTO school_identifier_schemes (country_id, code, name, pattern, sign_in, prefixes_usernames) VALUES
-  (1, 'waec',     'WAEC code',     '^[0-9]{7}$', TRUE, TRUE),
-  (1, 'ges_emis', 'GES EMIS code', NULL,         TRUE, FALSE);
+-- Mozambique has one ministry code, whose format isn't confirmed yet, and no code
+-- that starts usernames: its students sign in with the platform username.
+INSERT INTO countries (id, code, name, currency, default_locale, default_timezone, region_label, district_label, subregion, dial_code, calendar_year) VALUES
+  (1, 'GH', 'Ghana',      'GHS', 'en', 'Africa/Accra',  'Region',   'District', 'West Africa',     '+233', FALSE),
+  (2, 'MZ', 'Mozambique', 'MZN', 'pt', 'Africa/Maputo', 'Province', 'District', 'Southern Africa', '+258', TRUE);
+INSERT INTO school_identifier_schemes (country_id, code, name, pattern, sign_in, prefixes_usernames, required_for) VALUES
+  (1, 'waec',     'WAEC code',        '^[0-9]{7}$', TRUE, TRUE,  'SHS,JHS'),
+  (1, 'ges_emis', 'GES EMIS code',    NULL,         TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University'),
+  (2, 'ministry', 'Código da Escola', NULL,         TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University');
 
 INSERT INTO roles (`key`, name, description, is_system, scope) VALUES
   ('super_admin',  'Super Administrator',  'Runs the platform: schools, catalogue, national analytics.', TRUE, 'platform'),

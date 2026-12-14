@@ -196,7 +196,7 @@ export function useBackgroundStream(input: MediaStream | null, choice: Backgroun
 
 // ---------------------------------------------------------------- remembering the choice
 
-const STORE_KEY = (userId: string) => `classproject:background:${userId}`;
+const STORE_KEY = (userId: string) => `katon360-classroom:background:${userId}`;
 
 /** The teacher's last background, remembered in this browser. */
 export function savedBackground(userId: string): BackgroundChoice {

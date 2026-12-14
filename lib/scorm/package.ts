@@ -11,7 +11,7 @@ import { parseManifest, ScormPackageError, type ScormManifest } from "@/lib/scor
  * with its relative links intact. In production the package is unpacked to
  * object storage and served from a content domain.
  */
-const CACHE = "classproject-scorm-v1";
+const CACHE = "katon360-classroom-scorm-v1";
 export const scormBase = (packageId: string) => `/scorm-content/${packageId}/`;
 
 const MIME: Record<string, string> = {

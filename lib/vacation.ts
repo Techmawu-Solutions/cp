@@ -7,6 +7,7 @@ import { AVATAR_COLORS } from "@/lib/helpers";
 import { assignTeacher, enroll } from "@/lib/actions";
 import { nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
+import { categoryOfLevel } from "@/lib/promotion";
 import type { Gender, ID, PaymentMethod, School, SchoolType, Student, VacationRegistration } from "@/lib/types";
 
 /**
@@ -108,7 +109,7 @@ export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?
     const home = homeProfile(s, userId);
     homeSchoolId = home.school?.kind === "vacation" ? undefined : home.school?.id;
     homeSchoolName = home.school?.kind === "vacation" ? undefined : home.school?.name;
-    homeSchoolType = home.school?.kind === "vacation" ? undefined : home.school?.type;
+    homeSchoolType = !home.school || home.school.kind === "vacation" ? undefined : (categoryOfLevel(home.school, home.level) ?? home.school.categories.at(-1));
   }
   const user = S().users.find((u) => u.id === userId)!;
   // One vacation student record per person, reused across vacation sessions.

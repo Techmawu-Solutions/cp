@@ -20,7 +20,7 @@ export function SchoolPicker({ level, value, onChange }: { level?: SchoolType; v
   const options = useMemo(
     () =>
       schools
-        .filter((s) => s.kind !== "vacation" && s.status === "active" && (!level || s.type === level))
+        .filter((s) => s.kind !== "vacation" && s.status === "active" && (!level || s.categories.includes(level)))
         .map((s) => ({ id: s.id, name: s.name, district: DISTRICTS.find((d) => d.id === s.districtId)?.name ?? "" }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     [schools, level],
@@ -82,7 +82,7 @@ export function SchoolNotListed() {
       <LifeBuoy className="mt-0.5 size-3.5 shrink-0" />
       <span>
         School not listed? Contact {settings.platformName} support at{" "}
-        <a className="text-orange-600 underline" href={`mailto:${settings.supportEmail}?subject=${encodeURIComponent("Please add my school")}`}>
+        <a className="text-primary underline" href={`mailto:${settings.supportEmail}?subject=${encodeURIComponent("Please add my school")}`}>
           {settings.supportEmail}
         </a>{" "}
         with its name and town. You can still continue registering.

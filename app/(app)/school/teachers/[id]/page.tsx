@@ -144,7 +144,7 @@ function TeacherDetail() {
           </DialogHeader>
           <TeacherForm
             initial={{ ...teacher, email: user?.email }}
-            takenEmails={db.users.filter((u) => u.id !== teacher.userId).map((u) => u.email.toLowerCase())}
+            takenEmails={db.users.flatMap((u) => (u.id !== teacher.userId && u.email ? [u.email.toLowerCase()] : []))}
             onCancel={() => setEditOpen(false)}
             onSubmit={(v) => {
               const st = useStore.getState();

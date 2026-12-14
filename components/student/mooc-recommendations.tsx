@@ -14,7 +14,7 @@ import { useStore } from "@/lib/store";
 import { MOOC_NAME, catalogueSubjectName, levelCode, moocCourseUrl, recommendMooc, subjectCode, type MoocRecommendation } from "@/lib/mooc";
 
 /**
- * The student's ClassProject Open recommendations (spec section 49.2): their own
+ * The student's Katon360 Classroom Open recommendations (spec section 49.2): their own
  * subjects (minus hidden ones) plus extra interests, at their class level.
  */
 export function useMoocRecommendations() {
@@ -58,7 +58,7 @@ export function MoocCourseTile({ rec, onOpen }: { rec: MoocRecommendation; onOpe
   );
 }
 
-/** Preview before leaving for ClassProject Open. Only the subject and level travel in the link. */
+/** Preview before leaving for Katon360 Classroom Open. Only the subject and level travel in the link. */
 export function MoocPreviewDialog({ rec, level, onClose }: { rec: MoocRecommendation | null; level: string | null; onClose: () => void }) {
   const c = rec?.course;
   return (
@@ -77,7 +77,7 @@ export function MoocPreviewDialog({ rec, level, onClose }: { rec: MoocRecommenda
             </p>
             <p className="text-sm">{c.summary}</p>
             {c.intro && (
-              // Plays inside ClassProject; the student doesn't have to leave to see what the course is like.
+              // Plays inside Katon360 Classroom; the student doesn't have to leave to see what the course is like.
               <div>
                 <ResourceViewer url={`https://www.youtube.com/watch?v=${c.intro.youtubeId}`} title={c.intro.title} />
                 <p className="mt-1 text-xs text-muted-foreground">

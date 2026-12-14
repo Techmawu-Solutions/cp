@@ -40,7 +40,7 @@ export function useLearnCourse(courseId: string) {
     const itemsBySection = new Map<string, ContentItem[]>(
       own.map((m) => [m.id, contents.filter((c) => c.moduleId === m.id && isLive(c)).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt))]),
     );
-    // The ClassProject library for this subject and level follows the teacher's sections (spec section 25.3).
+    // The Katon360 Classroom library for this subject and level follows the teacher's sections (spec section 25.3).
     const library = librarySectionsFor(libraryKey(d.byId.subject.get(course.subjectId), d.byId.class.get(course.classId)), course.id, libraryTopics, libraryMaterials);
     library.itemsBySection.forEach((v, k) => itemsBySection.set(k, v));
     const sections = [...own, ...library.sections];
@@ -57,7 +57,7 @@ export function useLearnCourse(courseId: string) {
       cls: d.byId.class.get(course.classId),
       teacher: d.byId.teacher.get(course.teacherId),
       sections,
-      /** How many of the sections are the teacher's own; the rest come from the ClassProject library. */
+      /** How many of the sections are the teacher's own; the rest come from the Katon360 Classroom library. */
       ownSectionCount: own.length,
       itemsBySection,
       items,

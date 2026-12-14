@@ -1,4 +1,4 @@
-# ClassProject — Multi-Tenant LMS & Virtual Classroom (frontend prototype)
+# Katon360 Classroom — Multi-Tenant LMS & Virtual Classroom (frontend prototype)
 
 Frontend prototype of the platform described in
 [`Multi-Tenant LMS & Virtual Classroom — Frontend Product Specification.md`](./Multi-Tenant%20LMS%20%26%20Virtual%20Classroom%20%E2%80%94%20Frontend%20Product%20Specification.md).
@@ -8,7 +8,7 @@ The planned database is in [`database/schema.sql`](database/schema.sql) (see [`d
 
 The backend, a Laravel API that will replace the in-browser data, is built in the sibling repo **cpback** ([Techmawu-Solutions/cpback](https://github.com/Techmawu-Solutions/cpback)). Its `BACKEND_PLAN.md` section 0.1 says where that work stands.
 
-**ClassProject Open**, the separate global MOOC platform, has its own repository, **cpopen** ([Techmawu-Solutions/cpopen](https://github.com/Techmawu-Solutions/cpopen), local folder `D:/xampp/htdocs/cpopen`): its own spec, database schema and prototype. Its only link to ClassProject is that students see subject-matched Open courses on their dashboard and on **Explore Beyond Class** (spec section 49.2).
+**Katon360 Classroom Open**, the separate global MOOC platform, has its own repository, **cpopen** ([Techmawu-Solutions/cpopen](https://github.com/Techmawu-Solutions/cpopen), local folder `D:/xampp/htdocs/cpopen`): its own spec, database schema and prototype. Its only link to Katon360 Classroom is that students see subject-matched Open courses on their dashboard and on **Explore Beyond Class** (spec section 49.2).
 
 ## Run it
 
@@ -28,19 +28,29 @@ The login page has one-click buttons for each persona. Every seeded account uses
 
 | Persona | Email | Shows |
 |---|---|---|
-| Super Administrator | superadmin@classproject.com | Schools, onboarding, per-country catalogue & requests, Import Data (students, teachers, programmes, subjects), RBAC, global/country/regional/district analytics, Vacation Classes |
+| Super Administrator | superadmin@katon360classroom.com | Schools, onboarding, per-country catalogue & requests, Import Data (students, teachers, programmes, subjects), RBAC, global/country/regional/district analytics, Vacation Classes |
 | School Administrator | admin@ridgeview.edu.gh | Ridgeview SHS (semesters): sessions, programmes, classes, subjects, students, enrolments, grades, attendance |
 | Teacher | eric.dzontoh@ridgeview.edu.gh | Course workspace, content builder, assessments, gradebook, live classroom; also teaches in Vacation Classes |
 | Student | john.mensah@ridgeview.edu.gh | Learning dashboard, lessons, quizzes, grades, forums, live classes |
 | School Administrator (2nd tenant) | admin@lakeside.edu.gh | Lakeside SHS (terms) — imported with missing EMIS code/district, so it is prompted to complete its profile |
-| Vacation Classes Coordinator | vacation@classproject.com | Batches (set up, close out, batch records), bundles & pricing, registrations & payments, teacher matching |
+| Vacation Classes Coordinator | vacation@katon360classroom.com | Batches (set up, close out, batch records), bundles & pricing, registrations & payments, teacher matching |
 | Parent | akosua.mensah@gmail.com | Parent portal: follows John and Kojo Mensah (progress, grades, work due, live-class attendance). Ridgeview has parent access turned on; Lakeside has it off |
-| Student in school + Vacation | ama.boateng@ridgeview.edu.gh | Workspace switcher between Ridgeview and Vacation Classes |
+| Student in school + Vacation | ama.boateng@ridgeview.edu.gh | Workspace switcher between Ridgeview and Vacation Classes, in the profile menu (top right) |
 | Regional Officer (custom role) | j.ankrah@ges.gov.gh | A custom platform role with analytics-only permissions |
 
 The public Vacation Classes landing page is at `/vacation`.
 
-**Countries** (spec sections 4.1 and 43.1): Ghana is the first country. Nigeria and Côte d'Ivoire are demo countries with sample schools, so **Analytics → Global** and **Countries** compare them. Each country uses its own division names (State / LGA in Nigeria) and has its own programme and subject catalogue.
+**Countries** (spec sections 4.1 and 43.1): Ghana is the first country and Mozambique the second, with its 11 provinces, 154 districts and Maputo City's 7 municipal districts; its schools are generated samples. Nigeria and Côte d'Ivoire are demo countries with sample schools, so **Analytics → Global** and **Countries** compare them. Each country uses its own division names (Province / District in Mozambique) and has its own programme and subject catalogue; Mozambique's catalogue is still empty. To try it, sign in as the Super Administrator, choose **Schools → Add School** and pick Mozambique first: the provinces, the +258 dialling code, the Código da Escola in place of the WAEC and GES EMIS codes, and a school year named `2027` follow.
+
+**Schools with several categories** (spec section 5): in **Add School**, tick more than one category, e.g. Senior High and Technical / Vocational. **School Settings → Class levels** then lists both sets of levels with a final year each, and **Add student** asks for the BECE index number only when the class is an SHS one. A Basic School on its own can leave the WAEC code empty.
+
+**Messages, powered by Katon Chat** (spec section 41.2): sign in as the parent (Mrs. Akosua Mensah) and open **Messages**. Her chat with Mr. Eric Dzontoh has a meeting request waiting for his answer. Choose **Meetings → Schedule a meeting**: the times offered are his free meeting hours (Tuesdays and Thursdays, 2–4 pm). Then sign in as the teacher, open the same chat and **Accept**, try **Catch me up**, **Audio** (the other side of the call is simulated) and **Details (i)**. In his chat with John Mensah, a pinned message carries a PDF. The teacher sets his own hours under **Meetings → My meeting hours**.
+
+**Marking on the document** (spec section 37.2): as the teacher, open **Assessments → Assignment 2 — Computer Hardware Report** (ICT, SHS 1A), the **Submissions** tab, then John Mensah: **Mark on the document**. Click to comment on a spot, drag across an area, or put a tick or cross. As the student John, open the same assignment and choose **See the marks**.
+
+**Student imports by level** (spec sections 22.1 and 23.2): only senior high schools in Ghana need each student's BECE index number. Create a Basic School, open **Students → Import**, and the template asks instead for gender, date of birth, guardian phone and (once the school has classes) class, and flags possible duplicates.
+
+**Students without an email** (spec section 10.1): add or import a student with no email, then choose **Create sign-in slips** on the Students page. Print the slips, or text the guardians (simulated). Open `/activate` in another tab, or scan the QR code, enter the username and one-time code, and choose a password.
 
 **Import Data** (spec section 23.1): as the Super Administrator, pick a country, then either a school (students, teachers) or that country's catalogue (programmes, subjects), and upload a CSV or Excel file. Each tab has a **Download template** button.
 
@@ -65,20 +75,20 @@ Sign-in also accepts usernames (spec section 10.1): every user has a system-gene
 | Recordings | A sample video; "processing" is simulated | Provider recording → object storage |
 | File uploads | Kept in this browser (IndexedDB), so they still open after a reload; seeded demo files open a generated sample PDF | S3-compatible storage |
 | Payments | Mobile Money / card flow is simulated | Payment provider |
-| Email / SMS | Shown as in-app notifications | Email/SMS provider |
-| ClassProject Open courses | A built-in list of about 30 courses (`lib/mooc.ts`). In development the links open the Open prototype on http://localhost:3001 (run `npm run dev` in the cpopen repo's `prototype/`); set `NEXT_PUBLIC_MOOC_URL` for a hosted copy. Without it, a deployed build shows the preview (with any introduction video) and no outbound link | Open's signed partner API, cached for 24 h |
+| Email / SMS | Shown as in-app notifications; sign-in code texts are logged but not sent | Email/SMS provider |
+| Katon360 Classroom Open courses | A built-in list of about 30 courses (`lib/mooc.ts`). In development the links open the Open prototype on http://localhost:3001 (run `npm run dev` in the cpopen repo's `prototype/`); set `NEXT_PUBLIC_MOOC_URL` for a hosted copy. Without it, a deployed build shows the preview (with any introduction video) and no outbound link | Open's signed partner API, cached for 24 h |
 
 ## Structure
 
 ```
-app/(auth)          login, forgot/reset password
+app/(auth)          login, sign-in slip activation, forgot/reset password
 app/(app)           authenticated shell: super-admin/, school/, teacher/, student/, parent/, forums, messages, calendar…
 app/classroom/[id]  full-screen lobby, live classroom and "class ended" pages
 app/vacation        public Vacation Classes landing page and registration/payment
 components/         UI building blocks (spec section 57): dashboard, tables, classroom, course, assessment, academic, forms…
 lib/                types, seed data, store, actions (future API calls), queries, permissions, analytics
 lib/i18n/           interface language: fr/pt/es dictionaries and the runtime translator (spec section 50.2)
-database/           planned MySQL schema for ClassProject
+database/           planned MySQL schema for Katon360 Classroom
 ```
 
 `lib/actions.ts` and `lib/vacation.ts` hold every multi-record workflow; each maps to a future API endpoint, so moving to the Laravel backend is a data-layer change.

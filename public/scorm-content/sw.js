@@ -4,7 +4,7 @@
  * with their relative links intact inside the in-app player (spec section 26.2).
  * The page writes the files into the cache when a package is uploaded or opened.
  */
-const CACHE = "classproject-scorm-v1";
+const CACHE = "katon360-classroom-scorm-v1";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));

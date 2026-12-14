@@ -64,6 +64,26 @@ PLATFORM
     └── Analytics
 ```
 
+## 2.1 Brand
+
+Katon360 Classroom uses the Katon brand, taken from katon360.com:
+
+| Element | Value |
+|---|---|
+| Typeface | Poppins |
+| Primary blue (buttons, links, highlights) | `#0066FF` |
+| Navy (text, sign-in panel, public pages) | `#0B1A5B` |
+| Sky (accents) | `#009ADE` |
+| Corners | 12px |
+| Logo | The Katon Classroom wordmark from classroom.katon360eduapps.com, with the book in a purple ring as its O (`public/brand/classroom-letters.png` and `classroom-mark.png`) |
+| Symbol | The book in its ring on its own: the collapsed sidebar, the browser tab and the app icons |
+
+- Colours are flat. The gradients on Katon's website are deliberately not used.
+- The logo's letters take the text colour of the place they stand in, and the emblem turns white on dark backgrounds, so the logo reads on a navy panel, in dark mode and on a school's own sidebar colour.
+- If the Super Administrator renames the platform, the new name in text stands beside the emblem in place of the wordmark.
+- The light and dark versions are both defined in `app/globals.css`.
+- A school's own logo and colours (section 5.3) replace the primary and sidebar colours for everyone in that school. Katon blue and Katon navy are among the presets.
+
 ---
 
 # 3. Multi-Tenant Architecture
@@ -111,7 +131,7 @@ The platform is used in more than one country. Ghana is the first; each country 
 ```text
 Global
 │
-├── Country (Ghana, Nigeria, Côte d'Ivoire…)
+├── Country (Ghana, Mozambique, Nigeria, Côte d'Ivoire…)
 │   │
 │   ├── Region
 │   │   │
@@ -131,13 +151,35 @@ Global
 
 - **Each country names its own divisions:**
   - Ghana: Region / District;
+  - Mozambique: Province / District;
   - Nigeria: State / LGA;
   - Côte d'Ivoire: Region / Department.
 
   Forms, analytics titles and tables use the country's words: "Lagos State", "Ikeja LGA".
-- **Each school belongs to one country.** The Add School wizard asks for the country first, then lists only that country's regions and districts. The school edit form does the same. The Import Schools file has an optional `country` column, by name or ISO code; it is blank for Ghana.
-- **Demo countries:** the prototype has Ghana, plus Nigeria and Côte d'Ivoire with sample schools, so analytics can compare countries.
-- **Production:** another country is added as a `countries` row with its regions, districts and school-code kinds (section 58.1). WAEC and GES EMIS are Ghana's codes; other countries define their own.
+- **Each school belongs to one country.** The Add School wizard starts with the location, country first, and everything after it follows that choice: the regions and districts listed, the school codes asked for, the dialling code of phone numbers, and the shape of the school year. The school edit form does the same. The Import Schools page asks for the upload's country, and a row can have its own in a `country` column, by name or ISO code.
+- **Countries are listed under their part of the continent** (West Africa, Southern Africa).
+- **What differs by country:**
+
+  | | Ghana | Mozambique | Nigeria (demo) | Côte d'Ivoire (demo) |
+  |---|---|---|---|---|
+  | Divisions | 16 regions and their districts | 11 provinces and their 154 districts, plus Maputo City's 7 municipal districts | Sample only | Sample only |
+  | Ministry's school code | GES EMIS code | Código da Escola | NEMIS school code | Code établissement |
+  | WAEC code | Yes | None | Yes | None |
+  | Dialling code | +233 | +258 | +234 | +225 |
+  | Students' BECE index number | Asked for by level (section 22.1) | Not used | Not used | Not used |
+  | School year | Crosses two years (`2026/2027`) | One calendar year (`2027`) | Crosses two years | Crosses two years |
+  | Currency | GHS | MZN | NGN | XOF |
+
+- **Place names are forgiving in imports.** Accents don't matter, common second spellings are recognised (Chokwe, Mandlakaze, Vilankulo), and so are "Cidade da Beira" and "Província de Gaza".
+- **Mozambique's schools are samples.** The provinces and districts are the real ones; the one or two schools in each district are generated. The real schools are added with Import Schools (section 5.1).
+- **Mozambique has no programme and subject catalogue yet.** One is imported for the country (section 23.1), or schools add their own.
+- **Demo countries:** Nigeria and Côte d'Ivoire have sample schools, so analytics can compare countries.
+- **Production:** another country is added as a `countries` row with its regions, districts and school-code kinds (section 58.1). GES EMIS is Ghana's code; other countries define their own.
+
+**WAEC codes.** The West African Examinations Council runs exams in Ghana, Nigeria, Sierra Leone, Liberia and The Gambia, so only schools in those countries can have a WAEC code. Being in West Africa isn't enough: Côte d'Ivoire isn't a member. Where a country has WAEC, the code is:
+- **required** for schools with a category that sits WAEC exams: JHS and SHS in Ghana, SHS in Nigeria;
+- **optional** for that country's other schools, such as a Basic School on its own;
+- **not shown** anywhere else.
 
 The previous single-country hierarchy is kept within each country:
 
@@ -168,14 +210,16 @@ Each school should have a structured profile.
 
 ```text
 School ID
-School Name
-School Category
-School Type (Public / Private)
-WAEC Code
-GES EMIS Code
-Region
+Country
+Region (or the country's own word, e.g. Province)
 District
 Address
+School Name
+Short Name (up to 15 characters)
+School Categories (one or more)
+School Type (Public / Private)
+Ministry's School Code (GES EMIS Code in Ghana)
+WAEC Code (WAEC countries only)
 Phone
 Email
 Website
@@ -184,9 +228,9 @@ School Status
 Date Onboarded
 ```
 
-### School Category
+### School Categories
 
-The level the school teaches:
+The levels the school teaches. **A school can have several**: tick every one it runs, such as Basic and JHS, or SHS and TVET.
 
 ```text
 Basic School (Primary 1–6)
@@ -196,6 +240,22 @@ Technical / Vocational (TVET)
 College
 University
 ```
+
+The categories decide:
+- the class levels the school starts with and its final years (section 22.4.1);
+- whether a WAEC code is required (section 4.1);
+- what is asked for about each student, by class (section 22.1);
+- the starting setting for parent access (section 22.3) and for progression (below).
+
+Lists show them together, e.g. "Basic + JHS". Filtering by a category finds every school that runs it, alone or with others. A school's administrator can change the categories in School Settings.
+
+### Short Name
+
+Up to **15 characters**. Longer names are cut as they are typed and flagged in imports.
+
+### Phone Numbers
+
+A phone number has two parts: the dialling code and the number. The dialling code **follows the school's country** and changes with it; it can be set to another country's for a person who lives elsewhere. A leading 0 is dropped where the country doesn't use it after the dialling code, and the number's length is checked for the country.
 
 ### School Type
 
@@ -211,11 +271,13 @@ How students move on at the end of each year (section 22.4). The Super Administr
 - **By class** (Basic School, JHS, SHS and most TVET): a class moves up a level together, and the final year graduates.
 - **By student** (universities and most colleges): each student registers for courses every semester and progresses on their own results.
 
-New schools take it from their category: University and College schools progress by student, all others by class.
+New schools take it from their categories: a school with only College or University progresses by student, all others by class.
 
 ### GES EMIS Code
 
 The EMIS (Education Management Information System) code is issued by the **Ghana Education Service (GES)**, just as the school code is issued by WAEC. It is shown and collected everywhere as "GES EMIS code".
+
+Schools in other countries have the code **their own ministry of education** gives them, shown under the name used there: Código da Escola in Mozambique, NEMIS school code in Nigeria, Code établissement in Côte d'Ivoire. It must be unique, and it does the job the EMIS code does in Ghana: the administrator signs in with it, and Student IDs start with it where the school has no WAEC code. No format is enforced outside Ghana until each ministry's format is confirmed.
 
 The Super Administrator's school list can be filtered, sorted and exported by category and by public/private type.
 
@@ -230,25 +292,28 @@ Archived
 
 ### 5.1 Bulk School Upload
 
-The Super Administrator can upload many schools at once (CSV or Excel). Each upload is made **by school category and school type**: before uploading, the Super Administrator picks the category (Basic, JHS, SHS, …) and type (Public or Private) that the file's schools belong to — e.g. one file of public JHS schools and another of private basic schools. A row may override these with its own `category` / `school_type` columns.
+The Super Administrator can upload many schools at once (CSV or Excel). Before uploading, the Super Administrator picks the **country, school type and categories** that most of the file's schools have in common — e.g. one file of public JHS schools and another of private Basic + JHS schools in Ghana. A row may override these with its own `country`, `school_type` and `category` columns. Several categories are separated with a semicolon: `Basic; JHS`.
 
 ```text
-School Name        (required)
-Category           (optional per row; defaults to the upload's category)
-School Type        (optional per row: Public / Private; defaults to the upload's type)
-WAEC / School Code (optional at upload)
-GES EMIS Code      (optional at upload)
-Region             (optional at upload)
+Country            (optional per row; defaults to the upload's country)
+Region             (optional at upload; `province` also accepted)
 District           (optional at upload)
-Address, Phone, Email
+Address
+School Name        (required)
+Short Name         (optional; up to 15 characters)
+Category           (optional per row, one or more; defaults to the upload's categories)
+School Type        (optional per row: Public / Private; defaults to the upload's type)
+GES EMIS Code      (optional at upload; `school_code` in other countries)
+WAEC Code          (optional at upload; WAEC countries only)
+Phone, Email       (phone numbers without a dialling code get the country's)
 School Administrator Name and Email (optional)
 ```
 
-Any value that is provided is validated (7-digit WAEC code, unique codes, a recognised category and Public/Private type, district must belong to the region). The import summary reports how many schools of each category and type were added. Missing values are allowed so that schools can be onboarded before all their details are known.
+Any value that is provided is validated (7-digit WAEC code, no WAEC code where the country has none, unique codes, recognised categories and Public/Private type, a short name of up to 15 characters, district must belong to the region and the region to the country). The import summary reports how many schools of each type and set of categories were added. Missing values are allowed so that schools can be onboarded before all their details are known.
 
 ### 5.2 Profile Completion Prompt
 
-If any required profile field is missing (WAEC code, GES EMIS code, region, district, address, phone, email), the school administrator is **prompted to provide it the first time they sign in**, and cannot continue setting up the school until the profile is complete.
+If any required profile field is missing (the ministry's school code, the WAEC code where it is required, region, district, address, phone, email), the school administrator is **prompted to provide it the first time they sign in**, and cannot continue setting up the school until the profile is complete.
 
 ```text
 School Admin signs in
@@ -343,6 +408,8 @@ Examples:
 2027/2028
 ```
 
+In a country whose school year is one calendar year (Mozambique, section 4.1) the year is named by that year alone: `2027`. Both forms are accepted everywhere. The forms suggest the one the country uses, with matching dates: for Mozambique, three terms between 1 February and 17 December. Those dates are suggestions to edit, not the ministry's official calendar.
+
 ---
 
 ## 6.3 Semester / Term
@@ -387,7 +454,7 @@ Status
 
 ## 6.5 Active Session and Switching Sessions
 
-**The sidebar only displays the active session** — it is not a switcher. It sits above the navigation, under the school / workspace switcher (for users in more than one workspace, e.g. a school and Vacation Classes). In the Vacation Classes workspace it reads **Active batch** (Section 49.1.7). On phones it is in the sidebar drawer.
+**The sidebar only displays the active session** — it is not a switcher. It sits above the navigation, under the Katon360 Classroom logo. The school's name is in the top bar and the workspace switcher is in the profile menu (section 50.1). In the Vacation Classes workspace it reads **Active batch** (Section 49.1.7). On phones it is in the sidebar drawer.
 
 ```text
 ● Active session
@@ -722,7 +789,8 @@ Every person has a **platform username** in addition to the names their school u
 - Generated by the system from the **school's WAEC code**, a running number within the admission year, and the **admission year's last two digits**: `0010712-0001-26`, `0010712-0002-26`, … Numbering restarts for each admission year.
 - When the student's Student ID (Section 22.1) already uses the WAEC code, the school username **is** the Student ID, so the two never differ.
 - Issued automatically when a student is created or imported at a school that has a WAEC code.
-- **If the school has no WAEC code yet**, the student is created with only a platform username and signs in with it.
+- **Schools in countries without WAEC have no WAEC code**, so their students sign in with the platform username. Nothing is missing and no one is prompted to generate usernames.
+- **If a school in a WAEC country has no WAEC code yet**, the student is created with only a platform username and signs in with it.
 - When the WAEC code is added later (profile completion prompt, School Settings, or by the Super Administrator), the school administrator is prompted to **generate school usernames** for all students who don't have one. A "Generate usernames" action is also on the Students page for as long as any student is missing one. Students are notified of their new username; their platform username keeps working.
 
 ### School username and Student ID
@@ -738,7 +806,7 @@ The school username is a **sign-in name**; the Student ID (Section 22.1) is the 
 
 ## School administrators — school code only
 
-School administrators sign in **only** with their school's **WAEC code** or **GES EMIS code** (either one) and their own password. They are **not** given a generated sign-in number, and their email does not work on the sign-in page once the school has a code.
+School administrators sign in **only** with their school's **WAEC code** or **GES EMIS code** (either one; in other countries, the ministry's school code, and the WAEC code where the school has one) and their own password. They are **not** given a generated sign-in number, and their email does not work on the sign-in page once the school has a code.
 
 - A school can have more than one administrator; they all use the school's code, and each one's own password decides which account signs in.
 - **Until the school has a WAEC or GES EMIS code** (e.g. it was bulk-imported without them, section 5.1), its administrator signs in with their email so they can complete the profile (Section 5.2). As soon as a code is saved, they are told to sign in with the school code from then on.
@@ -760,7 +828,29 @@ Teachers              → staff ID · email · platform username
 Everyone else         → email · platform username
 ```
 
-All sign-in names are case-insensitive. The Vacation Classes "I already have an account" sign-in accepts the same names.
+All sign-in names are case-insensitive. Outside Ghana, the ministry's school code takes the place of the GES EMIS code. The Vacation Classes "I already have an account" sign-in accepts the same names.
+
+## First sign-in for students without an email
+
+An email address is **optional** for students, and the platform never makes one up. A student with an email is invited by email. A student without one gets a **sign-in slip** from the school:
+
+```text
+Students, a class, a student's page, or the end of an import → Sign-in slips
+        ↓
+Print the slips, and optionally text each guardian
+        ↓
+Student scans the QR code, or opens /activate and types the username and code
+        ↓
+Chooses a password → signed in
+```
+
+- **On the slip:** the student's name, class, username, one-time code, a QR code and the address to open.
+- **The code** is eight letters and numbers, without easily confused ones such as O and 0. It works **once**, for **14 days**, and locks after **5 wrong tries**.
+- **The platform keeps only a hash of the code.** A lost slip can't be reprinted: issuing a new one cancels the old one. The text message sent to the guardian is logged with the code blanked out.
+- **Passwords** have at least 8 characters with a letter and a number. Pupils in a Basic (Primary) class may use a PIN or password of at least 6 characters, also at a school that runs JHS or SHS as well.
+- Until the student has chosen a password, the account can't sign in and shows as *Invited*.
+- The QR link fills in the form, then the code is removed from the address bar.
+- Issuing codes is recorded in the audit log, with the number of students and texts but never a code.
 
 ## Where usernames appear
 
@@ -1128,17 +1218,32 @@ Administrators should be able to:
 
 ## 22.1 Student ID and index number
 
-Every student carries two identifiers:
+Every student has a Student ID. Senior high students in Ghana also have an index number. **What is asked for depends on the school's level and country:**
+
+| School | JHS (BECE) index number | Student ID |
+|---|---|---|
+| Basic School (Primary) in Ghana | Not asked for | Generated |
+| JHS in Ghana, or a Basic School with JHS classes | Optional; no 12-digit index number is made from it | Generated |
+| SHS in Ghana | **Required**, with the admission year | Generated |
+| TVET in Ghana | Optional | The school's own number, or generated |
+| College, University (any country) | Not asked for | The institution's **own student number**, required |
+| Basic, JHS and SHS outside Ghana | Not asked for | Generated |
+| TVET outside Ghana | Not asked for | The school's own number, or generated |
+
+**Schools with several categories** follow the student's class: at an SHS with TVET, a student placed in SHS 1 needs the BECE index number and a student in Year 1 doesn't. The Add Student form puts **Class** first and its fields follow it. Until a class is chosen, only what every category needs is required. Imports at these schools need a class on every row.
+
+The fields:
 
 | Field | How it is set | Example |
 |---|---|---|
-| **Student ID** | Generated by the platform, **read-only** — never typed by an admin. Format `SCHOOLCODE-NNNN-YY`: the school's WAEC code (its EMIS code or short name until it has one), the student's auto-generated number within the admission year, and the admission year's last two digits. | `0030501-0001-26` |
+| **Student ID** | Generated by the platform, **read-only**, unless the institution uses its own student numbers (table above). Format `SCHOOLCODE-NNNN-YY`: the school's WAEC code (its EMIS code or short name until it has one), the student's auto-generated number within the admission year, and the admission year's last two digits. | `0030501-0001-26` |
 | **JHS index number** | Entered by the admin: the student's **10-digit** BECE index number from JHS. | `0012345678` |
 | **Admission year** | Entered by the admin: four digits, from 1990 up to next year. | `2026` |
 | **Index number** | Derived, **read-only**: the JHS index number followed by the last two digits of the admission year — **12 digits**. | `001234567826` |
 
 - The Add/Edit Student form shows the Student ID and index number filling in live as the admission year and JHS index are typed.
 - The index number is **unique across the platform**. Saving a student whose index number is already registered shows "Already registered to *Name (School)*", which also catches a student being added twice or registered at two schools.
+- **Without an index number**, a student with the same name, date of birth and guardian phone as one already registered is shown as a **possible duplicate**. Twins and shared phones are real, so a person decides; it isn't blocked.
 - Student lists, the user directory and imports **search and match by index number** (and by JHS index number or Student ID), so a student can be found and mapped between schools, vacation batches and imports with one number.
 - The Add Student form is a mobile-first dialog: it scrolls within the screen, groups fields into Student / Admission & identification / Contact, and keeps **Save** pinned at the bottom on phones.
 
@@ -1159,7 +1264,7 @@ Parents and guardians can sign in and follow their children ("wards"). This is d
 - **Where it is set:**
   - in the **Add School** wizard (School step, **Parent access** switch);
   - later on the school's page under Schools, in the School profile card.
-- **Defaults:** on for Basic and JHS schools, off for SHS, TVET, colleges and universities, where students are expected to manage their own learning. Imported schools take their level's default.
+- **Defaults:** on for schools that run Basic or JHS, alone or with other categories. Off for schools with only SHS, TVET, college or university students, who are expected to manage their own learning. Imported schools take their categories' default.
 - **Who can change it:** only the platform. School administrators can't, so it can't be switched on or off without the platform agreeing.
 - **Turning it off:** parents can no longer sign in, and the parent pages disappear from the school's menus. Parent accounts and links are kept, so turning it back on restores them.
 
@@ -1171,7 +1276,7 @@ Parents and guardians can sign in and follow their children ("wards"). This is d
 - **Students → Parents & Guardians** lists every parent account, its children, status and last sign-in.
 - The permissions are `guardians.view` and `guardians.manage` (school administrators have both by default).
 
-**Parents** sign in with their email and land in the **Parent** portal: Dashboard, My Children and Notifications. For each child, in the school's active session, they see:
+**Parents** sign in with their email and land in the **Parent** portal: Dashboard, My Children, Messages and Notifications. For each child, in the school's active session, they see:
 - **At a glance:**
   - learning progress;
   - average score and grade;
@@ -1184,8 +1289,10 @@ Parents and guardians can sign in and follow their children ("wards"). This is d
 - **Live classes:** coming up, and for each class held whether the child attended, joined late, left early (in the room for less than three quarters of the class) or missed it, with minutes attended.
 - **Activity:** lessons completed, work handed in and live classes joined, newest first.
 
-Parents only ever **read**. They can't:
-- see other students, class forums, messages or teaching pages;
+**Messages:** parents message their children's teachers and the school's administrators, and can ask a teacher for a meeting, choosing one of the teacher's free times (section 41.2.2).
+
+Apart from messages, parents only ever **read**. They can't:
+- see other students, class forums or teaching pages;
 - change work, grades or attendance.
 
 A parent opening any other portal's page gets "You don't have access to this page".
@@ -1202,7 +1309,7 @@ This section applies to schools that progress **by class** (section 5). Vacation
 
 ### 22.4.1 Class levels
 
-Each school has an ordered list of levels in **School Settings → Class levels**, lowest first. The last level is the **final year**: students who complete it graduate.
+Each school has an ordered list of levels in **School Settings → Class levels**, lowest first. Students who complete a **final year** graduate. The last level is always a final year, and a school can have others.
 
 | Category | Default levels | Final year |
 |---|---|---|
@@ -1212,11 +1319,16 @@ Each school has an ordered list of levels in **School Settings → Class levels*
 | TVET | Year 1 – Year 3 | Year 3 |
 | College, University | Level 100 – Level 400 | Level 400 |
 
+A school with several categories starts with all their levels:
+- **Basic, JHS and SHS continue into each other.** At a Basic + JHS school, Basic 6 moves on to JHS 1 and JHS 3 is the only final year.
+- **The others run side by side.** At an SHS + TVET school, SHS 3 and Year 3 are both final years, and SHS 3 doesn't lead to Year 1.
+
 Administrators can add, rename, reorder and remove levels:
-- A school that runs Basic and JHS together adds JHS 1–3 after Basic 6. Basic 6 then moves on to JHS 1, and JHS 3 is the final year.
+- **Set as final year** marks another level whose students graduate.
+- When the school's categories change, its levels follow. If the list was never edited it becomes the new default list, keeping any level that current classes use. If it was edited it is kept, and the new category's levels are added at the end.
 - Renaming a level renames it on the classes of the active and upcoming sessions; closed sessions keep the name they had.
 - A level can't be removed while classes in the active or upcoming sessions use it.
-- **Use the default levels** puts back the category's list.
+- **Use the default levels** puts back the categories' list.
 
 Class forms offer only the school's levels (section 18).
 
@@ -1228,11 +1340,11 @@ Class forms offer only the school's levels (section 18).
    - **Promote from:** normally the last session of the year that's ending. It can be closed already, since promotion only reads it.
    - **Into:** an upcoming session of a later academic year that has no students yet in any of its sessions, normally its first term or semester.
    - If the new year doesn't exist yet, the page links to Academic Sessions to create it. If the target session has no classes, **Copy classes** copies last year's programmes, classes, subjects and teacher assignments into it.
-2. **Classes.** Each class of the old year is matched to a class one level up: the same programme and the same stream, read from the class name (2A1 → 3A1, SHS 2B → SHS 3B, JHS 1 Gold → JHS 2 Gold). If only one class of that programme exists at the next level, it is used. The administrator can change any match. Final-year classes show **Graduates**. A class whose level isn't on the school's list gets a warning, because it has no next level.
+2. **Classes.** Each class of the old year is matched to a class one level up: the same programme and the same stream, read from the class name (2A1 → 3A1, SHS 2B → SHS 3B, JHS 1 Gold → JHS 2 Gold). If only one class of that programme exists at the next level, it is used. The administrator can change any match. Classes in any final year show **Graduates**. A class whose level isn't on the school's list gets a warning, because it has no next level.
 3. **Students.** One class at a time, every current student is listed with an outcome:
    - **Promote** (the default below the final year): to the matched class.
    - **Repeat:** to the class at the same level next year with the same stream. The administrator can pick another.
-   - **Graduate** (the default in the final year, and only offered there).
+   - **Graduate** (the default in a final year, and only offered there).
    - **Leave the school:** the student is marked withdrawn and can't sign in. Their account stays open if they still study elsewhere on the platform, such as Vacation Classes.
 
    Any student can be sent to a different class. Students who already graduated or left don't appear.
@@ -1267,7 +1379,7 @@ When it ends, the graduate can't sign in ("Your access ended on …, after you c
 
 The student's page shows the graduation date, cohort and alumni access. **Reinstate** (permission **students.promote**) undoes a graduation or a leaving made by mistake; the student then needs a class in the session they return to.
 
-**Moving on to another school.** A person's account belongs to the platform and their student record to the school. When a JHS graduate is admitted to an SHS on ClassProject, the SHS creates its own student record for the same person, found by their BECE index number (section 22.1). The JHS record stays as it was.
+**Moving on to another school.** A person's account belongs to the platform and their student record to the school. When a JHS graduate is admitted to an SHS on Katon360 Classroom, the SHS creates its own student record for the same person, found by their BECE index number (section 22.1). The JHS record stays as it was.
 
 ### 22.4.4 Universities and colleges
 
@@ -1276,7 +1388,7 @@ Schools that progress **by student** (section 5) don't promote classes together:
 - A student moves up a level (Level 100 → 200) when their credits and results allow. They may be on probation, retake courses or defer.
 - Programmes last three to six years. A student graduates when they complete their programme's requirements.
 
-For these schools, ClassProject is the learning platform, not the student records system. Course registrations, each student's level and graduations come from the university's records system at the start of each semester, and the Promotion & Graduation page explains this instead of showing the steps. Their Student IDs are their own student numbers; the BECE index fields don't apply.
+For these schools, Katon360 Classroom is the learning platform, not the student records system. Course registrations, each student's level and graduations come from the university's records system at the start of each semester, and the Promotion & Graduation page explains this instead of showing the steps. Their Student IDs are their own student numbers; the BECE index fields don't apply.
 
 **Prototype:** the registration import for universities and colleges isn't built yet.
 ---
@@ -1323,7 +1435,19 @@ Confirm Import
 Create Students
 ```
 
-Columns: `first_name, last_name, gender, date_of_birth, admission_year, jhs_index_number, class, guardian_name, guardian_phone, email`. There is **no Student ID column** — Student IDs are generated on import (Section 22.1). JHS index numbers that lost their leading zeros in Excel (7–9 digits) are padded back to 10 digits with a warning; a full 12-digit index number is accepted and trimmed to the JHS index. Common header names are recognised too (e.g. *BECE Index Number*, *JHS Index*, *Year of Admission*, *Surname*, *DOB*). The preview shows the derived 12-digit index number for every row.
+**The columns and checks follow the school's level and country** (section 22.1), and so does the template:
+
+| | Required | Optional |
+|---|---|---|
+| SHS in Ghana | first and last name, admission year, JHS index number | gender, date of birth, class, guardian name and phone, email |
+| Basic and JHS in Ghana; Basic, JHS and SHS elsewhere | first and last name, gender, date of birth, guardian phone, class (once the school has classes) | admission year, guardian name, email; JHS index number at JHS in Ghana |
+| TVET in Ghana | first and last name | the rest, including the school's own `student_number` and the JHS index number |
+| TVET elsewhere | first and last name, gender, date of birth, guardian phone, class (once the school has classes) | `student_number`, admission year, guardian name, email |
+| College, University | `student_number`, first and last name | gender, date of birth, admission year, class, guardian name and phone, email |
+
+Dates may be `2015-04-12` or `12/04/2015`, always **day first**. Where no index number is used, a row matching a registered student's name, date of birth and guardian phone, or another row in the file, is a **possible duplicate**: it is skipped unless the administrator chooses **Import anyway**. Emails already in use are duplicates. Students imported without an email get their sign-in details on a slip (section 10.1).
+
+Where there is no `student_number` column, Student IDs are generated on import (Section 22.1). JHS index numbers that lost their leading zeros in Excel (7–9 digits) are padded back to 10 digits with a warning; a full 12-digit index number is accepted and trimmed to the JHS index. Common header names are recognised too (e.g. *BECE Index Number*, *JHS Index*, *Year of Admission*, *Surname*, *DOB*). The preview shows the derived 12-digit index number for every row that has one.
 
 Example validation:
 
@@ -1413,8 +1537,8 @@ The Super Administrator publishes **learning materials once, for a subject at a 
 
 **What students see**
 
-- In their subject's course, **after the teacher's own sections**, a **Class library** heading introduces the topics: "Learning materials from ClassProject for every SHS 1 class taking Core Mathematics."
-- Each topic appears like a course section, labelled **From ClassProject**. The library also shows in the course index, under its own heading.
+- In their subject's course, **after the teacher's own sections**, a **Class library** heading introduces the topics: "Learning materials from Katon360 Classroom for every SHS 1 class taking Core Mathematics."
+- Each topic appears like a course section, labelled **From Katon360 Classroom**. The library also shows in the course index, under its own heading.
 - Library items **count towards the student's course progress**, and are marked complete the same way as other items.
 - A course shows the library for its subject and its class's level only. A class whose level can't be recognised gets no library.
 
@@ -1428,7 +1552,7 @@ The Super Administrator publishes **learning materials once, for a subject at a 
 
 **What teachers and school administrators see**
 
-- In the course workspace's **Content** tab, a **Class library from ClassProject** note lists the topics and the number of materials, with **Preview as a student**.
+- In the course workspace's **Content** tab, a **Class library from Katon360 Classroom** note lists the topics and the number of materials, with **Preview as a student**.
 - The library complements the teacher's own sections; it doesn't replace them. Teachers can't edit it.
 
 ---
@@ -1964,7 +2088,7 @@ The class's **Fullscreen** button makes the whole page full screen, so every men
 
 ## 32.1 Screen Sharing with Sound
 
-**Phones and tablets.** Mobile browsers (Android Chrome, iPhone/iPad Safari) don't let *websites* capture the screen — only installed apps can, using the phone's own screen-recording permission. So on a phone or tablet (including iPads, which present themselves as Macs) the **Share screen** button opens an explanation — *"Screen sharing isn't available on phones and tablets"* — with one-tap alternatives, **Present the lesson** and **Open the whiteboard**, and a note to join from a laptop or desktop to share the screen. This is decided by the device, because some mobile browsers expose screen sharing and then refuse it. On computers, a failed attempt says what happened: cancelled or blocked (with the macOS screen-recording permission hint), or not supported by that browser. Screen sharing from a phone becomes possible when ClassProject ships as an installed app (Android and iOS) using the video provider's mobile SDK (Section 67).
+**Phones and tablets.** Mobile browsers (Android Chrome, iPhone/iPad Safari) don't let *websites* capture the screen — only installed apps can, using the phone's own screen-recording permission. So on a phone or tablet (including iPads, which present themselves as Macs) the **Share screen** button opens an explanation — *"Screen sharing isn't available on phones and tablets"* — with one-tap alternatives, **Present the lesson** and **Open the whiteboard**, and a note to join from a laptop or desktop to share the screen. This is decided by the device, because some mobile browsers expose screen sharing and then refuse it. On computers, a failed attempt says what happened: cancelled or blocked (with the macOS screen-recording permission hint), or not supported by that browser. Screen sharing from a phone becomes possible when Katon360 Classroom ships as an installed app (Android and iOS) using the video provider's mobile SDK (Section 67).
 
 When the teacher shares their screen and plays a video (YouTube, a media player, a slide with embedded video, any application), **students must both see the video and hear its sound**.
 
@@ -2242,6 +2366,23 @@ File Submission
 
 Dragging works with mouse, touch and keyboard.
 
+### 37.2 Marking uploaded work
+
+When a student hands in a **PDF or a picture** (a photo of written work, for example), the teacher marks it on the document itself:
+
+- In the submission, **Mark on the document** opens the student's file page by page, with the comments beside it.
+- **Tools:**
+  - **Comment:** click a spot, or drag across an area, then write the comment. Comments are numbered in reading order (page, then top to bottom);
+  - **Tick** and **Cross:** click to put one on the page; click it again to remove it;
+  - **Select:** look around without adding anything;
+  - **Comment on this page** above each page adds a comment without pointing at a spot (also the way to comment with the keyboard).
+- Marks are saved as they are made. A comment left empty is dropped.
+- The overall **score and feedback** are given as before. The submission shows how many comments and ticks or crosses there are.
+- **The student** sees the marks once the work is graded: their result shows "Your teacher marked your work on the document" with **See the marks**, which opens the same view, read only. The grading notification says so and opens the assessment.
+- Word, slides and other files can't be marked on the document. They open in the viewer, and the teacher uses the feedback box.
+- Documents are marked on their first 40 pages.
+- In a closed session the marks can be seen but not changed (section 6.5).
+
 ---
 
 # 38. Gradebook
@@ -2373,16 +2514,62 @@ Every authenticated page must show, in the top navigation bar:
 ```
 
 - The **notification icon** opens a dropdown of recent notifications with "Mark all as read" and "View all".
-- The **message icon** opens a dropdown of recent conversations and forum activity with "Open messages".
+- The **message icon** opens a dropdown of recent conversations and forum activity with "Open messages". Parents have it too. Muted and hidden chats don't add to its count.
 
-## 41.2 Messages
+## 41.2 Messages (Katon Chat)
 
-Users can exchange direct messages, subject to the same school and role boundaries as the rest of the platform:
+Messages are powered by **Katon Chat**, and the Messages page looks and works like it. People message each other within the same school and role boundaries as the rest of the platform:
 
-- Students can message teachers who teach them
-- Teachers can message students they teach and staff at their school
-- School administrators can message staff at their school
-- Nobody can message users in another school
+- **Students** message the teachers who teach them.
+- **Teachers** message the students they teach, those students' parents and the staff of their school.
+- **Parents** (where the school has parent access, section 22.3) message their children's teachers and the school's administrators.
+- **School administrators** message the staff and parents of their school.
+- Nobody can message anyone in another school.
+
+**The page** fills the screen in three parts:
+
+- **Chats** on the left, newest first:
+  - the heading **Messages** ("Powered by Katon Chat") with **New message** on its own row under it, then a search box and a **Filter** (All chats, Unread, Muted, Hidden);
+  - each chat shows the person's initials with their presence dot (green **Online**, amber **Away** after 5 minutes, grey **Offline** after an hour), the time or day of the last message, a one-line preview and the unread count.
+- **The conversation** in the middle:
+  - across the top: the person, their presence and role, then **Audio** (staff only), **Meetings**, **Katon AI · Catch me up**, the translation choice ("Original (no translation)" or a language), the mute bell and **Details (i)**. Where there is no room, labels fold into icons and translation and mute move under **More**;
+  - messages are rows: initials, name, time and blue double ticks once read. Messages from one person within five minutes share one heading. Each day starts with a date marker such as "Thursday, 10 December";
+  - calls show as a card in the middle of the conversation ("Outgoing call 5:59 PM · 2:49", **Details**, and a green button to call again);
+  - the composer: **+** (attach a file, share a picture, schedule a meeting), bold, italic, code, code block, list, link, emoji, **Katon AI** (improve my message: tidy capitals and punctuation, or make it more formal), **Tips** and the paperclip. "Enter to send · Shift+Enter for a new line · \*\*bold\*\* \*italic\* \`code\`".
+- **Details** on the right (a sheet on smaller screens), with four tabs:
+  - **About:** large initials with presence, name, role, then email and phone with copy buttons (staff see them for adults only; students and parents never see staff contact details), how the person is connected (teaches, class, parent of), username, workspace, joined, last seen, local time with the time zone (e.g. "(Africa/Accra)"), and **Hide this chat**: "It disappears from your list only. The full history stays. It returns on its own when they message you again, or from Filter → Hidden in your chat list."
+  - **Pins:** pinned messages, each one jumps to the message.
+  - **Files:** Files, Images and Links, a file-name search and **Only what I shared**.
+  - **Calls:** every call in the chat with its length.
+
+On phones the chat list and the conversation take turns: opening a chat shows only the conversation, with a back arrow.
+
+### 41.2.1 What you can do in a chat
+
+- **Write with formatting:** bold, italic, inline code, code blocks, bullet lists and links (http and https only). Pasted or dropped files are attached: up to 10 files of 25 MB each. Unsent text is kept per chat.
+- **React** with one emoji per person (choosing it again takes it off), **reply** to a message (the reply quotes it and jumps to it), **pin** and **copy**.
+- **Mute** a chat: its messages no longer count in the message icon. **Hide** a chat: see Details above.
+- **Catch me up (Katon AI):** what came in since you last wrote: the number of new messages, questions for you, dates and deadlines mentioned, files shared, meetings waiting for your answer, and the latest message. Each line jumps to its message.
+- **Translate** the conversation into English, French, Portuguese or Spanish. Names and the original stay available ("Original (no translation)").
+- Files open in the document viewer. Students can download them only where the school's download rules allow (section 26).
+
+### 41.2.2 Meetings
+
+Anyone in a chat can ask the other person to meet: a parent or a student with a teacher, a teacher with a parent, staff with staff.
+
+- **Asking:** from **Meetings → Schedule a meeting** or the composer's **+**. The request has a title, the child it is about (when a parent is involved), the time, the length (15, 20, 30, 45 or 60 minutes), the place (**Online, in Katon Chat** or **At the school**) and an optional note.
+- **Meeting hours:** teachers and other staff set the weekly times they take meetings, and the length of a slot (**Meetings → My meeting hours**). A parent or student picks from the **free times** in the next two weeks; times already taken by another meeting are left out. **None of these suit me** lets them ask for another time. Staff can suggest any time.
+- **Checks:** a meeting must be in the future and within 90 days, and can't clash with another meeting of either person.
+- **Answering:** the person asked can **Accept**, **Decline** (with an optional reason) or **Suggest another time**, which hands the answer back. Either person can **cancel** an agreed meeting, with an optional reason. Each step notifies the other person and links to the chat.
+- **In the chat** the meeting is a card with its state: Waiting for an answer (or "Waiting for your answer"), Confirmed, Happening now, Finished, Not answered in time, Declined or Cancelled. When a new time is suggested, the card moves to the newest post and earlier posts point to it. **Meetings** in the chat header lists every meeting in the chat, coming ones first, and marks one waiting for your answer with a dot.
+- **Joining:** an online meeting can be joined from 10 minutes before it starts until it ends.
+
+### 41.2.3 Calls
+
+- Only staff can start an **audio call** (students and parents ask for a meeting instead).
+- A call that is not answered within 20 seconds is a missed call. Every call is kept in the chat with its length, and in Details → Calls.
+
+The prototype plays the other side of calls and meetings, and makes the "Catch me up" summary on the device. Translation uses the browser's own on-device translator where it has one (Chrome and Edge on computers) and says so where it hasn't. Katon Chat and Katon AI do all of this for real in production.
 
 ## 41.3 Class & Subject Forums
 
@@ -2423,7 +2610,7 @@ Forum features:
 When a teacher starts a live class, every student in that class is told at once:
 
 - **In the app** — a notification, and the LIVE badges (Section 30.2).
-- **On the device** — a system notification (also when ClassProject is installed as an app on Android/iOS, via its service worker); tapping it opens the class lobby.
+- **On the device** — a system notification (also when Katon360 Classroom is installed as an app on Android/iOS, via its service worker); tapping it opens the class lobby.
 - **By email** — to students with an email address who haven't turned live-class emails off in their preferences, with a link to join.
 
 ---
@@ -2604,13 +2791,14 @@ Vacation Classes are a **separate, paid module** run by the platform during scho
 
 ## 49.1.1 Vacation Classes as a workspace
 
-Vacation Classes run as their own tenant ("ClassProject Vacation Classes"), with each vacation period as an academic session. This gives vacation classes **every LMS feature** — courses, modules and content, live classes and recordings, assignments, quizzes and assessments, gradebook, attendance, forums, messages, calendar and analytics.
+Vacation Classes run as their own tenant ("Katon360 Classroom Vacation Classes"), with each vacation period as an academic session. This gives vacation classes **every LMS feature** — courses, modules and content, live classes and recordings, assignments, quizzes and assessments, gradebook, attendance, forums, messages, calendar and analytics.
 
-Students and teachers who also belong to a school get a **workspace switcher** in the sidebar:
+Students and teachers who also belong to a school get a **workspace switcher** in the profile menu at the top right, directly under their name:
 
 ```text
-[ Ridgeview SHS ▾ ]  →  Ridgeview SHS
-                         Vacation Classes
+[ AB ▾ ]  →  Ama Boateng
+             Ridgeview SHS      ✓
+             Vacation Classes
 ```
 
 The switcher appears **only for someone who is currently in both**: a teacher with an active teacher record, or a student with an active student record, in their school and in Vacation Classes. Everyone else has one workspace and sees no switcher at all. Records left behind by a closed batch don't count: teachers released at close-out and withdrawn students no longer get it.
@@ -2731,8 +2919,8 @@ Vacation students study from home, so their parents and guardians get a text mes
 
 | When | What the guardian receives |
 |---|---|
-| The student hasn't joined **10 minutes** after the teacher started the class | “ClassProject Vacation Classes: Ama has not joined today's Core Mathematics live class, which started at 5:00 PM. Please remind them to join.” |
-| The student left and has been away **5 minutes**, while the class is still running | “ClassProject Vacation Classes: Ama left today's Core Mathematics live class at 5:24 PM, before it ends at 6:00 PM, and has not rejoined.” |
+| The student hasn't joined **10 minutes** after the teacher started the class | “Katon360 Classroom Vacation Classes: Ama has not joined today's Core Mathematics live class, which started at 5:00 PM. Please remind them to join.” |
+| The student left and has been away **5 minutes**, while the class is still running | “Katon360 Classroom Vacation Classes: Ama left today's Core Mathematics live class at 5:24 PM, before it ends at 6:00 PM, and has not rejoined.” |
 
 **Rules**
 
@@ -2759,13 +2947,13 @@ Vacation students study from home, so their parents and guardians get a text mes
 
 ---
 
-# 49.2 ClassProject Open Recommendations (Explore Beyond Class)
+# 49.2 Katon360 Classroom Open Recommendations (Explore Beyond Class)
 
-**ClassProject Open** (working name) is a separate, global MOOC platform, specified in its own repository, **cpopen** ([start here](https://github.com/Techmawu-Solutions/cpopen)). It has its own users, database and roadmap. The **only** link between the two platforms is this one: **ClassProject recommends Open courses to students, matched to their subjects.**
+**Katon360 Classroom Open** (working name) is a separate, global MOOC platform, specified in its own repository, **cpopen** ([start here](https://github.com/Techmawu-Solutions/cpopen)). It has its own users, database and roadmap. The **only** link between the two platforms is this one: **Katon360 Classroom recommends Open courses to students, matched to their subjects.**
 
 ### What students see
 
-- **Dashboard:** a card, *"Go further with ClassProject Open"*, with three courses matched to the student's subjects, and **Explore all**.
+- **Dashboard:** a card, *"Go further with Katon360 Classroom Open"*, with three courses matched to the student's subjects, and **Explore all**.
 - **Explore Beyond Class** (student menu), which shows every recommendation. The student can:
   - filter them by subject;
   - **hide** any of their own subjects they don't want suggestions for;
@@ -2775,7 +2963,7 @@ Vacation students study from home, so their parents and guardians get a text mes
   - "WASSCE prep for Core Mathematics": only in SHS 2–3 (BECE prep: JHS 2–3);
   - "Goes beyond the ICT syllabus: programming";
   - "Because you're interested in French".
-- Each course shows its provider, hours, whether it's free, whether it works offline (with the download size), and its exam alignment. **Opening one** shows a preview (summary, outline, level, time, cost, offline) and a button, **Open on ClassProject Open**, which opens the course there in a new tab.
+- Each course shows its provider, hours, whether it's free, whether it works offline (with the download size), and its exam alignment. **Opening one** shows a preview (summary, outline, level, time, cost, offline) and a button, **Open on Katon360 Classroom Open**, which opens the course there in a new tab.
 
 ### How courses are matched
 
@@ -2786,21 +2974,21 @@ Vacation students study from home, so their parents and guardians get a text mes
 
 ### Privacy
 
-- ClassProject sends Open **only subject codes and a level**, never the student's name, school, ID or grades. The link to the course carries only `ref=classproject`, the subject and the level.
-- Learning on Open **doesn't count towards school grades**, and nothing comes back to ClassProject. The preview says both.
+- Katon360 Classroom sends Open **only subject codes and a level**, never the student's name, school, ID or grades. The link to the course carries only `ref=katon360-classroom`, the subject and the level.
+- Learning on Open **doesn't count towards school grades**, and nothing comes back to Katon360 Classroom. The preview says both.
 - If the student signs up on Open, Open's under-18 rules apply: guardian consent, and a private account.
 
 ### Controls
 
-**Super Admin → Settings → ClassProject Open recommendations** switches the feature on or off for every school. It is on by default.
+**Super Admin → Settings → Katon360 Classroom Open recommendations** switches the feature on or off for every school. It is on by default.
 
 ### Prototype vs production
 
-- **Prototype:** the prototype has a built-in list of about 30 secondary-friendly Open courses (`lib/mooc.ts`) and applies Open's matching rules. **In development, the links open the ClassProject Open prototype** (the cpopen repository's `prototype/`, on http://localhost:3001), which lands on the course page with the ClassProject referral welcome. `NEXT_PUBLIC_MOOC_URL` points them at a hosted copy instead.
-- **No dead links:** a deployment without `NEXT_PUBLIC_MOOC_URL` has no Open site to send students to. The preview still opens inside ClassProject, and its button reads "ClassProject Open coming soon" instead of linking to an address that doesn't exist.
-- **Watch inside ClassProject:** a course with an introduction video (a public YouTube video) plays it in the preview, so the student sees what the course is like without leaving.
+- **Prototype:** the prototype has a built-in list of about 30 secondary-friendly Open courses (`lib/mooc.ts`) and applies Open's matching rules. **In development, the links open the Katon360 Classroom Open prototype** (the cpopen repository's `prototype/`, on http://localhost:3001), which lands on the course page with the Katon360 Classroom referral welcome. `NEXT_PUBLIC_MOOC_URL` points them at a hosted copy instead.
+- **No dead links:** a deployment without `NEXT_PUBLIC_MOOC_URL` has no Open site to send students to. The preview still opens inside Katon360 Classroom, and its button reads "Katon360 Classroom Open coming soon" instead of linking to an address that doesn't exist.
+- **Watch inside Katon360 Classroom:** a course with an introduction video (a public YouTube video) plays it in the preview, so the student sees what the course is like without leaving.
 - **Embedded video players** (YouTube, Vimeo) receive the page's origin as referrer. YouTube refuses to play embeds without it (its "error 153"), which also affects video lessons in courses and the class library.
-- **Production:** ClassProject calls Open's signed partner API: `GET /v1/partner/recommendations?subjects=EMATH,ICT&level=SHS2&country=GH`, signed with HMAC (Open spec section 25). `country` is the school's country, because catalogue codes are unique only within a country (section 17.1). It caches each answer for 24 hours per country, subject, level and language. If Open can't be reached, it shows the last cached list or hides the card; the dashboard never waits on it.
+- **Production:** Katon360 Classroom calls Open's signed partner API: `GET /v1/partner/recommendations?subjects=EMATH,ICT&level=SHS2&country=GH`, signed with HMAC (Open spec section 25). `country` is the school's country, because catalogue codes are unique only within a country (section 17.1). It caches each answer for 24 hours per country, subject, level and language. If Open can't be reached, it shows the last cached list or hides the card; the dashboard never waits on it.
 
 **Any change to this link updates both specifications:** this section, and Open spec section 25.
 
@@ -2834,8 +3022,12 @@ All portals share the same shell:
 
 - **Collapsible side navigation** — a collapse/expand button toggles the sidebar between the full width (icons + labels) and a compact icon-only rail; icon-only items show their label as a tooltip. The user's choice is remembered.
 - **Mobile navigation** — below tablet width the sidebar is hidden and opens as a slide-over drawer from a menu button.
-- **Top bar** — academic session selector, notification icon, message icon, user menu.
-- **A–Z order:** menu items and their sub-items are sorted alphabetically in every portal. Dashboard stays first as the home page. The order follows the language on screen, so a French menu is A–Z in French.
+- **Sidebar header** — the Katon360 Classroom logo in every portal, with the active session under it (section 6.5).
+- **Top bar** — on the left, the school's logo and name (the person's current workspace), which link to their home page. On the right, language, messages, notifications and the profile menu.
+- **Profile menu** — the person's name, the workspace switcher for people in more than one workspace (section 49.1.1), then their profile, settings and sign out.
+- **A–Z order:** menu items and their sub-items are sorted alphabetically. Dashboard stays first as the home page. The order follows the language on screen, so a French menu is A–Z in French.
+- **Super Administrator's order:** the main items of this menu have a fixed order instead, the same in every language (section 51). Their sub-items are A–Z.
+- **One highlighted page:** the menu highlights only the link closest to the page being viewed, so Add School doesn't light up All Schools as well.
 
 # 50.2 Interface Language
 
@@ -2857,7 +3049,7 @@ Every page can be shown in **English, French, Portuguese or Spanish**. English i
 - uploaded documents;
 - guardian SMS and email text.
 
-The SMS log shows the text that was actually sent. Brand names (ClassProject, ClassProject Open, WAEC, GES EMIS, BECE, WASSCE) are never translated.
+The SMS log shows the text that was actually sent. Brand names (Katon360 Classroom, Katon360 Classroom Open, WAEC, GES EMIS, BECE, WASSCE) are never translated.
 
 **Where the choice is kept:** in the prototype, per browser (`localStorage`). In production it is also saved on the account (`users.locale`), so it follows the person to every device.
 
@@ -2873,67 +3065,75 @@ The SMS log shows the text that was actually sent. Brand names (ClassProject, Cl
 
 # 51. Main Navigation — Super Admin
 
+The main items keep this order in every language. Pages inside each one are A–Z (section 50.1).
+
 ```text
 Dashboard
 
 Schools
-├── All Schools
 ├── Add School
+├── All Schools
 ├── Import Schools
 └── School Administrators
 
-Users
-├── Students
-├── Teachers
-├── Administrators
-└── All Users
-
 Academic
 ├── Academic Sessions
-├── Programmes
+├── Catalogue Requests
 ├── Classes
-├── Subjects
 ├── Programme & Subject Catalogue
-└── Catalogue Requests
+├── Programmes
+└── Subjects
 
-Vacation Classes
-├── Overview
-├── Bundles & Pricing
-├── Registrations & Payments
-├── Teacher Matching
-└── Landing Page
+Import Data
+├── Programmes
+├── Students
+├── Subjects
+└── Teachers
 
 Content
-├── Courses
-├── Resources
 ├── Content Library
-└── Learning Materials (class library by subject and level)
+├── Courses
+├── Learning Materials (class library by subject and level)
+├── Learning Outcomes
+└── Resources
 
-Live Classroom
-├── Live Sessions
-├── Recordings
-└── Attendance
+Analytics
+├── Countries
+├── Districts
+├── Global
+├── Regions
+└── Schools
 
 Assessments
 ├── Assessments
-├── Results
+├── Reports
+└── Results
+
+Live Classroom
+├── Attendance
+├── Live Sessions
+├── Recordings
 └── Reports
 
-Analytics
-├── National
-├── Regions
-├── Districts
-└── Schools
-
 Access Control
-├── Roles
 ├── Permissions
-└── Role Assignments
+├── Role Assignments
+└── Roles
 
 System
-├── Notifications
 ├── Audit Logs
+├── Email Outbox
+├── Messages
+├── Notifications
 └── Settings
+
+Users
+├── Administrators
+├── All Users
+├── Students
+└── Teachers
+
+Vacation Classes
 ```
 
 ---
@@ -3254,12 +3454,17 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
   - staff IDs within a school;
   - WAEC and GES EMIS codes across schools (Section 10.1).
 - **Ready for more than one country.** Ghana is the first country, but nothing is tied to it:
+  - Ghana and Mozambique are set up with their school-code kinds, and each country says whether its school year is one calendar year (`countries.calendar_year`), its part of the continent and its dialling code;
+  - a school-code kind says which school categories must have it (`required_for`): JHS and SHS for Ghana's WAEC code;
+  - a school's categories are a list of their own (`school_categories`), so it can run several;
   - each school has a country, and its own time zone, currency and language;
   - its official codes (the WAEC code and the GES EMIS code in Ghana) are kept as a list of codes, each of a kind that says whether school administrators sign in with it and whether it starts student usernames — so another country's codes work the same way;
   - prices and payments are kept in whole pesewas (or the smallest unit of the school's currency), with the currency beside them.
   - the programme and subject catalogue is kept **per country** (`catalogue_programmes.country_id`, `catalogue_subjects.country_id`), with codes unique within a country (section 17.1).
 - **Documents are one content type.** A course item or library material that is an uploaded file is a `document`; its kind (PDF, slides, Word, spreadsheet, image) is read from the file, not stored as a separate type (section 26).
 - **Staff-only data stays separate.** Learning outcomes and indicators (Section 25.2) are kept apart from lesson content, so they're never sent to students.
+- **Chats and meetings (section 41.2).** Each person's mute and hide choices are on their place in the conversation (`conversation_participants`). Messages keep their attachments (`message_attachments`), reactions (`message_reactions`, one per person), the message they reply to, when they were pinned, and a call's outcome and length. Meetings (`chat_meetings`) belong to a conversation and say who asked, whose answer they wait for, the child they are about, the time, length and place. Staff meeting hours are `meeting_hours` with their weekly windows (`meeting_hour_windows`).
+- **Marks on submitted documents (section 37.2)** are rows of their own (`submission_marks`): page, place as fractions of the page, an area's size, the kind (comment, tick, cross) and the comment.
 - **SCORM results are kept in full.** Each learner's SCORM run-time data is stored exactly as the package set it (Section 26.2); the best score is also the gradebook entry.
 - **Interactive video questions are kept apart from the video** (section 26.3):
   - a video asset can be reused across a school's courses;
@@ -3270,11 +3475,12 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
   - suggested questions are kept as pending until a teacher decides.
 - **Leaving and rejoining keeps every stretch.** Each stretch a student spends in a live class is its own attendance row (Section 40).
 - **The class library is stored once, not per school.** Topics and materials are kept by catalogue subject and level (section 25.3), and courses find them through their subject and class level. Students' completion of library materials is kept separately from course items.
-- **Every SMS is logged.** The SMS outbox keeps each guardian alert (section 49.1.8), at most one per student, live class and kind.
-- **Every year keeps its own class places.** Promotion (section 22.4) adds class places and registrations in the new year's session and never changes the old one. Each promotion is kept with one row per student: their outcome, their new class, and what undo restores (`promotion_runs`, `promotion_outcomes`). A school's class levels are kept in order (`school_levels`), and how it progresses on the school (`schools.progression_model`). Graduation is kept on the student: date, cohort and how long alumni access lasts.
+- **Every SMS is logged.** The SMS outbox keeps each guardian alert (section 49.1.8), at most one per student, live class and kind, and each sign-in code text with the code blanked out.
+- **Sign-in codes are stored as hashes** (`user_activation_codes`, section 10.1): one current code per person, with its expiry, wrong tries and who issued it.
+- **Every year keeps its own class places.** Promotion (section 22.4) adds class places and registrations in the new year's session and never changes the old one. Each promotion is kept with one row per student: their outcome, their new class, and what undo restores (`promotion_runs`, `promotion_outcomes`). A school's class levels are kept in order, each marked when it is a final year (`school_levels`), and how it progresses on the school (`schools.progression_model`). Graduation is kept on the student: date, cohort and how long alumni access lasts.
 - **Parents are linked, not copied.** A parent is an account with the Parent / Guardian role, linked to each child in `guardian_links`. Whether a school offers parent access is kept on the school (`parent_access`, section 22.3).
 - **Each person's interface language is kept on their account** (`users.locale`: English, French, Portuguese or Spanish; section 50.2), so it follows them to every device.
-- **Recommendations from ClassProject Open are not stored.** ClassProject stores only each student's extra interests and hidden subjects (Section 49.2). The courses come from Open's partner API.
+- **Recommendations from Katon360 Classroom Open are not stored.** Katon360 Classroom stores only each student's extra interests and hidden subjects (Section 49.2). The courses come from Open's partner API.
 - **Not stored in the database:**
   - the teacher's camera background, which stays on their device;
   - the live room's moment-to-moment state, which travels through the live video provider — including a video the teacher is playing for the class (section 32.3).
@@ -3359,15 +3565,13 @@ Assessments, grades, attendance and reports should retain their academic-session
 ```text
 Super Admin
      ↓
-Create School
+Add School
      ↓
-Select Category (Basic / JHS / SHS …) and Type (Public / Private)
+Location: Country → Region → District → Address
      ↓
-Enter WAEC / GES EMIS Code
+School: Name, Short Name, Type, Categories (one or more), Phone, Email
      ↓
-Select Region
-     ↓
-Select District
+Codes: Ministry's School Code, and WAEC Code where the country has WAEC
      ↓
 Create School Administrator
      ↓
@@ -4007,9 +4211,9 @@ The prototype and this specification are updated together; each change to the pr
 | Sep 2026 | Teacher camera background in live classes: blur, preset pictures or their own picture, from the class toolbar or the lobby | 32 |
 | Sep 2026 | Database schema: `database/schema.sql` and `database/README.md` (one shared database, school and session on every record, sign-in uniqueness, SCORM, attendance stretches, Vacation Classes payments) | 58, 58.1 |
 | Sep 2026 | SCORM packages are added by the Super Administrator only (`scorm.upload`), from Content → Courses → Add SCORM; teachers no longer see SCORM when adding content | 10, 26, 26.2 |
-| Sep 2026 | ClassProject Open recommendations: dashboard card and Explore Beyond Class page with subject-matched courses from the separate MOOC platform, reasons, interests and hidden subjects, and a Super Admin switch; only subject codes and level are shared | 49.2, 58, 58.1 |
-| Sep 2026 | ClassProject Open (the MOOC platform) specified separately in `mooc/`, with its own database schema; this spec links to it | 49.2 |
-| Sep 2026 | ClassProject Open recommendation links open the Open prototype in development (`NEXT_PUBLIC_MOOC_URL` for hosted copies) | 49.2 |
+| Sep 2026 | Katon360 Classroom Open recommendations: dashboard card and Explore Beyond Class page with subject-matched courses from the separate MOOC platform, reasons, interests and hidden subjects, and a Super Admin switch; only subject codes and level are shared | 49.2, 58, 58.1 |
+| Sep 2026 | Katon360 Classroom Open (the MOOC platform) specified separately in `mooc/`, with its own database schema; this spec links to it | 49.2 |
+| Sep 2026 | Katon360 Classroom Open recommendation links open the Open prototype in development (`NEXT_PUBLIC_MOOC_URL` for hosted copies) | 49.2 |
 | Sep 2026 | Vacation Classes: guardian SMS alerts when a student hasn't joined a live class in time or leaves early, with settings and a log in Vacation Classes → Guardian Alerts | 49.1.8, 58.1 |
 | Sep 2026 | Class library: the Super Administrator publishes learning materials by subject and level (Content → Learning Materials); every class at that level taking the subject sees them in its course after the teacher's sections, counting towards progress | 25.3, 10, 51, 58, 58.1 |
 | Sep 2026 | Teachers and students no longer get the Academic Sessions page by default: the menu entry, the sidebar badge's link and the page all need `academic_sessions.view`, which administrators grant per role | 6.5, 10 |
@@ -4018,12 +4222,12 @@ The prototype and this specification are updated together; each change to the pr
 | Oct 2026 | Closed academic sessions are read-only for everyone, administrators included: no grading, attendance corrections or edits; students can look back but nothing is recorded; closed forums are read-only; a closed session can't be reopened (Set active only for upcoming sessions); a running class still finishes with its attendance and recording | 6.5 |
 | Oct 2026 | Database ready for more than one country: countries with their own region and district names; each school has a country, time zone, currency and language; WAEC and GES EMIS codes kept as typed school codes (sign-in and username rules unchanged); money in whole minor units with its currency | 58.1 |
 | Oct 2026 | Production backend: built in the cpback repository (see its `BACKEND_PLAN.md`); no tconsole link; LiveKit chosen for live video | 66 |
-| Oct 2026 | ClassProject Open moved to its own repository, **cpopen** (it was in `mooc/`). The recommendation link is unchanged | 49.2 |
+| Oct 2026 | Katon360 Classroom Open moved to its own repository, **cpopen** (it was in `mooc/`). The recommendation link is unchanged | 49.2 |
 | Oct 2026 | Super Administrator imports from CSV or Excel (Import Data), country first: students and teachers into a school of that country, programmes and subjects into that country's catalogue | 23.1 |
 | Oct 2026 | One programme and subject catalogue per country; schools choose only from their own country's, and codes are unique within a country | 17.1, 58.1 |
 | Oct 2026 | Countries: Global and Country analytics above national; regions and districts named per country (State / LGA in Nigeria); country on the Add School wizard, school form and school import; Countries card and students-by-country chart on the dashboard; demo countries Nigeria and Côte d'Ivoire | 4, 4.1, 12, 43.1, 44, 58.1 |
 | Oct 2026 | Side menus sorted A–Z in every portal, in the language on screen (Dashboard first) | 50.1 |
-| Oct 2026 | Login and password pages fit phone screens (no sideways scroll). Open recommendations: no link to a missing Open site when none is connected; introduction videos play inside ClassProject; YouTube and Vimeo lessons play in-app (referrer fix for YouTube error 153) | 10.1, 27, 49.2 |
+| Oct 2026 | Login and password pages fit phone screens (no sideways scroll). Open recommendations: no link to a missing Open site when none is connected; introduction videos play inside Katon360 Classroom; YouTube and Vimeo lessons play in-app (referrer fix for YouTube error 153) | 10.1, 27, 49.2 |
 | Oct 2026 | Parent portal and the school's Parents & Guardians list fit phone screens: no sideways scrolling, tables become one row per item on phones | 22.3 |
 | Oct 2026 | Interactive video: timestamped questions (multiple choice, true/false, multiple select, poll, short answer) on uploaded and YouTube video lessons; editor with draggable timeline markers, preview, drafts and versions; student player with required questions, gentle anti-skipping, retries, feedback and resume; teacher Results with per-question performance, common wrong answers, struggling students and short-answer review; suggested questions from the transcript, always reviewed by the teacher; learning events for later mastery tracking; SCORM export includes the questions as a quiz after the video | 26, 26.2, 26.3, 58.1 |
 | Oct 2026 | Interactive video works with Vimeo videos too (Vimeo Player SDK behind the same player layer) | 26.3 |
@@ -4031,3 +4235,14 @@ The prototype and this specification are updated together; each change to the pr
 | Oct 2026 | Fix: YouTube video lessons added by teachers showed YouTube error 153 (the embed address lost its provider, so no referrer was sent); any YouTube link form now plays (watch, youtu.be, Shorts, embed, with start time) | 27 |
 | Oct 2026 | Promotion, repeating and graduation. Each school has ordered class levels with a final year (School Settings → Class levels), and the class form uses them. **Academic → Promotion & Graduation** moves students into the new year: classes are matched one level up by programme and stream (2A1 → 3A1); each student is promoted, repeats, graduates or leaves; new classes and subject registrations are created; it can be undone until the new session starts. A final-year class can graduate early. Graduates keep read-only alumni access for a chosen time, opening on their last session, with their parents following them until it ends. Within a year, Copy structure can carry students forward. Students have a Class history. Schools progress by class or by student (universities and colleges), set by the Super Administrator; schools that progress by student get course registrations from their records system instead | 5, 6.6, 18, 22.4, 58.1 |
 | Oct 2026 | Live class: **Play video** — the teacher pastes a YouTube, Vimeo or video-file link (or picks a course video) in a pop-up and it starts playing on every screen, in step with the teacher's play, pause and seek, with its own sound and no screen share; late joiners start where the class is; students control only their volume. Whiteboard: **pictures** (upload, paste or drag in; they sit under the writing), a **Select** tool to move any item, resize pictures and graphs, edit text in place and delete items, and tapping existing text with the text tool edits it | 32, 32.1, 32.2, 32.3, 58.1 |
+| Dec 2026 | **Renamed** from ClassProject to **Katon360 Classroom**, in the interface, documents and sister repositories. `katon360classroom.com` stands in for the domain until one is confirmed | all |
+| Dec 2026 | Student details by level: Basic and JHS pupils no longer need a BECE index number, universities and colleges use their own student numbers, and imports without an index number flag possible duplicates by name, date of birth and guardian phone. Dates read day first | 22.1, 23.2 |
+| Dec 2026 | First sign-in without email: no more made-up addresses; printable sign-in slips with a one-time code and QR code, an optional text to the guardian, and an activation page where the student chooses a password | 10.1, 58.1 |
+| Dec 2026 | **Mozambique** added: 11 provinces, 154 districts and Maputo City's 7 municipal districts, sample schools, one school code per school, calendar-year school years. Add School asks for the country first and the codes, places and school year follow it | 4, 4.1, 5, 5.1, 5.2, 6.2, 10.1, 22.1, 58.1 |
+| Dec 2026 | Katon brand: Poppins, Katon blue and navy, the dotted ring symbol and new app icons, all in flat colours | 2.1, 5.3 |
+| Dec 2026 | The school's name moved to the top bar and the workspace switcher to the profile menu; the sidebar shows the Katon360 Classroom logo | 6.5, 49.1.1, 50.1 |
+| Dec 2026 | Add School starts with the location, country first. Schools can run **several categories**, with class levels, final years and student details to match. Short names up to 15 characters. Each country's own name for its school code; WAEC codes only in WAEC countries, required only where the exams are sat. Phone numbers take the country's dialling code | 4.1, 5, 5.1, 5.2, 10.1, 22.1, 22.3, 22.4, 58.1, 61 |
+| Dec 2026 | The Super Administrator's menu has a fixed order; only the closest link is highlighted | 50.1, 51 |
+| Dec 2026 | The Katon Classroom logo from classroom.katon360eduapps.com replaces the dotted ring, with new browser and app icons | 2.1 |
+| Dec 2026 | Messages look and work like **Katon Chat**: presence, filters, rows with read ticks, formatting toolbar, Katon AI catch-up and message tidying, translation, reactions, replies, pins, mute and hide, Details (About, Pins, Files, Calls), staff audio calls. Parents can message their children's teachers, and parents and students can ask teachers for a meeting from their meeting hours | 22.3, 41.1, 41.2, 58.1 |
+| Dec 2026 | Teachers mark uploaded PDFs and pictures on the document: numbered comments on a spot or an area, ticks and crosses; students see them once the work is graded | 37.2, 58.1 |

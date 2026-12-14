@@ -37,7 +37,7 @@ export default function StudentDashboard() {
 
   return (
     <>
-      <PageHeader title={`Welcome Back, ${s.student?.firstName ?? "Student"}`} description={`${d.byId.class.get(s.classId ?? "")?.name ?? ""} · ${d.session.label}`} />
+      <PageHeader title={`Welcome Back, ${s.student?.firstName ?? "Student"}`} description={[d.byId.class.get(s.classId ?? "")?.name, d.session.label].filter(Boolean).join(" · ")} />
       <SessionBanner />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -190,7 +190,7 @@ export default function StudentDashboard() {
             )}
           </CardContent>
         </Card>
-        {/* Subject-matched courses from ClassProject Open (spec section 49.2). */}
+        {/* Subject-matched courses from Katon360 Classroom Open (spec section 49.2). */}
         <MoocRecommendationsCard className="lg:col-span-3" />
       </div>
     </>

@@ -1,0 +1,162 @@
+import type { ImportIssue } from "@/components/tables/import-wizard";
+import { admissionYearProblem, indexNumberOf, knownPupils, pupilKey, takenIndexNumbers, type StudentRules } from "@/lib/students";
+import type { School, Student } from "@/lib/types";
+
+/**
+ * Bulk student import rules (spec section 23.2). The columns and checks follow
+ * the school's level (studentRules): senior high schools need each student's
+ * BECE index number, while basic and junior high schools, whose pupils don't
+ * have one yet, need enough details to tell pupils apart.
+ */
+
+export type StudentColumn = "student_number" | "first_name" | "last_name" | "gender" | "date_of_birth" | "admission_year" | "jhs_index_number" | "class" | "guardian_name" | "guardian_phone" | "email";
+export type StudentRow = Record<StudentColumn | "index_number", string>;
+
+/** Header names schools commonly use for these columns. */
+export const STUDENT_ALIASES: Record<string, string[]> = {
+  student_number: ["student_id", "student_no", "registration_number", "matriculation_number", "matric_no"],
+  jhs_index_number: ["jhs_index", "jhs_index_no", "bece_index", "bece_index_number", "bece_index_no", "index_no", "jhs_number"],
+  admission_year: ["year_of_admission", "admitted", "admission", "year_admitted", "intake_year"],
+  date_of_birth: ["dob", "birth_date"],
+  first_name: ["firstname", "given_name"],
+  last_name: ["lastname", "surname", "family_name"],
+  guardian_phone: ["guardian_contact", "guardian_phone_number", "parent_phone"],
+};
+
+export function studentColumns(rules: StudentRules): StudentColumn[] {
+  return [
+    ...(rules.ownNumber !== "none" ? (["student_number"] as const) : []),
+    "first_name",
+    "last_name",
+    "gender",
+    "date_of_birth",
+    "admission_year",
+    ...(rules.jhsIndex !== "none" ? (["jhs_index_number"] as const) : []),
+    "class",
+    "guardian_name",
+    "guardian_phone",
+    "email",
+  ];
+}
+
+/** `hasClasses` is false for a school with no session yet: its pupils are created without a class. */
+export function requiredStudentColumns(rules: StudentRules, hasClasses: boolean): StudentColumn[] {
+  return [
+    ...(rules.ownNumber === "required" ? (["student_number"] as const) : []),
+    "first_name",
+    "last_name",
+    ...(rules.fullDetails ? (["gender", "date_of_birth", "guardian_phone"] as const) : []),
+    ...((rules.fullDetails || rules.mixed) && hasClasses ? (["class"] as const) : []),
+    ...(rules.jhsIndex === "required" ? (["admission_year", "jhs_index_number"] as const) : []),
+  ];
+}
+
+/**
+ * The JHS index from a row: digits only, with leading zeros Excel may have
+ * dropped put back. A full 12-digit index number (JHS index + admission year)
+ * is accepted too and trimmed back to the JHS index.
+ */
+export function jhsOf(r: Pick<StudentRow, "jhs_index_number" | "admission_year">): string {
+  const digits = (r.jhs_index_number ?? "").replace(/\D/g, "");
+  if (digits.length === 12 && digits.endsWith((r.admission_year ?? "").trim().slice(-2))) return digits.slice(0, 10);
+  return digits.length >= 7 && digits.length < 10 ? digits.padStart(10, "0") : digits;
+}
+
+/** The 12-digit index number a row makes, or "" when it doesn't have one. */
+export function rowIndex(r: StudentRow, rules: StudentRules): string {
+  const jhs = jhsOf(r);
+  const year = (r.admission_year ?? "").trim();
+  return rules.indexNumber && /^\d{10}$/.test(jhs) && !admissionYearProblem(year) ? indexNumberOf(jhs, year) : "";
+}
+
+/** A spreadsheet date as YYYY-MM-DD. Slashed dates are read day first (12/04/2015 is 12 April). Null when it isn't a date. */
+export function parseBirthDate(raw: string | undefined): string | null {
+  const v = (raw ?? "").trim();
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v);
+  const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v);
+  let [y, m, d] = iso ? [iso[1], iso[2], iso[3]] : dmy ? [dmy[3], dmy[2], dmy[1]] : [];
+  if (!y) {
+    const t = /\d{4}/.test(v) ? new Date(v) : null;
+    if (!t || Number.isNaN(t.getTime())) return null;
+    [y, m, d] = [String(t.getFullYear()), String(t.getMonth() + 1), String(t.getDate())];
+  }
+  const out = `${y}-${m!.padStart(2, "0")}-${d!.padStart(2, "0")}`;
+  const check = new Date(`${out}T00:00:00Z`);
+  return !Number.isNaN(check.getTime()) && check.toISOString().startsWith(out) ? out : null;
+}
+
+const EMAIL = /^\S+@\S+\.\S+$/;
+const tally = (values: (string | null)[]) => values.reduce((m, v) => (v ? m.set(v, (m.get(v) ?? 0) + 1) : m), new Map<string, number>());
+const rowPupil = (r: StudentRow) => pupilKey({ firstName: r.first_name ?? "", lastName: r.last_name ?? "", dateOfBirth: parseBirthDate(r.date_of_birth) ?? "", guardianPhone: r.guardian_phone ?? "" });
+
+export function checkStudentRows(
+  rows: StudentRow[],
+  ctx: { rules: StudentRules; /** The rules for a class by name, at a school whose categories differ. */ rulesFor?: (className: string) => StudentRules; schoolId: string; students: Student[]; schools: Pick<School, "id" | "shortName">[]; emails: Set<string>; isClass: (name: string) => boolean; hasClasses: boolean },
+): ImportIssue[][] {
+  const { schoolId, students, schools } = ctx;
+  const rulesOf = (r: StudentRow) => ctx.rulesFor?.(r.class ?? "") ?? ctx.rules;
+  const mine = students.filter((s) => s.schoolId === schoolId);
+  const takenIndexes = takenIndexNumbers(students, schools);
+  const myJhs = new Map(mine.flatMap((s) => (s.jhsIndexNumber ? [[s.jhsIndexNumber, `${s.firstName} ${s.lastName}`] as const] : [])));
+  const myNumbers = new Set(mine.map((s) => s.studentNumber.toLowerCase()));
+  const pupils = knownPupils(students, schools, schoolId);
+  const own = (r: StudentRow) => (r.student_number ?? "").trim().toLowerCase();
+  const mail = (r: StudentRow) => (r.email ?? "").trim().toLowerCase();
+  const inFile = { index: tally(rows.map((r) => rowIndex(r, rulesOf(r)))), jhs: tally(rows.map(jhsOf)), own: tally(rows.map(own)), email: tally(rows.map(mail)), pupil: tally(rows.map(rowPupil)) };
+
+  return rows.map((r) => {
+    const issues: ImportIssue[] = [];
+    const rules = rulesOf(r);
+    // Before there are classes, a row at a mixed school needs either an index number or enough to tell pupils apart.
+    const fullDetails = rules.fullDetails || (!!rules.mixed && !ctx.hasClasses && !jhsOf(r));
+    const year = (r.admission_year ?? "").trim();
+    const jhs = jhsOf(r);
+    const needsYear = rules.jhsIndex === "required" || (rules.indexNumber && !!jhs);
+
+    if (!r.first_name || !r.last_name) issues.push({ field: "first_name", message: "Missing name" });
+    if (year ? admissionYearProblem(year) : needsYear) issues.push({ field: "admission_year", message: year ? "Invalid admission year" : "Missing admission year" });
+
+    if (rules.ownNumber !== "none") {
+      const n = own(r);
+      if (!n && rules.ownNumber === "required") issues.push({ field: "student_number", message: "Missing student number" });
+      else if (n && myNumbers.has(n)) issues.push({ field: "student_number", message: "Student number already used at this school", kind: "duplicate" });
+      else if (n && inFile.own.get(n)! > 1) issues.push({ field: "student_number", message: "Same student number twice in this file", kind: "duplicate" });
+    }
+
+    if (rules.jhsIndex !== "none" && (jhs || rules.jhsIndex === "required")) {
+      const idx = rowIndex(r, rules);
+      if (!/^\d{10}$/.test(jhs)) issues.push({ field: "jhs_index_number", message: r.jhs_index_number ? "JHS index must be 10 digits" : "Missing JHS index number" });
+      else {
+        if ((r.jhs_index_number ?? "").replace(/\D/g, "").length < 10) issues.push({ field: "jhs_index_number", message: "Leading zeros restored", kind: "warning" });
+        if (rules.indexNumber) {
+          if (idx && takenIndexes.has(idx)) issues.push({ field: "jhs_index_number", message: `Already registered: ${takenIndexes.get(idx)}`, kind: "duplicate" });
+          else if (idx && inFile.index.get(idx)! > 1) issues.push({ field: "jhs_index_number", message: "Same index number twice in this file", kind: "duplicate" });
+        } else if (myJhs.has(jhs)) issues.push({ field: "jhs_index_number", message: `Already registered: ${myJhs.get(jhs)}`, kind: "duplicate" });
+        else if (inFile.jhs.get(jhs)! > 1) issues.push({ field: "jhs_index_number", message: "Same index number twice in this file", kind: "duplicate" });
+      }
+    }
+
+    if (fullDetails && !r.gender) issues.push({ field: "gender", message: "Missing gender" });
+    else if (r.gender && !/^(m|f|male|female)$/i.test(r.gender)) issues.push({ field: "gender", message: "Invalid gender" });
+    if (fullDetails && !r.date_of_birth) issues.push({ field: "date_of_birth", message: "Missing date of birth" });
+    else if (r.date_of_birth && !parseBirthDate(r.date_of_birth)) issues.push({ field: "date_of_birth", message: "Invalid date of birth" });
+    if (fullDetails && (r.guardian_phone ?? "").replace(/\D/g, "").length < 9) issues.push({ field: "guardian_phone", message: r.guardian_phone ? "Invalid guardian phone" : "Missing guardian phone" });
+
+    if (!ctx.hasClasses) {
+      if (r.class) issues.push({ field: "class", message: "Place in a class later", kind: "warning" });
+    } else if (r.class ? !ctx.isClass(r.class) : rules.fullDetails || ctx.rules.mixed) issues.push({ field: "class", message: r.class ? "Invalid class" : "Missing class" });
+
+    const email = mail(r);
+    if (email && !EMAIL.test(email)) issues.push({ field: "email", message: "Invalid email" });
+    else if (email && ctx.emails.has(email)) issues.push({ field: "email", message: "A user with this email already exists", kind: "duplicate" });
+    else if (email && inFile.email.get(email)! > 1) issues.push({ field: "email", message: "Same email twice in this file", kind: "duplicate" });
+
+    // The index number settles who a student is. Without one, the same name, birthday and guardian phone needs a person to decide.
+    if (!rowIndex(r, rules)) {
+      const k = rowPupil(r);
+      if (k && pupils.has(k)) issues.push({ field: "first_name", message: `Possibly already registered: ${pupils.get(k)}`, kind: "review" });
+      else if (k && inFile.pupil.get(k)! > 1) issues.push({ field: "first_name", message: "Same pupil twice in this file?", kind: "review" });
+    }
+    return issues;
+  });
+}

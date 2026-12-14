@@ -2,7 +2,7 @@ import { levelCode, subjectCode } from "@/lib/mooc";
 import type { ContentItem, CourseModule, LibraryMaterial, LibraryTopic, SchoolClass, Subject } from "@/lib/types";
 
 /**
- * The ClassProject library (spec section 25.3): shared learning materials by
+ * The Katon360 Classroom library (spec section 25.3): shared learning materials by
  * subject and level. Every class at a level that takes the subject sees the
  * published topics inside its own course, after the teacher's sections, so
  * the materials feel part of the class rather than a separate site.

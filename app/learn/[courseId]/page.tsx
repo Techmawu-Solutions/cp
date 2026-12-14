@@ -132,7 +132,7 @@ function Sections({ c }: { c: LearnCourse }) {
         const done = list.filter((i) => c.done.has(i.id)).length;
         const open = !closed[m.id];
         const fromLibrary = mi >= c.ownSectionCount;
-        const prefix = fromLibrary ? "From ClassProject" : sectionPrefix(term, mi, m.title);
+        const prefix = fromLibrary ? "From Katon360 Classroom" : sectionPrefix(term, mi, m.title);
         return (
           <Fragment key={m.id}>
           {mi === c.ownSectionCount && (
@@ -140,7 +140,7 @@ function Sections({ c }: { c: LearnCourse }) {
               <Library className="mt-0.5 size-5 shrink-0 text-primary" />
               <div>
                 <p className="font-semibold">Class library · {c.subject?.name} · {c.cls?.level}</p>
-                <p className="text-sm text-muted-foreground">Learning materials from ClassProject for every {c.cls?.level} class taking {c.subject?.name}. They sit alongside your teacher&apos;s {term.lower}s and count towards your progress.</p>
+                <p className="text-sm text-muted-foreground">Learning materials from Katon360 Classroom for every {c.cls?.level} class taking {c.subject?.name}. They sit alongside your teacher&apos;s {term.lower}s and count towards your progress.</p>
               </div>
             </div>
           )}

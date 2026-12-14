@@ -14,8 +14,8 @@ export const LANGUAGES = [
 export type Lang = (typeof LANGUAGES)[number]["code"];
 export type Dict = Record<string, string>;
 
-const STORAGE_KEY = "classproject-lang";
-const EVENT = "classproject-lang-change";
+const STORAGE_KEY = "katon360-classroom-lang";
+const EVENT = "katon360-classroom-lang-change";
 
 export function isLang(v: unknown): v is Lang {
   return LANGUAGES.some((l) => l.code === v);

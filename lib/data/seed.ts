@@ -2,6 +2,7 @@ import { seedLibrary } from "@/lib/data/seed-library";
 import { isLesson, sampleOutcomes } from "@/lib/outcomes";
 import { assignSchoolUsernames, withIdentities } from "@/lib/usernames";
 import type {
+  ActivationCode,
   FlipChart,
   AcademicSession,
   AcademicYear,
@@ -13,9 +14,11 @@ import type {
   CatalogueProgramme,
   CatalogueRequest,
   CatalogueSubject,
+  ChatMeeting,
   Conversation,
   ForumPost,
   ForumThread,
+  MeetingHours,
   Message,
   AuditLog,
   ClassPlacement,
@@ -32,6 +35,7 @@ import type {
   Recording,
   Role,
   School,
+  SchoolType,
   ScormAttempt,
   SchoolClass,
   SchoolEvent,
@@ -63,7 +67,7 @@ import { seedInteractiveVideo } from "./seed-interactive-video";
 import { seedVacation } from "./seed-vacation";
 import { DEFAULT_ROLE_PERMISSIONS, ALL_PERMISSIONS } from "@/lib/permissions";
 import { parentAccessDefault } from "@/lib/school-meta";
-import { addDays, DEFAULT_LEVELS } from "@/lib/promotion";
+import { addDays, levelsOf } from "@/lib/promotion";
 import { AVATAR_COLORS, hashString, rng } from "@/lib/helpers";
 import { DISTRICTS, DISTRICT_TOWNS, REGIONS, regionById } from "./geography";
 import { CATALOGUE_PROGRAMMES, CATALOGUE_SUBJECTS, catProgrammeId, catSubjectId } from "./catalogue";
@@ -83,6 +87,8 @@ export interface DB {
   roles: Role[];
   users: User[];
   passwords: Record<string, string>;
+  /** One-time sign-in codes for students without an email (spec section 10.1). */
+  activationCodes: ActivationCode[];
   students: Student[];
   placements: ClassPlacement[];
   teachers: Teacher[];
@@ -108,11 +114,14 @@ export interface DB {
   auditLogs: AuditLog[];
   progress: LessonProgress[];
   scormAttempts: ScormAttempt[];
-  /** The ClassProject library: shared materials by subject and level (spec section 25.3). */
+  /** The Katon360 Classroom library: shared materials by subject and level (spec section 25.3). */
   libraryTopics: LibraryTopic[];
   libraryMaterials: LibraryMaterial[];
   conversations: Conversation[];
   messages: Message[];
+  /** Meetings arranged in conversations, and when staff take them (spec section 41.2.2). */
+  chatMeetings: ChatMeeting[];
+  meetingHours: MeetingHours[];
   forumThreads: ForumThread[];
   forumPosts: ForumPost[];
   catalogueProgrammes: CatalogueProgramme[];
@@ -134,7 +143,7 @@ export interface DB {
   promotionRuns: PromotionRun[];
 }
 
-export const DB_VERSION = 44;
+export const DB_VERSION = 50;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -236,8 +245,8 @@ export function createSeed(now = new Date()): DB {
     version: DB_VERSION,
     seededAt: now.toISOString(),
     settings: {
-      platformName: "ClassProject",
-      supportEmail: "support@classproject.com",
+      platformName: "Katon360 Classroom",
+      supportEmail: "support@katon360classroom.com",
       defaultSessionStructure: "semester",
       allowSelfRegistration: false,
       maintenanceMode: false,
@@ -255,6 +264,7 @@ export function createSeed(now = new Date()): DB {
     roles: [],
     users: [],
     passwords: {},
+    activationCodes: [],
     students: [],
     placements: [],
     teachers: [],
@@ -281,6 +291,8 @@ export function createSeed(now = new Date()): DB {
     libraryMaterials: [],
     conversations: [],
     messages: [],
+    chatMeetings: [],
+    meetingHours: [],
     forumThreads: [],
     forumPosts: [],
     catalogueProgrammes: CATALOGUE_PROGRAMMES.map((x) => ({ ...x })),
@@ -310,7 +322,7 @@ export function createSeed(now = new Date()): DB {
     { id: "role_regional_officer", key: "regional_officer", name: "Regional Officer", description: "Read-only view of regional and district analytics.", system: false, scope: "platform", permissions: ["schools.view", "analytics.region", "analytics.district", "analytics.school"] },
   ];
 
-  const superAdmin: User = { id: "usr_super", name: "Platform Administrator", email: "superadmin@classproject.com", roleId: "role_super_admin", schoolId: null, status: "active", lastActive: minutesFromNow(-3), avatarColor: "#4f46e5" };
+  const superAdmin: User = { id: "usr_super", name: "Platform Administrator", email: "superadmin@katon360classroom.com", roleId: "role_super_admin", schoolId: null, status: "active", lastActive: minutesFromNow(-3), avatarColor: "#4f46e5" };
   db.users.push(superAdmin);
   db.users.push({ id: "usr_regional_gar", name: "Josephine Ankrah", email: "j.ankrah@ges.gov.gh", roleId: "role_regional_officer", schoolId: null, status: "active", lastActive: at(-2, 11), avatarColor: "#0891b2" });
 
@@ -327,7 +339,7 @@ export function createSeed(now = new Date()): DB {
       const town = towns[i % towns.length];
       // Mix of levels and public/private schools (spec section 5): roughly half SHS/TVET, the rest JHS and basic schools.
       const levelRoll = gen.next();
-      const level: School["type"] = levelRoll < 0.5 ? "SHS" : levelRoll < 0.75 ? "JHS" : "Primary";
+      const level: SchoolType = levelRoll < 0.5 ? "SHS" : levelRoll < 0.75 ? "JHS" : "Primary";
       const ownership: School["ownership"] = gen.chance(level === "SHS" ? 0.15 : 0.35) ? "private" : "public";
       const suffix =
         level === "SHS"
@@ -335,6 +347,8 @@ export function createSeed(now = new Date()): DB {
           : level === "JHS"
             ? ownership === "private" ? gen.pick(["Preparatory JHS", "Montessori JHS", "Academy JHS"]) : gen.pick(["M/A JHS", "D/A JHS", "Junior High School"])
             : ownership === "private" ? gen.pick(["Preparatory School", "Montessori School", "International School"]) : gen.pick(["M/A Basic School", "D/A Primary School", "Primary School"]);
+      // Many schools run more than one category: senior high technical schools, and basic schools with a JHS.
+      const categories: School["categories"] = suffix.includes("Technical") ? ["SHS", "TVET"] : /Basic|Preparatory School|Montessori School|International School/.test(suffix) ? ["Primary", "JHS"] : [level];
       const name = i >= towns.length ? `${town} ${["Presbyterian", "Methodist", "Catholic", "Islamic", "Anglican"][i % 5]} ${suffix}` : `${town} ${suffix}`;
       const regionIdx = REGIONS.findIndex((r) => r.id === district.regionId) + 1;
       const students = level === "SHS" ? gen.int(450, 3400) : level === "JHS" ? gen.int(120, 600) : gen.int(150, 900);
@@ -346,7 +360,7 @@ export function createSeed(now = new Date()): DB {
         id: `sch_${seq.toString().padStart(4, "0")}`,
         name,
         shortName: name.split(" ").map((w) => w[0]).join("").slice(0, 4).toUpperCase(),
-        type: suffix.includes("Technical") ? "TVET" : level,
+        categories,
         ownership,
         waecCode: `${String(regionIdx).padStart(3, "0")}${String(gen.int(1, 20)).padStart(2, "0")}${String(gen.int(1, 99)).padStart(2, "0")}`,
         emisCode: String(gen.int(10_000_000, 99_999_999)),
@@ -359,7 +373,7 @@ export function createSeed(now = new Date()): DB {
         status,
         dateOnboarded: at(-gen.int(20, 720)),
         sessionStructure: gen.chance(0.8) ? "semester" : "term",
-        parentAccess: parentAccessDefault(suffix.includes("Technical") ? "TVET" : level),
+        parentAccess: parentAccessDefault(categories),
         stats: status === "active" || status === "suspended"
           ? {
               students,
@@ -380,20 +394,22 @@ export function createSeed(now = new Date()): DB {
   const abroad = rng(20261003);
   const COUNTRY_STYLE: Record<string, { phone: string; tld: string; secondary: string[]; junior: string[]; primary: string[] }> = {
     ng: { phone: "+234 80", tld: "edu.ng", secondary: ["Model College", "Grammar School", "Senior Secondary School", "Comprehensive High School"], junior: ["Junior Secondary School"], primary: ["Primary School", "Nursery and Primary School"] },
-    ci: { phone: "+225 07", tld: "edu.ci", secondary: ["Lycée Moderne", "Lycée Classique", "Collège Moderne"], junior: ["Collège"], primary: ["École Primaire Publique", "Groupe Scolaire"] },
+    mz: { phone: "+258 84", tld: "edu.mz", secondary: ["Escola Secundária"], junior: ["Escola Básica"], primary: ["Escola Primária"] },
+    ci: { phone: "+225 070", tld: "edu.ci", secondary: ["Lycée Moderne", "Lycée Classique", "Collège Moderne"], junior: ["Collège"], primary: ["École Primaire Publique", "Groupe Scolaire"] },
   };
   for (const district of DISTRICTS) {
     const countryId = regionById(district.regionId)?.countryId ?? "gh";
     const style = COUNTRY_STYLE[countryId];
     if (!style) continue;
-    const count = abroad.int(3, 6);
+    // Every Mozambican district is listed, so each has only a few schools; the other countries list a sample of theirs.
+    const count = countryId === "mz" ? abroad.int(1, 2) : abroad.int(3, 6);
     for (let i = 0; i < count; i++) {
       seq++;
       const levelRoll = abroad.next();
-      const level: School["type"] = levelRoll < 0.5 ? "SHS" : levelRoll < 0.75 ? "JHS" : "Primary";
+      const level: SchoolType = (countryId === "mz" ? i === 0 : levelRoll < 0.5) ? "SHS" : levelRoll < 0.75 ? "JHS" : "Primary";
       const ownership: School["ownership"] = abroad.chance(0.3) ? "private" : "public";
       const suffix = abroad.pick(level === "SHS" ? style.secondary : level === "JHS" ? style.junior : style.primary);
-      const name = countryId === "ci" ? `${suffix} ${district.name}${i ? ` ${i + 1}` : ""}` : `${district.name}${i ? ` ${["Community", "Methodist", "Catholic", "Islamic", "Anglican"][i % 5]}` : ""} ${suffix}`;
+      const name = countryId === "mz" ? `${ownership === "private" ? "Colégio" : suffix} de ${district.name}${i ? ` n.º ${i + 1}` : ""}` : countryId === "ci" ? `${suffix} ${district.name}${i ? ` ${i + 1}` : ""}` : `${district.name}${i ? ` ${["Community", "Methodist", "Catholic", "Islamic", "Anglican"][i % 5]}` : ""} ${suffix}`;
       const students = level === "SHS" ? abroad.int(500, 3800) : level === "JHS" ? abroad.int(150, 700) : abroad.int(150, 900);
       const teachers = Math.round(students / abroad.int(24, 38));
       const engagement = abroad.int(48, 92);
@@ -402,11 +418,11 @@ export function createSeed(now = new Date()): DB {
         id: `sch_${seq.toString().padStart(4, "0")}`,
         name,
         shortName: name.split(/\s+/).map((w) => w[0]).join("").slice(0, 4).toUpperCase(),
-        type: level,
+        categories: [level],
         ownership,
         countryId,
-        // Placeholder school codes: per-country code types are modelled in the database (school_identifier_schemes).
-        waecCode: String(abroad.int(1_000_000, 9_999_999)),
+        // Nigeria's senior secondary schools sit WAEC exams too. These codes and the ministry codes are placeholders.
+        waecCode: countryId === "ng" && level === "SHS" ? `4${String(seq).padStart(6, "0")}` : "",
         emisCode: String(abroad.int(10_000_000, 99_999_999)),
         regionId: district.regionId,
         districtId: district.id,
@@ -416,8 +432,8 @@ export function createSeed(now = new Date()): DB {
         logoColor: abroad.pick(AVATAR_COLORS),
         status,
         dateOnboarded: at(-abroad.int(10, 240)),
-        sessionStructure: countryId === "ci" ? "term" : abroad.chance(0.5) ? "term" : "semester",
-        parentAccess: parentAccessDefault(level),
+        sessionStructure: countryId === "ci" || countryId === "mz" ? "term" : abroad.chance(0.5) ? "term" : "semester",
+        parentAccess: parentAccessDefault([level]),
         stats: status === "active"
           ? {
               students,
@@ -446,7 +462,7 @@ export function createSeed(now = new Date()): DB {
       id: "sch_ridgeview",
       name: "Ridgeview Senior High School",
       shortName: "RSHS",
-      type: "SHS",
+      categories: ["SHS"],
       ownership: "public",
       waecCode: "0010712",
       emisCode: "10101203",
@@ -525,7 +541,7 @@ export function createSeed(now = new Date()): DB {
       id: "sch_lakeside",
       name: "Lakeside Senior High School",
       shortName: "LSHS",
-      type: "SHS",
+      categories: ["SHS"],
       ownership: "public",
       // Imported without its WAEC code, GES EMIS code or district: its
       // administrator is prompted to complete the profile on sign-in (spec section 5.2),
@@ -603,7 +619,8 @@ export function createSeed(now = new Date()): DB {
 
   // Sign-in identities (spec section 10.1): platform usernames for everyone, and
   // WAEC-prefixed school usernames for students of schools that have a WAEC code.
-  db.users = withIdentities("users", db.users, { users: [], students: [], schools: db.schools });
+  const opened = new Map(db.schools.map((s) => [s.id, s.dateOnboarded]));
+  db.users = withIdentities("users", db.users.map((u) => ({ ...u, createdAt: u.createdAt ?? opened.get(u.schoolId ?? "") ?? at(-700, 9) })), { users: [], students: [], schools: db.schools });
   for (const school of db.schools) if (school.kind !== "vacation") db.students = assignSchoolUsernames(db.students, school).students;
   db.auditLogs.sort((a, b) => b.at.localeCompare(a.at));
   return db;
@@ -624,7 +641,7 @@ function buildSchool(db: DB, cfg: SchoolConfig, t: TimeHelpers) {
   const { at, minutesFromNow, now } = t;
   const sid = cfg.school.id;
   // Demo schools teach part of the default ladder (Lakeside has no SHS 3 yet), so the school's own levels are the full ladder.
-  db.schools.push({ ...cfg.school, levels: cfg.school.levels ?? DEFAULT_LEVELS[cfg.school.type], progressionModel: "cohort" });
+  db.schools.push({ ...cfg.school, levels: levelsOf(cfg.school), progressionModel: "cohort" });
 
   // ---- admin
   const adminUser: User = { id: `usr_${cfg.code}_admin`, name: cfg.admin.name, email: cfg.admin.email, roleId: "role_school_admin", schoolId: sid, status: "active", lastActive: minutesFromNow(-25), avatarColor: "#db2777" };
@@ -872,6 +889,30 @@ function buildSchool(db: DB, cfg: SchoolConfig, t: TimeHelpers) {
             cohort.slice(3, 3 + Math.floor(cohort.length * 0.4)).forEach((s, k) => {
               db.submissions.push({ id: `smb_${hwId}_${s.id}`, assessmentId: hwId, studentId: s.id, submittedAt: minutesFromNow(-(30 + k * 97)), answers: {}, fileName: `${s.firstName.toLowerCase()}-${s.lastName.toLowerCase()}-hardware-report.pdf`, score: null, status: "submitted" });
             });
+            // John's report is already marked, with comments on the document (spec section 37.2).
+            const john = cohort.find((s) => s.firstName === "John" && s.lastName === "Mensah");
+            if (john && !db.submissions.some((x) => x.id === `smb_${hwId}_${john.id}`)) {
+              const marked = minutesFromNow(-90);
+              db.submissions.push({
+                id: `smb_${hwId}_${john.id}`,
+                assessmentId: hwId,
+                studentId: john.id,
+                submittedAt: minutesFromNow(-26 * 60),
+                answers: {},
+                fileName: "john-mensah-hardware-report.pdf",
+                score: 15,
+                feedback: "A clear report, John. Read my comments on the document: name the actual devices you saw in the lab.",
+                status: "graded",
+                gradedAt: marked,
+                marks: [
+                  { id: "mark_john_1", page: 1, x: 0.085, y: 0.128, w: 0.83, h: 0.078, kind: "comment", text: "Good introduction: it says what the report covers.", createdAt: marked },
+                  { id: "mark_john_2", page: 1, x: 0.955, y: 0.255, kind: "comment", text: "Which devices exactly? Name the ones you saw in the lab, e.g. the projector and the scanner.", createdAt: marked },
+                  { id: "mark_john_3", page: 1, x: 0.955, y: 0.17, kind: "tick", createdAt: marked },
+                  { id: "mark_john_4", page: 1, x: 0.045, y: 0.33, kind: "cross", createdAt: marked },
+                  { id: "mark_john_5", page: 1, x: 0.955, y: 0.33, kind: "comment", text: "The graphics card is usually a separate card in a slot. Check one of the lab computers.", createdAt: marked },
+                ],
+              });
+            }
             const qzId = `asm_${courseId}_qz2`;
             db.assessments.push({ id: qzId, schoolId: sid, sessionId, courseId, subjectId, classId, teacherId, title: "Quiz 2 — Computer Software", description: "Five questions on system and application software. 15 minutes.", type: "quiz", totalMarks: 10, durationMinutes: 15, dueDate: at(3, 23, 59), status: "published", questions: ICT_QUIZ_QUESTIONS.map((q, qi) => ({ ...q, id: `q_${qzId}_${qi}` })), shuffleQuestions: true, shuffleOptions: true, createdAt: at(-1, 14) });
             const q3Id = `asm_${courseId}_qz3`;
@@ -1049,21 +1090,26 @@ function buildSchool(db: DB, cfg: SchoolConfig, t: TimeHelpers) {
     const roster1a = db.placements.filter((p) => p.classId === ict1a.classId).map((p) => db.students.find((s) => s.id === p.studentId)!);
     const [john, ama, kojo, s4, s5] = roster1a;
     const mensahUserId = db.teachers.find((x) => x.id === teacherIdByKey["mensah"])!.userId;
-    const msgs = (conversationId: string, rows: [string, string, number][]) =>
-      rows.forEach(([senderId, body, minsAgo], i) => db.messages.push({ id: `msg_${conversationId}_${i}`, conversationId, senderId, body, sentAt: minutesFromNow(-minsAgo), readBy: [senderId] }));
+    // Everyone has read all but the newest message.
+    const msgs = (conversationId: string, rows: [senderId: string, body: string, minsAgo: number, more?: Partial<Message>][]) =>
+      rows.forEach(([senderId, body, minsAgo, more], i) => {
+        const people = db.conversations.find((c) => c.id === conversationId)!.participantIds;
+        db.messages.push({ id: `msg_${conversationId}_${i}`, conversationId, senderId, body, sentAt: minutesFromNow(-minsAgo), readBy: i < rows.length - 1 ? [...people] : [senderId], ...more });
+      });
     const convo = (id: string, participantIds: string[], lastMinsAgo: number, subject?: string) =>
       db.conversations.push({ id, schoolId: sid, participantIds, subject, createdAt: minutesFromNow(-lastMinsAgo - 600), lastMessageAt: minutesFromNow(-lastMinsAgo) });
 
     convo("cnv_john_eric", [john!.userId, ericUserId], 35, "Assignment 2 question");
     msgs("cnv_john_eric", [
       [john!.userId, "Good morning Sir. For Assignment 2, should we include the printers in the lab as output devices?", 180],
-      [ericUserId, "Good morning John. Yes — list every device you can see and say whether it is input, output or storage.", 150],
+      [ericUserId, "Good morning John. Yes — list every device you can see and say whether it is:\n- input\n- output\n- storage", 150, { pinnedAt: minutesFromNow(-149), attachments: [{ id: "chat_lab_devices", name: "Computer lab devices.pdf", mime: "application/pdf", size: 48_000 }] }],
       [john!.userId, "Thank you Sir. Can we submit it as a Word document instead of PDF?", 40],
-      [ericUserId, "Either is fine. Remember the deadline is Wednesday.", 35],
+      [ericUserId, "Either is fine. Remember the deadline is **Wednesday**.", 35, { reactions: [{ userId: john!.userId, emoji: "👍" }] }],
     ]);
     convo("cnv_eric_admin", [ericUserId, adminUser.id], 95, "Computer lab timetable");
     msgs("cnv_eric_admin", [
       [adminUser.id, "Mr. Dzontoh, the lab will be closed on Friday for maintenance. Please move your SHS 2B practical to Thursday.", 240],
+      [adminUser.id, "", 230, { call: { status: "completed", seconds: 169 } }],
       [ericUserId, "Noted, Madam. I'll inform the class and schedule a live session instead.", 95],
     ]);
     // ---- a parent following two wards (spec section 22.3)
@@ -1076,6 +1122,19 @@ function buildSchool(db: DB, cfg: SchoolConfig, t: TimeHelpers) {
       w.guardianName = "Mrs. Akosua Mensah";
       w.guardianPhone = "+233 24 555 0142";
     });
+
+    // ---- a parent and a teacher arranging to meet (spec section 41.2.2)
+    db.meetingHours.push({ id: "mth_eric", schoolId: sid, userId: ericUserId, windows: [{ day: 2, from: "14:00", to: "16:00" }, { day: 4, from: "14:00", to: "16:00" }], minutes: 20 });
+    convo("cnv_parent_eric", [parentId, ericUserId], 50);
+    db.chatMeetings.push(
+      { id: "mtg_parent_past", schoolId: sid, conversationId: "cnv_parent_eric", requestedBy: ericUserId, awaitingId: parentId, title: "John's first weeks in SHS", studentId: john!.id, startsAt: at(-20, 15), minutes: 20, place: "school", status: "accepted", createdAt: at(-24, 10) },
+      { id: "mtg_parent_next", schoolId: sid, conversationId: "cnv_parent_eric", requestedBy: parentId, awaitingId: ericUserId, title: "John's ICT project", note: "I would like to know how to help him at home.", studentId: john!.id, startsAt: at((2 - now.getDay() + 7) % 7 || 7, 14), minutes: 20, place: "online", status: "requested", createdAt: minutesFromNow(-50) },
+    );
+    msgs("cnv_parent_eric", [
+      [parentId, "Good afternoon Sir. John says there is a project this term. How can we support him at home?", 130],
+      [ericUserId, "Good afternoon Madam. He needs about an hour on a computer each week. Shall we meet to talk it through?", 100],
+      [parentId, "", 50, { meetingId: "mtg_parent_next" }],
+    ]);
 
     convo("cnv_john_mensah", [john!.userId, mensahUserId], 60 * 26);
     msgs("cnv_john_mensah", [

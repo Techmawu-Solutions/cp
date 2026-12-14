@@ -48,7 +48,7 @@ function Assignments() {
       <DataTable
         key={roleParam ?? "all"}
         rows={rows}
-        search={(u) => `${u.name} ${u.email}`}
+        search={(u) => `${u.name} ${u.email ?? ""}`}
         filters={[{ key: "role", label: "Roles", options: roles.map((r) => ({ value: r.id, label: r.name })), predicate: (u, v) => u.roleId === v }]}
         initialSort={{ key: "user", dir: "asc" }}
         columns={[
@@ -61,7 +61,7 @@ function Assignments() {
                 <UserAvatar name={u.name} color={u.avatarColor} size="sm" />
                 <div>
                   <p className="font-medium">{u.name}</p>
-                  <p className="text-xs text-muted-foreground">{u.email}</p>
+                  <p className="text-xs text-muted-foreground">{u.email ?? u.username}</p>
                 </div>
               </div>
             ),

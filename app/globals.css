@@ -5,11 +5,14 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Katon brand colours that don't change with the theme or a school's branding (spec section 2.1) */
+  --color-katon-navy: #0b1a5b;
+  --color-katon-sky: #009ade;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: var(--font-poppins);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -51,77 +54,79 @@
 }
 
 :root {
-  --background: oklch(0.985 0.002 250);
-  --foreground: oklch(0.18 0.02 260);
+  --background: #f8f9fb;
+  --foreground: #0b1a5b;
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 260);
+  --card-foreground: #0b1a5b;
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.02 260);
-  --primary: oklch(0.5 0.19 258);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.008 255);
-  --secondary-foreground: oklch(0.25 0.03 260);
-  --muted: oklch(0.96 0.006 255);
-  --muted-foreground: oklch(0.52 0.02 260);
-  --accent: oklch(0.95 0.02 255);
-  --accent-foreground: oklch(0.3 0.08 260);
+  --popover-foreground: #0b1a5b;
+  --primary: #0066ff;
+  --primary-foreground: #ffffff;
+  --secondary: #eef3ff;
+  --secondary-foreground: #0b1a5b;
+  --muted: #f0f4ff;
+  --muted-foreground: #596789;
+  --accent: #e3e9ff;
+  --accent-foreground: #0b1a5b;
   --destructive: oklch(0.577 0.215 27.3);
   --success: oklch(0.6 0.15 155);
   --warning: oklch(0.72 0.16 70);
-  --border: oklch(0.915 0.008 255);
-  --input: oklch(0.9 0.01 255);
-  --ring: oklch(0.6 0.15 258);
-  /* Categorical chart palette: blue, teal, amber, violet, rose */
-  --chart-1: oklch(0.55 0.19 258);
-  --chart-2: oklch(0.65 0.13 185);
-  --chart-3: oklch(0.75 0.15 75);
-  --chart-4: oklch(0.58 0.2 295);
-  --chart-5: oklch(0.63 0.2 10);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.99 0.002 250);
-  --sidebar-foreground: oklch(0.25 0.02 260);
-  --sidebar-primary: oklch(0.5 0.19 258);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.02 255);
-  --sidebar-accent-foreground: oklch(0.3 0.1 260);
-  --sidebar-border: oklch(0.92 0.008 255);
-  --sidebar-ring: oklch(0.6 0.15 258);
+  --border: #dce7f6;
+  --input: #c6d6f5;
+  --ring: #0066ff;
+  /* Categorical chart palette: Katon blue, sky, amber, violet, rose */
+  --chart-1: #0066ff;
+  --chart-2: #009ade;
+  --chart-3: #f5a524;
+  --chart-4: #a44dff;
+  --chart-5: #e0407b;
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #394257;
+  --sidebar-primary: #0066ff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e3e9ff;
+  --sidebar-accent-foreground: #0b1a5b;
+  --sidebar-border: #dce7f6;
+  --sidebar-ring: #0066ff;
 }
 
 .dark {
-  --background: oklch(0.16 0.015 260);
-  --foreground: oklch(0.96 0.005 255);
-  --card: oklch(0.2 0.018 260);
-  --card-foreground: oklch(0.96 0.005 255);
-  --popover: oklch(0.21 0.018 260);
-  --popover-foreground: oklch(0.96 0.005 255);
-  --primary: oklch(0.66 0.16 258);
-  --primary-foreground: oklch(0.15 0.02 260);
-  --secondary: oklch(0.26 0.02 260);
-  --secondary-foreground: oklch(0.96 0.005 255);
-  --muted: oklch(0.25 0.018 260);
-  --muted-foreground: oklch(0.7 0.02 258);
-  --accent: oklch(0.28 0.04 260);
-  --accent-foreground: oklch(0.95 0.01 255);
+  --background: #071426;
+  --foreground: #f5f7ff;
+  /* The logo's emblem in white, for dark backgrounds. */
+  --logo-emblem: brightness(0) invert(1);
+  --card: #0d1d38;
+  --card-foreground: #f5f7ff;
+  --popover: #10213f;
+  --popover-foreground: #f5f7ff;
+  --primary: #4d94ff;
+  --primary-foreground: #071426;
+  --secondary: #172b50;
+  --secondary-foreground: #f5f7ff;
+  --muted: #13264a;
+  --muted-foreground: #a3b4d6;
+  --accent: #1a3263;
+  --accent-foreground: #f5f7ff;
   --destructive: oklch(0.68 0.19 22);
   --success: oklch(0.7 0.15 155);
   --warning: oklch(0.8 0.15 75);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.6 0.12 258);
-  --chart-1: oklch(0.68 0.16 258);
-  --chart-2: oklch(0.72 0.12 185);
-  --chart-3: oklch(0.8 0.14 75);
-  --chart-4: oklch(0.7 0.16 295);
-  --chart-5: oklch(0.72 0.17 10);
-  --sidebar: oklch(0.18 0.016 260);
-  --sidebar-foreground: oklch(0.92 0.008 255);
-  --sidebar-primary: oklch(0.66 0.16 258);
-  --sidebar-primary-foreground: oklch(0.15 0.02 260);
-  --sidebar-accent: oklch(0.26 0.03 260);
-  --sidebar-accent-foreground: oklch(0.96 0.005 255);
+  --ring: #4d94ff;
+  --chart-1: #4d94ff;
+  --chart-2: #38bdf8;
+  --chart-3: #ffcf66;
+  --chart-4: #c084ff;
+  --chart-5: #ff7aa8;
+  --sidebar: #091a33;
+  --sidebar-foreground: #dce7f6;
+  --sidebar-primary: #4d94ff;
+  --sidebar-primary-foreground: #071426;
+  --sidebar-accent: #1a3263;
+  --sidebar-accent-foreground: #f5f7ff;
   --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.6 0.12 258);
+  --sidebar-ring: #4d94ff;
 }
 
 /* School branding (lib/brand.ts, components/school/school-theme.tsx) */
@@ -161,6 +166,7 @@
   --sidebar-accent-foreground: var(--brand-sidebar-fg);
   --sidebar-border: var(--brand-sidebar-border);
   --foreground: var(--brand-sidebar-fg);
+  --logo-emblem: var(--brand-sidebar-emblem);
   --muted-foreground: var(--brand-sidebar-muted);
   --muted: var(--brand-sidebar-accent);
   --border: var(--brand-sidebar-border);
@@ -218,4 +224,25 @@
 }
 .math-inline .katex {
   white-space: nowrap;
+}
+
+/* Sign-in slips (components/school/sign-in-slips.tsx): when a .print-root is on the page, only it prints. */
+.print-root {
+  display: none;
+}
+@media print {
+  .print-root {
+    display: block;
+    font-size: 11pt;
+  }
+  body:has(> .print-root) > *:not(.print-root) {
+    display: none !important;
+  }
+  html:has(.print-root),
+  body:has(> .print-root) {
+    position: static !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff;
+  }
 }

@@ -1,6 +1,6 @@
-# ClassProject Project Map
+# Katon360 Classroom Project Map
 
-Mermaid diagrams of the ClassProject LMS and virtual classroom prototype, generated from the product specification and codebase (28 Sep 2026; content items updated 7 Oct 2026). Open `docs/project-map.html` in a browser for the interactive version: click a box for what it is and where it lives in the code, zoom, drag and search.
+Mermaid diagrams of the Katon360 Classroom LMS and virtual classroom prototype, generated from the product specification and codebase (28 Sep 2026; content items updated 7 Oct 2026). Open `docs/project-map.html` in a browser for the interactive version: click a box for what it is and where it lives in the code, zoom, drag and search.
 
 ## System overview
 
@@ -15,7 +15,7 @@ flowchart TB
     STU["Student"]
     VCO["Vacation coordinator"]
   end
-  subgraph App["ClassProject web app"]
+  subgraph App["Katon360 Classroom web app"]
     LOGIN["Sign in"]
     SHELL["App shell: sidebar, workspace, active session, bells"]
     PSA["Super Admin portal"]
@@ -344,7 +344,7 @@ What each role finds in the sidebar. Access is by permission, never by role name
 
 ```mermaid
 mindmap
-  root((ClassProject))
+  root((Katon360 Classroom))
     Super Admin
       Schools and bulk import
       Users, roles, permissions

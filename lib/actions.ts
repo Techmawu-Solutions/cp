@@ -5,10 +5,12 @@ import { uid } from "@/lib/helpers";
 import { AVATAR_COLORS } from "@/lib/helpers";
 import { autoMark } from "@/lib/queries";
 import { isAutoMarked } from "@/lib/questions";
-import { indexNumberOf, nextStudentNumbers } from "@/lib/students";
+import { indexNumberOf, nextStudentNumbers, studentRules } from "@/lib/students";
+import { ACTIVATION_DAYS, activationCodeOf, checkActivationCode, hashActivationCode, makeActivationCode, newPasswordProblem, type ActivationCheck } from "@/lib/activation";
 import { pageHasContent } from "@/lib/board";
 import type {
   AcademicSession,
+  ActivationCode,
   AppNotification,
   Assessment,
   AttendanceRecord,
@@ -30,6 +32,7 @@ import type {
   Recording,
   School,
   SessionType,
+  SmsMessage,
   Student,
   Submission,
   Teacher,
@@ -37,9 +40,9 @@ import type {
 } from "@/lib/types";
 import { SAMPLE_VIDEO_URL } from "@/lib/data/content-library";
 import { countryById, countryIdOf } from "@/lib/data/geography";
-import { assignSchoolUsernames, isValidWaec, needsSchoolUsername } from "@/lib/usernames";
+import { assignSchoolUsernames, isValidWaec, needsSchoolUsername, resolveSignIn } from "@/lib/usernames";
 import { completing } from "@/lib/session-lock";
-import { DEFAULT_LEVELS, needsClass, progressionOf, subjectsToEnrol, type PlannedStudent } from "@/lib/promotion";
+import { categoryOfLevel, defaultLadder, ladderAfterChange, needsClass, progressionOf, subjectsToEnrol, type PlannedStudent } from "@/lib/promotion";
 import { subjectCode } from "@/lib/mooc";
 
 /**
@@ -87,8 +90,9 @@ export function onboardSchool(input: OnboardInput): School {
     dateOnboarded: new Date().toISOString(),
     logoColor: color(),
     sessionStructure: input.year.structure,
-    // The category's ladder and progression; the school and the platform can change them later (spec section 22.4).
-    levels: input.school.levels ?? DEFAULT_LEVELS[input.school.type],
+    // The categories' ladder and progression; the school and the platform can change them later (spec section 22.4).
+    levels: input.school.levels ?? defaultLadder(input.school.categories).levels,
+    finalLevels: input.school.finalLevels ?? defaultLadder(input.school.categories).finals,
     progressionModel: input.school.progressionModel ?? progressionOf(input.school),
     stats: { students: 0, teachers: 0, activeStudents: 0, activeTeachers: 0, liveClasses: 0, assignments: 0, quizzes: 0, engagement: 0 },
   };
@@ -109,6 +113,21 @@ export function onboardSchool(input: OnboardInput): School {
   if (input.activate) s.audit({ schoolId: id, action: "School activated", target: school.name, category: "school" });
   s.notify({ userId: admin.id, schoolId: id, kind: "system", title: `Welcome to ${s.settings.platformName}`, body: `Your school ${school.name} has been set up. Start with the setup guide.`, href: "/school/setup" });
   return school;
+}
+
+/** Saves a school's profile form. New categories bring their class levels with them (spec section 22.4). */
+export function updateSchoolProfile(schoolId: ID, v: Pick<School, "name" | "shortName" | "categories" | "ownership" | "waecCode" | "emisCode" | "regionId" | "districtId" | "address" | "phone" | "email" | "countryId" | "website">, action: string, target = v.name) {
+  const s = S();
+  const school = s.schools.find((x) => x.id === schoolId);
+  if (!school) return;
+  const patch: Partial<School> = { ...v, shortName: v.shortName.toUpperCase(), website: v.website || undefined };
+  if (v.categories.join() !== school.categories.join()) {
+    const open = new Set(s.academicSessions.filter((x) => x.schoolId === schoolId && x.status !== "closed").map((x) => x.id));
+    const ladder = ladderAfterChange(school, v.categories, [...new Set(s.classes.filter((c) => open.has(c.sessionId)).map((c) => c.level))]);
+    Object.assign(patch, { levels: ladder.levels, finalLevels: ladder.finals });
+  }
+  s.update("schools", schoolId, patch);
+  s.audit({ schoolId, action, target, category: "school" });
 }
 
 // ------------------------------------------------------------------ parents & guardians (spec section 22.3)
@@ -135,7 +154,7 @@ export function addGuardian(studentId: ID, input: { name: string; email: string;
   const school = s.schools.find((x) => x.id === student.schoolId);
   if (!school?.parentAccess) return { ok: false, error: "Parent access isn't turned on for this school" };
   const email = input.email.trim().toLowerCase();
-  let user = s.users.find((u) => u.email.toLowerCase() === email);
+  let user = s.users.find((u) => u.email?.toLowerCase() === email);
   if (user && (user.roleId !== "role_guardian" || user.schoolId !== student.schoolId)) return { ok: false, error: "That email already belongs to another account. Use the parent's own email." };
   const invited = !user;
   if (!user) {
@@ -420,7 +439,7 @@ export function reinstateStudent(studentId: ID) {
  * classes in sessions that aren't closed follow the rename, closed sessions keep
  * the name they had (spec section 6.5).
  */
-export function setSchoolLevels(schoolId: ID, levels: string[], renames: Record<string, string> = {}): { ok: true } | { ok: false; error: string } {
+export function setSchoolLevels(schoolId: ID, levels: string[], renames: Record<string, string> = {}, finals: string[] = []): { ok: true } | { ok: false; error: string } {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
   if (!school) return { ok: false, error: "School not found." };
@@ -432,7 +451,7 @@ export function setSchoolLevels(schoolId: ID, levels: string[], renames: Record<
   const renamed = (level: string) => renames[level] ?? level;
   const orphaned = openClasses.filter((c) => !clean.includes(renamed(c.level)));
   if (orphaned.length) return { ok: false, error: `${orphaned.length} classes still use ${[...new Set(orphaned.map((c) => c.level))].join(", ")}. Move them to another level first.` };
-  s.update("schools", schoolId, { levels: clean });
+  s.update("schools", schoolId, { levels: clean, finalLevels: finals.map((l) => l.trim()).filter((l) => clean.includes(l)) });
   for (const c of openClasses) if (renamed(c.level) !== c.level) s.update("classes", c.id, { level: renamed(c.level) });
   s.audit({ schoolId, action: "Class levels updated", target: clean.join(" → "), category: "academic" });
   return { ok: true };
@@ -596,7 +615,7 @@ export function assignTeacher(schoolId: ID, sessionId: ID, subjectId: ID, teache
 // ------------------------------------------------------------------ people
 
 export interface StudentInput {
-  /** Normally left out: the platform generates it (lib/students.ts). */
+  /** Left out except at institutions with their own numbers: the platform generates it (lib/students.ts). */
   studentNumber?: string;
   jhsIndexNumber?: string;
   admissionYear?: number;
@@ -613,18 +632,20 @@ export interface StudentInput {
 export function createStudents(schoolId: ID, sessionId: ID | null, rows: StudentInput[], opts: { autoEnroll?: boolean; source?: "manual" | "import" } = {}) {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
-  const domain = school?.email.split("@")[1] ?? "school.edu.gh";
   const users: User[] = [];
   const students: Student[] = [];
-  // Student IDs are generated here, never typed in (SCHOOL/YY/NNNN by admission year).
+  // Student IDs are generated here, never typed in, unless the institution has its own numbers.
   const thisYear = new Date().getFullYear();
   const generated = school ? nextStudentNumbers(school, s.students.filter((x) => x.schoolId === schoolId), rows.map((r) => r.admissionYear ?? thisYear)) : [];
+  const levelOfClass = new Map(s.classes.filter((c) => c.schoolId === schoolId).map((c) => [c.id, c.level]));
   rows.forEach((r, i) => {
+    // At a school with several categories, the class decides what applies.
+    const rules = school && studentRules(school, levelOfClass.get(r.classId ?? ""));
     const userId = uid("usr");
     const studentId = uid("stu");
     const studentNumber = r.studentNumber?.trim() || generated[i] || uid("STU");
-    const indexNumber = r.jhsIndexNumber && r.admissionYear ? indexNumberOf(r.jhsIndexNumber, r.admissionYear) : undefined;
-    users.push({ id: userId, name: `${r.firstName} ${r.lastName}`, email: r.email?.trim() || `${r.firstName}.${r.lastName}.${studentNumber.replace(/\W/g, "").slice(-4)}@students.${domain}`.toLowerCase(), roleId: "role_student", schoolId, status: "invited", avatarColor: color() });
+    const indexNumber = rules?.indexNumber && r.jhsIndexNumber && r.admissionYear ? indexNumberOf(r.jhsIndexNumber, r.admissionYear) : undefined;
+    users.push({ id: userId, name: `${r.firstName} ${r.lastName}`, email: r.email?.trim().toLowerCase() || undefined, roleId: "role_student", schoolId, status: "invited", avatarColor: color() });
     students.push({ id: studentId, userId, schoolId, studentNumber, firstName: r.firstName, lastName: r.lastName, gender: r.gender, dateOfBirth: r.dateOfBirth, guardianName: r.guardianName, guardianPhone: r.guardianPhone, jhsIndexNumber: r.jhsIndexNumber, admissionYear: r.admissionYear, indexNumber, status: "active", createdAt: new Date().toISOString() });
   });
   s.insertMany("users", users);
@@ -636,6 +657,99 @@ export function createStudents(schoolId: ID, sessionId: ID | null, rows: Student
   }
   s.audit({ schoolId, action: opts.source === "import" ? "Student imported" : "Student created", target: rows.length === 1 ? `${rows[0]!.firstName} ${rows[0]!.lastName}` : `${rows.length} records`, category: "user" });
   return students;
+}
+
+// ------------------------------------------------------------------ sign-in slips (spec section 10.1)
+
+export interface SignInSlip {
+  studentId: ID;
+  name: string;
+  className: string;
+  username: string;
+  code: string;
+}
+
+/**
+ * Issues a new one-time sign-in code to each current student given, cancelling
+ * any earlier one. The codes are returned here and nowhere else, to be printed
+ * on slips and, when `sms` is on, texted to each guardian's phone.
+ */
+export function issueActivationCodes(schoolId: ID, studentIds: ID[], opts: { sms: boolean; activateUrl: string }): { slips: SignInSlip[]; expiresAt: string; texted: number } {
+  const s = S();
+  const now = new Date();
+  const createdAt = now.toISOString();
+  const expiresAt = new Date(now.getTime() + ACTIVATION_DAYS * 86_400_000).toISOString();
+  const school = s.schools.find((x) => x.id === schoolId);
+  const current = s.academicSessions.find((x) => x.schoolId === schoolId && x.status === "active")?.id;
+  const classes = new Map(s.classes.map((c) => [c.id, c.name]));
+  const classOf = new Map(s.placements.filter((p) => p.sessionId === current).map((p) => [p.studentId, classes.get(p.classId) ?? ""]));
+  const users = new Map(s.users.map((u) => [u.id, u]));
+  const wanted = new Set(studentIds);
+
+  const slips: SignInSlip[] = [];
+  const codes: ActivationCode[] = [];
+  const texts: SmsMessage[] = [];
+  for (const st of s.students) {
+    const user = users.get(st.userId);
+    if (!wanted.has(st.id) || st.schoolId !== schoolId || st.status !== "active" || !user || user.status === "disabled") continue;
+    const code = makeActivationCode();
+    const username = st.schoolUsername ?? user.username ?? "";
+    codes.push({ id: uid("act"), userId: user.id, codeHash: hashActivationCode(user.id, code), createdAt, expiresAt, issuedBy: s.userId, attempts: 0 });
+    slips.push({ studentId: st.id, name: `${st.firstName} ${st.lastName}`, className: classOf.get(st.id) ?? "", username, code });
+    // The outbox keeps the message without its code.
+    if (opts.sms && st.guardianPhone.replace(/\D/g, "").length >= 9)
+      texts.push({ id: uid("sms"), schoolId, studentId: st.id, kind: "signin_code", to: st.guardianPhone, body: `${school?.name}: ${st.firstName} can now sign in to ${s.settings.platformName}. Username ${username}, one-time code ****-****. Set a password at ${opts.activateUrl} by ${new Date(expiresAt).toLocaleDateString("en-GB")}.`, sentAt: createdAt, status: "sent" });
+  }
+  if (!slips.length) return { slips, expiresAt, texted: 0 };
+  const replaced = new Set(codes.map((c) => c.userId));
+  s.mutate((db) => ({ activationCodes: [...db.activationCodes.filter((c) => !replaced.has(c.userId)), ...codes], smsMessages: [...db.smsMessages, ...texts] }));
+  s.audit({ schoolId, action: "Sign-in codes issued", target: slips.length === 1 ? slips[0]!.name : texts.length ? `${slips.length} students · ${texts.length} texted to guardians` : `${slips.length} students`, category: "user" });
+  slips.sort((a, b) => a.className.localeCompare(b.className, undefined, { numeric: true }) || a.name.localeCompare(b.name));
+  return { slips, expiresAt, texted: texts.length };
+}
+
+const ACTIVATION_ERROR: Record<Exclude<ActivationCheck, "ok">, string> = {
+  wrong: "That username and code don't match. Check your sign-in slip and try again.",
+  used: "This code has already been used. Sign in with your password, or ask your school for a new slip.",
+  expired: "This code has expired. Ask your school for a new sign-in slip.",
+  locked: "Too many wrong tries, so this code no longer works. Ask your school for a new sign-in slip.",
+};
+
+/** Checks the username and code on a sign-in slip. A wrong code counts towards locking it. */
+export function checkSignInSlip(username: string, code: string): { ok: true; userId: ID; firstName: string; pin: boolean } | { ok: false; error: string } {
+  const s = S();
+  const match = resolveSignIn(username, s);
+  const user = match.ok && match.userIds.length === 1 ? s.users.find((u) => u.id === match.userIds[0]) : undefined;
+  const record = user && activationCodeOf(s.activationCodes, user.id);
+  const result = checkActivationCode(record, code);
+  if (result === "wrong" && record) s.update("activationCodes", record.id, { attempts: record.attempts + 1 });
+  if (result !== "ok" || !user) return { ok: false, error: ACTIVATION_ERROR[result === "ok" ? "wrong" : result] };
+  if (user.status === "disabled") return { ok: false, error: "This account has been disabled. Contact your administrator." };
+  return { ok: true, userId: user.id, firstName: user.name.split(" ")[0]!, pin: studentCategory(user.id) === "Primary" };
+}
+
+/** The school category a student's current class belongs to; undefined at a school with several when they have no class yet. */
+function studentCategory(userId: ID) {
+  const s = S();
+  const student = s.students.find((x) => x.userId === userId && x.schoolId === s.users.find((u) => u.id === userId)?.schoolId);
+  const school = student && s.schools.find((x) => x.id === student.schoolId);
+  if (!school) return undefined;
+  const current = s.academicSessions.find((x) => x.schoolId === school.id && x.status === "active")?.id;
+  const classId = s.placements.find((p) => p.studentId === student.id && p.sessionId === current)?.classId;
+  return categoryOfLevel(school, s.classes.find((c) => c.id === classId)?.level);
+}
+
+/** Sets the password chosen with a sign-in slip, uses up its code and signs the student in. */
+export function activateAccount(username: string, code: string, password: string): { ok: true } | { ok: false; error: string } {
+  const checked = checkSignInSlip(username, code);
+  if (!checked.ok) return checked;
+  const problem = newPasswordProblem(password, checked.pin);
+  if (problem) return { ok: false, error: problem };
+  const s = S();
+  s.update("activationCodes", activationCodeOf(s.activationCodes, checked.userId)!.id, { usedAt: new Date().toISOString() });
+  s.setPassword(checked.userId, password);
+  const res = s.login(username, password);
+  return res.ok ? { ok: true } : res;
 }
 
 /** Assigns students to a class for the session; optionally registers them for the class's subjects. */
@@ -768,7 +882,10 @@ export function gradeSubmission(submission: Submission, score: number, feedback:
   const a = s.assessments.find((x) => x.id === submission.assessmentId);
   const st = s.students.find((x) => x.id === submission.studentId);
   if (a && st) {
-    s.notify({ userId: st.userId, schoolId: st.schoolId, kind: "graded", title: `${a.type === "quiz" ? "Quiz" : "Assignment"} graded`, body: `${a.title}: ${score}/${a.totalMarks}.`, href: "/student/grades" });
+    // The latest copy, so marks made on the document in the same sitting are counted.
+    const marks = S().submissions.find((x) => x.id === submission.id)?.marks ?? [];
+    const onDoc = marks.length ? " Your teacher marked your work on the document." : "";
+    s.notify({ userId: st.userId, schoolId: st.schoolId, kind: "graded", title: `${a.type === "quiz" ? "Quiz" : "Assignment"} graded`, body: `${a.title}: ${score}/${a.totalMarks}.${onDoc}`, href: `/student/assessments/${a.id}` });
   }
 }
 
@@ -834,7 +951,7 @@ export function startLive(liveId: ID): { notified: number; emailed: number } | u
   const users = s.students.filter((st) => studentIds.has(st.id)).map((st) => s.users.find((u) => u.id === st.userId)).filter((u): u is User => !!u && u.status !== "disabled");
   const teacher = s.teachers.find((t) => t.id === live.teacherId);
   const school = s.schools.find((x) => x.id === live.schoolId);
-  const recipients = users.filter((u) => u.emailNotifications !== false && EMAIL_RE.test(u.email));
+  const recipients = users.flatMap((u) => (u.emailNotifications !== false && u.email && EMAIL_RE.test(u.email) ? [{ ...u, email: u.email }] : []));
   const sentAt = new Date().toISOString();
   s.insertMany(
     "emails",

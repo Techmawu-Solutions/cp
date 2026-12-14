@@ -65,7 +65,7 @@ export default function ProfilePage() {
                 <Input id="p-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </Field>
               <Field label="Email" hint="Contact your administrator to change your email." className="sm:col-span-2">
-                <Input value={u.email} disabled />
+                <Input value={u.email ?? ""} placeholder="No email address" disabled />
               </Field>
             </CardContent>
             <CardFooter className="justify-end">

@@ -1,11 +1,13 @@
-# Student and Teacher Onboarding: Katon 360, Moodle and ClassProject
+# Student and Teacher Onboarding: Katon 360, Moodle and Katon360 Classroom
 
 ## Comparison and recommended process for a nationwide rollout
 
 **Document type:** Process comparison and recommendation\
-**Systems compared:** Katon 360 (current), Moodle (reference), ClassProject (`cp` prototype, with the `cpback` backend plan)\
-**Date:** 19 October 2026\
+**Systems compared:** Katon 360 (current), Moodle (reference), Katon360 Classroom (`cp` prototype, with the `cpback` backend plan)\
+**Date:** 19 October 2026 (updated 14 December 2026: gaps C1 and C2 are fixed in the prototype)\
 **Builds on:** `katon360_onboarding_process_comparison.md` (Katon 360 AS-IS and Moodle reference)
+
+> **Two similar names.** *Katon 360* is the system schools use today. *Katon360 Classroom* is the new platform (the `cp` prototype).
 
 ------------------------------------------------------------------------
 
@@ -15,7 +17,7 @@
 
 **Moodle** gives an authorised administrator a CSV upload screen with a preview, a choice of create, update or skip rules, password generation, and course, group and cohort enrolment in the same file. But Moodle is built as one site for one institution. Bulk upload is a system-level permission. It knows nothing about schools, regions, districts, WAEC codes or BECE index numbers. A nationwide deployment on Moodle has to be pieced together from categories, cohorts and plugins, or from a commercial multi-tenant edition.
 
-**ClassProject** already does most of what a national rollout needs, and goes further than both:
+**Katon360 Classroom** already does most of what a national rollout needs, and goes further than both:
 
 - schools are bulk-imported per country, category and type, and checked against WAEC and GES EMIS codes and the region and district hierarchy;
 - a school administrator is invited, then made to complete any missing profile details on first sign-in;
@@ -23,12 +25,12 @@
 - students and teachers are imported through an upload → validate → preview → confirm wizard, either by the school or centrally by the Super Administrator;
 - national identifiers stop a learner being registered twice anywhere in the country: the 12-digit index number, platform usernames, and WAEC-prefixed school usernames.
 
-ClassProject also has gaps that would hurt at national scale (section 6.3). The two most serious:
+Katon360 Classroom also had gaps that would hurt at national scale (section 6.3). The two most serious have since been fixed in the prototype (14 December 2026):
 
-1. **Every student import requires a JHS (BECE) index number**, so Primary and JHS 1–2 pupils, who make up most learners nationally, cannot be bulk-imported.
-2. **Students without an email address get a made-up address and an email "invitation" that reaches no one.** There is no sign-in slip, SMS or activation code.
+1. **Every student import required a JHS (BECE) index number**, so Primary and JHS 1–2 pupils, who make up most learners nationally, could not be bulk-imported. *Now only senior high schools need it.*
+2. **Students without an email address got a made-up address and an email "invitation" that reached no one.** *They now get a printed sign-in slip, and optionally a text to the guardian, with a one-time code.*
 
-**Recommendation:** adopt ClassProject's process as the national standard. Close the gaps in section 9, and add three things neither Katon 360 nor Moodle offers: **delegated onboarding by district**, **onboarding batches with history, error reports and safe re-runs**, and **a national onboarding progress dashboard**. Keep developers only for exceptions and system integrations, never for routine onboarding.
+**Recommendation:** adopt Katon360 Classroom's process as the national standard. Close the remaining gaps in section 9, and add three things neither Katon 360 nor Moodle offers: **delegated onboarding by district**, **onboarding batches with history, error reports and safe re-runs**, and **a national onboarding progress dashboard**. Keep developers only for exceptions and system integrations, never for routine onboarding.
 
 ------------------------------------------------------------------------
 
@@ -151,9 +153,9 @@ Moodle can also skip CSVs altogether. Accounts and enrolments can be synchronise
 
 ------------------------------------------------------------------------
 
-## 5. ClassProject — current onboarding
+## 5. Katon360 Classroom — current onboarding
 
-*From the product specification (sections 4, 5, 10.1, 22, 23, 61 and 62), the `cp` code and the `cpback` `BACKEND_PLAN.md`. ClassProject is a working prototype with its data held in the browser. The production backend (`cpback`) is being built to the same design.*
+*From the product specification (sections 4, 5, 10.1, 22, 23, 61 and 62), the `cp` code and the `cpback` `BACKEND_PLAN.md`. Katon360 Classroom is a working prototype with its data held in the browser. The production backend (`cpback`) is being built to the same design.*
 
 ### 5.1 Layer 1 — national reference data (Super Administrator)
 
@@ -197,7 +199,7 @@ flowchart LR
 
 | Import | Who | Key behaviour |
 |---|---|---|
-| **Students** (spec section 23.2, `components/admin/bulk-imports.tsx`) | School administrator; Super Administrator for any school (country → school → session) | Columns: `first_name, last_name, gender, date_of_birth, admission_year, jhs_index_number, class, guardian_name, guardian_phone, email`. Student IDs are generated, never typed. JHS index numbers that lost their leading zeros in Excel are padded back. The 12-digit index number is unique **across the platform**, so a pupil already registered anywhere is caught ("Already registered: *Name (School)*"). Students are placed in this session's classes by class name and can be registered for all the class's subjects. |
+| **Students** (spec section 23.2, `components/admin/bulk-imports.tsx`) | School administrator; Super Administrator for any school (country → school → session) | Columns depend on the school's level: senior high schools need `jhs_index_number` and `admission_year`; Basic and JHS need gender, date of birth, class and guardian phone; colleges and universities need their own `student_number`. Elsewhere Student IDs are generated. JHS index numbers that lost their leading zeros in Excel are padded back. The 12-digit index number is unique **across the platform**, so a pupil already registered anywhere is caught ("Already registered: *Name (School)*"). Students are placed in this session's classes by class name and can be registered for all the class's subjects. |
 | **Teachers** (spec section 23.1) | Super Administrator (and the school, through Teachers) | Columns: `title, first_name, last_name, gender, email, phone, staff_id, specialization`. Each teacher is invited by email. A blank staff ID is generated in the school's pattern. Duplicate emails across the platform and duplicate staff IDs in the school are skipped. Subjects and classes are assigned afterwards. |
 | **Programmes and subjects** | Super Administrator | Go into one country's catalogue only, never straight into a school. |
 
@@ -208,7 +210,7 @@ flowchart LR
 | Platform username (`cp1000417`) | Everyone | Generated, unique on the platform, never changes. Used by other systems to integrate. |
 | School username (`0010712-0001-26`) | Students | Built from the WAEC code, a running number and the admission year. Generated in bulk once the school has a WAEC code. |
 | Student ID | Students | The school's record number, generated, read-only. |
-| Index number (12 digits) | Students | BECE index plus admission year. Used to match students and catch duplicates nationwide. |
+| Index number (12 digits) | Senior high and TVET students in Ghana | BECE index plus admission year. Used to match students and catch duplicates nationwide. |
 | School code (WAEC or EMIS) | School administrators | Their sign-in name, together with their own password. |
 | Staff ID | Teachers | Entered by the school. If it isn't unique, the teacher signs in another way. |
 
@@ -226,7 +228,7 @@ Each import writes an audit entry ("Schools imported — 120 schools: 80 Public 
 
 Ratings are for a **nationwide** rollout: ● strong, ◐ partial, ○ weak or missing.
 
-| Area | Katon 360 | Moodle | ClassProject |
+| Area | Katon 360 | Moodle | Katon360 Classroom |
 |---|---|---|---|
 | Self-service (no developer) | ○ Developer runs every batch | ● Admin upload screen | ● Admin wizards at Super Admin and school level |
 | Spreading the work across regions and districts | ○ | ○ System-level permission | ◐ Super Admin and school only; no district or regional onboarding role yet |
@@ -253,14 +255,14 @@ Ratings are for a **nationwide** rollout: ● strong, ◐ partial, ○ weak or m
 
 - **Katon 360:** gets teachers' subjects in at onboarding, and schools already know how to fill the workbooks.
 - **Moodle:** clear create, update and skip modes; generated passwords with a forced change; enrolment in the same file; scheduled sync from source systems.
-- **ClassProject:** the national structure (country → region → district → school), official school codes, the index number for nationwide duplicate checks, a profile-completion step, a setup guide, a per-country catalogue, and a consistent import wizard at both central and school level.
+- **Katon360 Classroom:** the national structure (country → region → district → school), official school codes, the index number for nationwide duplicate checks, a profile-completion step, a setup guide, a per-country catalogue, and a consistent import wizard at both central and school level.
 
-### 6.3 ClassProject gaps found in this review
+### 6.3 Katon360 Classroom gaps found in this review
 
 | # | Gap | Where | Why it matters nationwide |
 |---|---|---|---|
-| **C1** | `jhs_index_number` and `admission_year` are **required for every student import**, including Basic schools and JHS. | `components/admin/bulk-imports.tsx` (`requiredColumns`) | Primary and JHS 1–2 pupils have no BECE index. Most schools in the country can't bulk-onboard their pupils. |
-| **C2** | A student without an email gets a made-up address (`first.last.NNNN@students.<school domain>`) and status *invited*, but nothing reaches them. | `lib/actions.ts` `createStudents` | Millions of pupils would have accounts and no way to sign in for the first time. |
+| **C1** *(fixed 14 December 2026)* | `jhs_index_number` and `admission_year` were **required for every student import**, including Basic schools and JHS. | `components/admin/bulk-imports.tsx` (`requiredColumns`) | Primary and JHS 1–2 pupils have no BECE index, so most schools in the country couldn't bulk-onboard their pupils. |
+| **C2** *(fixed 14 December 2026)* | A student without an email got a made-up address (`first.last.NNNN@students.<school domain>`) and status *invited*, but nothing reached them. | `lib/actions.ts` `createStudents` | Millions of pupils would have had accounts and no way to sign in for the first time. |
 | **C3** | Teachers must have an email; there is no phone-only path. | `TeacherImport` | Some teachers, especially in rural schools, may not have a working email address. |
 | **C4** | Imports only create records. Matches are skipped, never updated. | All imports | You can't fix a misspelt name, wrong class or missing guardian phone by uploading again. Corrections happen one record at a time. |
 | **C5** | No onboarding batch record. Only one audit line, with no per-row results, no downloadable error report and no history. | Schema has no batch table | At national scale you can't answer "which schools in Volta have uploaded, and what failed?" |
@@ -274,11 +276,11 @@ Ratings are for a **nationwide** rollout: ● strong, ◐ partial, ○ weak or m
 
 ## 7. Recommended onboarding process (TO-BE)
 
-ClassProject's layered structure is the base. To it, add Moodle's update modes and password handling, Katon 360's teacher-subject column, and three things none of the systems have: district delegation, onboarding batches, and a national progress dashboard.
+Katon360 Classroom's layered structure is the base. To it, add Moodle's update modes and password handling, Katon 360's teacher-subject column, and three things none of the systems have: district delegation, onboarding batches, and a national progress dashboard.
 
 ### 7.1 Principles
 
-1. **Choose the scope; don't type it into each row.** Country, school and session are picked before upload (ClassProject's approach). They are never repeated per row as Katon 360's "Name of School", "School's Email" and "Admin Username" are.
+1. **Choose the scope; don't type it into each row.** Country, school and session are picked before upload (Katon360 Classroom's approach). They are never repeated per row as Katon 360's "Name of School", "School's Email" and "Admin Username" are.
 2. **Identify by official code, never by name.** Schools by WAEC or EMIS code; learners by national identifier where one exists; staff by email or phone plus staff ID.
 3. **Check everything before writing anything.** Upload → check → preview → confirm. No silent partial success.
 4. **No passwords in files.** Ever.
@@ -302,7 +304,7 @@ ClassProject's layered structure is the base. To it, add Moodle's update modes a
 | Progress monitoring | National view | Regional view | District view | Setup Guide | — |
 | Sync from GES EMIS, placement data or a school's own records system | Agrees the data sharing | — | — | — | **Builds and runs** |
 
-District and regional officers need new roles with permissions **limited to their area**: for example `onboarding.submit`, `onboarding.approve` and `schools.create` granted only within a district or region. These follow the analytics permissions ClassProject already has (`analytics.district`, `analytics.region`).
+District and regional officers need new roles with permissions **limited to their area**: for example `onboarding.submit`, `onboarding.approve` and `schools.create` granted only within a district or region. These follow the analytics permissions Katon360 Classroom already has (`analytics.district`, `analytics.region`).
 
 ### 7.3 End-to-end flow
 
@@ -346,7 +348,7 @@ flowchart TD
 4. A district officer, or the national team, uploads that district's schools. Codes, region and district are checked, and duplicate codes are blocked.
 5. A batch above an agreed size (for example more than 50 schools) goes to a **second person for approval** before it is written.
 6. Each school administrator gets an invitation. Without an email address, the district officer hands over a printed activation code.
-7. At first sign-in, the administrator completes any missing profile details. This is ClassProject's current behaviour.
+7. At first sign-in, the administrator completes any missing profile details. This is Katon360 Classroom's current behaviour.
 
 **Phase C — Set up the school (school-led, Setup Guide)**
 
@@ -362,7 +364,7 @@ flowchart TD
 11. The template and checks **depend on the school's level**:
     - **Basic / Primary:** name, gender, date of birth, class and guardian phone required. No BECE index.
     - **JHS:** as Basic. Add the BECE index when it is issued, and match on it from then on.
-    - **SHS:** BECE index and admission year required (current ClassProject rules).
+    - **SHS:** BECE index and admission year required.
     - **TVET / College / University:** the institution's own student number.
 12. Duplicate checks in order of strength: index number (where present) → existing Student ID → *likely duplicates* (same name, date of birth and guardian phone). Likely duplicates are **flagged for a decision**, never merged automatically.
 13. The administrator chooses an **update mode** (taken from Moodle):
@@ -411,7 +413,7 @@ Each upload creates one batch. This fills gaps C5 and K10.
 
 - **No passwords in any file.** Import files containing a `password` column are rejected, with a clear message. Katon 360 workbooks being migrated have the column ignored and reported.
 - Activation codes are single-use, expire, and are never kept as plain text.
-- **Least privilege:** the purpose of Katon 360's "ICT Admin Credential Username" must be settled first. In ClassProject, an ICT coordinator is a **role with stated permissions**, never a credential column in a learner file.
+- **Least privilege:** the purpose of Katon 360's "ICT Admin Credential Username" must be settled first. In Katon360 Classroom, an ICT coordinator is a **role with stated permissions**, never a credential column in a learner file.
 - Keep uploaded files for a fixed period (for example 90 days), then delete them. Keep the batch results without the file.
 - Guardian phones and minors' details should be visible only to people with permission. Exports are logged.
 - Confirm that national onboarding complies with Act 843 and register with the Data Protection Commission where required.
@@ -428,9 +430,9 @@ CSV uploads will always be needed. At national scale, though, the best onboardin
 
 ## 8. Moving Katon 360 schools across
 
-ClassProject's import wizard already accepts other column names (`aliases` in `components/admin/bulk-imports.tsx`), so existing Katon 360 workbooks can be loaded with little rework:
+Katon360 Classroom's import wizard already accepts other column names (`aliases` in `components/admin/bulk-imports.tsx`), so existing Katon 360 workbooks can be loaded with little rework:
 
-| Katon 360 column | ClassProject handling |
+| Katon 360 column | Katon360 Classroom handling |
 |---|---|
 | Name of School | **Not read from rows.** The school is chosen before upload. If the workbook holds several schools, split it by school, or match each row to an official code in a separate school-matching step. |
 | Name of student | Accept as `full_name`. Split into first and last name, with a warning so the school can check. |
@@ -439,18 +441,18 @@ ClassProject's import wizard already accepts other column names (`aliases` in `c
 | Admin Username / School's Email | Ignored. These belong to the school, not the learner. |
 | Teacher's Name | Split into first and last name, with a warning. |
 | Subjects | `subject_codes`, matched against the school's subjects (recommendation 9, item P1-3). |
-| Username | Ignored. ClassProject generates sign-in names. Keep it only as a *legacy username* for matching if Katon 360 accounts are being moved across. |
+| Username | Ignored. Katon360 Classroom generates sign-in names. Keep it only as a *legacy username* for matching if Katon 360 accounts are being moved across. |
 | Password | **Rejected and reported.** Teachers get an invitation or activation code instead. |
 | ICT Admin Credential Username | Ignored until its purpose is known, then turned into a role assignment if it is needed. |
 
 ------------------------------------------------------------------------
 
-## 9. Recommended changes to ClassProject (priority order)
+## 9. Recommended changes to Katon360 Classroom (priority order)
 
 **P0 — needed before a nationwide rollout**
 
-1. **Level-aware student import (C1).** Make `jhs_index_number` and `admission_year` required only for SHS. For Basic and JHS, require name, class and guardian phone, and add a likely-duplicate check on name, date of birth and guardian phone.
-2. **Sign-in for pupils without email (C2).** Stop making up email addresses. Generate activation codes and printable class sign-in slips, with optional guardian SMS. First sign-in sets a password or PIN.
+1. **Done in the prototype — level-aware student import (C1).** Make `jhs_index_number` and `admission_year` required only for SHS. For Basic and JHS, require name, class and guardian phone, and add a likely-duplicate check on name, date of birth and guardian phone.
+2. **Done in the prototype — sign-in for pupils without email (C2).** Stop making up email addresses. Generate activation codes and printable class sign-in slips, with optional guardian SMS. First sign-in sets a password or PIN.
 3. **Onboarding batches (C5).** Add an `onboarding_batches` table and a table of row results. Add a batch history page at school and Super Admin level, and a downloadable error report.
 4. **District and regional onboarding roles (C6).** Area-limited `onboarding.*` permissions, so district officers can submit schools and import for their district's schools.
 
@@ -474,11 +476,11 @@ ClassProject's import wizard already accepts other column names (`aliases` in `c
 
 ## 10. Verdict
 
-| | Katon 360 today | Moodle | ClassProject today | ClassProject + section 9 |
+| | Katon 360 today | Moodle | Katon360 Classroom today | Katon360 Classroom + section 9 |
 |---|---|---|---|---|
-| Ready for a nationwide rollout | No | Only with significant customisation and plugins | Nearly. Blocked by C1 and C2 | **Yes** |
+| Ready for a nationwide rollout | No | Only with significant customisation and plugins | Nearly. C1 and C2 are fixed in the prototype; onboarding batches (C5) and district roles (C6) are still needed | **Yes** |
 
-The best onboarding process is **ClassProject's layered model**:
+The best onboarding process is **Katon360 Classroom's layered model**:
 
 - national reference data;
 - coded schools with a profile-completion step;
@@ -497,7 +499,7 @@ To make it complete, add Moodle's **update modes and password handling**, Katon 
 3. **Basic-school identity:** is there a national pupil identifier below JHS (for example from EMIS) that should be used instead of name, date of birth and guardian phone?
 4. **Credentials for young pupils:** password, PIN or picture password for lower primary? Do guardians activate on the child's behalf?
 5. **SMS cost and sender ID** for activation messages at national volume: who pays?
-6. **What "ICT Admin Credential Username"** means in Katon 360, and whether ClassProject needs an ICT Coordinator role (already listed as a future role in spec section 8).
+6. **What "ICT Admin Credential Username"** means in Katon 360, and whether Katon360 Classroom needs an ICT Coordinator role (already listed as a future role in spec section 8).
 7. **Retention periods** for uploaded files and batch results.
 8. **Rollout waves:** in what order do regions go, and what readiness counts as "onboarded" for a school (profile complete, teachers activated, a given share of students activated)?
 

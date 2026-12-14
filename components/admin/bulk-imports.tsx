@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download } from "lucide-react";
+import { Download, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,7 +12,10 @@ import { ImportWizard, type ImportIssue } from "@/components/tables/import-wizar
 import { createStudents, createTeachers, importCatalogueProgrammes, importCatalogueSubjects } from "@/lib/actions";
 import { downloadBlob, toCsv } from "@/lib/helpers";
 import { useStore } from "@/lib/store";
-import { admissionYearProblem, indexNumberOf, takenIndexNumbers } from "@/lib/students";
+import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
+import { useCurrentUser } from "@/lib/session";
+import { studentRules, type StudentRules } from "@/lib/students";
+import { STUDENT_ALIASES, checkStudentRows, jhsOf, parseBirthDate, requiredStudentColumns, rowIndex, studentColumns, type StudentRow } from "@/lib/student-import";
 import { inCatalogueOf } from "@/lib/data/geography";
 import type { ID, SchoolClass, Teacher } from "@/lib/types";
 
@@ -34,7 +37,7 @@ export function TemplateButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function Done({ count, label, note, viewHref, viewLabel, onAgain }: { count: number; label: string; note: string; viewHref?: string; viewLabel?: string; onAgain: () => void }) {
+function Done({ count, label, note, action, viewHref, viewLabel, onAgain }: { count: number; label: string; note: string | string[]; action?: React.ReactNode; viewHref?: string; viewLabel?: string; onAgain: () => void }) {
   const router = useRouter();
   return (
     <Card>
@@ -42,12 +45,17 @@ function Done({ count, label, note, viewHref, viewLabel, onAgain }: { count: num
         <p className="text-lg font-semibold">
           {count} {label}
         </p>
-        <p className="text-sm text-muted-foreground">{note}</p>
-        <div className="mt-4 flex justify-center gap-2">
+        {[note].flat().map((n) => (
+          <p key={n} className="text-sm text-muted-foreground">
+            {n}
+          </p>
+        ))}
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {action}
           <Button variant="outline" onClick={onAgain}>
             Import another file
           </Button>
-          {viewHref && <Button onClick={() => router.push(viewHref)}>{viewLabel}</Button>}
+          {viewHref && <Button variant={action ? "outline" : "default"} onClick={() => router.push(viewHref)}>{viewLabel}</Button>}
         </div>
       </CardContent>
     </Card>
@@ -56,88 +64,100 @@ function Done({ count, label, note, viewHref, viewLabel, onAgain }: { count: num
 
 // ------------------------------------------------------------------ students
 
-export const STUDENT_COLUMNS = ["first_name", "last_name", "gender", "date_of_birth", "admission_year", "jhs_index_number", "class", "guardian_name", "guardian_phone", "email"] as const;
-type StudentRow = Record<(typeof STUDENT_COLUMNS)[number] | "index_number", string>;
-
-/** Header names schools commonly use for these columns. */
-const STUDENT_ALIASES: Record<string, string[]> = {
-  jhs_index_number: ["jhs_index", "jhs_index_no", "bece_index", "bece_index_number", "bece_index_no", "index_no", "jhs_number"],
-  admission_year: ["year_of_admission", "admitted", "admission", "year_admitted", "intake_year"],
-  date_of_birth: ["dob", "birth_date"],
-  first_name: ["firstname", "given_name"],
-  last_name: ["lastname", "surname", "family_name"],
-};
-
-/**
- * The JHS index from a row: digits only, with leading zeros Excel may have
- * dropped put back. A full 12-digit index number (JHS index + admission year)
- * is accepted too and trimmed back to the JHS index.
- */
-const jhsOf = (r: StudentRow) => {
-  const digits = (r.jhs_index_number ?? "").replace(/\D/g, "");
-  if (digits.length === 12 && digits.endsWith((r.admission_year ?? "").trim().slice(-2))) return digits.slice(0, 10);
-  return digits.length >= 7 && digits.length < 10 ? digits.padStart(10, "0") : digits;
-};
-const rowIndex = (r: StudentRow) => (/^\d{10}$/.test(jhsOf(r)) && !admissionYearProblem((r.admission_year ?? "").trim()) ? indexNumberOf(jhsOf(r), r.admission_year.trim()) : "");
-
-export function studentTemplate(classes: SchoolClass[]) {
-  const c1 = classes[0]?.name ?? "SHS 1A";
-  const y = String(new Date().getFullYear());
-  csv([[...STUDENT_COLUMNS], ["Akosua", "Mensah", "F", "2010-04-12", y, "0012345678", c1, "Yaw Mensah", "+233 24 555 0101", ""], ["Kwabena", "Asare", "M", "2010-08-30", y, "0012345679", c1, "Ama Asare", "+233 20 555 0192", ""]], "students-import-template.csv");
+/** The columns depend on the school's level (spec section 23.2). */
+export function studentTemplate(rules: StudentRules, classes: SchoolClass[]) {
+  const year = new Date().getFullYear();
+  const age = rules.ownNumber === "required" ? 19 : !rules.fullDetails ? 16 : rules.jhsIndex === "none" ? 8 : 13;
+  const pupils: Partial<StudentRow>[] = [
+    { student_number: "10293001", first_name: "Akosua", last_name: "Mensah", gender: "F", date_of_birth: `${year - age}-04-12`, jhs_index_number: "0012345678", guardian_name: "Yaw Mensah", guardian_phone: "+233 24 555 0101" },
+    { student_number: "10293002", first_name: "Kwabena", last_name: "Asare", gender: "M", date_of_birth: `${year - age}-08-30`, jhs_index_number: "0012345679", guardian_name: "Ama Asare", guardian_phone: "+233 20 555 0192" },
+  ];
+  const columns = studentColumns(rules);
+  const shared: Partial<StudentRow> = { admission_year: String(year), class: classes[0]?.name ?? "", ...(rules.jhsIndex === "optional" ? { jhs_index_number: "" } : {}) };
+  csv([columns, ...pupils.map((p) => columns.map((c) => ({ ...p, ...shared })[c] ?? ""))], "students-import-template.csv");
 }
 
-/** Students for one school, placed into that session's classes by class name. Student IDs are generated; the index number matches existing students. */
+/** What to tell administrators about the file for their school's level. */
+export function studentImportHelp(rules: StudentRules): string {
+  if (rules.mixed) return "Include every student's class: the school runs more than one category, and the class decides what each student needs. Senior high students in Ghana need their 10-digit JHS index number and admission year; Basic and JHS pupils need gender, date of birth and guardian phone.";
+  if (rules.jhsIndex === "required") return "Include each student's 10-digit JHS index number and admission year: together they make the 12-digit index number used to find and match students. Student IDs are generated automatically.";
+  if (rules.fullDetails) return "Include each pupil's class, gender, date of birth and guardian phone, which tell pupils apart. No exam index number is needed. Student IDs are generated automatically.";
+  if (rules.ownNumber === "required") return "Include each student's own student number from your institution. No exam index number is needed.";
+  return "Add the BECE index number and admission year for students who have them. Use your own student numbers, or leave them blank to have Student IDs generated.";
+}
+
+/** Students for one school, placed into that session's classes by class name. The columns and checks follow the school's level. */
 export function StudentImport({ schoolId, sessionId, classes, viewHref }: { schoolId: ID; sessionId: ID | null; classes: SchoolClass[]; viewHref?: string }) {
   const [autoEnroll, setAutoEnroll] = useState(true);
-  const [done, setDone] = useState<number | null>(null);
+  const [done, setDone] = useState<{ count: number; noEmail: ID[] } | null>(null);
+  const [slips, setSlips] = useState(false);
+  const me = useCurrentUser();
   const allStudents = useStore((s) => s.students);
   const schools = useStore((s) => s.schools);
-  const classByName = new Map(classes.map((c) => [key(c.name), c]));
+  const users = useStore((s) => s.users);
+  const school = schools.find((x) => x.id === schoolId)!;
+  const rules = studentRules(school);
+  const classByName = useMemo(() => new Map(classes.map((c) => [key(c.name), c])), [classes]);
+  const rulesFor = useCallback((className: string) => studentRules(school, classByName.get(key(className))?.level), [school, classByName]);
 
   const validate = useCallback(
-    (rows: StudentRow[]): ImportIssue[][] => {
-      // Index numbers already on the platform — a match means the student is already registered.
-      const existing = takenIndexNumbers(allStudents, schools);
-      const seen = new Map<string, number>();
-      rows.forEach((r) => {
-        const k = rowIndex(r);
-        if (k) seen.set(k, (seen.get(k) ?? 0) + 1);
-      });
-      return rows.map((r) => {
-        const issues: ImportIssue[] = [];
-        const jhs = jhsOf(r);
-        if (admissionYearProblem((r.admission_year ?? "").trim())) issues.push({ field: "admission_year", message: r.admission_year ? "Invalid admission year" : "Missing admission year" });
-        if (!/^\d{10}$/.test(jhs)) issues.push({ field: "jhs_index_number", message: r.jhs_index_number ? "JHS index must be 10 digits" : "Missing JHS index number" });
-        else if ((r.jhs_index_number ?? "").replace(/\D/g, "").length < 10) issues.push({ field: "jhs_index_number", message: "Leading zeros restored", kind: "warning" });
-        const idx = rowIndex(r);
-        if (idx && existing.has(idx)) issues.push({ field: "jhs_index_number", message: `Already registered: ${existing.get(idx)}`, kind: "duplicate" });
-        else if (idx && (seen.get(idx) ?? 0) > 1) issues.push({ field: "jhs_index_number", message: "Same index number twice in this file", kind: "duplicate" });
-        if (!r.first_name || !r.last_name) issues.push({ field: "first_name", message: "Missing name" });
-        if (r.class && !classByName.has(key(r.class))) issues.push({ field: "class", message: "Invalid class" });
-        if (r.gender && !/^(m|f|male|female)$/i.test(r.gender)) issues.push({ field: "gender", message: "Invalid gender" });
-        if (r.date_of_birth && Number.isNaN(Date.parse(r.date_of_birth))) issues.push({ field: "date_of_birth", message: "Invalid date of birth" });
-        return issues;
-      });
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [allStudents, schools, classes],
+    (rows: StudentRow[]) =>
+      checkStudentRows(rows, {
+        rules,
+        rulesFor,
+        schoolId,
+        students: allStudents,
+        schools,
+        emails: new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))),
+        isClass: (name) => classByName.has(key(name)),
+        hasClasses: classes.length > 0,
+      }),
+    [allStudents, schools, users, classes, classByName, rules, rulesFor, schoolId],
   );
 
-  if (done !== null) return <Done count={done} label="students created" note={`They've been invited to sign in${autoEnroll ? " and registered for their class subjects" : ""}.`} viewHref={viewHref} viewLabel="View students" onAgain={() => setDone(null)} />;
+  if (done !== null) {
+    const invited = done.count - done.noEmail.length;
+    const waiting = done.noEmail.length;
+    return (
+      <>
+        <Done
+          count={done.count}
+          label="students created"
+          note={[
+            ...(invited ? [invited === 1 ? "1 student was invited by email." : `${invited} students were invited by email.`] : []),
+            ...(waiting ? [waiting === 1 ? "1 student has no email and needs a sign-in slip to sign in." : `${waiting} students have no email and need a sign-in slip to sign in.`] : []),
+          ]}
+          action={
+            waiting > 0 &&
+            me?.can("users.update") && (
+              <Button onClick={() => setSlips(true)}>
+                <KeyRound /> Create sign-in slips
+              </Button>
+            )
+          }
+          viewHref={viewHref}
+          viewLabel="View students"
+          onAgain={() => setDone(null)}
+        />
+        <SignInSlipsDialog open={slips} onOpenChange={setSlips} schoolId={schoolId} studentIds={done.noEmail} />
+      </>
+    );
+  }
   return (
     <ImportWizard<StudentRow>
-      columns={[...STUDENT_COLUMNS]}
-      requiredColumns={["first_name", "last_name", "admission_year", "jhs_index_number"]}
+      columns={studentColumns(rules)}
+      requiredColumns={requiredStudentColumns(rules, classes.length > 0)}
       aliases={STUDENT_ALIASES}
-      prepare={(r) => ({ ...r, index_number: rowIndex(r) })}
+      prepare={(r) => ({ ...r, index_number: rowIndex(r, rulesFor(r.class ?? "")) })}
       validate={validate}
       entityLabel="students"
       previewColumns={[
+        ...(rules.ownNumber !== "none" ? [{ key: "student_number", label: "Student number" }] : []),
         { key: "first_name", label: "First name" },
-        { key: "jhs_index_number", label: "JHS index" },
-        { key: "admission_year", label: "Admitted" },
-        { key: "index_number", label: "Index number" },
         { key: "last_name", label: "Last name" },
+        ...(rules.jhsIndex !== "none" ? [{ key: "jhs_index_number", label: "JHS index" }] : []),
+        ...(rules.indexNumber || (rules.mixed && rules.jhsIndex !== "none") ? [{ key: "admission_year", label: "Admitted" }, { key: "index_number", label: "Index number" }] : []),
+        ...(rules.fullDetails || rules.mixed ? [{ key: "date_of_birth", label: "Date of birth" }] : []),
         { key: "gender", label: "Gender" },
         { key: "class", label: "Class" },
         { key: "guardian_phone", label: "Guardian phone" },
@@ -153,12 +173,13 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
           schoolId,
           sessionId,
           rows.map((r) => ({
-            jhsIndexNumber: jhsOf(r),
-            admissionYear: Number(r.admission_year),
+            studentNumber: rulesFor(r.class ?? "").ownNumber !== "none" ? r.student_number : undefined,
+            jhsIndexNumber: (rulesFor(r.class ?? "").jhsIndex !== "none" && jhsOf(r)) || undefined,
+            admissionYear: Number(r.admission_year) || new Date().getFullYear(),
             firstName: r.first_name.trim(),
             lastName: r.last_name.trim(),
             gender: /^f/i.test(r.gender ?? "") ? "F" : "M",
-            dateOfBirth: r.date_of_birth || "",
+            dateOfBirth: parseBirthDate(r.date_of_birth) ?? "",
             guardianName: r.guardian_name ?? "",
             guardianPhone: r.guardian_phone ?? "",
             email: r.email,
@@ -167,7 +188,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
           { autoEnroll, source: "import" },
         );
         toast.success(`${created.length} students imported`);
-        setDone(created.length);
+        setDone({ count: created.length, noEmail: created.filter((_, i) => !rows[i]!.email?.trim()).map((s) => s.id) });
       }}
     />
   );
@@ -192,7 +213,7 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
 
   const validate = useCallback(
     (rows: TeacherRow[]): ImportIssue[][] => {
-      const emails = new Set(users.map((u) => u.email.toLowerCase()));
+      const emails = new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : [])));
       const staffIds = new Set(teachers.filter((t) => t.schoolId === schoolId).map((t) => t.staffNumber.toLowerCase()));
       const count = (f: (r: TeacherRow) => string) => rows.reduce((m, r) => (f(r) ? m.set(f(r), (m.get(f(r)) ?? 0) + 1) : m), new Map<string, number>());
       const fileEmails = count((r) => (r.email ?? "").trim().toLowerCase());

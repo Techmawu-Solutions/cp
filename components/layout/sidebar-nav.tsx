@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { filterNav, NAV, PORTAL_LABEL, type NavItem } from "@/lib/nav";
+import { activeLink, filterNav, FIXED_ORDER, isActive, NAV, PORTAL_LABEL, type NavItem } from "@/lib/nav";
 import { languageVersion, subscribeLanguage, translateDocument } from "@/lib/i18n/dom-translator";
 import { useCurrentUser, useTenant, type Portal } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -12,19 +12,9 @@ import { Logo } from "@/components/common/logo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useRouter } from "next/navigation";
-import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
 import { ActiveSessionBadge } from "@/components/academic/active-session-badge";
 import { LiveDot } from "@/components/classroom/live-badge";
 import { useLiveNow } from "@/lib/live";
-import { useStore } from "@/lib/store";
-import { SchoolLogo } from "@/components/common/user-avatar";
-
-function isActive(pathname: string, search: string, href: string) {
-  const [path, query] = href.split("?");
-  if (query) return pathname === path && search.includes(query);
-  if (pathname === path) return !search || !href.includes("?");
-  return pathname.startsWith(path + "/");
-}
 
 /**
  * Side navigation (spec section 50.1). `collapsed` renders a compact icon rail with
@@ -36,38 +26,22 @@ export function SidebarNav({ portal, onNavigate, collapsed = false, onToggle }: 
   const params = useSearchParams();
   const search = params.toString();
   const { school } = useTenant();
-  // Re-sorts when the interface language changes, so the menu stays A–Z in that language.
+  // Re-sorts when the interface language changes, so an A–Z menu stays A–Z in that language.
   useSyncExternalStore(subscribeLanguage, languageVersion, () => 0);
-  const items = filterNav(NAV[portal], (p) => !!me?.can(p), { isVacation: school?.kind === "vacation", parentAccess: !!school?.parentAccess, labelOf: translateDocument });
+  const items = filterNav(NAV[portal], (p) => !!me?.can(p), { isVacation: school?.kind === "vacation", parentAccess: !!school?.parentAccess, labelOf: translateDocument, fixedOrder: FIXED_ORDER.has(portal) });
   const liveCount = useLiveNow().sessions.length;
-  const platformName = useStore((s) => s.settings.platformName);
 
   return (
     <div className="flex h-full flex-col">
       <div className={cn("flex h-14 shrink-0 items-center border-b", collapsed ? "justify-center px-2" : "px-4")}>
         <Link href="/" onClick={onNavigate} aria-label="Home" className="min-w-0">
-          {school && portal !== "super-admin" ? (
-            // A school's own logo and name replace the platform logo inside its workspace.
-            <span className="flex min-w-0 items-center gap-2.5">
-              <SchoolLogo name={school.name} color={school.logoColor} src={school.logoUrl} size="sm" />
-              {!collapsed && (
-                <span className="min-w-0 leading-tight">
-                  <span className="block truncate text-sm font-semibold" title={school.name}>
-                    {school.kind === "vacation" ? "Vacation Classes" : school.name}
-                  </span>
-                  <span className="block text-[11px] text-muted-foreground">on {platformName}</span>
-                </span>
-              )}
-            </span>
-          ) : (
-            <Logo compact={collapsed} />
-          )}
+          {/* The school's own name and logo are in the top bar (app-shell.tsx). */}
+          <Logo compact={collapsed} />
         </Link>
       </div>
-      {/* School / workspace and academic session scope everything below (spec section 6.5, section 49.1.1). */}
+      {/* The academic session scopes everything below (spec section 6.5). */}
       {school && portal !== "super-admin" && (
-        <div className={cn("shrink-0 space-y-1.5 border-b", collapsed ? "px-2 py-2" : "p-3")} onClick={(e) => e.target instanceof HTMLElement && e.target.closest("[role=menuitem]") && onNavigate?.()}>
-          <WorkspaceSwitcher collapsed={collapsed} />
+        <div className={cn("shrink-0 border-b", collapsed ? "px-2 py-2" : "p-3")} onClick={(e) => e.target instanceof HTMLElement && e.target.closest("[role=menuitem]") && onNavigate?.()}>
           <ActiveSessionBadge collapsed={collapsed} onNavigate={onNavigate} />
         </div>
       )}
@@ -149,7 +123,8 @@ function RailEntry({ item, pathname, search, liveCount }: { item: NavItem; pathn
 }
 
 function NavEntry({ item, pathname, search, onNavigate, liveCount }: { item: NavItem; pathname: string; search: string; onNavigate?: () => void; liveCount: number }) {
-  const childActive = item.children?.some((c) => isActive(pathname, search, c.href)) ?? false;
+  const current = item.children && activeLink(item.children, pathname, search);
+  const childActive = !!current;
   const selfActive = isActive(pathname, search, item.href);
   const [open, setOpen] = useState(childActive || selfActive);
   const Icon = item.icon;
@@ -172,7 +147,7 @@ function NavEntry({ item, pathname, search, onNavigate, liveCount }: { item: Nav
         {open && (
           <div className="mt-0.5 mb-1 ml-[1.1rem] space-y-0.5 border-l pl-3">
             {item.children.map((c) => {
-              const active = isActive(pathname, search, c.href) && (c.href.includes("?") || !item.children!.some((o) => o !== c && o.href.includes("?") && isActive(pathname, search, o.href)));
+              const active = c === current;
               return (
                 <Link
                   key={c.href + c.label}
