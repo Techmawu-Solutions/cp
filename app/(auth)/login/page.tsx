@@ -6,11 +6,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowRight, ChevronDown, Eye, EyeOff, Loader2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { LinkButton } from "@/components/common/link-button";
 import { useHydrated, useStore } from "@/lib/store";
 import { PORTAL_HOME, portalFor, useCurrentUser } from "@/lib/session";
@@ -115,37 +116,45 @@ function LoginForm() {
       </form>
 
       <div className="mt-10">
-        <div className="mb-3 flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="h-px flex-1 bg-border" />
-          Prototype demo accounts
-          <span className="h-px flex-1 bg-border" />
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-          {DEMO_ACCOUNTS.map((a) => (
-            <button
-              key={a.email}
-              type="button"
-              onClick={() => {
-                // School administrators sign in with their school's code (spec section 10.1).
-                const identifier = demoIdentifier(a.email);
-                form.setValue("identifier", identifier);
-                form.setValue("password", DEMO_PASSWORD);
-                submit({ identifier, password: DEMO_PASSWORD });
-              }}
-              className="group flex min-w-0 items-center gap-3 rounded-lg border bg-card px-3 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-accent"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{a.label}</p>
-                <p className="truncate text-xs text-muted-foreground">{a.description}</p>
-              </div>
-              <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-            </button>
-          ))}
-        </div>
-        <p className="mt-3 text-center text-xs text-muted-foreground">
-          Every seeded account uses the password <code className="rounded bg-muted px-1">password</code>. Data is stored in this browser only.
-        </p>
-        <UsernameExamples onPick={(id) => (form.setValue("identifier", id), form.setValue("password", DEMO_PASSWORD))} />
+        {/* Closed by default so the sign-in form stays the focus; one click opens the list. */}
+        <Collapsible className="rounded-lg border">
+          <CollapsibleTrigger className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-accent">
+            <Users className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">Prototype demo accounts</span>
+              <span className="block text-xs text-muted-foreground">{`${DEMO_ACCOUNTS.length} accounts · click one to sign in as that person`}</span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]:rotate-180" />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="border-t p-3">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+              {DEMO_ACCOUNTS.map((a) => (
+                <button
+                  key={a.email}
+                  type="button"
+                  onClick={() => {
+                    // School administrators sign in with their school's code (spec section 10.1).
+                    const identifier = demoIdentifier(a.email);
+                    form.setValue("identifier", identifier);
+                    form.setValue("password", DEMO_PASSWORD);
+                    submit({ identifier, password: DEMO_PASSWORD });
+                  }}
+                  className="group flex min-w-0 items-center gap-3 rounded-lg border bg-card px-3 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-accent"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">{a.label}</p>
+                    <p className="truncate text-xs text-muted-foreground">{a.description}</p>
+                  </div>
+                  <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-center text-xs text-muted-foreground">
+              Every seeded account uses the password <code className="rounded bg-muted px-1">password</code>. Data is stored in this browser only.
+            </p>
+            <UsernameExamples onPick={(id) => (form.setValue("identifier", id), form.setValue("password", DEMO_PASSWORD))} />
+          </CollapsibleContent>
+        </Collapsible>
         <a href="/vacation" className="mt-4 flex items-center justify-between rounded-lg border border-primary/40 bg-primary/5 px-3 py-2.5 text-sm hover:bg-primary/10">
           <span>
             <span className="block font-medium text-primary">Vacation Classes are open</span>

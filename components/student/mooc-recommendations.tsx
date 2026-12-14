@@ -3,7 +3,7 @@
 import { ResourceViewer } from "@/components/course/resource-viewer";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, Clock, Download, GraduationCap, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookOpen, Clock, Download, GraduationCap, PlayCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/common/link-button";
@@ -11,7 +11,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStudentData } from "@/lib/student";
 import { useStore } from "@/lib/store";
-import { MOOC_NAME, catalogueSubjectName, levelCode, moocCourseUrl, recommendMooc, subjectCode, type MoocRecommendation } from "@/lib/mooc";
+import { MOOC_NAME, catalogueSubjectName, levelCode, moocCourseUrl, moocLessonUrl, recommendMooc, subjectCode, type MoocRecommendation } from "@/lib/mooc";
 
 /**
  * The student's Katon360 Classroom Open recommendations (spec section 49.2): their own
@@ -61,6 +61,8 @@ export function MoocCourseTile({ rec, onOpen }: { rec: MoocRecommendation; onOpe
 /** Preview before leaving for Katon360 Classroom Open. Only the subject and level travel in the link. */
 export function MoocPreviewDialog({ rec, level, onClose }: { rec: MoocRecommendation | null; level: string | null; onClose: () => void }) {
   const c = rec?.course;
+  const courseUrl = rec ? moocCourseUrl(rec, level) : null;
+  const lessonUrl = rec ? moocLessonUrl(rec, level) : null;
   return (
     <Dialog open={!!rec} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-lg">
@@ -81,9 +83,19 @@ export function MoocPreviewDialog({ rec, level, onClose }: { rec: MoocRecommenda
               <div>
                 <ResourceViewer url={`https://www.youtube.com/watch?v=${c.intro.youtubeId}`} title={c.intro.title} />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Introduction: {c.intro.title} · {c.intro.channel}
+                  {c.intro.lesson ? "Lesson 1 of this course:" : "A taster, not part of the course:"} <span data-no-translate>{`${c.intro.title} · ${c.intro.channel}`}</span>
                 </p>
               </div>
+            )}
+            {lessonUrl && (
+              <a href={lessonUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg border p-2.5 text-sm hover:border-primary/40 hover:bg-accent">
+                <PlayCircle className="size-4 shrink-0 text-primary" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{c.intro?.lesson ? "Watch this lesson on Katon360 Classroom Open" : "Watch the first lesson on Katon360 Classroom Open"}</span>
+                  <span className="block text-xs text-muted-foreground">With its questions, notes and practice. Opens in a new tab.</span>
+                </span>
+                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
+              </a>
             )}
             <div>
               <p className="mb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">What you&apos;ll learn</p>
@@ -109,8 +121,8 @@ export function MoocPreviewDialog({ rec, level, onClose }: { rec: MoocRecommenda
               <Button variant="outline" onClick={onClose}>
                 Close
               </Button>
-              {moocCourseUrl(rec, level) ? (
-                <LinkButton href={moocCourseUrl(rec, level)!} target="_blank" rel="noreferrer">
+              {courseUrl ? (
+                <LinkButton href={courseUrl} target="_blank" rel="noreferrer">
                   Open on {MOOC_NAME} <ArrowUpRight />
                 </LinkButton>
               ) : (

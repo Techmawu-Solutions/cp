@@ -2968,6 +2968,7 @@ Vacation students study from home, so their parents and guardians get a text mes
   - "Goes beyond the ICT syllabus: programming";
   - "Because you're interested in French".
 - Each course shows its provider, hours, whether it's free, whether it works offline (with the download size), and its exam alignment. **Opening one** shows a preview (summary, outline, level, time, cost, offline) and a button, **Open on Katon360 Classroom Open**, which opens the course there in a new tab.
+- The preview also links straight to a lesson on Open: **Watch the first lesson on Katon360 Classroom Open**, or, when the preview plays a video the course itself uses, **Watch this lesson on Katon360 Classroom Open**, which opens that lesson with its in-video questions, notes and practice. The video caption says which it is: *Lesson 1 of this course* or *A taster, not part of the course*. Lesson links carry the same anonymous referral details as course links (subject and level only).
 
 ### How courses are matched
 
@@ -2988,7 +2989,7 @@ Vacation students study from home, so their parents and guardians get a text mes
 
 ### Prototype vs production
 
-- **Prototype:** the prototype has a built-in list of about 30 secondary-friendly Open courses (`lib/mooc.ts`) and applies Open's matching rules. **In development, the links open the Katon360 Classroom Open prototype** (the cpopen repository's `prototype/`, on http://localhost:3001), which lands on the course page with the Katon360 Classroom referral welcome. `NEXT_PUBLIC_MOOC_URL` points them at a hosted copy instead.
+- **Prototype:** the prototype has a built-in list of about 30 secondary-friendly Open courses (`lib/mooc.ts`) and applies Open's matching rules. **In development, the links open the Katon360 Classroom Open prototype** (the cpopen repository, on http://localhost:3001), which lands on the course page with the Katon360 Classroom referral welcome. `NEXT_PUBLIC_MOOC_URL` points them at a hosted copy instead.
 - **No dead links:** a deployment without `NEXT_PUBLIC_MOOC_URL` has no Open site to send students to. The preview still opens inside Katon360 Classroom, and its button reads "Katon360 Classroom Open coming soon" instead of linking to an address that doesn't exist.
 - **Watch inside Katon360 Classroom:** a course with an introduction video (a public YouTube video) plays it in the preview, so the student sees what the course is like without leaving.
 - **Embedded video players** (YouTube, Vimeo) receive the page's origin as referrer. YouTube refuses to play embeds without it (its "error 153"), which also affects video lessons in courses and the class library.
@@ -4252,3 +4253,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | Chat messages are bubbles: your own on the right, the other person's on the left, as in WhatsApp | 41.2 |
 | Dec 2026 | Phones: the top bar shows the language as an icon and the school's name on up to two lines; Messages fill the screen, with the less-used chat and composer buttons under More and + | 6.5, 41.2 |
 | Dec 2026 | Teachers mark uploaded PDFs and pictures on the document: numbered comments on a spot or an area, ticks and crosses; students see them once the work is graded | 37.2, 58.1 |
+| Dec 2026 | Katon360 Classroom Open previews link to the lesson on Open (the video's own lesson, or the first lesson), not only the course; the login page's demo accounts are a collapsible section, closed until opened | 10.1, 49.2 |

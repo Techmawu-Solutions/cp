@@ -44,8 +44,12 @@ export interface MoocCourse {
   /** Goes beyond the school syllabus (reason "next level"). */
   beyond?: boolean;
   outline: string[];
-  /** An introduction students can watch inside Katon360 Classroom, from a public YouTube video. */
-  intro?: { youtubeId: string; title: string; channel: string };
+  /**
+   * An introduction students can watch inside Katon360 Classroom, from a public YouTube video.
+   * `lesson` is the Open activity that plays the same video, when the course itself uses it;
+   * without it the video is a taster from elsewhere, not part of the course.
+   */
+  intro?: { youtubeId: string; title: string; channel: string; lesson?: string };
 }
 
 const C = (
@@ -96,7 +100,7 @@ export const MOOC_CATALOGUE: MoocCourse[] = [
   C("cells-genes-and-you", "Cells, Genes and You", "Noguchi Memorial Institute", ["BIO", "ISCI"], "cells and genetics", ["SHS1", "SHS3"], "intermediate", 6, "From cells to DNA to inheritance — with malaria and sickle-cell as case studies.", ["Cells", "DNA", "Inheritance", "Health case studies"]),
   C("climate-and-ecosystems", "Climate and Ecosystems of West Africa", "University of Ghana", ["BIO", "GEOG", "GAGRIC"], "ecosystems", ["JHS2", "SHS3"], "beginner", 5, "Savannah, forest and coast: how climate shapes life and farming.", ["Ecosystems", "Climate", "Human impact", "Adapting"]),
   // Computing
-  C("python-for-beginners", "Python for Beginners", "Katon360 Classroom Open", ["ICT", "COMP"], "programming", ["JHS2", "SHS3"], "beginner", 8, "Write your first programs on a phone or laptop — games, quizzes and calculators.", ["Variables", "Decisions", "Loops", "Your first project"], { beyond: true, intro: { youtubeId: "rfscVS0vtbw", title: "Learn Python — Full Course for Beginners", channel: "freeCodeCamp.org" } }),
+  C("python-for-beginners", "Python for Beginners", "Katon360 Classroom Open", ["ICT", "COMP"], "programming", ["JHS2", "SHS3"], "beginner", 8, "Write your first programs on a phone or laptop — games, quizzes and calculators.", ["Variables", "Decisions", "Loops", "Your first project"], { beyond: true, intro: { youtubeId: "rfscVS0vtbw", title: "Learn Python — Full Course for Beginners", channel: "freeCodeCamp.org", lesson: "python-for-beginners.l1.video" } }),
   C("spreadsheets-that-think", "Spreadsheets That Think", "Ghana Tech Lab", ["ICT", "FACC", "BMGT"], "spreadsheets", ["SHS1", "SHS3"], "beginner", 5, "Formulas, charts and budgets in spreadsheets — skills every job asks for.", ["Formulas", "Functions", "Charts", "A budget project"]),
   C("how-the-internet-works", "How the Internet Works", "Katon360 Classroom Open", ["ICT"], "networks", ["JHS1", "SHS3"], "beginner", 3, "Packets, addresses and staying safe online.", ["Packets", "Addresses", "The web", "Online safety"]),
   C("intro-to-ai", "Introduction to Artificial Intelligence", "Ashesi University", ["COMP", "ICT"], "artificial intelligence", ["SHS2", "SHS3"], "intermediate", 6, "What AI can and can't do, how it learns from data, and how to use it responsibly.", ["What is AI?", "Learning from data", "Using AI tools well", "AI and society"], { beyond: true, intro: { youtubeId: "aircAruvnKk", title: "But what is a neural network?", channel: "3Blue1Brown" } }),
@@ -209,11 +213,24 @@ export function recommendMooc({ subjects, interests = [], hidden = [], level, li
   return [...out, ...later].slice(0, limit);
 }
 
-/** Where "Open on Katon360 Classroom Open" goes: the course page with anonymous referral details (Open spec section 25.2). Null when no Open site is connected. */
-export const moocCourseUrl = (r: Pick<MoocRecommendation, "course" | "subject">, level: string | null): string | null => {
-  if (!MOOC_URL) return null;
+const referral = (r: Pick<MoocRecommendation, "subject">, level: string | null) => {
   const q = new URLSearchParams({ ref: "katon360-classroom" });
   if (r.subject) q.set("subject", r.subject);
   if (level) q.set("level", level);
-  return `${MOOC_URL}/courses/${r.course.slug}?${q}`;
+  return q;
+};
+
+/** Where "Open on Katon360 Classroom Open" goes: the course page with anonymous referral details (Open spec section 25.2). Null when no Open site is connected. */
+export const moocCourseUrl = (r: Pick<MoocRecommendation, "course" | "subject">, level: string | null): string | null =>
+  MOOC_URL ? `${MOOC_URL}/courses/${r.course.slug}?${referral(r, level)}` : null;
+
+/**
+ * A lesson on Open, with the same anonymous referral details. Open names a course's
+ * activities `<slug>.l<n>.<kind>`, so the first lesson's video is `<slug>.l1.video`;
+ * an introduction the course itself plays (intro.lesson) goes to that lesson instead.
+ */
+export const moocLessonUrl = (r: Pick<MoocRecommendation, "course" | "subject">, level: string | null): string | null => {
+  if (!MOOC_URL) return null;
+  const activity = r.course.intro?.lesson ?? `${r.course.slug}.l1.video`;
+  return `${MOOC_URL}/learn/${r.course.slug}/${encodeURIComponent(activity)}?${referral(r, level)}`;
 };

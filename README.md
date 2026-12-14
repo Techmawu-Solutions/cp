@@ -24,7 +24,7 @@ Deploy: import the repo in Vercel — no environment variables are needed.
 
 ## Demo accounts
 
-The login page has one-click buttons for each persona. Every seeded account uses the password `password`.
+The login page has one-click buttons for each persona under **Prototype demo accounts** (click it to open the list). Every seeded account uses the password `password`.
 
 | Persona | Email | Shows |
 |---|---|---|
@@ -76,7 +76,7 @@ Sign-in also accepts usernames (spec section 10.1): every user has a system-gene
 | File uploads | Kept in this browser (IndexedDB), so they still open after a reload; seeded demo files open a generated sample PDF | S3-compatible storage |
 | Payments | Mobile Money / card flow is simulated | Payment provider |
 | Email / SMS | Shown as in-app notifications; sign-in code texts are logged but not sent | Email/SMS provider |
-| Katon360 Classroom Open courses | A built-in list of about 30 courses (`lib/mooc.ts`). In development the links open the Open prototype on http://localhost:3001 (run `npm run dev` in the cpopen repo's `prototype/`); set `NEXT_PUBLIC_MOOC_URL` for a hosted copy. Without it, a deployed build shows the preview (with any introduction video) and no outbound link | Open's signed partner API, cached for 24 h |
+| Katon360 Classroom Open courses | A built-in list of about 30 courses (`lib/mooc.ts`). In development the links open the Open prototype on http://localhost:3001 (run `npm run dev` in the cpopen repo); set `NEXT_PUBLIC_MOOC_URL` for a hosted copy. Without it, a deployed build shows the preview (with any introduction video) and no outbound link | Open's signed partner API, cached for 24 h |
 
 ## Structure
 
