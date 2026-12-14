@@ -25,7 +25,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               </li>
             ))}
           </ul>
-          <p className="mt-10 text-sm text-white/70">Built for schools in Ghana and Mozambique, with each country&apos;s own regions, school codes and school year.</p>
+          <p className="mt-10 text-sm text-white/70">Built for schools in any country, each with its own regions, school codes and school year.</p>
         </div>
       </div>
       <div className="relative flex items-center justify-center p-6 sm:p-10">

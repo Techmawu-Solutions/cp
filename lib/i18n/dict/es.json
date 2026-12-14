@@ -4099,7 +4099,7 @@
 "{0} students · {1} texted to guardians":"{0} estudiantes · {1} SMS enviados a tutores",
 "ABCD-2345":"ABCD-2345",
 "School administrators: the school’s official code (WAEC or GES EMIS in Ghana). Teachers: staff ID, email or platform username. Students: the username from your school, or your email.":"Administradores del centro: el código oficial del centro (WAEC o GES EMIS en Ghana). Profesores: ID de personal, correo o nombre de usuario de la plataforma. Estudiantes: el nombre de usuario dado por el centro, o el correo.",
-"Built for schools in Ghana and Mozambique, with each country's own regions, school codes and school year.":"Hecho para escuelas de Ghana y Mozambique, con las regiones, los códigos escolares y el año escolar de cada país.",
+"Built for schools in any country, each with its own regions, school codes and school year.":"Hecho para escuelas de cualquier país, cada uno con sus regiones, códigos escolares y año escolar.",
 "Decides the school's codes, regions and usual school year":"Determina los códigos, las regiones y el año escolar habitual del centro",
 "EMIS / school code":"Código EMIS / del centro",
 "Location & contact":"Ubicación y contacto",
