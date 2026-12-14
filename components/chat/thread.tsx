@@ -187,7 +187,7 @@ export function Thread({
           </button>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {canStartCall(me.roleId) && (
-              <Button variant="outline" size="sm" className="border-emerald-600/50 text-emerald-700 hover:text-emerald-700 dark:text-emerald-400" onClick={() => setCall({})} disabled={!!disabled} title={`Call ${other.name}`}>
+              <Button variant="outline" size="sm" className="hidden border-emerald-600/50 text-emerald-700 hover:text-emerald-700 @md:inline-flex dark:text-emerald-400" onClick={() => setCall({})} disabled={!!disabled} title={`Call ${other.name}`}>
                 <Phone /> <span className="hidden @2xl:inline">Audio</span>
               </Button>
             )}
@@ -248,7 +248,7 @@ export function Thread({
                 </div>
               </PopoverContent>
             </Popover>
-            <Button variant={summary ? "secondary" : "ghost"} size="sm" onClick={() => setSummary(!summary)} aria-pressed={summary} title="Katon AI · Catch me up">
+            <Button variant={summary ? "secondary" : "ghost"} size="sm" className="hidden @md:inline-flex" onClick={() => setSummary(!summary)} aria-pressed={summary} title="Katon AI · Catch me up">
               <Sparkles className="text-primary" /> <span className="hidden @3xl:inline">Catch me up</span>
             </Button>
             <DropdownMenu>
@@ -268,6 +268,15 @@ export function Thread({
                 <Ellipsis />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
+                {canStartCall(me.roleId) && (
+                  <DropdownMenuItem disabled={!!disabled} onClick={() => setCall({})}>
+                    <Phone className="text-emerald-600" /> Audio call
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => setSummary(!summary)}>
+                  <Sparkles className="text-primary" /> Katon AI · Catch me up
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <Languages /> Translate
@@ -308,7 +317,7 @@ export function Thread({
               <Fragment key={m.id}>
                 {newDay && <DayMarker iso={m.sentAt} />}
                 {m.call ? (
-                  <div id={`m-${m.id}`} className={cn("flex justify-center rounded-lg py-2 transition-colors", highlight === m.id && "bg-accent")}>
+                  <div id={`m-${m.id}`} className={cn("flex rounded-lg px-1 py-1.5 transition-colors", m.senderId === me.id ? "justify-end" : "justify-start pl-11", highlight === m.id && "bg-accent")}>
                     <CallCard message={m} meId={me.id} onCall={canStartCall(me.roleId) && !disabled ? () => setCall({}) : undefined} onDetails={() => onDetailsTab("calls")} />
                   </div>
                 ) : m.meetingId ? (
@@ -331,6 +340,7 @@ export function Thread({
                     sender={sender}
                     meId={me.id}
                     heading={newDay || startsGroup(prev, m)}
+                    showName={others.length > 1}
                     repliedTo={m.replyToId ? messages.find((x) => x.id === m.replyToId) : undefined}
                     repliedName={m.replyToId ? nameOf(messages.find((x) => x.id === m.replyToId)?.senderId ?? "") : undefined}
                     translated={lang ? translated[m.id] : undefined}
@@ -428,17 +438,14 @@ function MeetingPost({
   onMove: (m: ChatMeeting) => void;
 }) {
   const name = sender?.name ?? "Unknown";
+  const mine = message.senderId === me.id;
   return (
-    <div id={`m-${message.id}`} className={cn("flex gap-3 rounded-lg px-2 pt-2 pb-1 transition-colors", highlighted && "bg-accent")}>
-      <PersonAvatar name={name} />
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <p className="flex flex-wrap items-baseline gap-x-2 text-sm leading-tight">
-          <span className="font-semibold" data-no-translate>
-            {name}
-          </span>
-          <span className="text-xs text-muted-foreground">{fmtTime(message.sentAt)}</span>
+    <div id={`m-${message.id}`} className={cn("flex gap-2 rounded-lg px-1 pt-2 pb-1 transition-colors", mine ? "flex-row-reverse" : "flex-row", highlighted && "bg-accent")}>
+      {!mine && <PersonAvatar name={name} size="sm" />}
+      <div className={cn("flex max-w-[85%] min-w-0 flex-col gap-1.5 sm:max-w-[75%]", mine ? "items-end" : "items-start")}>
+        <p className="text-xs text-muted-foreground">
+          {mine ? "You" : <span data-no-translate>{name}</span>} · {first ? "Asked to meet" : "Suggested another time"} · {fmtTime(message.sentAt)}
         </p>
-        <p className="text-sm text-muted-foreground">{first ? "Asked to meet" : "Suggested another time"}</p>
         {!meeting ? (
           <p className="text-xs text-muted-foreground">This meeting is no longer available.</p>
         ) : latest ? (

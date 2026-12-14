@@ -67,7 +67,8 @@ function Messages() {
 
   return (
     <>
-      <Card ref={card} className="h-[calc(100dvh-6.5rem)] min-h-[480px] flex-row gap-0 overflow-hidden p-0">
+      {/* On phones the chat fills the screen under the top bar, edge to edge, as in WhatsApp. */}
+      <Card ref={card} className="h-[calc(100dvh-6.5rem)] min-h-[480px] flex-row gap-0 overflow-hidden p-0 max-sm:-mx-4 max-sm:-my-6 max-sm:h-[calc(100dvh-3.5rem)] max-sm:min-h-0 max-sm:rounded-none max-sm:ring-0">
         <div className={cn("w-full border-r md:w-80 md:shrink-0", active ? "hidden md:block" : "block")}>
           <ConversationList convos={convos} meId={me.user.id} activeId={activeId} onOpen={open} onNew={() => setComposeOpen(true)} />
         </div>

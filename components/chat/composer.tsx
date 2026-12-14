@@ -17,13 +17,14 @@ const MAX_BYTES = 25 * 1024 * 1024;
 const MAX_FILES = 10;
 const EMOJI = ["👍", "👏", "🙏", "😀", "😂", "😊", "😍", "🤔", "😢", "🎉", "❤️", "🔥", "✅", "❌", "⭐", "💡", "📚", "✏️", "📝", "📅", "⏰", "🏫", "💻", "🙌"];
 
+/** `more`: on phones these move from the toolbar into the + menu, so the toolbar fits. */
 const TOOLS = [
-  { label: "Bold", icon: Bold },
-  { label: "Italic", icon: Italic },
-  { label: "Code", icon: Code },
-  { label: "Code block", icon: FileCode },
-  { label: "List", icon: List },
-  { label: "Link", icon: Link2 },
+  { label: "Bold", icon: Bold, more: false },
+  { label: "Italic", icon: Italic, more: false },
+  { label: "Code", icon: Code, more: true },
+  { label: "Code block", icon: FileCode, more: true },
+  { label: "List", icon: List, more: true },
+  { label: "Link", icon: Link2, more: true },
 ] as const;
 
 /** Unsent text of each conversation, so switching between them doesn't lose it. */
@@ -133,10 +134,15 @@ export function Composer({ conversationId, disabled, replyTo, replyToName, onCan
               <DropdownMenuItem onClick={onMeeting}>
                 <CalendarPlus /> Schedule a meeting
               </DropdownMenuItem>
+              {TOOLS.filter((t) => t.more).map((t) => (
+                <DropdownMenuItem key={t.label} className="sm:hidden" onClick={() => runTool(t.label)}>
+                  <t.icon /> {t.label}
+                </DropdownMenuItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
           {TOOLS.map((t) => (
-            <Button key={t.label} type="button" variant="ghost" size="icon-sm" onClick={() => runTool(t.label)} aria-label={t.label} title={t.label}>
+            <Button key={t.label} type="button" variant="ghost" size="icon-sm" className={cn(t.more && "max-sm:hidden")} onClick={() => runTool(t.label)} aria-label={t.label} title={t.label}>
               <t.icon />
             </Button>
           ))}

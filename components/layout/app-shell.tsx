@@ -128,13 +128,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {school && navPortal !== "super-admin" && (
             <Link href={PORTAL_HOME[navPortal]} className="flex min-w-0 items-center gap-2.5 rounded-lg px-1 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               <SchoolLogo name={school.name} color={school.logoColor} src={school.logoUrl} size="sm" />
-              <span className="truncate text-sm font-semibold sm:text-base" title={school.name}>
+              <span className="line-clamp-2 min-w-0 text-sm leading-tight font-semibold sm:truncate sm:text-base" title={school.name}>
                 {school.kind === "vacation" ? "Vacation Classes" : school.name}
               </span>
             </Link>
           )}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            <LanguageSwitcher />
+          <div className="ml-auto flex shrink-0 items-center sm:gap-1">
+            {/* On phones the language shows as its icon only, leaving room for the school's name. */}
+            <LanguageSwitcher className="max-sm:px-1.5 max-sm:[&>span]:hidden" />
             <MessageBell />
             <NotificationBell />
             <UserMenu />

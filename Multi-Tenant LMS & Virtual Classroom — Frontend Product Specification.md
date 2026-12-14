@@ -454,7 +454,7 @@ Status
 
 ## 6.5 Active Session and Switching Sessions
 
-**The sidebar only displays the active session** — it is not a switcher. It sits above the navigation, under the Katon360 Classroom logo. The school's name is in the top bar and the workspace switcher is in the profile menu (section 50.1). In the Vacation Classes workspace it reads **Active batch** (Section 49.1.7). On phones it is in the sidebar drawer.
+**The sidebar only displays the active session** — it is not a switcher. It sits above the navigation, under the Katon360 Classroom logo. The school's name is in the top bar and the workspace switcher is in the profile menu (section 50.1). On phones the top bar shows the language as its icon only and the school's name on up to two lines, so the name isn't cut short. In the Vacation Classes workspace it reads **Active batch** (Section 49.1.7). On phones it is in the sidebar drawer.
 
 ```text
 ● Active session
@@ -2533,8 +2533,8 @@ Messages are powered by **Katon Chat**, and the Messages page looks and works li
   - each chat shows the person's initials with their presence dot (green **Online**, amber **Away** after 5 minutes, grey **Offline** after an hour), the time or day of the last message, a one-line preview and the unread count.
 - **The conversation** in the middle:
   - across the top: the person, their presence and role, then **Audio** (staff only), **Meetings**, **Katon AI · Catch me up**, the translation choice ("Original (no translation)" or a language), the mute bell and **Details (i)**. Where there is no room, labels fold into icons and translation and mute move under **More**;
-  - messages are rows: initials, name, time and blue double ticks once read. Messages from one person within five minutes share one heading. Each day starts with a date marker such as "Thursday, 10 December";
-  - calls show as a card in the middle of the conversation ("Outgoing call 5:59 PM · 2:49", **Details**, and a green button to call again);
+  - messages are bubbles, as in WhatsApp: **your own on the right** (light blue), **the other person's on the left** (white, with their initials on the first of a run). Each bubble ends with its time, and yours with double ticks that turn blue once read. In a group chat the first bubble of a run also names the sender. Each day starts with a date marker such as "Thursday, 10 December";
+  - calls and meeting requests sit on the side of whoever made them, like messages: a call is a card ("Outgoing call 5:59 PM · 2:49", **Details**, and a green button to call again);
   - the composer: **+** (attach a file, share a picture, schedule a meeting), bold, italic, code, code block, list, link, emoji, **Katon AI** (improve my message: tidy capitals and punctuation, or make it more formal), **Tips** and the paperclip. "Enter to send · Shift+Enter for a new line · \*\*bold\*\* \*italic\* \`code\`".
 - **Details** on the right (a sheet on smaller screens), with four tabs:
   - **About:** large initials with presence, name, role, then email and phone with copy buttons (staff see them for adults only; students and parents never see staff contact details), how the person is connected (teaches, class, parent of), username, workspace, joined, last seen, local time with the time zone (e.g. "(Africa/Accra)"), and **Hide this chat**: "It disappears from your list only. The full history stays. It returns on its own when they message you again, or from Filter → Hidden in your chat list."
@@ -2542,7 +2542,11 @@ Messages are powered by **Katon Chat**, and the Messages page looks and works li
   - **Files:** Files, Images and Links, a file-name search and **Only what I shared**.
   - **Calls:** every call in the chat with its length.
 
-On phones the chat list and the conversation take turns: opening a chat shows only the conversation, with a back arrow.
+On phones:
+- the chat list and the conversation take turns: opening a chat shows only the conversation, with a back arrow;
+- the chat fills the screen under the top bar, edge to edge;
+- the header keeps the person's full name, **Meetings** and **Details**; **Audio call**, **Catch me up**, translation and mute move under **More** (⋯);
+- the composer keeps **+**, bold, italic, emoji, Katon AI, **Tips** and the paperclip; code, code block, list and link move into the **+** menu.
 
 ### 41.2.1 What you can do in a chat
 
@@ -4245,4 +4249,6 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | The Super Administrator's menu has a fixed order; only the closest link is highlighted | 50.1, 51 |
 | Dec 2026 | The Katon Classroom logo from classroom.katon360eduapps.com replaces the dotted ring, with new browser and app icons | 2.1 |
 | Dec 2026 | Messages look and work like **Katon Chat**: presence, filters, rows with read ticks, formatting toolbar, Katon AI catch-up and message tidying, translation, reactions, replies, pins, mute and hide, Details (About, Pins, Files, Calls), staff audio calls. Parents can message their children's teachers, and parents and students can ask teachers for a meeting from their meeting hours | 22.3, 41.1, 41.2, 58.1 |
+| Dec 2026 | Chat messages are bubbles: your own on the right, the other person's on the left, as in WhatsApp | 41.2 |
+| Dec 2026 | Phones: the top bar shows the language as an icon and the school's name on up to two lines; Messages fill the screen, with the less-used chat and composer buttons under More and + | 6.5, 41.2 |
 | Dec 2026 | Teachers mark uploaded PDFs and pictures on the document: numbered comments on a spot or an area, ticks and crosses; students see them once the work is graded | 37.2, 58.1 |

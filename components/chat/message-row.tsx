@@ -48,12 +48,17 @@ export function CallCard({ message, meId, onCall, onDetails }: { message: Messag
   );
 }
 
-/** One message, laid out as a row: the sender's picture, name and time, then what they wrote. */
+/**
+ * One message as a bubble, the way WhatsApp lays them out: the reader's own
+ * messages on the right, the other person's on the left with their initials on
+ * the first of a run. Time and read ticks sit at the bottom of the bubble.
+ */
 export function MessageRow({
   message,
   sender,
   meId,
   heading,
+  showName,
   repliedTo,
   repliedName,
   translated,
@@ -67,6 +72,8 @@ export function MessageRow({
   meId: string;
   /** First of a run by the same person. */
   heading: boolean;
+  /** Group chats name the sender on the first bubble of a run. */
+  showName?: boolean;
   repliedTo?: Message;
   repliedName?: string;
   translated?: string;
@@ -80,88 +87,87 @@ export function MessageRow({
   const name = sender?.name ?? "Unknown";
   const emoji = [...new Set(message.reactions?.map((r) => r.emoji))];
   return (
-    <div id={`m-${message.id}`} className={cn("group relative flex gap-3 rounded-lg px-2 transition-colors hover:bg-muted/50", heading ? "pt-2 pb-1" : "py-0.5", highlighted && "bg-accent")}>
-      <div className="w-9 shrink-0">{heading && <PersonAvatar name={name} />}</div>
-      <div className="min-w-0 flex-1 pr-8">
-        {heading && (
-          <p className="flex flex-wrap items-baseline gap-x-2 text-sm leading-tight">
-            <span className="font-semibold" data-no-translate>
-              {name}
-            </span>
-            <InlineUsername userId={message.senderId} />
-            <span className="text-xs text-muted-foreground">{fmtTime(message.sentAt)}</span>
-            {mine && <Ticks read={read} />}
-          </p>
-        )}
-        <div className="mt-0.5 space-y-1.5">
-          {repliedTo && (
-            <button type="button" onClick={() => onJump(repliedTo.id)} className="flex max-w-full items-center gap-1.5 rounded-md border-l-2 border-primary/60 bg-muted/60 px-2 py-1 text-left text-xs text-muted-foreground hover:bg-muted">
-              <Reply className="size-3 shrink-0" />
-              <span className="truncate">
-                <span className="font-medium">{repliedName}</span> <span data-no-translate>{plainText(repliedTo.body) || repliedTo.attachments?.[0]?.name}</span>
-              </span>
-            </button>
-          )}
-          {message.body && <ChatText body={translated ?? message.body} />}
-          {translated && <p className="text-[11px] text-muted-foreground">Translated</p>}
-          {!!message.attachments?.length && (
-            <div className="flex flex-wrap gap-2">
-              {message.attachments.map((f) => (
-                <ChatFile key={f.id} file={f} allowDownload={allowDownload} />
-              ))}
-            </div>
-          )}
-          {(emoji.length > 0 || message.pinnedAt) && (
-            <div className="flex flex-wrap items-center gap-1">
-              {emoji.map((x) => {
-                const by = message.reactions!.filter((r) => r.emoji === x);
-                const own = by.some((r) => r.userId === meId);
-                return (
-                  <button key={x} type="button" onClick={() => reactToMessage(message, meId, x)} aria-pressed={own} className={cn("rounded-full border px-1.5 py-0.5 text-xs", own ? "border-primary/50 bg-primary/10" : "bg-muted/50 hover:bg-muted")}>
-                    {x} {by.length}
-                  </button>
-                );
-              })}
-              {message.pinnedAt && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Pin className="size-3" /> Pinned
+    <div id={`m-${message.id}`} className={cn("group flex gap-2 rounded-lg px-1 transition-colors", mine ? "flex-row-reverse" : "flex-row", heading ? "pt-2" : "pt-0.5", highlighted && "bg-accent")}>
+      {!mine && <div className="w-8 shrink-0 self-start">{heading && <PersonAvatar name={name} size="sm" />}</div>}
+      <div className={cn("flex max-w-[85%] min-w-0 flex-col sm:max-w-[75%]", mine ? "items-end" : "items-start")}>
+        <div className={cn("flex max-w-full items-start gap-1", mine ? "flex-row-reverse" : "flex-row")}>
+          <div
+            className={cn(
+              "min-w-0 rounded-2xl px-3 py-1.5 shadow-xs",
+              mine ? "bg-primary/12 dark:bg-primary/25" : "border bg-card",
+              heading && (mine ? "rounded-tr-sm" : "rounded-tl-sm"),
+            )}
+          >
+            {!mine && showName && heading && (
+              <p className="text-xs font-semibold text-primary" data-no-translate>
+                {name}
+                <InlineUsername userId={message.senderId} />
+              </p>
+            )}
+            {repliedTo && (
+              <button type="button" onClick={() => onJump(repliedTo.id)} className="my-1 flex w-full max-w-full items-center gap-1.5 rounded-md border-l-2 border-primary/60 bg-background/60 px-2 py-1 text-left text-xs text-muted-foreground hover:bg-background">
+                <Reply className="size-3 shrink-0" />
+                <span className="truncate">
+                  <span className="font-medium">{repliedName}</span> <span data-no-translate>{plainText(repliedTo.body) || repliedTo.attachments?.[0]?.name}</span>
                 </span>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-      {!heading && mine && (
-        <span className="absolute right-2 bottom-1 group-hover:hidden">
-          <Ticks read={read} />
-        </span>
-      )}
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" size="icon-xs" className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-70" aria-label="Message options" title="Message options" />}>
-          <Ellipsis />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
-          <div className="flex items-center justify-between px-1 py-1">
-            {QUICK.map((x) => (
-              <DropdownMenuItem key={x} className="justify-center px-1.5 text-base" onClick={() => reactToMessage(message, meId, x)} aria-label={`React with ${x}`}>
-                {x}
-              </DropdownMenuItem>
-            ))}
+              </button>
+            )}
+            {!!message.attachments?.length && (
+              <div className="my-1 flex flex-wrap gap-2">
+                {message.attachments.map((f) => (
+                  <ChatFile key={f.id} file={f} allowDownload={allowDownload} />
+                ))}
+              </div>
+            )}
+            {message.body && <ChatText body={translated ?? message.body} />}
+            <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-muted-foreground">
+              {translated && <span>Translated ·</span>}
+              {message.pinnedAt && <Pin className="size-3" aria-label="Pinned" />}
+              <span>{fmtTime(message.sentAt)}</span>
+              {mine && <Ticks read={read} />}
+            </p>
           </div>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={onReply}>
-            <Reply /> Reply
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setMessagePinned(message.id, !message.pinnedAt)}>
-            {message.pinnedAt ? <PinOff /> : <Pin />} {message.pinnedAt ? "Unpin" : "Pin"}
-          </DropdownMenuItem>
-          {message.body && (
-            <DropdownMenuItem onClick={() => void navigator.clipboard.writeText(message.body).then(() => toast.success("Copied"))}>
-              <Copy /> Copy text
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" className="mt-1 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-60" aria-label="Message options" title="Message options" />}>
+              <Ellipsis />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align={mine ? "end" : "start"} className="w-52">
+              <div className="flex items-center justify-between px-1 py-1">
+                {QUICK.map((x) => (
+                  <DropdownMenuItem key={x} className="justify-center px-1.5 text-base" onClick={() => reactToMessage(message, meId, x)} aria-label={`React with ${x}`}>
+                    {x}
+                  </DropdownMenuItem>
+                ))}
+              </div>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onReply}>
+                <Reply /> Reply
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setMessagePinned(message.id, !message.pinnedAt)}>
+                {message.pinnedAt ? <PinOff /> : <Pin />} {message.pinnedAt ? "Unpin" : "Pin"}
+              </DropdownMenuItem>
+              {message.body && (
+                <DropdownMenuItem onClick={() => void navigator.clipboard.writeText(message.body).then(() => toast.success("Copied"))}>
+                  <Copy /> Copy text
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {emoji.length > 0 && (
+          <div className={cn("-mt-1 flex flex-wrap gap-1", mine ? "mr-2 justify-end" : "ml-2")}>
+            {emoji.map((x) => {
+              const by = message.reactions!.filter((r) => r.emoji === x);
+              const own = by.some((r) => r.userId === meId);
+              return (
+                <button key={x} type="button" onClick={() => reactToMessage(message, meId, x)} aria-pressed={own} className={cn("rounded-full border bg-background px-1.5 py-0.5 text-xs shadow-xs", own && "border-primary/50 bg-primary/10")}>
+                  {x} {by.length}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
