@@ -3,7 +3,7 @@
 import { StudentName } from "@/components/common/student-name";
 import { useState } from "react";
 import Link from "next/link";
-import { BarChart3, CalendarDays, Eye, Film, HardDrive, Loader2, Play, PlayCircle, Radio, Search } from "lucide-react";
+import { BarChart3, CalendarClock, CalendarDays, Eye, Film, HardDrive, Loader2, Play, PlayCircle, Radio, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppSelect } from "@/components/common/app-select";
@@ -70,11 +70,18 @@ function LiveStateBadge({ state, startsAt, now }: { state: ReturnType<typeof liv
   return <StatusBadge status={state} />;
 }
 
-export function LiveSessionsTable({ rows, showSchool, joinable, reports }: { rows: LiveSession[]; showSchool?: boolean; joinable?: boolean; reports?: boolean }) {
+/** `onReschedule` lets the teacher change a class of theirs that hasn't started yet. */
+export function LiveSessionsTable({ rows, showSchool, joinable, reports, onReschedule }: { rows: LiveSession[]; showSchool?: boolean; joinable?: boolean; reports?: boolean; onReschedule?: (l: LiveSession) => void }) {
   const L = useLookups();
   const now = useNow(15_000);
   const myTeacher = useMyTeacher();
   const isHost = (l: LiveSession) => !!myTeacher && l.teacherId === myTeacher.id;
+  const reschedule = (l: LiveSession) =>
+    onReschedule && isHost(l) && l.status === "scheduled" ? (
+      <Button size="sm" variant="outline" onClick={() => onReschedule(l)}>
+        <CalendarClock /> Reschedule
+      </Button>
+    ) : null;
   return (
     <DataTable
       rows={rows}
@@ -99,9 +106,18 @@ export function LiveSessionsTable({ rows, showSchool, joinable, reports }: { row
                   const state = liveState(l, now);
                   if (state === "live") return <LinkButton size="sm" href={`/classroom/${l.id}/lobby`} className="bg-red-600 text-white hover:bg-red-500">{isHost(l) ? "Return to class" : "Join"}</LinkButton>;
                   // The teacher starts a due class from its lobby; others wait there for the teacher.
-                  if (state === "due") return isHost(l) ? <LinkButton size="sm" href={`/classroom/${l.id}/lobby`}><Radio /> Start class</LinkButton> : <LinkButton size="sm" variant="outline" href={`/classroom/${l.id}/lobby`}>Open lobby</LinkButton>;
+                  if (state === "due")
+                    return isHost(l) ? (
+                      <div className="flex justify-end gap-2">
+                        {reschedule(l)}
+                        <LinkButton size="sm" href={`/classroom/${l.id}/lobby`}><Radio /> Start class</LinkButton>
+                      </div>
+                    ) : (
+                      <LinkButton size="sm" variant="outline" href={`/classroom/${l.id}/lobby`}>Open lobby</LinkButton>
+                    );
                   if (l.recordingId) return <LinkButton size="sm" variant="outline" href={`/recordings/${l.recordingId}`}><PlayCircle /> Recording</LinkButton>;
-                  return null;
+                  // Not started yet (or its time passed without starting): the teacher can move it.
+                  return reschedule(l);
                 },
               },
             ]

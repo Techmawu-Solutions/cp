@@ -25,6 +25,7 @@ import { ScormExportButton } from "@/components/course/scorm-export";
 import { Gradebook, GradePill } from "@/components/assessment/gradebook";
 import { AssessmentsTable } from "@/components/assessment/assessments-table";
 import { LiveSessionsTable, RecordingsGrid } from "@/components/classroom/live-tables";
+import type { LiveSession } from "@/lib/types";
 import { ScheduleLiveDialog } from "@/components/classroom/schedule-live-dialog";
 import { LiveBadge } from "@/components/classroom/live-badge";
 import { UsageChart } from "@/components/dashboard/charts";
@@ -50,6 +51,7 @@ export function CourseWorkspace({ courseId, base }: { courseId: string; base: "/
   const router = useRouter();
   const editableSession = useSessionEditable();
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [rescheduling, setRescheduling] = useState<LiveSession | null>(null);
   const [announceOpen, setAnnounceOpen] = useState(false);
   const course = d.byId.course.get(courseId);
 
@@ -161,14 +163,8 @@ export function CourseWorkspace({ courseId, base }: { courseId: string; base: "/
               <Gradebook course={course} data={d} editable={canGrade} />
             ) : tab === "live" ? (
               <div className="space-y-4">
-                {canSchedule && (
-                  <div className="flex justify-end">
-                    <Button onClick={() => setScheduleOpen(true)}>
-                      <CalendarPlus /> Schedule live class
-                    </Button>
-                  </div>
-                )}
-                <LiveSessionsTable rows={lives} joinable />
+                {/* Scheduling is in the page actions above, so it isn't repeated here. */}
+                <LiveSessionsTable rows={lives} joinable onReschedule={canSchedule ? setRescheduling : undefined} />
                 {canSeeRecordings && (
                   <>
                     <h3 className="pt-2 font-medium">Recordings</h3>
@@ -183,6 +179,7 @@ export function CourseWorkspace({ courseId, base }: { courseId: string; base: "/
         </UrlTabs>
       </Suspense>
       <ScheduleLiveDialog open={scheduleOpen} onOpenChange={setScheduleOpen} courses={[course]} defaultCourseId={course.id} />
+      {rescheduling && <ScheduleLiveDialog key={rescheduling.id} open onOpenChange={(o) => !o && setRescheduling(null)} courses={[course]} live={rescheduling} />}
       <AnnounceDialog open={announceOpen} onOpenChange={setAnnounceOpen} courseId={course.id} />
     </>
   );

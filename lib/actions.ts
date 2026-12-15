@@ -912,6 +912,26 @@ export function scheduleLive(course: Course, input: { title: string; description
   return live;
 }
 
+/**
+ * Changes a class that hasn't started yet: its topic, description, time, length
+ * or waiting room. Once it has started (or ended, or been cancelled) it can't be
+ * changed. Students are told when the time moves.
+ */
+export function updateLive(liveId: ID, input: { title: string; description?: string; scheduledAt: string; durationMinutes: number; waitingRoom: boolean }): LiveSession | undefined {
+  const s = S();
+  const live = s.liveSessions.find((l) => l.id === liveId);
+  if (!live || live.status !== "scheduled") return;
+  s.update("liveSessions", liveId, input);
+  const course = s.courses.find((c) => c.id === live.courseId);
+  const moved = live.scheduledAt !== input.scheduledAt || live.durationMinutes !== input.durationMinutes;
+  if (course && moved) {
+    const when = new Date(input.scheduledAt).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    notifyCourseStudents(course, { kind: "live_upcoming", title: "Live class rescheduled", body: `${course.title}: ${input.title} is now ${when} (${input.durationMinutes} min).`, href: "/student/live" });
+  }
+  s.audit({ schoolId: live.schoolId, action: moved ? "Live class rescheduled" : "Live class updated", target: `${input.title}${course ? ` (${course.title})` : ""}`, category: "live" });
+  return S().liveSessions.find((l) => l.id === liveId);
+}
+
 export const DEFAULT_LIVE_CONTROLS: LiveControls = { allowVideo: true, allowUnmute: true };
 
 /** Host changes what members may do in the room (spec section 32 classroom management). */

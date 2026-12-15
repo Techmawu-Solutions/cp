@@ -9,8 +9,8 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
-import { scheduleLive } from "@/lib/actions";
-import type { Course } from "@/lib/types";
+import { scheduleLive, updateLive } from "@/lib/actions";
+import type { Course, LiveSession } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -26,20 +26,25 @@ const fmtLength = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h
 const QUICK_LENGTHS = [30, 45, 60, 90, 120];
 const MAX_MINUTES = 6 * 60;
 
-/** Schedule Class → students receive a notification (spec section 33). */
-export function ScheduleLiveDialog({ open, onOpenChange, courses, defaultCourseId }: { open: boolean; onOpenChange: (o: boolean) => void; courses: Course[]; defaultCourseId?: string }) {
+/**
+ * Schedule Class → students receive a notification (spec section 33). Given `live`,
+ * it changes that class instead (only while it hasn't started); give the dialog a
+ * `key` of the class's id so it opens with that class's details.
+ */
+export function ScheduleLiveDialog({ open, onOpenChange, courses, defaultCourseId, live }: { open: boolean; onOpenChange: (o: boolean) => void; courses: Course[]; defaultCourseId?: string; live?: LiveSession }) {
   const [initial] = useState(() => {
+    if (live) return new Date(live.scheduledAt);
     const d = new Date(Date.now() + 60 * 60_000);
     d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
     return d;
   });
-  const [courseId, setCourseId] = useState(defaultCourseId ?? "");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [courseId, setCourseId] = useState(live?.courseId ?? defaultCourseId ?? "");
+  const [title, setTitle] = useState(live?.title ?? "");
+  const [description, setDescription] = useState(live?.description ?? "");
   const [date, setDate] = useState(() => dateValue(initial));
   const [start, setStart] = useState(() => timeValue(initial));
-  const [end, setEnd] = useState(() => fromMinutes(toMinutes(timeValue(initial)) + 60));
-  const [waitingRoom, setWaitingRoom] = useState(false);
+  const [end, setEnd] = useState(() => fromMinutes(Math.min(toMinutes(timeValue(initial)) + (live?.durationMinutes ?? 60), 23 * 60 + 59)));
+  const [waitingRoom, setWaitingRoom] = useState(live?.waitingRoom ?? false);
   const [err, setErr] = useState<string | null>(null);
   const selected = courseId || defaultCourseId || "";
   const length = start && end ? toMinutes(end) - toMinutes(start) : 0;
@@ -53,7 +58,7 @@ export function ScheduleLiveDialog({ open, onOpenChange, courses, defaultCourseI
 
   const submit = () => {
     const course = courses.find((c) => c.id === selected);
-    if (!course) return setErr("Choose a course");
+    if (!live && !course) return setErr("Choose a course");
     if (title.trim().length < 3) return setErr("Enter a topic");
     const at = new Date(`${date}T${start}`);
     if (!date || !start || Number.isNaN(at.getTime())) return setErr("Pick a date and start time");
@@ -62,7 +67,16 @@ export function ScheduleLiveDialog({ open, onOpenChange, courses, defaultCourseI
     if (length < 10) return setErr("A live class must be at least 10 minutes");
     if (length > MAX_MINUTES) return setErr("A live class can be at most 6 hours");
     if (at.getTime() < Date.now() - 15 * 60_000) return setErr("That time is in the past");
-    scheduleLive(course, { title: title.trim(), description: description.trim() || undefined, scheduledAt: at.toISOString(), durationMinutes: length, waitingRoom });
+    const input = { title: title.trim(), description: description.trim() || undefined, scheduledAt: at.toISOString(), durationMinutes: length, waitingRoom };
+    if (live) {
+      const moved = live.scheduledAt !== input.scheduledAt || live.durationMinutes !== input.durationMinutes;
+      if (!updateLive(live.id, input)) return setErr("This class has already started, so it can't be changed");
+      toast.success(moved ? "Live class rescheduled" : "Live class updated", { description: moved ? "Students have been told the new time." : undefined });
+      onOpenChange(false);
+      return;
+    }
+    if (!course) return;
+    scheduleLive(course, input);
     toast.success("Live class scheduled", { description: "Students have been notified." });
     setTitle("");
     setDescription("");
@@ -73,11 +87,11 @@ export function ScheduleLiveDialog({ open, onOpenChange, courses, defaultCourseI
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Schedule live class</DialogTitle>
-          <DialogDescription>Students in the class are notified immediately and again when the class starts.</DialogDescription>
+          <DialogTitle>{live ? "Change live class" : "Schedule live class"}</DialogTitle>
+          <DialogDescription>{live ? "Change the topic, time or length before the class starts. If the time changes, students are told the new time." : "Students in the class are notified immediately and again when the class starts."}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-6">
-          {courses.length > 1 && (
+          {!live && courses.length > 1 && (
             <Field label="Course" className="sm:col-span-6" required>
               <AppSelect value={selected} onChange={setCourseId} options={courses.map((c) => ({ value: c.id, label: c.title }))} placeholder="Select course" />
             </Field>
@@ -124,7 +138,7 @@ export function ScheduleLiveDialog({ open, onOpenChange, courses, defaultCourseI
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={submit}>Schedule</Button>
+          <Button onClick={submit}>{live ? "Save changes" : "Schedule"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

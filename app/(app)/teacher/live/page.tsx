@@ -12,6 +12,7 @@ import { ScheduleLiveDialog } from "@/components/classroom/schedule-live-dialog"
 import { SchoolLiveReports } from "@/components/classroom/live-reports";
 import { useTeacherData } from "@/lib/teacher";
 import { useCurrentUser } from "@/lib/session";
+import type { LiveSession } from "@/lib/types";
 
 export default function TeacherLivePage() {
   const t = useTeacherData();
@@ -20,6 +21,7 @@ export default function TeacherLivePage() {
   const canSchedule = editable && !!me?.can("live_classes.schedule");
   const canRecordings = !!me?.can("live_classes.recordings");
   const [open, setOpen] = useState(false);
+  const [rescheduling, setRescheduling] = useState<LiveSession | null>(null);
   const liveIds = new Set(t.liveSessions.map((l) => l.id));
   return (
     <>
@@ -37,10 +39,11 @@ export default function TeacherLivePage() {
       <SessionBanner />
       <Suspense>
         <UrlTabs tabs={[{ value: "sessions", label: "Sessions" }, ...(canRecordings ? [{ value: "recordings", label: "Recordings" }] : []), { value: "attendance", label: "Attendance" }, { value: "reports", label: "Reports" }, { value: "flipcharts", label: "Flip charts" }]}>
-          {(tab) => (tab === "sessions" ? <LiveSessionsTable rows={t.liveSessions} joinable reports /> : tab === "recordings" && canRecordings ? <RecordingsGrid rows={t.recordings} /> : tab === "reports" ? t.teacher && <SchoolLiveReports teacherId={t.teacher.id} showTeacher={false} /> : tab === "flipcharts" ? <FlipChartLibrary courses={t.courses} /> : <LiveAttendanceTable rows={t.d.attendance.filter((a) => a.liveSessionId && liveIds.has(a.liveSessionId))} />)}
+          {(tab) => (tab === "sessions" ? <LiveSessionsTable rows={t.liveSessions} joinable reports onReschedule={canSchedule ? setRescheduling : undefined} /> : tab === "recordings" && canRecordings ? <RecordingsGrid rows={t.recordings} /> : tab === "reports" ? t.teacher && <SchoolLiveReports teacherId={t.teacher.id} showTeacher={false} /> : tab === "flipcharts" ? <FlipChartLibrary courses={t.courses} /> : <LiveAttendanceTable rows={t.d.attendance.filter((a) => a.liveSessionId && liveIds.has(a.liveSessionId))} />)}
         </UrlTabs>
       </Suspense>
       <ScheduleLiveDialog open={open} onOpenChange={setOpen} courses={t.courses} />
+      {rescheduling && <ScheduleLiveDialog key={rescheduling.id} open onOpenChange={(o) => !o && setRescheduling(null)} courses={t.courses} live={rescheduling} />}
     </>
   );
 }

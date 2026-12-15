@@ -2190,16 +2190,22 @@ The **Schedule live class** window (a wide dialog) collects:
 
 A class must be at least 10 minutes and at most 6 hours, and cannot start in the past.
 
+The course's **Schedule live class** button is in the page actions only; the Live Classes tab doesn't repeat it.
+
+### Changing a scheduled class
+
+Until the teacher starts it, a class can be changed. In the teacher's live class lists (the course's Live Classes tab and the Live Classes page), each of their classes that hasn't started — Scheduled, Due now or Not held — has **Reschedule**. It opens the same window as **Change live class**, filled in with the class's topic, description, date, times and waiting room (the course can't be changed). **Save changes** keeps the same rules as scheduling. If the date, time or length moves, every student in the class is notified of the new time ("Live class rescheduled"); changes to the topic, description or waiting room alone are saved without a notification. Both are written to the audit log. Once the class has started, ended or been cancelled, it can't be changed. Rescheduling needs the "Schedule live classes" permission and an open academic session.
+
 ### Status in live class lists
 
 The status follows the clock, not only the stored state, so a class that is due can always be started from the list:
 
 | Status | When | Action |
 |---|---|---|
-| Scheduled | More than 15 minutes before the start | — |
-| Starts in N min / Due now | From 15 minutes before the start until the planned end, while not started | Teacher: **Start class** (opens the lobby to start). Students and staff: **Open lobby** (wait for the teacher) |
+| Scheduled | More than 15 minutes before the start | Teacher: **Reschedule** |
+| Starts in N min / Due now | From 15 minutes before the start until the planned end, while not started | Teacher: **Reschedule** and **Start class** (opens the lobby to start). Students and staff: **Open lobby** (wait for the teacher) |
 | Live | The teacher has started it | Teacher: **Return to class**. Others: **Join** |
-| Not held | The planned end passed without the class being started | **Report** |
+| Not held | The planned end passed without the class being started | Teacher: **Reschedule**. **Report** |
 | Ended | The teacher ended it, or its time was up | **Recording** and **Report** |
 
 The planned length (end − start) is shown as the times are chosen, and the lobby shows the class as "4:00 PM–5:30 PM · 90 min".
@@ -4255,3 +4261,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | Teachers mark uploaded PDFs and pictures on the document: numbered comments on a spot or an area, ticks and crosses; students see them once the work is graded | 37.2, 58.1 |
 | Dec 2026 | Katon360 Classroom Open previews link to the lesson on Open (the video's own lesson, or the first lesson), not only the course; the login page's demo accounts are a collapsible section, closed until opened | 10.1, 49.2 |
 | Dec 2026 | School code wording works for every country (ministry code, or WAEC code where the school has one), not only Ghana's WAEC and GES EMIS codes; switching to a school administrator from the account menu signs in with the school's code; the Katon Classroom emblem keeps its colours in dark mode and on dark backgrounds | 2.1, 10.1 |
+| Dec 2026 | Teachers can reschedule or edit a live class until it starts (students are told the new time); the course's Live Classes tab no longer repeats the Schedule live class button | 33.1 |
