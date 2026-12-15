@@ -79,7 +79,7 @@ export function brandVars(branding: { primary?: string; sidebar?: string } | und
     Object.assign(vars, {
       "--brand-sidebar": s,
       "--brand-sidebar-fg": fg,
-      "--brand-sidebar-emblem": fg === WHITE ? "brightness(0) invert(1)" : "none",
+      "--brand-sidebar-emblem": fg === WHITE ? "brightness(1.8)" : "none",
       "--brand-sidebar-muted": mix(s, fg, 0.62),
       "--brand-sidebar-accent": mix(s, fg, 0.12),
       "--brand-sidebar-border": mix(s, fg, 0.16),

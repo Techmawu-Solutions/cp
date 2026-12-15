@@ -7,7 +7,7 @@ import { useStore } from "@/lib/store";
 /** The platform name the wordmark spells out; a renamed platform shows its own name beside the emblem. */
 const WORDMARK_NAME = "Katon360 Classroom";
 
-/** The book in a ring. Purple on light backgrounds and white on dark ones (`--logo-emblem` in globals.css). */
+/** The book in a ring, always in colour: its own purple on light backgrounds, a brighter shade on dark ones (`--logo-emblem` in globals.css). */
 function Emblem({ className }: { className?: string }) {
   return <Image src="/brand/classroom-mark.png" alt="" width={256} height={256} className={cn("[filter:var(--logo-emblem,none)]", className)} priority />;
 }

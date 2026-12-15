@@ -35,7 +35,7 @@ Then reload `schema.sql` into an empty database to check it still runs.
 | Everyone with an email | Email | `users.email` (unique) |
 | Students at schools with a WAEC code | School username `WAECCODE-NNNN-YY` | `students.school_username` (unique) |
 | Teachers | Staff ID | `teachers.staff_number` (unique within a school; the password picks the account if two schools share one) |
-| School administrators | Only the school's WAEC or GES EMIS code (outside Ghana, its school code) | `school_identifiers.value` for a scheme with `sign_in` (unique within the scheme) |
+| School administrators | Only the school's official code: its ministry code (GES EMIS in Ghana, Código da Escola in Mozambique…) or its WAEC code | `school_identifiers.value` for a scheme with `sign_in` (unique within the scheme) |
 
 ## Relationships
 

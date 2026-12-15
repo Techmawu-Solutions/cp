@@ -16,7 +16,7 @@ import { LinkButton } from "@/components/common/link-button";
 import { useHydrated, useStore } from "@/lib/store";
 import { PORTAL_HOME, portalFor, useCurrentUser } from "@/lib/session";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
-import { schoolSignInCodes, signsInWithSchoolCode } from "@/lib/usernames";
+import { schoolSignInCodes, signInNameFor } from "@/lib/usernames";
 import { DEMO_PASSWORD } from "@/lib/data/seed";
 
 const schema = z.object({
@@ -88,7 +88,7 @@ function LoginForm() {
           {form.formState.errors.identifier ? (
             <p className="text-xs text-destructive">{form.formState.errors.identifier.message}</p>
           ) : (
-            <p className="text-xs text-muted-foreground">School administrators: the school’s official code (WAEC or GES EMIS in Ghana). Teachers: staff ID, email or platform username. Students: the username from your school, or your email.</p>
+            <p className="text-xs text-muted-foreground">School administrators: the school’s official code (from the education ministry, or its WAEC code). Teachers: staff ID, email or platform username. Students: the username from your school, or your email.</p>
           )}
         </div>
         <div className="space-y-2">
@@ -167,14 +167,14 @@ function LoginForm() {
   );
 }
 
-/** Demo: the other sign-in names of the seeded student and teacher (spec section 10.1). */
-/** The sign-in name to use for a demo account: school administrators use their school's WAEC/GES EMIS code. */
+/** The sign-in name to use for a demo account: school administrators use their school's official code. */
 function demoIdentifier(email: string) {
   const st = useStore.getState();
   const u = st.users.find((x) => x.email === email);
-  if (!u || !signsInWithSchoolCode(u, st.schools)) return email;
-  return schoolSignInCodes(st.schools.find((x) => x.id === u.schoolId))[0] ?? email;
+  return (u && signInNameFor(u, st.schools)) || email;
 }
+
+/** Demo: the other sign-in names of the seeded student and teacher (spec section 10.1). */
 
 function UsernameExamples({ onPick }: { onPick: (identifier: string) => void }) {
   const users = useStore((s) => s.users);

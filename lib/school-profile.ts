@@ -14,7 +14,7 @@ export const REQUIRED_PROFILE_FIELDS: { key: keyof School; label: string }[] = [
 ];
 
 export function missingProfileFields(school: School): { key: keyof School; label: string }[] {
-  // The platform-run Vacation Classes workspace has no WAEC/EMIS registration.
+  // The platform-run Vacation Classes workspace has no WAEC or ministry registration.
   if (school.kind === "vacation") return [];
   // Each country names its own code and divisions, and only some schools need a WAEC code (spec section 4.1).
   const country = countryOf(school);

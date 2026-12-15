@@ -1950,7 +1950,7 @@ INSERT INTO school_identifier_schemes (country_id, code, name, pattern, sign_in,
 
 INSERT INTO roles (`key`, name, description, is_system, scope) VALUES
   ('super_admin',  'Super Administrator',  'Runs the platform: schools, catalogue, national analytics.', TRUE, 'platform'),
-  ('school_admin', 'School Administrator', 'Runs one school. Signs in with the school''s WAEC or GES EMIS code.', TRUE, 'school'),
+  ('school_admin', 'School Administrator', 'Runs one school. Signs in with the school''s official code (ministry or WAEC code).', TRUE, 'school'),
   ('teacher',      'Teacher',              'Teaches courses and runs live classes.', TRUE, 'school'),
   ('student',      'Student',              'Learns, joins live classes, submits work.', TRUE, 'school'),
   ('guardian',     'Parent / Guardian',    'Follows their children''s progress, grades, work and attendance where the school has parent access. Scoped by guardian_links, not permissions.', TRUE, 'school');

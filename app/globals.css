@@ -94,8 +94,8 @@
 .dark {
   --background: #071426;
   --foreground: #f5f7ff;
-  /* The logo's emblem in white, for dark backgrounds. */
-  --logo-emblem: brightness(0) invert(1);
+  /* The logo's emblem keeps its colours on dark backgrounds, a brighter shade so it reads. */
+  --logo-emblem: brightness(1.8);
   --card: #0d1d38;
   --card-foreground: #f5f7ff;
   --popover: #10213f;

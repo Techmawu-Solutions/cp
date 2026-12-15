@@ -78,7 +78,7 @@ One field takes an email, username, staff ID or school code. Every user has exac
 ```mermaid
 flowchart TD
   IN["Email, username, staff ID or school code + password"] --> KIND{"What was typed?"}
-  KIND -->|"WAEC or GES EMIS code"| ADMINS["Administrators of that school"]
+  KIND -->|"School code (ministry or WAEC)"| ADMINS["Administrators of that school"]
   KIND -->|"Email or platform username"| ONE["That user"]
   KIND -->|"School username WAEC-NNNN-YY"| PUPIL["That student"]
   KIND -->|"Staff ID"| STAFF["That teacher"]
@@ -196,7 +196,7 @@ flowchart TD
   BULK --> MISSING{"WAEC, GES EMIS, region or district missing?"}
   MISSING -->|"no"| ACTIVE
   MISSING -->|"yes"| GATE["Admin signs in by email and must complete the profile"]
-  GATE --> CODE["WAEC or GES EMIS code saved"]
+  GATE --> CODE["School code saved"]
   CODE --> ADMINSIGN["Admins now sign in with the school code"]
   CODE --> GEN["Generate student usernames"]
   ACTIVE --> SETUP["Setup guide: sessions, programmes, classes, subjects, people"]

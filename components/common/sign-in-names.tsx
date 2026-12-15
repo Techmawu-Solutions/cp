@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useStore } from "@/lib/store";
 import { countryOf } from "@/lib/data/geography";
-import { SCHOOL_ADMIN_ROLE, signsInWithSchoolCode } from "@/lib/usernames";
+import { SCHOOL_ADMIN_ROLE, schoolCodeNames, signsInWithSchoolCode } from "@/lib/usernames";
 import type { ID } from "@/lib/types";
 
 /** Every name a person can sign in with (spec section 10.1). */
@@ -23,7 +23,7 @@ export function SignInNames({ userId, title = "Sign-in names", className }: { us
       <Card className={className}>
         <CardHeader>
           <CardTitle>{title}</CardTitle>
-          <CardDescription>{countryOf(home).waec ? "School administrators sign in with the school's WAEC code or GES EMIS code, with their own password." : "School administrators sign in with the school's code, with their own password."}</CardDescription>
+          <CardDescription>{`School administrators sign in with the school's official code (${schoolCodeNames(home)}), with their own password.`}</CardDescription>
         </CardHeader>
         <CardContent className="divide-y text-sm">
           {countryOf(home).waec && <NameRow label="WAEC code" hint={home.name} value={home.waecCode || undefined} />}

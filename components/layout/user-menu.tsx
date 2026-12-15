@@ -23,6 +23,7 @@ import { PORTAL_HOME, portalFor, useCurrentUser } from "@/lib/session";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 import { DEMO_PASSWORD } from "@/lib/data/seed";
 import { useUi } from "@/lib/ui-store";
+import { signInNameFor } from "@/lib/usernames";
 
 export function UserMenu() {
   const me = useCurrentUser();
@@ -35,7 +36,10 @@ export function UserMenu() {
   if (!me) return null;
 
   const switchTo = (email: string) => {
-    const res = login(email, DEMO_PASSWORD);
+    // School administrators sign in only with their school's code, so switch with that, not the email (spec section 10.1).
+    const st = useStore.getState();
+    const target = st.users.find((x) => x.email === email);
+    const res = login(target ? signInNameFor(target, st.schools) : email, DEMO_PASSWORD);
     if (!res.ok) return toast.error(res.error);
     const u = users.find((x) => x.id === res.userId)!;
     const home = PORTAL_HOME[portalFor(roles.filter((r) => u.roleId === r.id))];

@@ -1,4 +1,5 @@
 import type { School, Student, Teacher, User } from "@/lib/types";
+import { countryOf } from "@/lib/data/geography";
 
 /**
  * Sign-in identities (spec section 10.1).
@@ -101,13 +102,17 @@ export type SignInMatch = { ok: true; userIds: string[]; via: "email" | "platfor
 
 export const SCHOOL_ADMIN_ROLE = "role_school_admin";
 
-/** The codes a school administrator signs in with: the school's WAEC code and GES EMIS code (spec section 10.1). */
+/**
+ * The codes a school administrator signs in with (spec section 10.1): the code the school's
+ * education ministry gave it (the GES EMIS code in Ghana, the Código da Escola in Mozambique…)
+ * and, where WAEC runs the exams, its WAEC code.
+ */
 export const schoolSignInCodes = (school: Pick<School, "waecCode" | "emisCode"> | undefined) => [school?.waecCode, school?.emisCode].map((c) => c?.trim() ?? "").filter(Boolean);
 
 /**
- * School administrators of a real school sign in only with the school's WAEC
- * or GES EMIS code — no email or generated number. Until the school has either
- * code (e.g. just bulk-imported), they use their email so they can sign in and
+ * School administrators of a real school sign in only with the school's official
+ * code — no email or generated number. Until the school has a code (e.g. just
+ * bulk-imported), they use their email so they can sign in and
  * complete the profile. The platform-run Vacation workspace has no codes.
  */
 export function signsInWithSchoolCode(user: Pick<User, "roleId" | "schoolId">, schools: School[]) {
@@ -117,8 +122,30 @@ export function signsInWithSchoolCode(user: Pick<User, "roleId" | "schoolId">, s
 }
 
 /**
+ * What this school's sign-in codes are called, in its own country's terms: "WAEC code / GES EMIS code"
+ * for a Ghanaian school with both, "Código da Escola" in Mozambique. Official names, so not translated.
+ */
+export function schoolCodeNames(school: Pick<School, "countryId" | "regionId" | "waecCode" | "emisCode">) {
+  const names = [school.waecCode?.trim() && "WAEC code", school.emisCode?.trim() && countryOf(school).schoolCodeLabel].filter(Boolean);
+  return names.join(" / ");
+}
+
+/**
+ * The name to sign in as this user with, for one-click demo sign-in and account switching:
+ * the school's code for a school administrator (their email is refused), else the email or
+ * platform username.
+ */
+export function signInNameFor(user: User, schools: School[]) {
+  if (signsInWithSchoolCode(user, schools)) {
+    const code = schoolSignInCodes(schools.find((x) => x.id === user.schoolId))[0];
+    if (code) return code;
+  }
+  return user.email ?? user.username ?? "";
+}
+
+/**
  * Resolves what someone typed on the sign-in page (case-insensitive):
- * - school administrators: the school's WAEC code or GES EMIS code;
+ * - school administrators: the school's official code (ministry code or WAEC code);
  * - students: school username, platform username or email;
  * - teachers: staff ID, email or platform username;
  * - everyone else: email or platform username.
@@ -136,7 +163,7 @@ export function resolveSignIn(identifier: string, state: { users: User[]; studen
   }
 
   const adminGuard = (u: User): SignInMatch | null =>
-    signsInWithSchoolCode(u, state.schools) ? { ok: false, error: "School administrators sign in with the school's official code (in Ghana, the WAEC or GES EMIS code)." } : null;
+    signsInWithSchoolCode(u, state.schools) ? { ok: false, error: `School administrators sign in with the school's official code (${schoolCodeNames(state.schools.find((x) => x.id === u.schoolId)!)}), not an email or username.` } : null;
 
   const byEmail = state.users.find((u) => u.email?.toLowerCase() === id);
   if (byEmail) return adminGuard(byEmail) ?? { ok: true, userIds: [byEmail.id], via: "email" };

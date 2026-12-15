@@ -222,7 +222,7 @@ flowchart TB
   <div class="canvas"><div class="stage"><pre class="mermaid">
 flowchart TD
   IN["Email, username, staff ID or school code + password"] --> KIND{"What was typed?"}
-  KIND -->|"WAEC or GES EMIS code"| ADMINS["Administrators of that school"]
+  KIND -->|"School code (ministry or WAEC)"| ADMINS["Administrators of that school"]
   KIND -->|"Email or platform username"| ONE["That user"]
   KIND -->|"School username WAEC-NNNN-YY"| PUPIL["That student"]
   KIND -->|"Staff ID"| STAFF["That teacher"]
@@ -334,7 +334,7 @@ flowchart TD
   BULK --> MISSING{"WAEC, GES EMIS, region or district missing?"}
   MISSING -->|"no"| ACTIVE
   MISSING -->|"yes"| GATE["Admin signs in by email and must complete the profile"]
-  GATE --> CODE["WAEC or GES EMIS code saved"]
+  GATE --> CODE["School code saved"]
   CODE --> ADMINSIGN["Admins now sign in with the school code"]
   CODE --> GEN["Generate student usernames"]
   ACTIVE --> SETUP["Setup guide: sessions, programmes, classes, subjects, people"]
@@ -557,7 +557,7 @@ flowchart LR
   // What each box means and where it lives in the code. Keys: diagram id + node id.
   const D = {
     "overview.SA": ["Super Administrator", "Runs the platform: onboards schools, manages roles and permissions, the programme and subject catalogue, national analytics, Vacation Classes and SCORM export.", ["app/(app)/super-admin/"]],
-    "overview.SCHA": ["School Administrator", "Runs one school: sessions, programmes, classes, subjects, students, teachers, enrolments, grades, attendance and reports. Signs in with the school's WAEC or GES EMIS code.", ["app/(app)/school/"]],
+    "overview.SCHA": ["School Administrator", "Runs one school: sessions, programmes, classes, subjects, students, teachers, enrolments, grades, attendance and reports. Signs in with the school's official code (ministry or WAEC code).", ["app/(app)/school/"]],
     "overview.TCH": ["Teacher", "Builds course content, sets assessments, grades, and runs live classes with the whiteboard, presenting and breakouts. Signs in with staff ID, email or platform username.", ["app/(app)/teacher/"]],
     "overview.STU": ["Student", "Learns in courses, takes quizzes and assignments, joins live classes and watches recordings. Signs in with their school username, platform username or email.", ["app/(app)/student/"]],
     "overview.VCO": ["Vacation coordinator", "A school administrator of the Vacation Classes workspace: bundles and pricing, registrations and payments, teacher matching.", ["app/(app)/school/vacation/"]],
@@ -584,7 +584,7 @@ flowchart LR
     "signin.IN": ["Sign-in field", "Case-insensitive; the same field on the Vacation Classes registration sign-in.", ["app/(auth)/login/page.tsx"]],
     "signin.KIND": ["Resolving the name", "resolveSignIn checks school codes, emails, platform usernames, school usernames and staff IDs in that order.", ["lib/usernames.ts"]],
     "signin.ADMINS": ["School administrators", "A school code can belong to several administrators; each one's own password decides which account opens.", ["lib/store.ts"]],
-    "signin.GUARD": ["School code only", "Once a school has a WAEC or GES EMIS code, its administrators can't sign in by email or a generated number.", ["lib/usernames.ts"]],
+    "signin.GUARD": ["School code only", "Once a school has an official code, its administrators can't sign in by email or a generated number.", ["lib/usernames.ts"]],
     "signin.PUPIL": ["School username", "WAECCODE-NNNN-YY, the same as the Student ID when that uses the WAEC code.", ["lib/usernames.ts", "lib/students.ts"]],
     "signin.STAFF": ["Staff ID", "Entered by the school when adding the teacher.", []],
     "signin.ROLE": ["One role", "Each user has exactly one role; the Permissions page edits one role at a time.", ["lib/permissions.ts", "app/(app)/super-admin/permissions/"]],

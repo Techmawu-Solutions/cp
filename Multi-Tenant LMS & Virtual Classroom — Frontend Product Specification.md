@@ -79,7 +79,7 @@ Katon360 Classroom uses the Katon brand, taken from katon360.com:
 | Symbol | The book in its ring on its own: the collapsed sidebar, the browser tab and the app icons |
 
 - Colours are flat. The gradients on Katon's website are deliberately not used.
-- The logo's letters take the text colour of the place they stand in, and the emblem turns white on dark backgrounds, so the logo reads on a navy panel, in dark mode and on a school's own sidebar colour.
+- The logo's letters take the text colour of the place they stand in, and the emblem always keeps its colours (a brighter shade of its purple on dark backgrounds), so the logo reads on a navy panel, in dark mode and on a school's own sidebar colour.
 - If the Super Administrator renames the platform, the new name in text stands beside the emblem in place of the wordmark.
 - The light and dark versions are both defined in `app/globals.css`.
 - A school's own logo and colours (section 5.3) replace the primary and sidebar colours for everyone in that school. Katon blue and Katon navy are among the presets.
@@ -806,11 +806,11 @@ The school username is a **sign-in name**; the Student ID (Section 22.1) is the 
 
 ## School administrators — school code only
 
-School administrators sign in **only** with their school's **WAEC code** or **GES EMIS code** (either one; in other countries, the ministry's school code, and the WAEC code where the school has one) and their own password. They are **not** given a generated sign-in number, and their email does not work on the sign-in page once the school has a code.
+School administrators sign in **only** with their school's **official code** and their own password: the code its education ministry gave it (the GES EMIS code in Ghana, the Código da Escola in Mozambique, the NEMIS school code in Nigeria…) or, where WAEC runs the exams and the school has one, its **WAEC code**. Either works. They are **not** given a generated sign-in number, and their email does not work on the sign-in page once the school has a code.
 
 - A school can have more than one administrator; they all use the school's code, and each one's own password decides which account signs in.
-- **Until the school has a WAEC or GES EMIS code** (e.g. it was bulk-imported without them, section 5.1), its administrator signs in with their email so they can complete the profile (Section 5.2). As soon as a code is saved, they are told to sign in with the school code from then on.
-- The platform-run Vacation Classes workspace has no WAEC/EMIS code, so its coordinators sign in with their email.
+- **Until the school has an official code** (e.g. it was bulk-imported without one, section 5.1), its administrator signs in with their email so they can complete the profile (Section 5.2). As soon as a code is saved, they are told to sign in with the school code from then on.
+- The platform-run Vacation Classes workspace has no official code, so its coordinators sign in with their email.
 
 ## Staff ID (teachers)
 
@@ -822,7 +822,7 @@ School administrators sign in **only** with their school's **WAEC code** or **GE
 The sign-in page has a single **"Email, username, staff ID or school code"** field and a password:
 
 ```text
-School administrators → school WAEC code · school GES EMIS code (only)
+School administrators → the school's ministry code (GES EMIS, Código da Escola…) · its WAEC code, if any (only)
 Students              → school username (WAEC prefix) · platform username · email
 Teachers              → staff ID · email · platform username
 Everyone else         → email · platform username
@@ -4254,3 +4254,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | Phones: the top bar shows the language as an icon and the school's name on up to two lines; Messages fill the screen, with the less-used chat and composer buttons under More and + | 6.5, 41.2 |
 | Dec 2026 | Teachers mark uploaded PDFs and pictures on the document: numbered comments on a spot or an area, ticks and crosses; students see them once the work is graded | 37.2, 58.1 |
 | Dec 2026 | Katon360 Classroom Open previews link to the lesson on Open (the video's own lesson, or the first lesson), not only the course; the login page's demo accounts are a collapsible section, closed until opened | 10.1, 49.2 |
+| Dec 2026 | School code wording works for every country (ministry code, or WAEC code where the school has one), not only Ghana's WAEC and GES EMIS codes; switching to a school administrator from the account menu signs in with the school's code; the Katon Classroom emblem keeps its colours in dark mode and on dark backgrounds | 2.1, 10.1 |
