@@ -3,7 +3,7 @@
 import { StudentName } from "@/components/common/student-name";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Upload, ArrowRightLeft, KeyRound } from "lucide-react";
+import { Plus, Upload, ArrowRightLeft, KeyRound, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import type { Student } from "@/lib/types";
 import { knownPupils, nextStudentNumbers, pupilKey, studentRules, takenIndexNumbers } from "@/lib/students";
 import { needsActivation } from "@/lib/activation";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
+import { AdmitTransferDialog } from "@/components/school/student-moves";
 
 /** Student management (spec section 22). */
 export default function StudentsPage() {
@@ -45,6 +46,7 @@ function Students() {
   const users = useStore((s) => s.users);
   const editable = useSessionEditable();
   const [creating, setCreating] = useState(false);
+  const [admitting, setAdmitting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [moveOpen, setMoveOpen] = useState(false);
   const [slipsFor, setSlipsFor] = useState<string[]>([]);
@@ -76,6 +78,11 @@ function Students() {
                 <LinkButton href="/school/students/import" variant="outline">
                   <Upload /> Import
                 </LinkButton>
+              )}
+              {me?.can("students.transfer") && (
+                <Button variant="outline" onClick={() => setAdmitting(true)}>
+                  <LogIn /> Admit transfer student
+                </Button>
               )}
               {me?.can("students.create") && (
                 <Button onClick={() => setCreating(true)}>
@@ -111,6 +118,7 @@ function Students() {
         initialSort={{ key: "name", dir: "asc" }}
         filters={[
           { key: "class", label: "Classes", options: [{ value: "__none", label: "Not in a class" }, ...d.classes.map((c) => ({ value: c.id, label: c.name }))], predicate: (s, v) => (v === "__none" ? !d.classOf.has(s.id) : d.classOf.get(s.id) === v) },
+          { key: "status", label: "Statuses", options: [{ value: "active", label: "Current" }, { value: "transferred", label: "Transferred" }, { value: "withdrawn", label: "Withdrawn" }, { value: "graduated", label: "Graduated" }], predicate: (s, v) => s.status === v },
           { key: "gender", label: "Genders", options: [{ value: "F", label: "Female" }, { value: "M", label: "Male" }], predicate: (s, v) => s.gender === v },
           { key: "signin", label: "Sign-in", options: [{ value: "slip", label: "Needs a sign-in slip" }, { value: "never", label: "Never signed in" }], predicate: (s, v) => (v === "slip" ? needsSlip(s) : !lastActive(s)) },
         ]}
@@ -139,7 +147,7 @@ function Students() {
         emptyTitle="No students in this session"
         emptyAction={<LinkButton href="/school/students/import">Import students</LinkButton>}
         columns={[
-          { key: "name", header: "Student", sort: (s) => `${s.lastName} ${s.firstName}`, cell: (s) => <StudentName student={s} /> },
+          { key: "name", header: "Student", sort: (s) => `${s.lastName} ${s.firstName}`, cell: (s) => (s.status === "active" ? <StudentName student={s} /> : <span className="flex items-center gap-2"><StudentName student={s} /><StatusBadge status={s.status} /></span>) },
           { key: "num", header: "Student ID", sort: (s) => s.studentNumber, cell: (s) => <code className="text-xs">{s.studentNumber}</code> },
           { key: "index", header: "Index no.", sort: (s) => s.indexNumber ?? "", cell: (s) => (s.indexNumber ? <code className="text-xs tracking-wide">{s.indexNumber}</code> : <span className="text-xs text-muted-foreground">Not recorded</span>) },
           {
@@ -185,6 +193,7 @@ function Students() {
         </DialogContent>
       </Dialog>
 
+      <AdmitTransferDialog open={admitting} onOpenChange={setAdmitting} />
       {d.schoolId && <SignInSlipsDialog open={slipsFor.length > 0} onOpenChange={(o) => !o && setSlipsFor([])} schoolId={d.schoolId} studentIds={slipsFor} />}
 
       <Dialog open={moveOpen} onOpenChange={setMoveOpen}>

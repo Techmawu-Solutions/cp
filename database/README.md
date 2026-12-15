@@ -64,6 +64,11 @@ erDiagram
   schools ||--o{ school_levels : "class levels"
   academic_sessions ||--o{ promotion_runs : "filled by"
   promotion_runs ||--o{ promotion_outcomes : "one per student"
+  students ||--o{ class_moves : "moves class"
+  class_moves ||--o{ past_enrollments : "ended"
+  students ||--o{ student_transfers : "transferred out"
+  student_transfers ||--o{ student_transfer_transcripts : "shares"
+  student_transfer_transcripts ||--o{ student_transfer_transcript_subjects : "one per subject"
   teachers ||--o{ teaching_assignments : teaches
   subjects ||--o{ teaching_assignments : "taught in"
   students ||--o{ enrollments : "registers for"
@@ -110,7 +115,7 @@ erDiagram
 | Platform | `platform_settings`, `countries`, `regions`, `districts`, `catalogue_programmes`, `catalogue_subjects`, `catalogue_subject_programmes` |
 | Tenants | `schools`, `school_categories`, `school_levels`, `school_identifier_schemes`, `school_identifiers` |
 | Access | `permissions`, `roles`, `role_permissions`, `users`, `user_activation_codes`, `password_reset_tokens`, `guardian_links` |
-| Academic | `academic_years`, `academic_sessions`, `vacation_batches`, `catalogue_requests`, `programmes`, `teachers`, `classes`, `subjects`, `students`, `student_subject_interests`, `class_placements`, `promotion_runs`, `promotion_outcomes`, `teaching_assignments`, `enrollments` |
+| Academic | `academic_years`, `academic_sessions`, `vacation_batches`, `catalogue_requests`, `programmes`, `teachers`, `classes`, `subjects`, `students`, `student_subject_interests`, `class_placements`, `promotion_runs`, `promotion_outcomes`, `class_moves`, `teaching_assignments`, `enrollments`, `past_enrollments`, `student_transfers`, `student_transfer_transcripts`, `student_transfer_transcript_subjects` |
 | Files | `files` |
 | LMS | `courses`, `course_modules`, `content_items`, `content_learning_statements`, `lesson_progress`, `library_topics`, `library_materials`, `library_progress` |
 | SCORM | `scorm_packages`, `scorm_scos`, `scorm_attempts` |
@@ -152,6 +157,12 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `schools[].progressionModel` (unset = from the categories) | `schools.progression_model` (set by the Super Administrator, spec section 22.4) |
 | `students[].graduatedOn`, `cohortLabel`, `alumniAccessUntil` | `students.graduated_on`, `cohort_label`, `alumni_access_until` |
 | `promotionRuns` (`outcomes`) | `promotion_runs`, `promotion_outcomes` |
+| `classMoves` | `class_moves` (spec section 22.5) |
+| `pastEnrollments` (`until`, `moveId`) | `past_enrollments` (`until_date`, `move_id`) |
+| `enrollments[].from`, `until` | `enrollments.from_date`, `until_date` |
+| `students[].transferredOn` | `students.transferred_on`; `status` = `transferred` |
+| `students[].transferOutId`, `transferInId` | not columns: `student_transfers.from_student_id` / `to_student_id` |
+| `studentTransfers` (`transcript[].subjects`) | `student_transfers`, `student_transfer_transcripts`, `student_transfer_transcript_subjects` (spec section 22.6) |
 | `modules` | `course_modules` |
 | `contents` (`learningOutcomes`, `learningIndicators`) | `content_items`, `content_learning_statements` |
 | `contents[].scorm` | `scorm_packages`, `scorm_scos` |

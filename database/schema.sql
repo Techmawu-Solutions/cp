@@ -524,7 +524,12 @@ CREATE TABLE students (
   -- JHS index + two-digit admission year (12 digits), unique platform-wide. SHS and
   -- TVET in Ghana only; a JHS admission year would make a different number.
   index_number      CHAR(12) NULL UNIQUE,
-  status            ENUM('active','withdrawn','graduated') NOT NULL DEFAULT 'active',
+  -- 'transferred': moved to another school (spec section 22.6). The row stays,
+  -- read-only; the receiving school has its own row for the same user. The
+  -- transfer itself is in student_transfers (from_student_id / to_student_id).
+  status            ENUM('active','withdrawn','graduated','transferred') NOT NULL DEFAULT 'active',
+  -- The day the transfer took effect: work due from it no longer counts here.
+  transferred_on    DATE NULL,
   -- Graduation (spec section 22.4). Graduates sign in read-only until
   -- alumni_access_until (inclusive); NULL = no access after graduating.
   graduated_on        DATE NULL,
@@ -622,7 +627,7 @@ CREATE TABLE promotion_outcomes (
   outcome              ENUM('promote','repeat','graduate','leave') NOT NULL,
   -- The class in the target session; set for 'promote' and 'repeat' only.
   to_class_id          BIGINT UNSIGNED NULL,
-  previous_status      ENUM('active','withdrawn','graduated') NOT NULL,
+  previous_status      ENUM('active','withdrawn','graduated','transferred') NOT NULL,
   previous_user_status ENUM('active','invited','disabled') NOT NULL,
   UNIQUE KEY promotion_outcomes_run_student (run_id, student_id),
   KEY promotion_outcomes_student_idx (student_id),
@@ -630,6 +635,31 @@ CREATE TABLE promotion_outcomes (
   CONSTRAINT promotion_outcomes_student FOREIGN KEY (student_id)    REFERENCES students (id) ON DELETE CASCADE,
   CONSTRAINT promotion_outcomes_from    FOREIGN KEY (from_class_id) REFERENCES classes (id),
   CONSTRAINT promotion_outcomes_to      FOREIGN KEY (to_class_id)   REFERENCES classes (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A student moved to another class part-way through a session (spec section 22.5).
+-- class_placements then holds the new class; the registrations the move ended are
+-- kept in past_enrollments. Before the session starts a move is just a new placement
+-- and leaves no row here.
+CREATE TABLE class_moves (
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id     BIGINT UNSIGNED NOT NULL,
+  session_id    BIGINT UNSIGNED NOT NULL,
+  student_id    BIGINT UNSIGNED NOT NULL,
+  from_class_id BIGINT UNSIGNED NOT NULL,
+  to_class_id   BIGINT UNSIGNED NOT NULL,
+  -- First day in the new class: work due before it counts in the old class.
+  moved_on      DATE NOT NULL,
+  reason        VARCHAR(500) NULL,
+  created_by    BIGINT UNSIGNED NOT NULL,
+  created_at    DATETIME NULL,
+  KEY class_moves_student_idx (student_id, session_id),
+  CONSTRAINT class_moves_school  FOREIGN KEY (school_id)     REFERENCES schools (id),
+  CONSTRAINT class_moves_session FOREIGN KEY (session_id)    REFERENCES academic_sessions (id),
+  CONSTRAINT class_moves_student FOREIGN KEY (student_id)    REFERENCES students (id) ON DELETE CASCADE,
+  CONSTRAINT class_moves_from    FOREIGN KEY (from_class_id) REFERENCES classes (id),
+  CONSTRAINT class_moves_to      FOREIGN KEY (to_class_id)   REFERENCES classes (id),
+  CONSTRAINT class_moves_creator FOREIGN KEY (created_by)    REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Teacher ↔ subject ↔ class (spec section 20): one teacher per subject per class.
@@ -659,6 +689,11 @@ CREATE TABLE enrollments (
   class_id    BIGINT UNSIGNED NOT NULL,
   subject_id  BIGINT UNSIGNED NOT NULL,
   enrolled_at DATETIME NOT NULL,
+  -- Joined the class part-way through, by a class change or a transfer (spec
+  -- sections 22.5 and 22.6): work due before this day doesn't count for them.
+  from_date   DATE NULL,
+  -- Transferred to another school part-way through: work due from this day doesn't count.
+  until_date  DATE NULL,
   UNIQUE KEY enrollments_student_subject (session_id, student_id, subject_id),
   KEY enrollments_class_subject_idx (class_id, subject_id),
   CONSTRAINT enrollments_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
@@ -666,6 +701,98 @@ CREATE TABLE enrollments (
   CONSTRAINT enrollments_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
   CONSTRAINT enrollments_class   FOREIGN KEY (class_id)   REFERENCES classes (id),
   CONSTRAINT enrollments_subject FOREIGN KEY (subject_id) REFERENCES subjects (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Registrations a class change ended (spec section 22.5): the old class's gradebooks
+-- keep the student, counting only work due between from_date and until_date.
+-- move_id is the class move; for a returning transfer student it is NULL.
+CREATE TABLE past_enrollments (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id   BIGINT UNSIGNED NOT NULL,
+  session_id  BIGINT UNSIGNED NOT NULL,
+  student_id  BIGINT UNSIGNED NOT NULL,
+  class_id    BIGINT UNSIGNED NOT NULL,
+  subject_id  BIGINT UNSIGNED NOT NULL,
+  enrolled_at DATETIME NOT NULL,
+  from_date   DATE NULL,
+  -- The day they moved out (exclusive): work due before it counts.
+  until_date  DATE NOT NULL,
+  move_id     BIGINT UNSIGNED NULL,
+  KEY past_enrollments_student_idx (student_id, session_id),
+  KEY past_enrollments_class_subject_idx (class_id, subject_id),
+  CONSTRAINT past_enrollments_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
+  CONSTRAINT past_enrollments_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id),
+  CONSTRAINT past_enrollments_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
+  CONSTRAINT past_enrollments_class   FOREIGN KEY (class_id)   REFERENCES classes (id),
+  CONSTRAINT past_enrollments_subject FOREIGN KEY (subject_id) REFERENCES subjects (id),
+  CONSTRAINT past_enrollments_move    FOREIGN KEY (move_id)    REFERENCES class_moves (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A student moving to another school (spec section 22.6). The sending school
+-- issues a one-time code (hash only, like user_activation_codes); the receiving
+-- school enters it with the student's date of birth, which creates its own
+-- students row for the same user. Only to_school_id can use the code when it is
+-- set; a school not on the platform is only named.
+CREATE TABLE student_transfers (
+  id                   BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id              BIGINT UNSIGNED NOT NULL,
+  from_school_id       BIGINT UNSIGNED NOT NULL,
+  from_student_id      BIGINT UNSIGNED NOT NULL,
+  to_school_id         BIGINT UNSIGNED NULL,
+  to_school_name       VARCHAR(190) NOT NULL,
+  transferred_on       DATE NOT NULL,
+  reason               VARCHAR(500) NULL,            -- seen by the sending school only
+  last_class_name      VARCHAR(80) NULL,
+  code_hash            VARCHAR(255) NOT NULL UNIQUE,
+  code_expires_at      DATETIME NOT NULL,
+  -- Wrong dates of birth with the right code; 5 lock it.
+  attempts             TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  status               ENUM('pending','accepted','cancelled') NOT NULL DEFAULT 'pending',
+  -- What cancelling puts back on the account.
+  previous_user_status ENUM('active','invited','disabled') NOT NULL,
+  created_by           BIGINT UNSIGNED NOT NULL,
+  accepted_at          DATETIME NULL,
+  accepted_by          BIGINT UNSIGNED NULL,
+  to_student_id        BIGINT UNSIGNED NULL,
+  cancelled_at         DATETIME NULL,
+  cancelled_by         BIGINT UNSIGNED NULL,
+  created_at           DATETIME NULL,
+  updated_at           DATETIME NULL,
+  KEY student_transfers_user_idx (user_id, status),
+  KEY student_transfers_from_idx (from_student_id),
+  CONSTRAINT student_transfers_user         FOREIGN KEY (user_id)         REFERENCES users (id),
+  CONSTRAINT student_transfers_from_school  FOREIGN KEY (from_school_id)  REFERENCES schools (id),
+  CONSTRAINT student_transfers_from_student FOREIGN KEY (from_student_id) REFERENCES students (id),
+  CONSTRAINT student_transfers_to_school    FOREIGN KEY (to_school_id)    REFERENCES schools (id),
+  CONSTRAINT student_transfers_to_student   FOREIGN KEY (to_student_id)   REFERENCES students (id),
+  CONSTRAINT student_transfers_creator      FOREIGN KEY (created_by)      REFERENCES users (id),
+  CONSTRAINT student_transfers_acceptor     FOREIGN KEY (accepted_by)     REFERENCES users (id),
+  CONSTRAINT student_transfers_canceller    FOREIGN KEY (cancelled_by)    REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The transcript the sending school chose to share, copied on the day of the
+-- transfer so it never changes: one row per session at that school...
+CREATE TABLE student_transfer_transcripts (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  transfer_id     BIGINT UNSIGNED NOT NULL,
+  position        SMALLINT UNSIGNED NOT NULL,
+  session_label   VARCHAR(120) NOT NULL,    -- "2026/2027 First Term"
+  class_name      VARCHAR(80) NOT NULL,
+  -- Share of finished live classes attended, 0-100; NULL when there were none.
+  live_attendance TINYINT UNSIGNED NULL,
+  UNIQUE KEY student_transfer_transcripts_order (transfer_id, position),
+  CONSTRAINT student_transfer_transcripts_transfer FOREIGN KEY (transfer_id) REFERENCES student_transfers (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ...and one row per subject in it. percent is NULL when nothing was marked.
+CREATE TABLE student_transfer_transcript_subjects (
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  transcript_id BIGINT UNSIGNED NOT NULL,
+  subject_name  VARCHAR(120) NOT NULL,
+  percent       TINYINT UNSIGNED NULL,
+  grade         VARCHAR(4) NULL,           -- "B2"
+  KEY student_transfer_transcript_subjects_idx (transcript_id),
+  CONSTRAINT student_transfer_transcript_subjects_transcript FOREIGN KEY (transcript_id) REFERENCES student_transfer_transcripts (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------

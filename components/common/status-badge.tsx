@@ -32,6 +32,7 @@ const STATUS_TONE: Record<string, Tone> = {
   archived: "gray",
   inactive: "gray",
   graduated: "violet",
+  transferred: "violet",
   excused: "violet",
   suspended: "red",
   absent: "red",

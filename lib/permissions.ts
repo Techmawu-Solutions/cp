@@ -39,6 +39,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ["import", "Import students"],
     ["export", "Export students"],
     ["promote", "Promote and graduate students"],
+    ["transfer", "Transfer students to and from other schools"],
   ]),
   // Only has an effect where the Super Administrator turned parent access on for the school (spec section 22.3).
   group("guardians", "Parents & guardians", [

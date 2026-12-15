@@ -21,8 +21,11 @@ import type {
   MeetingHours,
   Message,
   AuditLog,
+  ClassMove,
   ClassPlacement,
   ContentItem,
+  PastEnrollment,
+  StudentTransfer,
   Course,
   CourseModule,
   Enrollment,
@@ -141,9 +144,14 @@ export interface DB {
   learningEvents: LearningEvent[];
   /** Students moved into a new academic year (spec section 22.4). */
   promotionRuns: PromotionRun[];
+  /** Students moved to another class part-way through a session, and the registrations they left (spec section 22.5). */
+  classMoves: ClassMove[];
+  pastEnrollments: PastEnrollment[];
+  /** Students moving between schools (spec section 22.6). */
+  studentTransfers: StudentTransfer[];
 }
 
-export const DB_VERSION = 50;
+export const DB_VERSION = 51;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -309,6 +317,9 @@ export function createSeed(now = new Date()): DB {
     videoAiSuggestions: [],
     learningEvents: [],
     promotionRuns: [],
+    classMoves: [],
+    pastEnrollments: [],
+    studentTransfers: [],
   };
 
   // ---------------------------------------------------------------- roles

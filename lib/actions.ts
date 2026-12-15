@@ -15,6 +15,7 @@ import type {
   Assessment,
   AttendanceRecord,
   CatalogueProgramme,
+  ClassMove,
   ClassPlacement,
   Enrollment,
   CatalogueSubject,
@@ -294,7 +295,7 @@ function patchPeople(students: Map<ID, Partial<Student>>, users: Map<ID, Partial
 }
 
 /** A student leaving the school keeps their sign-in only for alumni access, or while they still study elsewhere (e.g. Vacation Classes). */
-function userStatusAfterLeaving(userId: ID, studentId: ID, keepAccess: boolean): User["status"] {
+export function userStatusAfterLeaving(userId: ID, studentId: ID, keepAccess: boolean): User["status"] {
   const s = S();
   const user = s.users.find((u) => u.id === userId);
   if (!user) return "disabled";
@@ -428,7 +429,8 @@ export function graduateStudents(schoolId: ID, studentIds: ID[], g: GraduationDe
 export function reinstateStudent(studentId: ID) {
   const s = S();
   const st = s.students.find((x) => x.id === studentId);
-  if (!st || st.status === "active") return;
+  // A transfer is undone by cancelling it, while the new school hasn't admitted the student (lib/transfers.ts).
+  if (!st || st.status === "active" || st.status === "transferred") return;
   s.update("students", st.id, { status: "active", graduatedOn: undefined, cohortLabel: undefined, alumniAccessUntil: undefined });
   s.update("users", st.userId, { status: "active" });
   s.audit({ schoolId: st.schoolId, action: "Student reinstated", target: `${st.firstName} ${st.lastName}`, category: "user" });
@@ -752,10 +754,92 @@ export function activateAccount(username: string, code: string, password: string
   return res.ok ? { ok: true } : res;
 }
 
-/** Assigns students to a class for the session; optionally registers them for the class's subjects. */
+/**
+ * The subjects a student takes in `classId`: its core subjects, plus the electives
+ * whose catalogue codes they took before (`previousCodes`). With no earlier
+ * subjects they get all of the class's subjects, as in promotion (spec section 22.4).
+ */
+function classSubjectsFor(classId: ID, sessionId: ID, previousCodes: Set<string>): ID[] {
+  const s = S();
+  const subjects = new Map(s.subjects.filter((x) => x.sessionId === sessionId).map((x) => [x.id, x]));
+  const offered = [...new Set(s.teachingAssignments.filter((t) => t.classId === classId).map((t) => t.subjectId))].flatMap((id) => {
+    const subject = subjects.get(id);
+    return subject ? [{ subjectId: subject.id, code: subjectCode(subject), core: !subject.programmeId }] : [];
+  });
+  return subjectsToEnrol(offered, previousCodes);
+}
+
+/** Catalogue codes of the subjects a student is registered for in a session. */
+export function registeredCodes(studentId: ID, sessionId: ID): Set<string> {
+  const s = S();
+  const subjects = new Map(s.subjects.map((x) => [x.id, x]));
+  return new Set(
+    s.enrollments
+      .filter((e) => e.studentId === studentId && e.sessionId === sessionId)
+      .flatMap((e) => {
+        const subject = subjects.get(e.subjectId);
+        return subject ? [subjectCode(subject)] : [];
+      }),
+  );
+}
+
+/** Registers a student for a class's subjects, from `from` (YYYY-MM-DD) when they join part-way through. */
+export function registerForClass(schoolId: ID, sessionId: ID, studentId: ID, classId: ID, previousCodes: Set<string>, from?: string): Enrollment[] {
+  const at = new Date().toISOString();
+  return classSubjectsFor(classId, sessionId, previousCodes).map((subjectId) => ({ id: uid("enr"), schoolId, sessionId, studentId, classId, subjectId, enrolledAt: at, ...(from ? { from } : {}) }));
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Moves a student to another class part-way through a session (spec section 22.5).
+ * Their registrations in the old class are kept as past registrations, so work due
+ * before `movedOn` still counts there; in the new class they take its core subjects
+ * and the electives they had, and only work due from `movedOn` counts. Before the
+ * session starts nothing has happened yet, so the student is simply placed again.
+ */
+export function changeClass(studentId: ID, sessionId: ID, toClassId: ID, opts: { movedOn?: string; reason?: string } = {}): { ok: true; move?: ClassMove } | { ok: false; error: string } {
+  const s = S();
+  const session = s.academicSessions.find((x) => x.id === sessionId);
+  const student = s.students.find((x) => x.id === studentId);
+  const placement = s.placements.find((p) => p.studentId === studentId && p.sessionId === sessionId);
+  const to = s.classes.find((c) => c.id === toClassId && c.sessionId === sessionId);
+  if (!session || !student || !to) return { ok: false, error: "Choose a class in this session." };
+  if (session.status === "closed") return { ok: false, error: "This session is closed, so its classes can't change." };
+  if (student.status !== "active") return { ok: false, error: "Only current students can change class." };
+  if (!placement) return { ok: false, error: "This student isn't in a class this session yet. Assign them to one instead." };
+  if (placement.classId === toClassId) return { ok: false, error: "The student is already in this class." };
+  const movedOn = opts.movedOn ?? today();
+  const started = movedOn > session.startDate;
+  if (started && movedOn > today()) return { ok: false, error: "The move can't be in the future." };
+  if (movedOn > session.endDate) return { ok: false, error: "That date is after this session ends." };
+
+  const codes = registeredCodes(studentId, sessionId);
+  const old = s.enrollments.filter((e) => e.studentId === studentId && e.sessionId === sessionId);
+  const from = s.classes.find((c) => c.id === placement.classId);
+  const me = s.users.find((u) => u.id === s.userId);
+  const move: ClassMove | undefined = started ? { id: uid("mov"), schoolId: student.schoolId, sessionId, studentId, fromClassId: placement.classId, toClassId, movedOn, reason: opts.reason?.trim() || undefined, createdAt: new Date().toISOString(), createdBy: me?.id ?? "system" } : undefined;
+  const fresh = registerForClass(student.schoolId, sessionId, studentId, toClassId, codes, started ? movedOn : undefined);
+  const oldIds = new Set(old.map((e) => e.id));
+  s.mutate((db) => ({
+    placements: db.placements.map((p) => (p.id === placement.id ? { ...p, classId: toClassId } : p)),
+    enrollments: [...db.enrollments.filter((e) => !oldIds.has(e.id)), ...fresh],
+    ...(move ? { classMoves: [...db.classMoves, move], pastEnrollments: [...db.pastEnrollments, ...old.map((e) => ({ ...e, until: movedOn, moveId: move.id }))] } : {}),
+  }));
+  s.notify({ userId: student.userId, schoolId: student.schoolId, kind: "system", title: "You've moved class", body: `You're now in ${to.name}${started ? ` from ${new Date(`${movedOn}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}. Your subjects and timetable follow your new class.`, href: "/student/classes" });
+  s.audit({ schoolId: student.schoolId, action: "Student changed class", target: `${student.firstName} ${student.lastName}: ${from?.name ?? "?"} → ${to.name}${started ? ` from ${movedOn}` : ""}`, category: "academic" });
+  return { ok: true, move };
+}
+
+/** Assigns students to a class for the session; optionally registers them for the class's subjects. Students already in another class move there (changeClass). */
 export function placeStudents(schoolId: ID, sessionId: ID, studentIds: ID[], classId: ID, opts: { autoEnroll?: boolean; silent?: boolean } = {}) {
   const s = S();
-  s.removeWhere("placements", (p) => p.sessionId === sessionId && studentIds.includes(p.studentId));
+  const placed = new Map(s.placements.filter((p) => p.sessionId === sessionId && studentIds.includes(p.studentId)).map((p) => [p.studentId, p.classId]));
+  // Moving a placed student keeps their earlier work with their old class and their registrations matching the new one.
+  const moving = studentIds.filter((id) => placed.has(id) && placed.get(id) !== classId && s.students.find((x) => x.id === id)?.status === "active");
+  for (const id of moving) changeClass(id, sessionId, classId);
+  studentIds = studentIds.filter((id) => !placed.has(id));
+  if (!studentIds.length) return;
   s.insertMany("placements", studentIds.map((studentId) => ({ id: uid("plc"), schoolId, sessionId, studentId, classId })));
   if (opts.autoEnroll) {
     const subjectIds = [...new Set(s.teachingAssignments.filter((t) => t.classId === classId).map((t) => t.subjectId))];
@@ -837,7 +921,8 @@ export function importCatalogueSubjects(countryId: ID, rows: Omit<CatalogueSubje
 export function notifyCourseStudents(course: Course, n: { kind: Parameters<ReturnType<typeof S>["notify"]>[0]["kind"]; title: string; body: string; href: string }) {
   const s = S();
   const studentIds = new Set(s.enrollments.filter((e) => e.classId === course.classId && e.subjectId === course.subjectId).map((e) => e.studentId));
-  for (const st of s.students.filter((x) => studentIds.has(x.id))) s.notify({ userId: st.userId, schoolId: course.schoolId, ...n });
+  // Students who have left (transferred, withdrawn) keep their registrations as a record but get no news.
+  for (const st of s.students.filter((x) => studentIds.has(x.id) && x.status === "active")) s.notify({ userId: st.userId, schoolId: course.schoolId, ...n });
 }
 
 export function publishAssessment(a: Assessment) {

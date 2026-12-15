@@ -5,7 +5,7 @@ import { useStore } from "@/lib/store";
 import { useScope } from "@/lib/session";
 import { indexBy } from "@/lib/helpers";
 import { markQuestion } from "@/lib/questions";
-import type { Assessment, Course, ID, Student, Submission } from "@/lib/types";
+import type { Assessment, Course, Enrollment, ID, PastEnrollment, Student, Submission } from "@/lib/types";
 
 /**
  * Everything a school-scoped screen needs, filtered to the current tenant and
@@ -25,6 +25,8 @@ export function useSchoolData() {
     const teachingAssignments = inSession(s.teachingAssignments);
     const placements = inSession(s.placements);
     const enrollments = inSession(s.enrollments);
+    const pastEnrollments = inSession(s.pastEnrollments);
+    const classMoves = inSession(s.classMoves);
     const courses = inSession(s.courses);
     const assessments = inSession(s.assessments);
     const liveSessions = inSession(s.liveSessions);
@@ -54,6 +56,8 @@ export function useSchoolData() {
       teachingAssignments,
       placements,
       enrollments,
+      pastEnrollments,
+      classMoves,
       courses,
       assessments,
       submissions,
@@ -84,30 +88,73 @@ export function useSchoolData() {
 
 export type SchoolData = ReturnType<typeof useSchoolData>;
 
+/**
+ * When a student was in a class, for those who joined or left it part-way through
+ * the session (spec section 22.5): `from` is their first day, `until` the day they
+ * moved out. Plain dates, YYYY-MM-DD.
+ */
+export interface ClassWindow {
+  from?: string;
+  until?: string;
+}
+
+/** Whether work due on `dueDate` counts for a student in the class for `window`. */
+export const countsInWindow = (dueDate: string, window: ClassWindow | undefined) => {
+  const day = dueDate.slice(0, 10);
+  return (!window?.from || day >= window.from) && (!window?.until || day < window.until);
+};
+
+/** The window a student's registration gives them in one course's class. */
+export function classWindow(course: Pick<Course, "classId" | "subjectId">, studentId: ID, data: { enrollments: Enrollment[]; pastEnrollments?: PastEnrollment[] }): ClassWindow | undefined {
+  const match = (e: Enrollment) => e.studentId === studentId && e.classId === course.classId && e.subjectId === course.subjectId;
+  const current = data.enrollments.find(match);
+  if (current) return current.from || current.until ? { from: current.from, until: current.until } : undefined;
+  const past = data.pastEnrollments?.find(match);
+  return past ? { from: past.from, until: past.until } : undefined;
+}
+
 /** Scores per student for one course, grouped the way the gradebook shows them (spec section 38). */
-export function gradebook(course: Course, data: Pick<SchoolData, "assessments" | "submissions" | "placements" | "byId">) {
+export function gradebook(course: Course, data: Pick<SchoolData, "assessments" | "submissions" | "placements" | "byId"> & Partial<Pick<SchoolData, "enrollments" | "pastEnrollments" | "classMoves">>) {
   const assessments = data.assessments.filter((a) => a.courseId === course.id && a.status !== "draft").sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const byName = (a: Student, b: Student) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName);
   const roster = data.placements
     .filter((p) => p.classId === course.classId)
     .map((p) => data.byId.student.get(p.studentId))
     .filter((x): x is Student => !!x)
-    .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
+    .sort(byName);
+  // Students who moved to another class part-way through: their work from before the move stays here (spec section 22.5).
+  const inRoster = new Set(roster.map((s) => s.id));
+  const movedOut = (data.pastEnrollments ?? [])
+    .filter((e) => e.classId === course.classId && e.subjectId === course.subjectId && !inRoster.has(e.studentId))
+    .flatMap((e) => {
+      const student = data.byId.student.get(e.studentId);
+      const move = data.classMoves?.find((m) => m.id === e.moveId);
+      return student ? [{ student, window: { from: e.from, until: e.until } as ClassWindow, movedTo: move?.toClassId }] : [];
+    })
+    .sort((a, b) => byName(a.student, b.student));
   const subIndex = new Map<string, Submission>();
   for (const sub of data.submissions) subIndex.set(`${sub.assessmentId}:${sub.studentId}`, sub);
 
-  const rows = roster.map((student) => {
-    const cells = assessments.map((a) => subIndex.get(`${a.id}:${student.id}`) ?? null);
+  const row = (student: Student, window: ClassWindow | undefined, movedTo?: ID) => {
+    // Work due while the student wasn't in this class shows as not counted, not as zero.
+    const counts = assessments.map((a) => countsInWindow(a.dueDate, window));
+    const cells = assessments.map((a, i) => (counts[i] ? (subIndex.get(`${a.id}:${student.id}`) ?? null) : null));
     const earned = cells.reduce((acc, c) => acc + (c?.score ?? 0), 0);
-    const possible = assessments.reduce((acc, a, i) => acc + (cells[i]?.score != null || a.status === "closed" ? a.totalMarks : 0), 0);
-    return { student, cells, earned, possible, percent: possible ? (earned / possible) * 100 : null };
-  });
+    const possible = assessments.reduce((acc, a, i) => acc + (counts[i] && (cells[i]?.score != null || a.status === "closed") ? a.totalMarks : 0), 0);
+    return { student, cells, counts, window, movedTo, earned, possible, percent: possible ? (earned / possible) * 100 : null };
+  };
+  const rows = [
+    ...roster.map((student) => row(student, data.enrollments ? classWindow(course, student.id, { enrollments: data.enrollments }) : undefined)),
+    ...movedOut.map((m) => row(m.student, m.window, m.movedTo)),
+  ];
   return { assessments, rows };
 }
 
-/** Percentage per assessment type for one student in one course (spec section 39). */
-export function studentPerformance(studentId: ID, assessments: Assessment[], submissions: Submission[]) {
+/** Percentage per assessment type for one student in one course (spec section 39). `window` leaves out work due while they weren't in the class. */
+export function studentPerformance(studentId: ID, assessments: Assessment[], submissions: Submission[], window?: ClassWindow) {
   const byType: Record<string, { earned: number; possible: number }> = {};
   for (const a of assessments) {
+    if (!countsInWindow(a.dueDate, window)) continue;
     const sub = submissions.find((x) => x.assessmentId === a.id && x.studentId === studentId);
     if (sub?.score == null && a.status !== "closed") continue;
     const bucket = (byType[a.type] ??= { earned: 0, possible: 0 });

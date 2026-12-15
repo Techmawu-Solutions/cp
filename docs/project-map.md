@@ -413,4 +413,4 @@ flowchart LR
   PUB --> SW["scorm-content/sw.js"]
 ```
 
-Everything multi-step goes through `lib/actions.ts`, so moving to the Laravel API is a data-layer change.
+Everything multi-step goes through `lib/actions.ts` and its companions `lib/vacation.ts` (Vacation Classes) and `lib/transfers.ts` (transfers between schools), so moving to the Laravel API is a data-layer change.

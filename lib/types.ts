@@ -385,7 +385,13 @@ export interface Student {
   admissionYear?: number;
   /** JHS index + two-digit admission year (12 digits); unique platform-wide (lib/students.ts). */
   indexNumber?: string;
-  status: "active" | "withdrawn" | "graduated";
+  /** `transferred`: moved to another school (spec section 22.6). The record stays here, read-only. */
+  status: "active" | "withdrawn" | "graduated" | "transferred";
+  /** Transfer out: the day the transfer took effect (YYYY-MM-DD) and the transfer. */
+  transferredOn?: string;
+  transferOutId?: ID;
+  /** Transfer in: the transfer this record was admitted from. */
+  transferInId?: ID;
   /** Graduation (spec section 22.4): the day the student completed the school, YYYY-MM-DD. */
   graduatedOn?: string;
   /** "Class of 2027". */
@@ -415,13 +421,89 @@ export interface GuardianLink {
   createdAt: string;
 }
 
-/** Student ↔ class placement for a given session. */
+/** Student ↔ class placement for a given session: the class they are in now. Earlier classes of the session are in ClassMove. */
 export interface ClassPlacement {
   id: ID;
   schoolId: ID;
   sessionId: ID;
   studentId: ID;
   classId: ID;
+}
+
+/**
+ * A student moved to another class part-way through a session (spec section 22.5).
+ * Work due before `movedOn` counts in the old class, work due from it in the new one.
+ */
+export interface ClassMove {
+  id: ID;
+  schoolId: ID;
+  sessionId: ID;
+  studentId: ID;
+  fromClassId: ID;
+  toClassId: ID;
+  /** The student's first day in the new class (YYYY-MM-DD). */
+  movedOn: string;
+  reason?: string;
+  createdAt: string;
+  createdBy: ID;
+}
+
+/**
+ * A subject registration a student had in a class they have since moved out of
+ * (spec section 22.5). Kept so their earlier work still counts in that class's
+ * gradebook and on their record.
+ */
+export interface PastEnrollment extends Enrollment {
+  /** The day they moved out (YYYY-MM-DD): work due before it counts. */
+  until: string;
+  moveId: ID;
+}
+
+/** One session of a transfer transcript: what the sending school shares (spec section 22.6). */
+export interface TranscriptSession {
+  session: string;
+  className: string;
+  subjects: { name: string; percent: number | null; grade?: string }[];
+  /** Share of finished live classes attended, 0–100. */
+  liveAttendance: number | null;
+}
+
+/**
+ * A student moving to another school (spec section 22.6). The sending school
+ * releases them with a one-time transfer code; the receiving school enters it
+ * to admit them, which creates its own student record for the same account.
+ */
+export interface StudentTransfer {
+  id: ID;
+  userId: ID;
+  fromSchoolId: ID;
+  fromStudentId: ID;
+  /** The receiving school when it is on the platform; only that school can use the code. */
+  toSchoolId?: ID;
+  toSchoolName: string;
+  /** The day the transfer takes effect (YYYY-MM-DD): work due from it no longer counts at the sending school. */
+  transferredOn: string;
+  reason?: string;
+  /** The class they were in when they left. */
+  lastClassName?: string;
+  /** Only the hash is kept; a lost slip means issuing a new code. */
+  codeHash: string;
+  codeExpiresAt: string;
+  /** Wrong dates of birth with the right code; too many lock it. */
+  attempts: number;
+  status: "pending" | "accepted" | "cancelled";
+  /** Shared with the receiving school only when the sending school chose to include it. */
+  transcript?: TranscriptSession[];
+  /** What cancelling puts back on the account. */
+  previousUserStatus: "active" | "invited" | "disabled";
+  createdAt: string;
+  createdBy: ID;
+  acceptedAt?: string;
+  acceptedBy?: ID;
+  /** The receiving school's record. */
+  toStudentId?: ID;
+  cancelledAt?: string;
+  cancelledBy?: ID;
 }
 
 export interface Teacher {
@@ -486,6 +568,13 @@ export interface Enrollment {
   classId: ID;
   subjectId: ID;
   enrolledAt: string;
+  /**
+   * Set when the student joined the class part-way through the session, by a class
+   * change or a transfer (YYYY-MM-DD): work due before this day doesn't count for them.
+   */
+  from?: string;
+  /** Set when the student transferred to another school part-way through (spec section 22.6): work due from this day doesn't count. */
+  until?: string;
 }
 
 /** A course is one subject taught to one class in one session (spec section 24). */

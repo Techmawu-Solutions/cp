@@ -1,5 +1,5 @@
 import { isLive } from "@/lib/publishing";
-import { gradeLetter } from "@/lib/queries";
+import { countsInWindow, gradeLetter } from "@/lib/queries";
 import { accessEnded } from "@/lib/promotion";
 import type { DB } from "@/lib/data/seed";
 import type { Assessment, GuardianLink, ID, School, Student } from "@/lib/types";
@@ -23,7 +23,10 @@ export function wardsOf(db: Pick<DB, "guardianLinks" | "students" | "schools">, 
       const student = db.students.find((s) => s.id === link.studentId);
       const school = db.schools.find((s) => s.id === link.schoolId);
       // A graduate's parents follow them only while the graduate's own access lasts (spec section 22.4).
-      return student && school && !accessEnded(student) ? { link, student, school } : null;
+      if (!student || !school || accessEnded(student)) return null;
+      // Once a transferred child is admitted at their new school, parents follow that record instead (spec section 22.6).
+      if (student.status === "transferred" && db.students.some((s) => !!s.transferInId && s.transferInId === student.transferOutId)) return null;
+      return { link, student, school };
     })
     .filter((x): x is { link: GuardianLink; student: Student; school: School } => !!x);
 }
@@ -64,7 +67,14 @@ export function wardReport(db: DB, studentId: ID, now = Date.now()) {
 
   const courseIds = new Set(courses.map((c) => c.id));
   const subjectOf = (courseId: ID) => subjects.find((s) => s.course.id === courseId)?.subject;
-  const assessments = db.assessments.filter((a) => courseIds.has(a.courseId) && a.status !== "draft");
+  // A ward who joined a class part-way through the session isn't marked down for work due before then, nor for work due after a transfer out (spec sections 22.5 and 22.6).
+  const windowOf = new Map(
+    courses.map((c) => {
+      const e = enrolments.find((x) => x.classId === c.classId && x.subjectId === c.subjectId);
+      return [c.id, { from: e?.from, until: e?.until }];
+    }),
+  );
+  const assessments = db.assessments.filter((a) => courseIds.has(a.courseId) && a.status !== "draft" && countsInWindow(a.dueDate, windowOf.get(a.courseId)));
   const submissionFor = (a: Assessment) => db.submissions.find((s) => s.assessmentId === a.id && s.studentId === studentId);
   const work = assessments
     .map((a) => {

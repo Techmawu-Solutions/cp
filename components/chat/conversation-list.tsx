@@ -142,7 +142,7 @@ export function ConversationList({ convos, meId, activeId, onOpen, onNew }: { co
       {/* Hidden chats are one tap away, so a hidden chat is never lost. */}
       {filter !== "hidden" && hiddenCount > 0 && (
         <button type="button" onClick={() => setFilter("hidden")} className="flex w-full shrink-0 items-center justify-center gap-1.5 border-t px-3 py-2.5 text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground">
-          <EyeOff className="size-3.5" /> Hidden chats ({hiddenCount})
+          <EyeOff className="size-3.5" /> {`Hidden chats (${hiddenCount})`}
         </button>
       )}
     </div>

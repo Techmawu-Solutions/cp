@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useSchoolData } from "@/lib/queries";
+import { classWindow, countsInWindow, useSchoolData, type ClassWindow } from "@/lib/queries";
 import { useMyStudent } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { Assessment, ContentItem, Course, Submission } from "@/lib/types";
@@ -19,6 +19,18 @@ export function useStudentData() {
     const enrolled = d.enrollments.filter((e) => e.studentId === student?.id);
     const courses: Course[] = d.courses.filter((c) => enrolled.some((e) => e.classId === c.classId && e.subjectId === c.subjectId)).sort((a, b) => a.title.localeCompare(b.title));
     const courseIds = new Set(courses.map((c) => c.id));
+    // Part-way through the session (spec section 22.5): work due before the student joined a class isn't theirs to do.
+    const windowOf = (course: Course): ClassWindow | undefined => (student ? classWindow(course, student.id, d) : undefined);
+    const courseById = new Map(d.courses.map((c) => [c.id, c]));
+    // Courses of a class the student moved out of this session, with their marks from before the move.
+    const pastCourses = student
+      ? d.pastEnrollments
+          .filter((e) => e.studentId === student.id)
+          .flatMap((e) => {
+            const course = d.courses.find((c) => c.classId === e.classId && c.subjectId === e.subjectId);
+            return course && !courseIds.has(course.id) ? [{ course, window: { from: e.from, until: e.until } as ClassWindow }] : [];
+          })
+      : [];
     const done = new Set(progress.filter((p) => p.studentId === student?.id).map((p) => p.contentId));
 
     /** Published items in course order (published modules only). */
@@ -32,7 +44,7 @@ export function useStudentData() {
       const n = items.filter((i) => done.has(i.id)).length;
       return { total: items.length, done: n, percent: items.length ? (n / items.length) * 100 : 0, next: items.find((i) => !done.has(i.id)) };
     };
-    const assessments = d.assessments.filter((a) => courseIds.has(a.courseId) && a.status !== "draft");
+    const assessments = d.assessments.filter((a) => courseIds.has(a.courseId) && a.status !== "draft" && countsInWindow(a.dueDate, windowOf(courseById.get(a.courseId)!)));
     const submissionFor = (a: Assessment): Submission | undefined => d.submissions.find((s) => s.assessmentId === a.id && s.studentId === student?.id);
     const stateOf = (a: Assessment): WorkState => {
       const s = submissionFor(a);
@@ -47,6 +59,8 @@ export function useStudentData() {
       d,
       student,
       courses,
+      windowOf,
+      pastCourses,
       done,
       itemsOf,
       progressOf,

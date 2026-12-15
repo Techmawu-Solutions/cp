@@ -135,6 +135,9 @@ export const useStore = create<Store>()(
           // A graduate signs in only while their alumni access lasts (spec section 22.4).
           const finished = user.roleId === "role_student" ? get().students.find((x) => x.userId === user.id && x.schoolId === user.schoolId) : undefined;
           if (finished && accessEnded(finished)) return { ok: false, error: finished.alumniAccessUntil ? `Your access ended on ${fmtDateLong(finished.alumniAccessUntil)}, after you completed school. Contact the school for your records.` : "You've completed school, so this account is closed. Contact the school for your records." };
+          // Between schools (spec section 22.6): the account opens again when the new school admits the student.
+          const moving = user.status === "disabled" ? get().studentTransfers.find((t) => t.userId === user.id && t.status === "pending") : undefined;
+          if (moving) return { ok: false, error: `You're transferring to ${moving.toSchoolName}. You can sign in again, with the same username and password, once they admit you.` };
           if (user.status === "disabled") return { ok: false, error: "This account has been disabled. Contact your administrator." };
           const school = user.schoolId ? get().schools.find((s) => s.id === user.schoolId) : null;
           if (school && (school.status === "suspended" || school.status === "archived")) return { ok: false, error: `${school.name} is currently ${school.status}. Contact the platform administrator.` };

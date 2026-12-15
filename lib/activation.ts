@@ -23,10 +23,10 @@ export function makeActivationCode(): string {
 }
 
 /** As typed by a child: any case, with or without the dash or spaces. */
-const normalise = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+export const normaliseCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 /** Stands in for the server's password hash. The prototype has no server to keep a secret from. */
-export const hashActivationCode = (userId: ID, code: string) => hashString(`${userId}:${normalise(code)}`).toString(36);
+export const hashActivationCode = (userId: ID, code: string) => hashString(`${userId}:${normaliseCode(code)}`).toString(36);
 
 /** The code a user can still use or last had. Issuing a code removes the ones before it. */
 export const activationCodeOf = (codes: ActivationCode[], userId: ID) => codes.find((c) => c.userId === userId);

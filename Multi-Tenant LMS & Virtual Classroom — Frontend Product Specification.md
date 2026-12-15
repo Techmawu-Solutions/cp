@@ -664,6 +664,8 @@ students.update
 students.delete
 students.import
 students.export
+students.promote
+students.transfer
 ```
 
 ## Teacher Permissions
@@ -1379,7 +1381,7 @@ When it ends, the graduate can't sign in ("Your access ended on …, after you c
 
 The student's page shows the graduation date, cohort and alumni access. **Reinstate** (permission **students.promote**) undoes a graduation or a leaving made by mistake; the student then needs a class in the session they return to.
 
-**Moving on to another school.** A person's account belongs to the platform and their student record to the school. When a JHS graduate is admitted to an SHS on Katon360 Classroom, the SHS creates its own student record for the same person, found by their BECE index number (section 22.1). The JHS record stays as it was.
+**Moving on to another school.** A person's account belongs to the platform and their student record to the school. When a JHS graduate is admitted to an SHS on Katon360 Classroom, the SHS creates its own student record for the same person, found by their BECE index number (section 22.1). The JHS record stays as it was. A student who moves school before finishing is transferred instead (section 22.6).
 
 ### 22.4.4 Universities and colleges
 
@@ -1391,6 +1393,70 @@ Schools that progress **by student** (section 5) don't promote classes together:
 For these schools, Katon360 Classroom is the learning platform, not the student records system. Course registrations, each student's level and graduations come from the university's records system at the start of each semester, and the Promotion & Graduation page explains this instead of showing the steps. Their Student IDs are their own student numbers; the BECE index fields don't apply.
 
 **Prototype:** the registration import for universities and colleges isn't built yet.
+
+## 22.5 Changing class during a session
+
+Sometimes a student moves class part-way through a session, for example from 2A1 to 2A2, or to another programme. Promotion (section 22.4) is for moving up between years; this is for moves within one.
+
+**Change class** on the student's page (permission **students.update**, while the session isn't closed) asks for:
+- the new class (classes at the same level are listed first, each with its size and capacity);
+- the student's **first day in the new class**: today by default, not in the future and not before the session started. In a session that has ended but isn't closed yet, it is at most the session's last day. Before the session starts there is no date, because nothing has happened yet;
+- a reason (optional), kept with the move.
+
+What happens:
+- The student has one class at a time. Their class place moves to the new class.
+- They're registered for the new class's core subjects, and for its electives they already take (matched by catalogue code, as in promotion). Registrations in the old class end on the day of the move.
+- **Work before the move stays with the old class.** The old class's gradebooks keep the student, marked "Moved to 2A2 on 12 Nov 2026". Their scores there can no longer be changed, and work due after the move shows as *n/a*.
+- **Work due before the first day doesn't count in the new class.** The new class's gradebooks mark the student "In this class from 12 Nov 2026" and show earlier work as *n/a*, not zero. The student's grades, the student's page and the parent portal leave it out too.
+- The student's grades page and their page's Subjects tab list subjects from both classes, each with the dates it covers.
+- The student is told ("You've moved class"), and the move is recorded in the audit log.
+- **Class history** shows the move: "2A1, then 2A2 from 12 Nov 2026".
+
+**Assign to class** on the Students list does the same for every selected student who already has a class this session.
+
+## 22.6 Transfers between schools
+
+A student who leaves for another school before finishing is **transferred**. The student has one account, with the same sign-in, username, password and messages. Each school keeps its own student record, and neither school can change the other's.
+
+### 22.6.1 Transferring out
+
+**Transfer out** on the student's page (permission **students.transfer**, which School Administrators have) asks for:
+- **Moving to:** a school on the platform, or the name of a school that isn't. A school chosen from the platform is the only one that can use the code; with a name typed in, any school on the platform can;
+- the **transfer date**: not in the future. Work due from this day no longer counts at this school;
+- a reason (optional, seen only by this school);
+- whether to **share a transcript** (on by default): for each session at this school, the class, a percentage and grade per subject, and live class attendance. Nothing else is shared.
+
+Then:
+- The record becomes **Transferred**: read-only, and kept in the school's lists and gradebooks with its work. It can't be edited or reinstated. The Students list can be filtered by status.
+- The student can't sign in until the new school admits them. Signing in says "You're transferring to … You can sign in again, with the same username and password, once they admit you." An account still in use elsewhere on the platform, such as Vacation Classes, stays open.
+- The school gets a **transfer slip** to print. It shows the student's name, Student ID and last class, the new school, the transfer date and a one-time **transfer code** (like ABCD-2345). The code works for 60 days and is shown only once.
+
+The student's page then shows a **Transferred out** card: where they're going, the date, whether a transcript was shared and the code's state. Until the new school uses the code:
+- **New code** gives a new slip, and the old code stops working. Use it for a lost slip, an expired code or a locked one.
+- **Cancel transfer** makes the student a current student again, able to sign in as before.
+
+Once they are admitted, the card says where and when.
+
+### 22.6.2 Admitting a transfer student
+
+**Admit transfer student** on the Students list (permission **students.transfer**, while the session isn't closed) asks for the code on the slip and the student's **date of birth**. Five wrong dates of birth lock the code, and the sending school must issue a new one. A code issued for another school, cancelled, already used or expired is refused with the reason.
+
+The school then sees the student's name, gender, date of birth, last class, transfer date, guardians and, if shared, the transcript. It chooses:
+- a **class** in the session being viewed;
+- the student's **first day**, within that session: today, or the session's first or last day when today is outside it. Work due before it doesn't count against them, as in section 22.5. To admit a student into the next term after this one has ended, view that session first (Academic → Academic Sessions).
+
+Admitting:
+- creates the school's own student record for the same person, with a new Student ID and school username. The admission year and JHS index number carry over. The index number moves to the new record when the school uses index numbers;
+- registers them for the class's core subjects and the electives they took at their last school (matched by catalogue code);
+- links the same parent accounts to the new record. Parents then follow the new school, and the old record leaves their list;
+- moves the account to the new school and opens it again. The student is welcomed, and their parents are told;
+- removes any class place the old school had already made for a session that hasn't started;
+- is recorded in the audit log of both schools.
+
+A student returning to a school they left before gets their old record back, not a second one.
+
+The new record has a **Transferred in** card: the previous school, when they left it, their last class there and the shared transcript, which doesn't change.
+
 ---
 
 # 23. Bulk Student Import
@@ -3489,6 +3555,8 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **Every SMS is logged.** The SMS outbox keeps each guardian alert (section 49.1.8), at most one per student, live class and kind, and each sign-in code text with the code blanked out.
 - **Sign-in codes are stored as hashes** (`user_activation_codes`, section 10.1): one current code per person, with its expiry, wrong tries and who issued it.
 - **Every year keeps its own class places.** Promotion (section 22.4) adds class places and registrations in the new year's session and never changes the old one. Each promotion is kept with one row per student: their outcome, their new class, and what undo restores (`promotion_runs`, `promotion_outcomes`). A school's class levels are kept in order, each marked when it is a final year (`school_levels`), and how it progresses on the school (`schools.progression_model`). Graduation is kept on the student: date, cohort and how long alumni access lasts.
+- **A class change keeps the old class's registrations.** A move during a session (section 22.5) is kept with its date and reason (`class_moves`). The registrations it ended are kept with the day they ended (`past_enrollments`). A registration can say from which day it counts and, after a transfer, until which day (`enrollments.from_date`, `enrollments.until_date`).
+- **A transfer keeps both schools' records.** Each transfer (section 22.6) is kept with its two schools and student records, the hashed code, its expiry and wrong tries, and its state (`student_transfers`). A shared transcript is a copy taken on the day of the transfer (`student_transfer_transcripts`). The sending school's student record is marked transferred, with the date.
 - **Parents are linked, not copied.** A parent is an account with the Parent / Guardian role, linked to each child in `guardian_links`. Whether a school offers parent access is kept on the school (`parent_access`, section 22.3).
 - **Each person's interface language is kept on their account** (`users.locale`: English, French, Portuguese or Spanish; section 50.2), so it follows them to every device.
 - **Recommendations from Katon360 Classroom Open are not stored.** Katon360 Classroom stores only each student's extra interests and hidden subjects (Section 49.2). The courses come from Open's partner API.
@@ -4263,3 +4331,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | School code wording works for every country (ministry code, or WAEC code where the school has one), not only Ghana's WAEC and GES EMIS codes; switching to a school administrator from the account menu signs in with the school's code; the Katon Classroom emblem keeps its colours in dark mode and on dark backgrounds | 2.1, 10.1 |
 | Dec 2026 | Teachers can reschedule or edit a live class until it starts (students are told the new time); the course's Live Classes tab no longer repeats the Schedule live class button | 33.1 |
 | Dec 2026 | The Katon Classroom logo sits on a white plate everywhere so it shows on dark backgrounds; one sidebar collapse button (top bar) instead of two; hidden chats can be found and shown again from the chat list and from inside the chat | 2.1, 41.2, 50.1 |
+| Dec 2026 | **Change class** during a session: the student's registrations follow the new class, work before the move stays with the old class, and work due before they joined isn't counted in the new one. **Transfers between schools**: the old school transfers the student out with a printable slip and one-time code (and an optional transcript); the new school admits them with the code and date of birth, keeping the same account and parents. Transferred records are read-only; a transfer can be cancelled until it is used | 9, 22.4, 22.5, 22.6, 58.1 |

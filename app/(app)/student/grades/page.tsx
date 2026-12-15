@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { GradePill, PerformanceBreakdown } from "@/components/assessment/gradebook";
 import { useStudentData } from "@/lib/student";
-import { studentPerformance, gradeLetter } from "@/lib/queries";
+import { countsInWindow, studentPerformance, gradeLetter } from "@/lib/queries";
 import { teacherName } from "@/lib/session";
 import { fmtDate } from "@/lib/helpers";
 
@@ -15,7 +15,11 @@ export default function StudentGradesPage() {
   const s = useStudentData();
   const { d } = s;
   if (!s.student) return null;
-  const rows = s.courses.map((c) => ({ c, perf: studentPerformance(s.student!.id, d.assessments.filter((a) => a.courseId === c.id), d.submissions) }));
+  const rows = [
+    ...s.courses.map((c) => ({ c, window: s.windowOf(c) })),
+    // A class the student moved out of this session: its marks from before the move (spec section 22.5).
+    ...s.pastCourses.map((p) => ({ c: p.course, window: p.window })),
+  ].map(({ c, window }) => ({ c, window, perf: studentPerformance(s.student!.id, d.assessments.filter((a) => a.courseId === c.id), d.submissions, window) }));
   const graded = rows.filter((r) => r.perf.overall != null);
   const overall = graded.length ? graded.reduce((a, r) => a + r.perf.overall!, 0) / graded.length : null;
 
@@ -39,20 +43,23 @@ export default function StudentGradesPage() {
       )}
       {rows.length === 0 && <EmptyState title="No subjects this session" />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {rows.map(({ c, perf }) => {
+        {rows.map(({ c, window, perf }) => {
           const items = d.assessments
-            .filter((a) => a.courseId === c.id && a.status !== "draft")
+            .filter((a) => a.courseId === c.id && a.status !== "draft" && countsInWindow(a.dueDate, window))
             .map((a) => ({ a, sub: d.submissions.find((x) => x.assessmentId === a.id && x.studentId === s.student!.id) }))
             .sort((x, y) => x.a.dueDate.localeCompare(y.a.dueDate));
           return (
-            <Card key={c.id}>
+            <Card key={`${c.id}:${window?.until ?? ""}`}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <span className="size-2.5 rounded-full" style={{ background: d.byId.subject.get(c.subjectId)?.color }} />
                   {d.byId.subject.get(c.subjectId)?.name}
                   {perf.overall != null && <span className="ml-auto flex items-center gap-2 text-base tabular-nums">{perf.overall.toFixed(0)}% <GradePill percent={perf.overall} /></span>}
                 </CardTitle>
-                <CardDescription>{teacherName(d.byId.teacher.get(c.teacherId))}</CardDescription>
+                <CardDescription>
+                  {teacherName(d.byId.teacher.get(c.teacherId))}
+                  {window?.until ? ` · ${d.byId.class.get(c.classId)?.name}, until ${fmtDate(window.until)}` : window?.from ? ` · from ${fmtDate(window.from)}` : ""}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <PerformanceBreakdown studentId={s.student!.id} course={c} data={d} />

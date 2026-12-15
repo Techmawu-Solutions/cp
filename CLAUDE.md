@@ -43,4 +43,4 @@ A closed session's records can't be changed by anyone, administrators included (
 The Laravel API that will replace the in-browser data lives in the sibling repo **cpback** (`D:/xampp/htdocs/cpback`, GitHub `Techmawu-Solutions/cpback`).
 
 - Its `BACKEND_PLAN.md` section 0.1 says where the work stands and what comes next. Read it before backend-related work here.
-- Each workflow in `lib/actions.ts` and `lib/vacation.ts` maps onto an API operation in that plan's section 8.3. A new multi-record workflow here needs a row there too.
+- Each workflow in `lib/actions.ts`, `lib/vacation.ts` and `lib/transfers.ts` maps onto an API operation in that plan's section 8.3. A new multi-record workflow here needs a row there too.
