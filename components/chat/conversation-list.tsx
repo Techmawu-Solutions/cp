@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { format, isThisWeek, isToday } from "date-fns";
-import { BellOff, ListFilter, MessageSquarePlus, Search } from "lucide-react";
+import { BellOff, Eye, EyeOff, ListFilter, MessageSquarePlus, Search } from "lucide-react";
+import { toast } from "sonner";
+import { setConversationHidden } from "@/lib/communication";
 import { PersonAvatar } from "@/components/chat/person-avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -47,6 +49,7 @@ export function ConversationList({ convos, meId, activeId, onOpen, onNew }: { co
     return !q || c.others.some((o) => o.name.toLowerCase().includes(q)) || !!c.conversation.subject?.toLowerCase().includes(q);
   });
   const current = FILTERS.find((f) => f.value === filter)!;
+  const hiddenCount = convos.filter((c) => isHidden(c, meId)).length;
 
   return (
     <div className="flex h-full flex-col">
@@ -95,13 +98,14 @@ export function ConversationList({ convos, meId, activeId, onOpen, onNew }: { co
           const muted = isMuted(c, meId);
           const preview = previewOf(last, meId);
           const one = others.length === 1 ? others[0] : undefined;
+          const hidden = isHidden(c, meId);
           return (
+            <div key={conversation.id} className={cn("flex items-center rounded-lg hover:bg-muted/60", conversation.id === activeId && "bg-accent hover:bg-accent")}>
             <button
-              key={conversation.id}
               type="button"
               onClick={() => onOpen(conversation.id)}
               aria-current={conversation.id === activeId ? "true" : undefined}
-              className={cn("flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50", conversation.id === activeId && "bg-accent hover:bg-accent")}
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2.5 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <PersonAvatar name={others.map((o) => o.name).join(", ") || "?"} presence={one ? presenceOf(one, now, meId) : undefined} />
               <span className="min-w-0 flex-1">
@@ -126,9 +130,21 @@ export function ConversationList({ convos, meId, activeId, onOpen, onNew }: { co
                 </span>
               </span>
             </button>
+            {hidden && (
+              <Button variant="ghost" size="sm" className="mr-1.5 shrink-0" onClick={() => (setConversationHidden(conversation.id, meId, false), toast.success("Back on your list"))} aria-label={`Show the chat with ${others.map((o) => o.name).join(", ") || "yourself"} in your list again`} title="Show in my list again">
+                <Eye /> Show
+              </Button>
+            )}
+            </div>
           );
         })}
       </div>
+      {/* Hidden chats are one tap away, so a hidden chat is never lost. */}
+      {filter !== "hidden" && hiddenCount > 0 && (
+        <button type="button" onClick={() => setFilter("hidden")} className="flex w-full shrink-0 items-center justify-center gap-1.5 border-t px-3 py-2.5 text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground">
+          <EyeOff className="size-3.5" /> Hidden chats ({hiddenCount})
+        </button>
+      )}
     </div>
   );
 }

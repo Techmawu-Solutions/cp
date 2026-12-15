@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="absolute -top-24 -right-24 size-96 rounded-full border border-white/15" />
         <div className="absolute -top-10 -right-10 size-68 rounded-full border border-white/10" />
         <div className="absolute -bottom-32 -left-16 size-80 rounded-full border border-white/10" />
-        <Logo className="relative w-72 text-white [--logo-emblem:brightness(1.8)]" />
+        <Logo className="relative w-80" />
         <div className="relative mt-auto max-w-lg">
           <h2 className="text-3xl leading-tight font-semibold">One platform for every school — from the classroom to the national dashboard.</h2>
           <ul className="mt-8 space-y-3 text-white/90">
@@ -31,7 +31,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="relative flex items-center justify-center p-6 sm:p-10">
         <LanguageSwitcher className="absolute top-4 right-4" />
         <div className="w-full min-w-0 max-w-md">
-          <Logo className="mb-8 w-60 lg:hidden" />
+          <Logo className="mb-8 w-64 lg:hidden" />
           {children}
         </div>
       </div>

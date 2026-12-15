@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Bell, BellOff, CalendarClock, CalendarPlus, Clock, Ellipsis, Info, Languages, Phone, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Bell, BellOff, CalendarClock, CalendarPlus, Clock, Ellipsis, Eye, EyeOff, Info, Languages, Phone, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { CallDialog } from "@/components/chat/call-dialog";
 import { Composer } from "@/components/chat/composer";
@@ -27,7 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { canStartCall, catchUp, isStaffRole, meetingPhase, plainText, presenceOf, startsGroup } from "@/lib/chat";
 import { canTranslate, translateText } from "@/lib/chat-translate";
-import { markConversationRead, sendMessage, setConversationMuted } from "@/lib/communication";
+import { markConversationRead, sendMessage, setConversationHidden, setConversationMuted } from "@/lib/communication";
 import { fmtDay, fmtTime } from "@/lib/helpers";
 import { useStore } from "@/lib/store";
 import type { ChatMeeting, Conversation, ID, Message, User } from "@/lib/types";
@@ -81,6 +81,7 @@ export function Thread({
   const presence = presenceOf(other, now, me.id);
   const role = roles.find((r) => r.id === other.roleId)?.name;
   const muted = !!conversation.mutedBy?.includes(me.id);
+  const hidden = !!conversation.hiddenBy?.includes(me.id);
   const mine = useMemo(() => meetings.filter((m) => m.conversationId === conversation.id), [meetings, conversation.id]);
   const waitingForMe = mine.filter((m) => m.awaitingId === me.id && meetingPhase(m, now) === "waiting").length;
 
@@ -296,6 +297,15 @@ export function Thread({
             </Button>
           </div>
         </div>
+        {hidden && (
+          <div className="flex shrink-0 items-center gap-3 border-b bg-muted/50 px-4 py-2 text-sm">
+            <EyeOff className="size-4 shrink-0 text-muted-foreground" />
+            <span className="flex-1 text-muted-foreground">You hid this chat, so it isn&apos;t in your chat list.</span>
+            <Button variant="outline" size="sm" onClick={() => (setConversationHidden(conversation.id, me.id, false), toast.success("Back on your list"))}>
+              <Eye /> Show in my list
+            </Button>
+          </div>
+        )}
 
         {/* The conversation */}
         <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-2 py-3 sm:px-4">

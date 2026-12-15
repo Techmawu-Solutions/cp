@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { activeLink, filterNav, FIXED_ORDER, isActive, NAV, PORTAL_LABEL, type NavItem } from "@/lib/nav";
 import { languageVersion, subscribeLanguage, translateDocument } from "@/lib/i18n/dom-translator";
 import { useCurrentUser, useTenant, type Portal } from "@/lib/session";
@@ -20,7 +20,7 @@ import { useLiveNow } from "@/lib/live";
  * Side navigation (spec section 50.1). `collapsed` renders a compact icon rail with
  * tooltips; items with children open as a flyout menu in that mode.
  */
-export function SidebarNav({ portal, onNavigate, collapsed = false, onToggle }: { portal: Portal; onNavigate?: () => void; collapsed?: boolean; onToggle?: () => void }) {
+export function SidebarNav({ portal, onNavigate, collapsed = false }: { portal: Portal; onNavigate?: () => void; collapsed?: boolean }) {
   const me = useCurrentUser();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -55,20 +55,7 @@ export function SidebarNav({ portal, onNavigate, collapsed = false, onToggle }: 
           ),
         )}
       </nav>
-      {onToggle && (
-        <div className="border-t p-2">
-          <button
-            type="button"
-            onClick={onToggle}
-            className={cn("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground", collapsed && "justify-center px-0")}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-            {!collapsed && "Collapse sidebar"}
-          </button>
-        </div>
-      )}
+      {/* Collapsing and expanding is the button in the top bar (app-shell.tsx), so it isn't repeated here. */}
     </div>
   );
 }

@@ -86,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <SchoolTheme />
       <aside className={cn("app-sidebar sticky top-0 hidden h-screen shrink-0 border-r bg-sidebar transition-[width] duration-200 lg:block print:hidden", collapsed ? "w-16" : "w-64")}>
         <Suspense>
-          <SidebarNav portal={navPortal} collapsed={collapsed} onToggle={toggleSidebar} />
+          <SidebarNav portal={navPortal} collapsed={collapsed} />
         </Suspense>
       </aside>
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>

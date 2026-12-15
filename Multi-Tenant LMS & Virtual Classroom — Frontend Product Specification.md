@@ -79,7 +79,7 @@ Katon360 Classroom uses the Katon brand, taken from katon360.com:
 | Symbol | The book in its ring on its own: the collapsed sidebar, the browser tab and the app icons |
 
 - Colours are flat. The gradients on Katon's website are deliberately not used.
-- The logo's letters take the text colour of the place they stand in, and the emblem always keeps its colours (a brighter shade of its purple on dark backgrounds), so the logo reads on a navy panel, in dark mode and on a school's own sidebar colour.
+- The logo always sits on a white plate with rounded corners: Katon navy letters and the emblem in its own colours. That way it shows well on a navy panel, in dark mode and on a school's own sidebar colour. The symbol alone (collapsed sidebar) sits on a small white square.
 - If the Super Administrator renames the platform, the new name in text stands beside the emblem in place of the wordmark.
 - The light and dark versions are both defined in `app/globals.css`.
 - A school's own logo and colours (section 5.3) replace the primary and sidebar colours for everyone in that school. Katon blue and Katon navy are among the presets.
@@ -2543,7 +2543,7 @@ Messages are powered by **Katon Chat**, and the Messages page looks and works li
   - calls and meeting requests sit on the side of whoever made them, like messages: a call is a card ("Outgoing call 5:59 PM · 2:49", **Details**, and a green button to call again);
   - the composer: **+** (attach a file, share a picture, schedule a meeting), bold, italic, code, code block, list, link, emoji, **Katon AI** (improve my message: tidy capitals and punctuation, or make it more formal), **Tips** and the paperclip. "Enter to send · Shift+Enter for a new line · \*\*bold\*\* \*italic\* \`code\`".
 - **Details** on the right (a sheet on smaller screens), with four tabs:
-  - **About:** large initials with presence, name, role, then email and phone with copy buttons (staff see them for adults only; students and parents never see staff contact details), how the person is connected (teaches, class, parent of), username, workspace, joined, last seen, local time with the time zone (e.g. "(Africa/Accra)"), and **Hide this chat**: "It disappears from your list only. The full history stays. It returns on its own when they message you again, or from Filter → Hidden in your chat list."
+  - **About:** large initials with presence, name, role, then email and phone with copy buttons (staff see them for adults only; students and parents never see staff contact details), how the person is connected (teaches, class, parent of), username, workspace, joined, last seen, local time with the time zone (e.g. "(Africa/Accra)"), and **Hide this chat**: "It disappears from your list only. The full history stays. It returns on its own when they message you again, or from Hidden chats at the bottom of your chat list." Hiding shows a toast with **Undo**. While someone has hidden chats, the bottom of their chat list shows **Hidden chats (N)**; it opens the hidden ones, each with **Show** to put it back on the list. A hidden chat that is open (from a link or a notification) has a bar under its header, "You hid this chat", with **Show in my list**.
   - **Pins:** pinned messages, each one jumps to the message.
   - **Files:** Files, Images and Links, a file-name search and **Only what I shared**.
   - **Calls:** every call in the chat with its length.
@@ -3031,7 +3031,7 @@ Recording created
 
 All portals share the same shell:
 
-- **Collapsible side navigation** — a collapse/expand button toggles the sidebar between the full width (icons + labels) and a compact icon-only rail; icon-only items show their label as a tooltip. The user's choice is remembered.
+- **Collapsible side navigation** — one collapse/expand button, at the left of the top bar, toggles the sidebar between the full width (icons + labels) and a compact icon-only rail; icon-only items show their label as a tooltip. The user's choice is remembered.
 - **Mobile navigation** — below tablet width the sidebar is hidden and opens as a slide-over drawer from a menu button.
 - **Sidebar header** — the Katon360 Classroom logo in every portal, with the active session under it (section 6.5).
 - **Top bar** — on the left, the school's logo and name (the person's current workspace), which link to their home page. On the right, language, messages, notifications and the profile menu.
@@ -4262,3 +4262,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | Katon360 Classroom Open previews link to the lesson on Open (the video's own lesson, or the first lesson), not only the course; the login page's demo accounts are a collapsible section, closed until opened | 10.1, 49.2 |
 | Dec 2026 | School code wording works for every country (ministry code, or WAEC code where the school has one), not only Ghana's WAEC and GES EMIS codes; switching to a school administrator from the account menu signs in with the school's code; the Katon Classroom emblem keeps its colours in dark mode and on dark backgrounds | 2.1, 10.1 |
 | Dec 2026 | Teachers can reschedule or edit a live class until it starts (students are told the new time); the course's Live Classes tab no longer repeats the Schedule live class button | 33.1 |
+| Dec 2026 | The Katon Classroom logo sits on a white plate everywhere so it shows on dark backgrounds; one sidebar collapse button (top bar) instead of two; hidden chats can be found and shown again from the chat list and from inside the chat | 2.1, 41.2, 50.1 |

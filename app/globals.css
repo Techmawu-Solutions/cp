@@ -94,8 +94,6 @@
 .dark {
   --background: #071426;
   --foreground: #f5f7ff;
-  /* The logo's emblem keeps its colours on dark backgrounds, a brighter shade so it reads. */
-  --logo-emblem: brightness(1.8);
   --card: #0d1d38;
   --card-foreground: #f5f7ff;
   --popover: #10213f;
@@ -166,7 +164,6 @@
   --sidebar-accent-foreground: var(--brand-sidebar-fg);
   --sidebar-border: var(--brand-sidebar-border);
   --foreground: var(--brand-sidebar-fg);
-  --logo-emblem: var(--brand-sidebar-emblem);
   --muted-foreground: var(--brand-sidebar-muted);
   --muted: var(--brand-sidebar-accent);
   --border: var(--brand-sidebar-border);

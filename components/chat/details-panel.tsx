@@ -148,13 +148,16 @@ function About({ me, other, conversation, onHidden }: { me: User; other: User; c
           className="w-full"
           onClick={() => {
             setConversationHidden(conversation.id, me.id, !hidden);
-            toast.success(hidden ? "Back on your list" : "Chat hidden");
-            if (!hidden) onHidden();
+            if (hidden) toast.success("Back on your list");
+            else {
+              toast.success("Chat hidden", { description: "Find it again under Hidden chats at the bottom of your chat list.", action: { label: "Undo", onClick: () => setConversationHidden(conversation.id, me.id, false) } });
+              onHidden();
+            }
           }}
         >
           {hidden ? <Eye /> : <EyeOff />} {hidden ? "Show this chat again" : "Hide this chat"}
         </Button>
-        <p className="mt-2 text-xs text-muted-foreground">It disappears from your list only. The full history stays. It returns when they message you again, or from Filter → Hidden in your chat list.</p>
+        <p className="mt-2 text-xs text-muted-foreground">It disappears from your list only. The full history stays. It returns when they message you again, or from Hidden chats at the bottom of your chat list.</p>
       </div>
     </div>
   );
