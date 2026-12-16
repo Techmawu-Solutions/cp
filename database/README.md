@@ -1,6 +1,6 @@
 # Database schema
 
-[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 98 tables and 261 foreign keys (MariaDB 10.11).
+[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 105 tables and 289 foreign keys (MariaDB 10.11).
 
 ```bash
 mysql -u root -e "CREATE DATABASE classroom_lms CHARACTER SET utf8mb4"
@@ -68,6 +68,9 @@ erDiagram
   class_moves ||--o{ past_enrollments : "ended"
   students ||--o{ student_transfers : "transferred out"
   student_transfers ||--o{ student_transfer_transcripts : "shares"
+  students ||--o{ tutor_chats : "asks the tutor"
+  courses ||--o{ tutor_chats : "about"
+  tutor_chats ||--o{ tutor_messages : "holds"
   student_transfer_transcripts ||--o{ student_transfer_transcript_subjects : "one per subject"
   teachers ||--o{ teaching_assignments : teaches
   subjects ||--o{ teaching_assignments : "taught in"
@@ -115,7 +118,7 @@ erDiagram
 | Platform | `platform_settings`, `countries`, `regions`, `districts`, `catalogue_programmes`, `catalogue_subjects`, `catalogue_subject_programmes` |
 | Tenants | `schools`, `school_categories`, `school_levels`, `school_identifier_schemes`, `school_identifiers` |
 | Access | `permissions`, `roles`, `role_permissions`, `users`, `user_activation_codes`, `password_reset_tokens`, `guardian_links` |
-| Academic | `academic_years`, `academic_sessions`, `vacation_batches`, `catalogue_requests`, `programmes`, `teachers`, `classes`, `subjects`, `students`, `student_subject_interests`, `class_placements`, `promotion_runs`, `promotion_outcomes`, `class_moves`, `teaching_assignments`, `enrollments`, `past_enrollments`, `student_transfers`, `student_transfer_transcripts`, `student_transfer_transcript_subjects` |
+| Academic | `academic_years`, `academic_sessions`, `vacation_batches`, `catalogue_requests`, `programmes`, `teachers`, `classes`, `subjects`, `students`, `student_subject_interests`, `class_placements`, `promotion_runs`, `promotion_outcomes`, `class_moves`, `teaching_assignments`, `enrollments`, `past_enrollments`, `student_transfers`, `student_transfer_transcripts`, `student_transfer_transcript_subjects`, `tutor_chats`, `tutor_messages` |
 | Files | `files` |
 | LMS | `courses`, `course_modules`, `content_items`, `content_learning_statements`, `lesson_progress`, `library_topics`, `library_materials`, `library_progress` |
 | SCORM | `scorm_packages`, `scorm_scos`, `scorm_attempts` |
@@ -163,6 +166,8 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `students[].transferredOn` | `students.transferred_on`; `status` = `transferred` |
 | `students[].transferOutId`, `transferInId` | not columns: `student_transfers.from_student_id` / `to_student_id` |
 | `studentTransfers` (`transcript[].subjects`) | `student_transfers`, `student_transfer_transcripts`, `student_transfer_transcript_subjects` (spec section 22.6) |
+| `schools[].aiTutor` | `schools.ai_tutor` (set by the Super Administrator, spec section 30.3) |
+| `tutorChats`, `tutorMessages` (`text`, `kind`, `refs`, `engine`) | `tutor_chats`, `tutor_messages` (`body`, `kind`, `refs` JSON, `engine`, token counts); the tutor's knowledge isn't stored (spec section 30.3) |
 | `modules` | `course_modules` |
 | `contents` (`learningOutcomes`, `learningIndicators`) | `content_items`, `content_learning_statements` |
 | `contents[].scorm` | `scorm_packages`, `scorm_scos` |

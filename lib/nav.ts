@@ -1,6 +1,7 @@
 import { requiredPermissions } from "@/lib/route-permissions";
 import {
   BarChart3,
+  Sparkles,
   Bell,
   BookOpen,
   CalendarDays,
@@ -48,6 +49,8 @@ export interface NavItem {
   vacationOnly?: boolean;
   /** Shown only where the Super Administrator turned parent access on for the school (spec section 22.3). */
   parentAccessOnly?: boolean;
+  /** Shown only where the Super Administrator turned Katon AI Tutor on for the school (spec section 30.3). */
+  aiTutorOnly?: boolean;
   /** Hidden in the Vacation Classes workspace, which has batches instead of school years. */
   schoolOnly?: boolean;
   children?: NavItem[];
@@ -280,6 +283,7 @@ export const NAV: Record<Portal, NavItem[]> = {
       ],
     },
     { label: "Grades", href: "/student/grades", icon: FileSpreadsheet },
+    { label: "Katon AI Tutor", href: "/student/tutor", icon: Sparkles, aiTutorOnly: true },
     { label: "Explore Beyond Class", href: "/student/explore", icon: Compass },
     { label: "Forums", href: "/forums", icon: MessagesSquare },
     { label: "Messages", href: "/messages", icon: MessageSquare },
@@ -305,13 +309,13 @@ export const PORTAL_LABEL: Record<Portal, string> = {
 
 export const ROLE_ICON = { KeyRound };
 
-export function filterNav(items: NavItem[], can: (p: string[]) => boolean, ctx: { isVacation?: boolean; parentAccess?: boolean; labelOf?: (label: string) => string; fixedOrder?: boolean } = {}): NavItem[] {
+export function filterNav(items: NavItem[], can: (p: string[]) => boolean, ctx: { isVacation?: boolean; parentAccess?: boolean; aiTutor?: boolean; labelOf?: (label: string) => string; fixedOrder?: boolean } = {}): NavItem[] {
   const { fixedOrder, ...inner } = ctx;
   const shown = items
     // An item without its own permission uses its page's (lib/route-permissions), so menus match page access.
     .filter((i) => {
       const need = i.perm ?? requiredPermissions(i.href);
-      return (!need || can(need)) && (!i.vacationOnly || !!ctx.isVacation) && (!i.schoolOnly || !ctx.isVacation) && (!i.parentAccessOnly || !!ctx.parentAccess);
+      return (!need || can(need)) && (!i.vacationOnly || !!ctx.isVacation) && (!i.schoolOnly || !ctx.isVacation) && (!i.parentAccessOnly || !!ctx.parentAccess) && (!i.aiTutorOnly || !!ctx.aiTutor);
     })
     .map((i) => (i.children ? { ...i, children: filterNav(i.children, can, inner) } : i));
   return fixedOrder ? shown : shown.sort((a, b) => byLabel(a, b, ctx.labelOf ?? ((l) => l)));

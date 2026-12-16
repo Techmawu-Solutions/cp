@@ -44,3 +44,4 @@ The Laravel API that will replace the in-browser data lives in the sibling repo 
 
 - Its `BACKEND_PLAN.md` section 0.1 says where the work stands and what comes next. Read it before backend-related work here.
 - Each workflow in `lib/actions.ts`, `lib/vacation.ts` and `lib/transfers.ts` maps onto an API operation in that plan's section 8.3. A new multi-record workflow here needs a row there too.
+- Katon AI Tutor (`lib/tutor/`, spec section 30.3): the hints-only rule lives in `buildTutorContext`, which never puts the answers to open work in the tutor's context. Keep it there, not in an engine or a prompt. `lib/tutor` is skipped by the translation extractor because it writes the stand-in's replies (generated content).

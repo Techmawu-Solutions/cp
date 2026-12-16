@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Video } from "lucide-react";
+import { ArrowRight, Sparkles, Video } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/common/empty-state";
 import { useStudentData } from "@/lib/student";
-import { teacherName } from "@/lib/session";
+import { teacherName, useTenant } from "@/lib/session";
 import { useLiveNow } from "@/lib/live";
 import { LiveBadge } from "@/components/classroom/live-badge";
 import { LinkButton } from "@/components/common/link-button";
@@ -16,6 +16,7 @@ export function StudentCourseGrid({ showContinue }: { showContinue?: boolean }) 
   const s = useStudentData();
   const { d } = s;
   const { byCourse } = useLiveNow();
+  const { school } = useTenant();
   if (s.courses.length === 0) return <EmptyState title="You're not registered for any subjects yet" description="Your school registers you for subjects at the start of each session." />;
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -51,6 +52,11 @@ export function StudentCourseGrid({ showContinue }: { showContinue?: boolean }) 
               {showContinue && p.next && (
                 <Link href={`/learn/${c.id}/${p.next.id}`} className="flex items-center gap-1 text-sm text-primary hover:underline">
                   <span className="truncate">Next: {p.next.title}</span> <ArrowRight className="size-3.5 shrink-0" />
+                </Link>
+              )}
+              {school?.aiTutor && (
+                <Link href={`/student/tutor?course=${c.id}`} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary hover:underline">
+                  <Sparkles className="size-3.5 shrink-0" /> Ask Katon AI Tutor
                 </Link>
               )}
             </CardContent>

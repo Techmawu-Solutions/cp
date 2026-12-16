@@ -26,6 +26,8 @@ import type {
   ContentItem,
   PastEnrollment,
   StudentTransfer,
+  TutorChat,
+  TutorMessage,
   Course,
   CourseModule,
   Enrollment,
@@ -149,9 +151,12 @@ export interface DB {
   pastEnrollments: PastEnrollment[];
   /** Students moving between schools (spec section 22.6). */
   studentTransfers: StudentTransfer[];
+  /** Students' conversations with Katon AI Tutor, one per subject (spec section 30.3). */
+  tutorChats: TutorChat[];
+  tutorMessages: TutorMessage[];
 }
 
-export const DB_VERSION = 51;
+export const DB_VERSION = 52;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -320,6 +325,8 @@ export function createSeed(now = new Date()): DB {
     classMoves: [],
     pastEnrollments: [],
     studentTransfers: [],
+    tutorChats: [],
+    tutorMessages: [],
   };
 
   // ---------------------------------------------------------------- roles
@@ -489,6 +496,7 @@ export function createSeed(now = new Date()): DB {
       sessionStructure: "semester",
       // Turned on by the platform for the demo, although SHS defaults to off (spec section 22.3).
       parentAccess: true,
+      aiTutor: true,
       stats: emptyStats,
     },
     years: [
@@ -570,6 +578,7 @@ export function createSeed(now = new Date()): DB {
       dateOnboarded: "2026-06-15T09:00:00.000Z",
       sessionStructure: "term",
       parentAccess: false,
+      aiTutor: true,
       stats: emptyStats,
     },
     years: [

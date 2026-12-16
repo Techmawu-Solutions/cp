@@ -55,6 +55,9 @@ const SESSION_OF: Partial<Record<keyof DB, (x: Row, find: Lookup) => ID | undefi
   videoAttempts: (x, find) => viaSet(x, find),
   videoProgress: (x, find) => viaSet(x, find),
   videoAiSuggestions: (x, find) => viaSet(x, find),
+  // Katon AI Tutor (spec section 30.3): a chat belongs to the session of its subject.
+  tutorChats: (x) => x.sessionId as ID,
+  tutorMessages: (x, find) => find("tutorChats", x.chatId)?.sessionId as ID | undefined,
   learningEvents: (x, find) => (x.courseId ? (find("courses", x.courseId)?.sessionId as ID | undefined) : undefined),
   progress: (x, find) => {
     const content = find("contents", x.contentId);

@@ -114,6 +114,11 @@ export interface School {
    * Undefined means off.
    */
   parentAccess?: boolean;
+  /**
+   * Katon AI Tutor for the school's students (spec section 30.3). Set by the Super
+   * Administrator; the school cannot change it. Undefined means off.
+   */
+  aiTutor?: boolean;
   /** Set by the Super Administrator; undefined means the categories' default (lib/promotion.ts). */
   progressionModel?: ProgressionModel;
   /**
@@ -468,6 +473,31 @@ export interface TranscriptSession {
  * releases them with a one-time transfer code; the receiving school enters it
  * to admit them, which creates its own student record for the same account.
  */
+/** A student's conversation with Katon AI Tutor about one subject (spec section 30.3); one per course. Private to the student. */
+export interface TutorChat {
+  id: ID;
+  schoolId: ID;
+  sessionId: ID;
+  studentId: ID;
+  courseId: ID;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TutorMessage {
+  id: ID;
+  chatId: ID;
+  role: "student" | "tutor";
+  text: string;
+  /** The tutor's reply type: explain, hint, answer, quiz, help or off_topic. */
+  kind?: string;
+  /** Lessons and work the reply points to. */
+  refs?: { kind: "lesson" | "work"; id: ID; title: string; href: string }[];
+  /** Which engine wrote a tutor reply: "stand-in" on the device, or the model behind the server. */
+  engine?: string;
+  createdAt: string;
+}
+
 export interface StudentTransfer {
   id: ID;
   userId: ID;

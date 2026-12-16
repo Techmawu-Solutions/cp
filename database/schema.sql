@@ -164,6 +164,8 @@ CREATE TABLE schools (
   -- Parents may sign in and follow their wards (spec section 22.3). Set by the Super
   -- Administrator at onboarding (default: on when it runs Primary or JHS); never by the school.
   parent_access                BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Katon AI Tutor for the school's students (spec section 30.3); set by the Super Administrator.
+  ai_tutor                     BOOLEAN NOT NULL DEFAULT FALSE,
   -- How students move on each year (spec section 22.4), set by the Super Administrator:
   -- 'cohort' = classes move up a level together (Basic, JHS, SHS, most TVET);
   -- 'credit' = each student progresses on their own results (universities, most colleges).
@@ -2167,3 +2169,43 @@ INSERT INTO role_permissions (role_id, permission_id)
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('courses.view', 'subjects.view', 'classes.view', 'live_classes.view', 'live_classes.recordings', 'assessments.view')
   WHERE r.`key` = 'student';
+
+-- Katon AI Tutor (spec section 30.3): one chat per student and course, private
+-- to the student. The tutor's knowledge is built from the course on each
+-- message, never stored: answers to open work are left out of it.
+CREATE TABLE tutor_chats (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id   BIGINT UNSIGNED NOT NULL,
+  session_id  BIGINT UNSIGNED NOT NULL,
+  student_id  BIGINT UNSIGNED NOT NULL,
+  course_id   BIGINT UNSIGNED NOT NULL,
+  created_at  DATETIME NULL,
+  updated_at  DATETIME NULL,
+  UNIQUE KEY tutor_chats_student_course (student_id, course_id),
+  KEY tutor_chats_school_session (school_id, session_id),
+  CONSTRAINT tutor_chats_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE,
+  CONSTRAINT tutor_chats_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id) ON DELETE CASCADE,
+  CONSTRAINT tutor_chats_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
+  CONSTRAINT tutor_chats_course FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE tutor_messages (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id   BIGINT UNSIGNED NOT NULL,
+  chat_id     BIGINT UNSIGNED NOT NULL,
+  role        ENUM('student','tutor') NOT NULL,
+  body        TEXT NOT NULL,
+  -- The tutor's reply type.
+  kind        ENUM('explain','hint','answer','quiz','help','off_topic') NULL,
+  -- Lessons and work the reply links to: [{kind, id, title}].
+  refs        JSON NULL,
+  -- 'stand-in', or the model that wrote the reply.
+  engine      VARCHAR(60) NULL,
+  -- Tokens used, for a model's replies (AI usage and cost reports).
+  input_tokens  INT UNSIGNED NULL,
+  output_tokens INT UNSIGNED NULL,
+  created_at  DATETIME NULL,
+  KEY tutor_messages_chat (chat_id, created_at),
+  CONSTRAINT tutor_messages_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE,
+  CONSTRAINT tutor_messages_chat FOREIGN KEY (chat_id) REFERENCES tutor_chats (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

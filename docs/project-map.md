@@ -409,8 +409,11 @@ flowchart LR
   LIBD --> LACT["actions.ts"]
   LIBD --> LUSER["usernames.ts"]
   LIBD --> LSCORM["scorm/"]
+  LIBD --> LTUTOR["tutor/: Katon AI Tutor engines"]
   PUB --> SAMPLES["samples: PDFs and SCORM package"]
   PUB --> SW["scorm-content/sw.js"]
 ```
 
 Everything multi-step goes through `lib/actions.ts` and its companions `lib/vacation.ts` (Vacation Classes) and `lib/transfers.ts` (transfers between schools), so moving to the Laravel API is a data-layer change.
+
+Katon AI Tutor (spec section 30.3) lives in `lib/tutor/`: `context.ts` builds what the tutor may know about a subject and leaves out the answers to open work; `package-text.ts` and `scorm.ts` read the words on SCORM packages' pages; `stand-in.ts` is the on-device engine; `remote.ts` is the server engine for when a model is connected, chosen in `index.ts` by `NEXT_PUBLIC_KATON_TUTOR_URL`. The chat writes go through `askTutor` and `clearTutorChat` in `lib/actions.ts`.

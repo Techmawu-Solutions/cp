@@ -46,6 +46,8 @@ import { completing } from "@/lib/session-lock";
 import { categoryOfLevel, defaultLadder, ladderAfterChange, needsClass, progressionOf, subjectsToEnrol, type PlannedStudent } from "@/lib/promotion";
 import { subjectCode } from "@/lib/mooc";
 import { lockedForSchool } from "@/lib/school-profile";
+import { tutorEngine } from "@/lib/tutor";
+import type { TutorContext, TutorTurn } from "@/lib/tutor/types";
 
 /**
  * Composite operations — each maps to one future Laravel endpoint. They keep
@@ -151,6 +153,56 @@ export function setParentAccess(schoolId: ID, on: boolean) {
   if (!school) return;
   s.update("schools", schoolId, { parentAccess: on });
   s.audit({ schoolId, action: on ? "Parent access turned on" : "Parent access turned off", target: school.name, category: "school" });
+}
+
+// ------------------------------------------------------------------ Katon AI Tutor (spec section 30.3)
+
+/** Super Administrator only: whether the school's students have Katon AI Tutor. Their chats are kept either way. */
+export function setAiTutor(schoolId: ID, on: boolean) {
+  const s = S();
+  const school = s.schools.find((x) => x.id === schoolId);
+  if (!school) return;
+  s.update("schools", schoolId, { aiTutor: on });
+  s.audit({ schoolId, action: on ? "Katon AI Tutor turned on" : "Katon AI Tutor turned off", target: school.name, category: "school" });
+}
+
+/**
+ * Sends a student's message to the tutor and keeps both sides of the exchange.
+ * The context comes from buildTutorContext, which leaves out the answers to open work.
+ */
+export async function askTutor(input: { schoolId: ID; sessionId: ID; studentId: ID; context: TutorContext; message: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const s = S();
+  const text = input.message.trim();
+  if (!text) return { ok: false, error: "Type a question first." };
+  if (!s.schools.find((x) => x.id === input.schoolId)?.aiTutor) return { ok: false, error: "Katon AI Tutor isn't turned on for your school." };
+  const now = new Date().toISOString();
+  let chat = s.tutorChats.find((c) => c.studentId === input.studentId && c.courseId === input.context.courseId);
+  if (!chat) {
+    chat = { id: uid("tch"), schoolId: input.schoolId, sessionId: input.sessionId, studentId: input.studentId, courseId: input.context.courseId, createdAt: now, updatedAt: now };
+    s.insert("tutorChats", chat);
+  }
+  const chatId = chat.id;
+  const history: TutorTurn[] = S()
+    .tutorMessages.filter((m) => m.chatId === chatId)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .slice(-20)
+    .map((m) => ({ role: m.role, text: m.text, kind: m.kind as TutorTurn["kind"] }));
+  S().insert("tutorMessages", { id: uid("tmsg"), chatId, role: "student", text, createdAt: now });
+  try {
+    const reply = await tutorEngine.reply({ context: input.context, history, message: text });
+    S().insert("tutorMessages", { id: uid("tmsg"), chatId, role: "tutor", text: reply.text, kind: reply.kind, refs: reply.refs, engine: reply.engine, createdAt: new Date().toISOString() });
+    S().update("tutorChats", chatId, { updatedAt: new Date().toISOString() });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "The tutor couldn't answer just now. Try again." };
+  }
+}
+
+/** Starts a subject's chat afresh: its messages are deleted. */
+export function clearTutorChat(chatId: ID) {
+  const s = S();
+  s.removeWhere("tutorMessages", (m) => m.chatId === chatId);
+  s.remove("tutorChats", chatId);
 }
 
 export const RELATIONSHIP_LABEL: Record<GuardianRelationship, string> = { mother: "Mother", father: "Father", guardian: "Guardian", other: "Other" };

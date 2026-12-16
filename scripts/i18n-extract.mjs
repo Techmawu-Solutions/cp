@@ -14,7 +14,7 @@ const require = createRequire(path.join(root, "package.json"));
 const ts = require("typescript");
 
 const DIRS = ["app", "components", "lib"];
-const SKIP_DIRS = new Set(["node_modules", ".next", "ui", "data", "i18n"]); // shadcn primitives and seed data carry no UI copy (seed = user content)
+const SKIP_DIRS = new Set(["node_modules", ".next", "ui", "data", "i18n", "tutor"]); // shadcn primitives and seed data carry no UI copy (seed = user content); lib/tutor writes the tutor's replies, which are generated content like lessons
 const ATTRS = new Set(["title", "placeholder", "aria-label", "alt", "label", "description", "hint", "header", "emptyTitle", "emptyDescription", "confirmLabel", "text", "subtitle", "tooltip", "caption"]);
 const PROPS = new Set(["label", "title", "description", "header", "hint", "text", "placeholder", "emptyTitle", "emptyDescription", "message", "subtitle", "tagline", "blurb", "detail"]);
 const strings = new Set();

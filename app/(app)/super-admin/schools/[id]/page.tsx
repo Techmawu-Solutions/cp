@@ -24,7 +24,7 @@ import { RequirePermission } from "@/components/layout/app-shell";
 import { OWNERSHIP_LABEL, categoriesLabel } from "@/lib/school-meta";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
-import { setParentAccess, setProgressionModel, setSchoolStatus, updateSchoolProfile } from "@/lib/actions";
+import { setAiTutor, setParentAccess, setProgressionModel, setSchoolStatus, updateSchoolProfile } from "@/lib/actions";
 import { PROGRESSION_LABEL, progressionOf } from "@/lib/promotion";
 import { AppSelect } from "@/components/common/app-select";
 import { Switch } from "@/components/ui/switch";
@@ -185,6 +185,26 @@ function SchoolDetail() {
                       onCheckedChange={(on) => {
                         setParentAccess(school.id, on);
                         toast.success(on ? "Parent access turned on" : "Parent access turned off", { description: on ? "The school can now add parents to students." : "Parents can no longer sign in. Their links are kept." });
+                      }}
+                    />
+                  </label>
+                )}
+                {school.kind !== "vacation" && (
+                  // Set by the platform, never by the school (spec section 30.3).
+                  <label className="flex items-start justify-between gap-3 border-t pt-3">
+                    <span>
+                      <span className="block font-medium">Katon AI Tutor</span>
+                      <span className="text-xs text-muted-foreground">
+                        {school.aiTutor ? "Students can ask the tutor about the subjects they're registered for." : "Students don't see the tutor. Turn on to give them help with their subjects."}
+                      </span>
+                    </span>
+                    <Switch
+                      checked={!!school.aiTutor}
+                      disabled={!me?.can("schools.update")}
+                      aria-label="Katon AI Tutor"
+                      onCheckedChange={(on) => {
+                        setAiTutor(school.id, on);
+                        toast.success(on ? "Katon AI Tutor turned on" : "Katon AI Tutor turned off", { description: on ? "Students now see it in their menu." : "Students no longer see it. Their chats are kept." });
                       }}
                     />
                   </label>
