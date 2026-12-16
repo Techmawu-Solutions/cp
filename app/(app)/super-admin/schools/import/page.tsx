@@ -15,6 +15,7 @@ import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
 import { OWNERSHIP_LABEL, SCHOOL_OWNERSHIPS, SHORT_NAME_MAX, categoriesShort, parentAccessDefault, parseCategories, parseOwnership } from "@/lib/school-meta";
 import { useStore } from "@/lib/store";
+import { useCurrentUser } from "@/lib/session";
 import { ministryCodeProblem, takenSchoolCodes, waecCodeProblem, waecNeed } from "@/lib/school-codes";
 import { CategoryPicker } from "@/components/forms/category-picker";
 import { missingProfileFields } from "@/lib/school-profile";
@@ -49,7 +50,9 @@ function ImportSchools() {
   const schools = useStore((s) => s.schools);
   const users = useStore((s) => s.users);
   const [activate, setActivate] = useState(true);
-  const [countryId, setCountryId] = useState(DEFAULT_COUNTRY);
+  // A country administrator imports schools in their own country only (spec section 9.2).
+  const scope = useCurrentUser()?.countryScope ?? null;
+  const [countryId, setCountryId] = useState(scope ?? DEFAULT_COUNTRY);
   const [categories, setCategories] = useState<SchoolType[]>(["SHS"]);
   const [ownership, setOwnership] = useState<SchoolOwnership>("public");
   const [done, setDone] = useState<{ total: number; incomplete: number; admins: number; breakdown: string } | null>(null);
@@ -78,6 +81,7 @@ function ImportSchools() {
         if (e && ministryCodeProblem(e, country?.id)) issues.push({ field: "ges_emis_code", message: `Invalid school code (${codeLabel})` });
         else if (e && (emis.has(e) || seenEmis.has(e))) issues.push({ field: "ges_emis_code", message: `Duplicate school code (${codeLabel})`, kind: "duplicate" });
         if (!country) issues.push({ field: "country", message: "Unknown country" });
+        else if (scope && country.id !== scope) issues.push({ field: "country", message: `${country.name} is outside the country you look after` });
         const region = r.region?.trim() ? findRegion(r.region, country?.id) : undefined;
         if (r.region?.trim() && !region) issues.push({ field: "region", message: country ? `Not a ${labelWord(country.regionLabel)} of ${country.name}` : "Unknown region" });
         if (r.district?.trim()) {
@@ -92,7 +96,7 @@ function ImportSchools() {
         return issues;
       });
     },
-    [schools, users, countryId, categories],
+    [schools, users, countryId, categories, scope],
   );
 
   const tally = (created: School[]) =>
@@ -150,7 +154,7 @@ function ImportSchools() {
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <Field label="Country">
-              <AppSelect value={countryId} onChange={setCountryId} options={COUNTRY_OPTIONS} aria-label="Country" />
+              <AppSelect value={countryId} onChange={setCountryId} options={COUNTRY_OPTIONS} aria-label="Country" disabled={!!scope} />
             </Field>
             <Field label="School type">
               <AppSelect value={ownership} onChange={(v) => setOwnership(v as SchoolOwnership)} options={SCHOOL_OWNERSHIPS.map((t) => ({ value: t, label: OWNERSHIP_LABEL[t] }))} aria-label="School type" />

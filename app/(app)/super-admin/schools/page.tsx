@@ -19,6 +19,8 @@ import { COUNTRIES, DISTRICTS, REGIONS, countryIdOf, countryOf } from "@/lib/dat
 import { fmtDate, fmtNumber } from "@/lib/helpers";
 import { CATEGORY_LABEL, categoriesLabel, categoriesShort, OWNERSHIP_LABEL, SCHOOL_CATEGORIES, SCHOOL_OWNERSHIPS } from "@/lib/school-meta";
 import type { School } from "@/lib/types";
+import { schoolInCountry } from "@/lib/country-scope";
+import { countryById } from "@/lib/data/geography";
 
 export default function SchoolsPage() {
   return (
@@ -32,7 +34,9 @@ function Schools() {
   const db = useStore();
   const me = useCurrentUser();
   const router = useRouter();
-  const rows = useMemo(() => db.schools.map((s) => ({ ...s, computed: schoolStats(db, s) })), [db]);
+  // A country administrator sees their own country's schools only (spec section 9.2).
+  const scope = me?.countryScope ?? null;
+  const rows = useMemo(() => db.schools.filter((s) => schoolInCountry(s, scope)).map((s) => ({ ...s, computed: schoolStats(db, s) })), [db, scope]);
   type Row = (typeof rows)[number];
   const region = (id: string) => REGIONS.find((r) => r.id === id)?.name ?? "";
   const district = (id: string) => DISTRICTS.find((d) => d.id === id)?.name ?? "";
@@ -82,7 +86,7 @@ function Schools() {
     <>
       <PageHeader
         title="Schools"
-        description={`${fmtNumber(db.schools.length)} tenants on the platform. Each school's data is isolated from every other school.`}
+        description={scope ? `${fmtNumber(rows.length)} schools in ${countryById(scope)?.name}. Each school's data is isolated from every other school.` : `${fmtNumber(db.schools.length)} tenants on the platform. Each school's data is isolated from every other school.`}
         breadcrumbs={[{ label: "Dashboard", href: "/super-admin/dashboard" }, { label: "Schools" }]}
         actions={
           me?.can("schools.create") && (
@@ -105,8 +109,8 @@ function Schools() {
         onRowClick={(r) => router.push(`/super-admin/schools/${r.id}`)}
         initialSort={{ key: "name", dir: "asc" }}
         filters={[
-          { key: "country", label: "Countries", options: COUNTRIES.map((c) => ({ value: c.id, label: c.name })), predicate: (r, v) => countryIdOf(r) === v },
-          { key: "region", label: "Regions", options: REGIONS.map((r) => ({ value: r.id, label: `${r.name} (${COUNTRIES.find((c) => c.id === r.countryId)?.code})` })), predicate: (r, v) => r.regionId === v },
+          ...(scope ? [] : [{ key: "country", label: "Countries", options: COUNTRIES.map((c) => ({ value: c.id, label: c.name })), predicate: (r: Row, v: string) => countryIdOf(r) === v }]),
+          { key: "region", label: "Regions", options: REGIONS.filter((r) => !scope || r.countryId === scope).map((r) => ({ value: r.id, label: scope ? r.name : `${r.name} (${COUNTRIES.find((c) => c.id === r.countryId)?.code})` })), predicate: (r, v) => r.regionId === v },
           { key: "status", label: "Statuses", options: ["active", "pending", "suspended", "archived"].map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) })), predicate: (r, v) => r.status === v },
           { key: "profile", label: "Profiles", options: [{ value: "incomplete", label: "Profile incomplete" }, { value: "complete", label: "Profile complete" }], predicate: (r, v) => (missingProfileFields(r).length > 0) === (v === "incomplete") },
           { key: "type", label: "Categories", options: SCHOOL_CATEGORIES.map((t) => ({ value: t, label: CATEGORY_LABEL[t] })), predicate: (r, v) => r.categories.some((c) => c === v) },

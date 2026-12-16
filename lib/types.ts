@@ -308,7 +308,7 @@ export interface TeachingAssignment {
   teacherId: ID;
 }
 
-export type RoleKey = "super_admin" | "school_admin" | "teacher" | "student" | string;
+export type RoleKey = "super_admin" | "country_admin" | "school_admin" | "teacher" | "student" | string;
 
 export interface Role {
   id: ID;
@@ -336,8 +336,13 @@ export interface User {
   phone?: string;
   /** Every user has exactly one role (spec section 9). */
   roleId: ID;
-  /** null for platform-level users (Super Admin, national officers). */
+  /** null for platform-level users (Super Admin, country administrators, national officers). */
   schoolId: ID | null;
+  /**
+   * Platform users only: the one country they are limited to (spec section 9.2).
+   * Set for country administrators; absent means every country.
+   */
+  countryId?: ID;
   status: "active" | "invited" | "disabled";
   /** Email alerts (e.g. a live class starting). Undefined means on. */
   emailNotifications?: boolean;

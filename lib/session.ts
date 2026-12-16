@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
 import type { AcademicSession, ID, Role, School, Student, Teacher, User } from "@/lib/types";
+import { countryScopeOf } from "@/lib/country-scope";
 
 export type Portal = "super-admin" | "school" | "teacher" | "student" | "parent";
 
@@ -31,6 +32,8 @@ export interface CurrentUser {
   roles: Role[];
   permissions: Set<string>;
   portal: Portal;
+  /** The one country a country administrator is limited to; null means every country (spec section 9.2). */
+  countryScope: ID | null;
   can: (perm: string | string[]) => boolean;
 }
 
@@ -48,6 +51,7 @@ export function useCurrentUser(): CurrentUser | null {
       roles: userRoles,
       permissions,
       portal: portalFor(userRoles),
+      countryScope: countryScopeOf(user),
       can: (perm) => (Array.isArray(perm) ? perm.some((p) => permissions.has(p)) : permissions.has(perm)),
     };
   }, [userId, users, roles]);

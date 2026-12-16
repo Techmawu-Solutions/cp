@@ -35,6 +35,9 @@ import { fmtAgo, fmtDate, fmtDateLong, fmtNumber, uid } from "@/lib/helpers";
 import { Users, UserSquare2, Video, NotebookPen } from "lucide-react";
 import type { ProgressionModel, School } from "@/lib/types";
 
+/** A country administrator can't move a school to another country. */
+const COUNTRY_LOCKED: ReadonlySet<string> = new Set(["countryId"]);
+
 export default function SchoolDetailPage() {
   return (
     <RequirePermission perm="schools.view">
@@ -52,6 +55,9 @@ function SchoolDetail() {
   const [editOpen, setEditOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [confirm, setConfirm] = useState<School["status"] | null>(null);
+  // Country administrators (spec section 9.2) look after schools without working inside them, and leave paid switches to the platform administrator.
+  const countryAdmin = !!me?.countryScope;
+  const platformSwitch = !!me?.can("schools.update") && !countryAdmin;
 
   const stats = useMemo(() => (school ? schoolStats(db, school) : null), [db, school]);
   const series = useMemo(() => (school && stats ? dailySeries(`school-${school.id}`, (stats.activeStudents + stats.activeTeachers) * 0.7) : []), [school, stats]);
@@ -105,9 +111,11 @@ function SchoolDetail() {
                 <Archive /> Archive
               </Button>
             )}
-            <Button onClick={openWorkspace} disabled={!hasRecords}>
-              <LogIn /> Open school workspace
-            </Button>
+            {!countryAdmin && (
+              <Button onClick={openWorkspace} disabled={!hasRecords}>
+                <LogIn /> Open school workspace
+              </Button>
+            )}
           </>
         }
       />
@@ -176,11 +184,12 @@ function SchoolDetail() {
                         {school.parentAccess ? "Parents and guardians can sign in to follow their children." : "Parents can't sign in. Turn on for levels where parents follow their children's work."}
                         {" "}
                         {db.guardianLinks.filter((l) => l.schoolId === school.id).length > 0 && `${db.guardianLinks.filter((l) => l.schoolId === school.id).length} parent links.`}
+                        {countryAdmin && <span className="mt-0.5 block">Set by the platform administrator.</span>}
                       </span>
                     </span>
                     <Switch
                       checked={!!school.parentAccess}
-                      disabled={!me?.can("schools.update")}
+                      disabled={!platformSwitch}
                       aria-label="Parent access"
                       onCheckedChange={(on) => {
                         setParentAccess(school.id, on);
@@ -196,11 +205,12 @@ function SchoolDetail() {
                       <span className="block font-medium">Katon AI Tutor</span>
                       <span className="text-xs text-muted-foreground">
                         {school.aiTutor ? "Students can ask the tutor about the subjects they're registered for." : "Students don't see the tutor. Turn on to give them help with their subjects."}
+                        {countryAdmin && <span className="mt-0.5 block">Set by the platform administrator.</span>}
                       </span>
                     </span>
                     <Switch
                       checked={!!school.aiTutor}
-                      disabled={!me?.can("schools.update")}
+                      disabled={!platformSwitch}
                       aria-label="Katon AI Tutor"
                       onCheckedChange={(on) => {
                         setAiTutor(school.id, on);
@@ -296,7 +306,7 @@ function SchoolDetail() {
               <CardTitle>Academic years & sessions</CardTitle>
               <CardDescription>Managed by the school administrator. Only one session is active at a time.</CardDescription>
               <CardAction>
-                {hasRecords && (
+                {hasRecords && !countryAdmin && (
                   <Button size="sm" variant="outline" onClick={() => (useStore.getState().setActingSchool(school.id), router.push("/school/academic-sessions"))}>
                     <Plus /> Manage sessions <ExternalLink />
                   </Button>
@@ -348,6 +358,7 @@ function SchoolDetail() {
           <SchoolForm
             initial={school}
             takenCodes={takenSchoolCodes(db.schools, school.id)}
+            locked={countryAdmin ? COUNTRY_LOCKED : undefined}
             onCancel={() => setEditOpen(false)}
             onSubmit={(v) => {
               updateSchoolProfile(school.id, v, "School updated");

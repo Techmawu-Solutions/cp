@@ -46,6 +46,8 @@ import { completing } from "@/lib/session-lock";
 import { categoryOfLevel, defaultLadder, ladderAfterChange, needsClass, progressionOf, subjectsToEnrol, type PlannedStudent } from "@/lib/promotion";
 import { subjectCode } from "@/lib/mooc";
 import { lockedForSchool } from "@/lib/school-profile";
+import { countryScopeOf, OutsideCountryError } from "@/lib/country-scope";
+import { parentAccessDefault } from "@/lib/school-meta";
 import { tutorEngine } from "@/lib/tutor";
 import type { TutorContext, TutorTurn } from "@/lib/tutor/types";
 
@@ -68,6 +70,29 @@ function forRunningClass<T>(liveId: ID, fn: () => T, also: LiveSession["status"]
   return status === "live" || (status && also.includes(status)) ? completing(fn) : fn();
 }
 
+// ------------------------------------------------------------------ country administrators (spec section 9.2)
+
+/** The country the signed-in user is limited to, or null for platform-wide reach. */
+export function myCountryScope(): ID | null {
+  const s = S();
+  return countryScopeOf(s.users.find((u) => u.id === s.userId));
+}
+
+/** Country administrators act only in their own country; the pages already hide the rest, this refuses it too. */
+function requireCountry(countryId: ID) {
+  const mine = myCountryScope();
+  if (mine && mine !== countryId) throw new OutsideCountryError();
+}
+
+function requireSchoolInCountry(school: School) {
+  requireCountry(countryIdOf(school));
+}
+
+/** Paid and platform-wide switches stay with the platform administrator. */
+function requirePlatformWide() {
+  if (myCountryScope()) throw new Error("Only the platform administrator can change this.");
+}
+
 export function sessionNames(type: SessionType): string[] {
   return type === "semester" ? ["Semester 1", "Semester 2"] : ["Term 1", "Term 2", "Term 3"];
 }
@@ -86,9 +111,12 @@ export interface OnboardInput {
 
 /** Spec section 61 onboarding: school → admin → academic year → sessions → activate. */
 export function onboardSchool(input: OnboardInput): School {
+  requireCountry(countryIdOf(input.school));
   const id = uid("sch");
   const school: School = {
     ...input.school,
+    // A country administrator can't choose parent access: the school takes its level's default (spec section 22.3).
+    parentAccess: myCountryScope() ? parentAccessDefault(input.school.categories) : input.school.parentAccess,
     id,
     status: input.activate ? "active" : "pending",
     dateOnboarded: new Date().toISOString(),
@@ -123,6 +151,8 @@ export function updateSchoolProfile(schoolId: ID, v: Pick<School, "name" | "shor
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
   if (!school) return;
+  requireSchoolInCountry(school);
+  requireCountry(v.countryId ?? countryIdOf(school));
   const patch: Partial<School> = { ...v, shortName: v.shortName.toUpperCase(), website: v.website || undefined };
   if (v.categories.join() !== school.categories.join()) {
     const open = new Set(s.academicSessions.filter((x) => x.schoolId === schoolId && x.status !== "closed").map((x) => x.id));
@@ -151,6 +181,7 @@ export function setParentAccess(schoolId: ID, on: boolean) {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
   if (!school) return;
+  requirePlatformWide();
   s.update("schools", schoolId, { parentAccess: on });
   s.audit({ schoolId, action: on ? "Parent access turned on" : "Parent access turned off", target: school.name, category: "school" });
 }
@@ -162,6 +193,7 @@ export function setAiTutor(schoolId: ID, on: boolean) {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
   if (!school) return;
+  requirePlatformWide();
   s.update("schools", schoolId, { aiTutor: on });
   s.audit({ schoolId, action: on ? "Katon AI Tutor turned on" : "Katon AI Tutor turned off", target: school.name, category: "school" });
 }
@@ -250,6 +282,9 @@ export function setSchoolStatus(schoolId: ID, status: School["status"]) {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
   if (!school) return;
+  requireSchoolInCountry(school);
+  // Archiving takes a school off the platform for good; that stays with the platform administrator.
+  if (status === "archived") requirePlatformWide();
   s.update("schools", schoolId, { status });
   const verb = { active: "School activated", suspended: "School suspended", archived: "School archived", pending: "School set to pending" }[status];
   s.audit({ schoolId, action: verb, target: school.name, category: "school" });
@@ -527,6 +562,7 @@ export function setProgressionModel(schoolId: ID, model: ProgressionModel) {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
   if (!school) return;
+  requireSchoolInCountry(school);
   s.update("schools", schoolId, { progressionModel: model });
   s.audit({ schoolId, action: "Progression model changed", target: `${school.name} → ${model === "credit" ? "by student" : "by class"}`, category: "school" });
 }

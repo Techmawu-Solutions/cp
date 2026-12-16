@@ -24,6 +24,8 @@ import { SchoolTheme } from "@/components/school/school-theme";
 import { useHydrated, useStore } from "@/lib/store";
 import { PORTAL_HOME, useCurrentUser, useTenant, type Portal } from "@/lib/session";
 import { requiredPermissions } from "@/lib/route-permissions";
+import { outsideCountry } from "@/lib/country-scope";
+import { countryById } from "@/lib/data/geography";
 
 const PORTAL_PREFIX: [string, Portal][] = [
   ["/super-admin", "super-admin"],
@@ -46,6 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const setActingSchool = useStore((s) => s.setActingSchool);
+  const schools = useStore((s) => s.schools);
   const [mobileOpen, setMobileOpen] = useState(false);
   const collapsed = useUi((s) => s.sidebarCollapsed);
   const toggleSidebar = useUi((s) => s.toggleSidebar);
@@ -70,11 +73,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const pathPortal = portalOfPath(pathname);
   // The Super Admin may use the school portal only while "entered" into a school.
-  const canEnterSchool = me.portal === "super-admin" && pathPortal === "school" && isImpersonating;
+  // Country administrators set schools up but never work inside them (spec section 9.2).
+  const canEnterSchool = me.portal === "super-admin" && pathPortal === "school" && isImpersonating && !me.countryScope;
   const denied = pathPortal !== null && pathPortal !== me.portal && !canEnterSchool;
   // Permission-level access: a page whose permission was removed from the user's role is blocked, even when opened by its address.
   const needed = requiredPermissions(pathname);
   const lacksPermission = !denied && !!needed && !me.can(needed);
+  // Country administrators: platform-wide pages and other countries' schools are refused by address too (spec section 9.2).
+  const otherCountry = !denied && outsideCountry(pathname, me.countryScope, schools);
   const navPortal: Portal = canEnterSchool ? "school" : me.portal;
   // School admins must complete a partially imported profile before anything else (spec section 5.2).
   const missing = school && navPortal === "school" ? missingProfileFields(school) : [];
@@ -133,6 +139,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
           )}
+          {navPortal === "super-admin" && me.countryScope && (
+            // Country administrators work in one country (spec section 9.2); the top bar says which.
+            <span className="min-w-0 truncate px-1 text-sm font-semibold sm:text-base">{countryById(me.countryScope)?.name}</span>
+          )}
           <div className="ml-auto flex shrink-0 items-center sm:gap-1">
             {/* On phones the language shows as its icon only, leaving room for the school's name. */}
             <LanguageSwitcher className="max-sm:px-1.5 max-sm:[&>span]:hidden" />
@@ -147,7 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               This school&apos;s profile is incomplete ({missing.map((m) => m.label).join(", ")}). Its administrator will be asked to complete it on sign-in.
             </p>
           )}
-          {denied ? <AccessDenied home={PORTAL_HOME[me.portal]} superAdminOnSchool={me.portal === "super-admin" && pathPortal === "school"} /> : lacksPermission ? <AccessDenied home={PORTAL_HOME[me.portal]} message={NO_PERMISSION} /> : mustCompleteProfile && school ? <ProfileGate school={school} /> : children}
+          {denied ? <AccessDenied home={PORTAL_HOME[me.portal]} superAdminOnSchool={me.portal === "super-admin" && pathPortal === "school" && !me.countryScope} /> : lacksPermission ? <AccessDenied home={PORTAL_HOME[me.portal]} message={NO_PERMISSION} /> : otherCountry ? <AccessDenied home={PORTAL_HOME[me.portal]} message={OUTSIDE_COUNTRY} /> : mustCompleteProfile && school ? <ProfileGate school={school} /> : children}
         </main>
       </div>
     </div>
@@ -173,6 +183,8 @@ export function AccessDenied({ home, superAdminOnSchool, message }: { home: stri
     </div>
   );
 }
+
+const OUTSIDE_COUNTRY = "Country administrators manage the schools in their own country. Other countries and platform-wide settings stay with the platform administrator.";
 
 const NO_PERMISSION = "Your role doesn't include the permission needed for this page. A Super Administrator can grant it under Access Control → Permissions.";
 

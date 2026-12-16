@@ -565,9 +565,10 @@ The system should support dynamic Role-Based Access Control.
 Default roles:
 
 1. Super Administrator
-2. School Administrator
-3. Teacher
-4. Student
+2. Country Administrator (one country; section 9.2)
+3. School Administrator
+4. Teacher
+5. Student
 
 Future roles can include:
 
@@ -638,6 +639,28 @@ Removing (or adding) a permission changes what every user with that role can do,
 | School and platform administration pages | the permission shown for each in the navigation (Sections 51–52) |
 
 Dashboards, messages, forums, calendar, notifications, profile and settings are open to every signed-in user. Presenting (Section 32.2) and the whiteboard are part of the live classroom, so they follow `live_classes.view` and the host's class controls.
+
+## 9.2 Country Administrators
+
+A **Country Administrator** sets up and looks after the schools in **one country**. The platform administrator adds them under **Users → Country Administrators**, choosing the country (a country can have more than one). It is a built-in platform role: it has no school, and its account records the country.
+
+**What a country administrator does, in their country only:**
+
+- adds schools one at a time or by import, with each school's first administrator (the country is fixed to theirs);
+- edits schools' official details (section 5.3), adds school administrators, and activates or suspends schools;
+- sees the country's schools, school administrators and audit trail, and its national, regional, district and school analytics;
+- has their own dashboard: the country's figures, and the schools that need them (waiting to be activated, or with official details missing).
+
+**What stays with the platform administrator:**
+
+- other countries: their schools, places and analytics are refused, from the menu and by address;
+- archiving schools, and paid or platform-wide switches: parent access (section 22.3) and Katon AI Tutor (section 30.3) are shown but can't be changed;
+- working inside a school's workspace, which a country administrator never enters;
+- roles and permissions, users other than school administrators, the catalogue, content, the learning materials library, Vacation Classes, emails and platform settings.
+
+The limit is by country, not by permission: even if the role were given more permissions, platform-wide pages stay closed to it. The role can't be given in **Role Assignments**, which has no country to choose; it is given where country administrators are added. A user who leaves the role loses the country limit with it.
+
+The top bar shows the country's name. Default permissions: `schools.view`, `schools.create`, `schools.update`, `schools.suspend`, `users.view`, `users.create`, `users.update`, `analytics.national`, `analytics.region`, `analytics.district`, `analytics.school`.
 
 ---
 
@@ -3591,6 +3614,7 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **A class change keeps the old class's registrations.** A move during a session (section 22.5) is kept with its date and reason (`class_moves`). The registrations it ended are kept with the day they ended (`past_enrollments`). A registration can say from which day it counts and, after a transfer, until which day (`enrollments.from_date`, `enrollments.until_date`).
 - **A transfer keeps both schools' records.** Each transfer (section 22.6) is kept with its two schools and student records, the hashed code, its expiry and wrong tries, and its state (`student_transfers`). A shared transcript is a copy taken on the day of the transfer (`student_transfer_transcripts`). The sending school's student record is marked transferred, with the date.
 - **Katon AI Tutor chats are kept per student and subject.** Whether a school has the tutor is on the school (`schools.ai_tutor`, set by the Super Administrator). Each student has one chat per course (`tutor_chats`), and its messages keep who wrote them, the reply type (explain, hint, answer, quiz…), the lessons and work it linked, and which engine wrote it, the stand-in or a model (`tutor_messages`). Chats belong to the course's session (section 30.3).
+- **Country administrators carry their country.** A platform user can be limited to one country (`users.country_id`, section 9.2); it is set for the built-in Country Administrator role and empty for everyone else on the platform.
 - **Parents are linked, not copied.** A parent is an account with the Parent / Guardian role, linked to each child in `guardian_links`. Whether a school offers parent access is kept on the school (`parent_access`, section 22.3).
 - **Each person's interface language is kept on their account** (`users.locale`: English, French, Portuguese or Spanish; section 50.2), so it follows them to every device.
 - **Recommendations from Katon360 Classroom Open are not stored.** Katon360 Classroom stores only each student's extra interests and hidden subjects (Section 49.2). The courses come from Open's partner API.
@@ -4369,3 +4393,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | Learning Outcomes: selecting a teacher opens their lessons in a side panel; before, the list appeared below the table, out of sight, so the click seemed to do nothing | 25.2 |
 | Dec 2026 | A school has **one final year**: its last level (the "Set as final year" switch is gone; move a level to the bottom to make it the final year). In **School Settings → School profile**, the school's official identity (country, region, district, name, short name, type, categories and codes) is read-only once filled in and changed only by the platform administrator; the school edits its contact details | 5, 5.3, 22.4.1, 58.1 |
 | Dec 2026 | **Katon AI Tutor** for students: one chat per registered subject, from the student menu or a subject card; it knows the subject's lessons (SCORM packages included, read from their pages but never their answer data) and work. Hints only on open work, whose answers it is never given; full answers once work is closed or marked; quiz practice; off-topic questions turned away. Turned on per school by the Super Administrator. The prototype answers with an on-device stand-in, and no AI model is connected yet; the server engine is ready to plug in | 30.3, 58.1, 68 |
+| Dec 2026 | **Country Administrators**: the platform administrator adds one or more per country; each sets up and looks after that country's schools (adds and imports them with their first administrator, edits official details, activates and suspends them, follows the country's analytics) from their own dashboard, and is refused other countries and platform-wide pages by menu and address | 9.2, 8, 58.1 |

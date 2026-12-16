@@ -1,4 +1,5 @@
 import { requiredPermissions } from "@/lib/route-permissions";
+import { outsideCountry } from "@/lib/country-scope";
 import {
   BarChart3,
   Sparkles,
@@ -51,6 +52,8 @@ export interface NavItem {
   parentAccessOnly?: boolean;
   /** Shown only where the Super Administrator turned Katon AI Tutor on for the school (spec section 30.3). */
   aiTutorOnly?: boolean;
+  /** Shown only to country administrators (spec section 9.2). `:country` in the link becomes their country. */
+  countryOnly?: boolean;
   /** Hidden in the Vacation Classes workspace, which has batches instead of school years. */
   schoolOnly?: boolean;
   children?: NavItem[];
@@ -118,6 +121,7 @@ export const NAV: Record<Portal, NavItem[]> = {
       perm: ["analytics.global", "analytics.national", "analytics.region", "analytics.district"],
       children: [
         { label: "Global", href: "/super-admin/analytics", perm: ["analytics.global"] },
+        { label: "National", href: "/super-admin/analytics/countries/:country", perm: ["analytics.national"], countryOnly: true },
         { label: "Countries", href: "/super-admin/analytics/countries", perm: ["analytics.global"] },
         { label: "Regions", href: "/super-admin/analytics/regions", perm: ["analytics.region", "analytics.national", "analytics.global"] },
         { label: "Districts", href: "/super-admin/analytics/districts", perm: ["analytics.district", "analytics.region", "analytics.national", "analytics.global"] },
@@ -180,6 +184,7 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Students", href: "/super-admin/users?role=student" },
         { label: "Teachers", href: "/super-admin/users?role=teacher" },
         { label: "Administrators", href: "/super-admin/users?role=school_admin" },
+        { label: "Country Administrators", href: "/super-admin/country-administrators" },
         { label: "All Users", href: "/super-admin/users" },
       ],
     },
@@ -309,15 +314,19 @@ export const PORTAL_LABEL: Record<Portal, string> = {
 
 export const ROLE_ICON = { KeyRound };
 
-export function filterNav(items: NavItem[], can: (p: string[]) => boolean, ctx: { isVacation?: boolean; parentAccess?: boolean; aiTutor?: boolean; labelOf?: (label: string) => string; fixedOrder?: boolean } = {}): NavItem[] {
+export function filterNav(items: NavItem[], can: (p: string[]) => boolean, ctx: { isVacation?: boolean; parentAccess?: boolean; aiTutor?: boolean; countryId?: string | null; labelOf?: (label: string) => string; fixedOrder?: boolean } = {}): NavItem[] {
   const { fixedOrder, ...inner } = ctx;
+  const country = ctx.countryId ?? null;
   const shown = items
+    .map((i) => (country && i.href.includes(":country") ? { ...i, href: i.href.replace(":country", country) } : i))
     // An item without its own permission uses its page's (lib/route-permissions), so menus match page access.
     .filter((i) => {
       const need = i.perm ?? requiredPermissions(i.href);
-      return (!need || can(need)) && (!i.vacationOnly || !!ctx.isVacation) && (!i.schoolOnly || !ctx.isVacation) && (!i.parentAccessOnly || !!ctx.parentAccess) && (!i.aiTutorOnly || !!ctx.aiTutor);
+      return (!need || can(need)) && (!i.vacationOnly || !!ctx.isVacation) && (!i.schoolOnly || !ctx.isVacation) && (!i.parentAccessOnly || !!ctx.parentAccess) && (!i.aiTutorOnly || !!ctx.aiTutor) && (!i.countryOnly || !!country);
     })
-    .map((i) => (i.children ? { ...i, children: filterNav(i.children, can, inner) } : i));
+    .map((i) => (i.children ? { ...i, children: filterNav(i.children, can, inner) } : i))
+    // A country administrator's menu leaves out platform-wide pages, the same ones the app shell refuses (lib/country-scope).
+    .filter((i) => !country || (i.children ? i.children.length > 0 : !outsideCountry(i.href, country, [])));
   return fixedOrder ? shown : shown.sort((a, b) => byLabel(a, b, ctx.labelOf ?? ((l) => l)));
 }
 

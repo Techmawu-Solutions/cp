@@ -1,6 +1,6 @@
 # Database schema
 
-[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 105 tables and 289 foreign keys (MariaDB 10.11).
+[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 105 tables and 290 foreign keys (MariaDB 10.11).
 
 ```bash
 mysql -u root -e "CREATE DATABASE classroom_lms CHARACTER SET utf8mb4"
@@ -48,6 +48,7 @@ erDiagram
   regions ||--o{ districts : has
   districts ||--o{ schools : has
   schools ||--o{ users : has
+  countries ||--o{ users : "country administrators"
   roles ||--o{ users : "given to"
   roles }o--o{ permissions : role_permissions
   schools ||--o{ academic_years : has
@@ -152,6 +153,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `users`, `passwords` | `users` (`password` is a hash; a random unusable one until the person chooses a password) |
 | `activationCodes` | `user_activation_codes` (one per user, hash only) |
 | `guardianLinks` | `guardian_links` (parent user ↔ student, with the relationship) |
+| `users[].countryId` (country administrators) | `users.country_id` (spec section 9.2); the built-in `country_admin` role |
 | `schools[].parentAccess` | `schools.parent_access` (set by the Super Administrator, spec section 22.3) |
 | Interface language (`localStorage` `katon360-classroom-lang` in the prototype, per device) | `users.locale` (`en`, `fr`, `pt`, `es`), so the choice follows the person to every device |
 | `academicSessions[].batch` | `vacation_batches` |

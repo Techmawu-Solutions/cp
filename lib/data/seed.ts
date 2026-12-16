@@ -156,7 +156,7 @@ export interface DB {
   tutorMessages: TutorMessage[];
 }
 
-export const DB_VERSION = 52;
+export const DB_VERSION = 53;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -332,6 +332,7 @@ export function createSeed(now = new Date()): DB {
   // ---------------------------------------------------------------- roles
   db.roles = [
     { id: "role_super_admin", key: "super_admin", name: "Super Administrator", description: "Platform-wide access to every school, user and setting.", system: true, scope: "platform", permissions: DEFAULT_ROLE_PERMISSIONS.super_admin },
+    { id: "role_country_admin", key: "country_admin", name: "Country Administrator", description: "Sets up and looks after the schools in one country: adds schools and their first administrator, keeps official details up to date, activates and suspends schools, and follows the country's analytics.", system: true, scope: "platform", permissions: DEFAULT_ROLE_PERMISSIONS.country_admin },
     { id: "role_school_admin", key: "school_admin", name: "School Administrator", description: "Manages one school's academic structure, people and reports.", system: true, scope: "school", permissions: DEFAULT_ROLE_PERMISSIONS.school_admin },
     { id: "role_teacher", key: "teacher", name: "Teacher", description: "Teaches assigned subjects, manages course content and grades.", system: true, scope: "school", permissions: DEFAULT_ROLE_PERMISSIONS.teacher },
     { id: "role_student", key: "student", name: "Student", description: "Learns in enrolled subjects, attends live classes and submits work.", system: true, scope: "school", permissions: DEFAULT_ROLE_PERMISSIONS.student },
@@ -342,6 +343,9 @@ export function createSeed(now = new Date()): DB {
 
   const superAdmin: User = { id: "usr_super", name: "Platform Administrator", email: "superadmin@katon360classroom.com", roleId: "role_super_admin", schoolId: null, status: "active", lastActive: minutesFromNow(-3), avatarColor: "#4f46e5" };
   db.users.push(superAdmin);
+  // Country administrators (spec section 9.2), one for each country the platform serves.
+  db.users.push({ id: "usr_country_gh", name: "Abena Darko", email: "country.gh@katon360classroom.com", roleId: "role_country_admin", schoolId: null, countryId: "gh", status: "active", lastActive: at(-1, 9), avatarColor: "#0d9488" });
+  db.users.push({ id: "usr_country_mz", name: "Tomás Machava", email: "country.mz@katon360classroom.com", roleId: "role_country_admin", schoolId: null, countryId: "mz", status: "active", lastActive: at(-3, 14), avatarColor: "#b45309" });
   db.users.push({ id: "usr_regional_gar", name: "Josephine Ankrah", email: "j.ankrah@ges.gov.gh", roleId: "role_regional_officer", schoolId: null, status: "active", lastActive: at(-2, 11), avatarColor: "#0891b2" });
 
   // ---------------------------------------------------------------- aggregate-only schools

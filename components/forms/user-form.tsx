@@ -10,7 +10,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
 import { PhoneInput } from "@/components/forms/phone-input";
-import { countryIdOf } from "@/lib/data/geography";
+import { COUNTRY_OPTIONS, countryIdOf } from "@/lib/data/geography";
+import { COUNTRY_ADMIN_ROLE } from "@/lib/country-scope";
 import { phoneProblem } from "@/lib/phone";
 import { useStore } from "@/lib/store";
 import type { User } from "@/lib/types";
@@ -25,6 +26,8 @@ const schema = z.object({
   }),
   roleId: z.string().min(1, "Choose a role"),
   schoolId: z.string(),
+  /** Country administrators only (spec section 9.2). */
+  countryId: z.string(),
   status: z.enum(["active", "invited", "disabled"]),
 });
 /** Students may have no email: they start with a sign-in slip (spec section 10.1). */
@@ -41,6 +44,7 @@ export function UserForm({
   onCancel,
   lockSchoolId,
   allowedRoleIds,
+  allowedSchoolIds,
   submitLabel = "Save user",
 }: {
   initial?: Partial<User>;
@@ -48,6 +52,8 @@ export function UserForm({
   onCancel?: () => void;
   lockSchoolId?: string;
   allowedRoleIds?: string[];
+  /** Limits the schools offered, e.g. to a country administrator's own country. */
+  allowedSchoolIds?: string[];
   submitLabel?: string;
 }) {
   const roles = useStore((s) => s.roles);
@@ -62,7 +68,8 @@ export function UserForm({
       schema
         .refine((v) => !!v.email || v.roleId === STUDENT_ROLE, { message: "Enter a valid email", path: ["email"] })
         .refine((v) => !taken.has(v.email.toLowerCase()), { message: "A user with this email already exists", path: ["email"] })
-        .refine((v) => scopeOf(v.roleId) !== "school" || !!v.schoolId, { message: "This role belongs to a school — choose the school", path: ["schoolId"] }),
+        .refine((v) => scopeOf(v.roleId) !== "school" || !!v.schoolId, { message: "This role belongs to a school — choose the school", path: ["schoolId"] })
+        .refine((v) => v.roleId !== COUNTRY_ADMIN_ROLE || !!v.countryId, { message: "Choose the country they look after", path: ["countryId"] }),
     ),
     defaultValues: {
       name: initial?.name ?? "",
@@ -70,6 +77,7 @@ export function UserForm({
       phone: initial?.phone ?? "",
       roleId: initial?.roleId ?? "",
       schoolId: lockSchoolId ?? initial?.schoolId ?? "",
+      countryId: initial?.countryId ?? "",
       status: initial?.status ?? "invited",
     },
   });
@@ -77,7 +85,7 @@ export function UserForm({
   const roleId = form.watch("roleId");
   // The dialling code follows the user's school, where they have one.
   const school = schools.find((s) => s.id === form.watch("schoolId"));
-  const countryId = school ? countryIdOf(school) : undefined;
+  const countryId = school ? countryIdOf(school) : form.watch("countryId") || undefined;
   const needsSchool = scopeOf(roleId) === "school";
 
   return (
@@ -109,7 +117,7 @@ export function UserForm({
                   <RadioGroupItem value={r.id} className="mt-0.5" />
                   <span>
                     {r.name}
-                    <span className="block text-xs text-muted-foreground">{r.scope === "platform" ? "Platform-wide" : "School"}</span>
+                    <span className="block text-xs text-muted-foreground">{r.scope === "platform" ? (r.id === COUNTRY_ADMIN_ROLE ? "One country" : "Platform-wide") : "School"}</span>
                   </span>
                 </label>
               ))}
@@ -127,10 +135,15 @@ export function UserForm({
                 value={field.value}
                 onChange={field.onChange}
                 placeholder="Select school"
-                options={schools.filter((s) => s.status !== "archived").sort((a, b) => a.name.localeCompare(b.name)).map((s) => ({ value: s.id, label: s.name }))}
+                options={schools.filter((s) => s.status !== "archived" && (!allowedSchoolIds || allowedSchoolIds.includes(s.id))).sort((a, b) => a.name.localeCompare(b.name)).map((s) => ({ value: s.id, label: s.name }))}
               />
             )}
           />
+        </Field>
+      )}
+      {roleId === COUNTRY_ADMIN_ROLE && (
+        <Field label="Country" error={e.countryId?.message} required hint="They can only see and manage this country's schools.">
+          <Controller control={form.control} name="countryId" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} placeholder="Select country" options={COUNTRY_OPTIONS} aria-label="Country" />} />
         </Field>
       )}
       <Field label="Status">

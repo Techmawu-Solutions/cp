@@ -137,6 +137,21 @@ const pick = (...prefixes: string[]) =>
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
   super_admin: [...ALL_PERMISSIONS],
+  // Limited to one country by User.countryId (spec section 9.2): its schools, their
+  // administrators and its analytics. No deleting schools, no other countries.
+  country_admin: [
+    "schools.view",
+    "schools.create",
+    "schools.update",
+    "schools.suspend",
+    "users.view",
+    "users.create",
+    "users.update",
+    "analytics.national",
+    "analytics.region",
+    "analytics.district",
+    "analytics.school",
+  ],
   school_admin: [
     ...pick(
       "students",

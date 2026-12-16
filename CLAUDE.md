@@ -44,4 +44,5 @@ The Laravel API that will replace the in-browser data lives in the sibling repo 
 
 - Its `BACKEND_PLAN.md` section 0.1 says where the work stands and what comes next. Read it before backend-related work here.
 - Each workflow in `lib/actions.ts`, `lib/vacation.ts` and `lib/transfers.ts` maps onto an API operation in that plan's section 8.3. A new multi-record workflow here needs a row there too.
+- Country administrators (spec section 9.2): `lib/country-scope.ts` decides what a country-limited user may open, for the menu, the app shell's page guard and the actions alike. A new Super Admin page that covers every country goes in its `PLATFORM_WIDE` list; school-wide actions call `requireCountry` / `requirePlatformWide` in `lib/actions.ts`.
 - Katon AI Tutor (`lib/tutor/`, spec section 30.3): the hints-only rule lives in `buildTutorContext`, which never puts the answers to open work in the tutor's context. Keep it there, not in an engine or a prompt. `lib/tutor` is skipped by the translation extractor because it writes the stand-in's replies (generated content).

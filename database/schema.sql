@@ -284,8 +284,11 @@ CREATE TABLE role_permissions (
 
 CREATE TABLE users (
   id                  BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  -- NULL for platform-level users (Super Admin, national officers).
+  -- NULL for platform-level users (Super Admin, country administrators, national officers).
   school_id           BIGINT UNSIGNED NULL,
+  -- Platform users only: the one country they are limited to (spec section 9.2).
+  -- Set for country administrators; NULL means every country.
+  country_id          BIGINT UNSIGNED NULL,
   -- Every user has exactly one role (spec section 9).
   role_id             BIGINT UNSIGNED NOT NULL,
   name                VARCHAR(190) NOT NULL,
@@ -307,8 +310,9 @@ CREATE TABLE users (
   created_at          DATETIME NULL,
   updated_at          DATETIME NULL,
   KEY users_school_role_idx (school_id, role_id),
-  CONSTRAINT users_school FOREIGN KEY (school_id) REFERENCES schools (id),
-  CONSTRAINT users_role   FOREIGN KEY (role_id)   REFERENCES roles (id)
+  CONSTRAINT users_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
+  CONSTRAINT users_country FOREIGN KEY (country_id) REFERENCES countries (id),
+  CONSTRAINT users_role    FOREIGN KEY (role_id)    REFERENCES roles (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- One-time sign-in codes for students without an email (spec section 10.1). The
@@ -2077,6 +2081,7 @@ INSERT INTO school_identifier_schemes (country_id, code, name, pattern, sign_in,
 
 INSERT INTO roles (`key`, name, description, is_system, scope) VALUES
   ('super_admin',  'Super Administrator',  'Runs the platform: schools, catalogue, national analytics.', TRUE, 'platform'),
+  ('country_admin','Country Administrator','Sets up and looks after the schools in one country (users.country_id).', TRUE, 'platform'),
   ('school_admin', 'School Administrator', 'Runs one school. Signs in with the school''s official code (ministry or WAEC code).', TRUE, 'school'),
   ('teacher',      'Teacher',              'Teaches courses and runs live classes.', TRUE, 'school'),
   ('student',      'Student',              'Learns, joins live classes, submits work.', TRUE, 'school'),
@@ -2163,6 +2168,9 @@ INSERT INTO role_permissions (role_id, permission_id)
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school')
   WHERE r.`key` = 'school_admin';
+INSERT INTO role_permissions (role_id, permission_id)
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'analytics.national', 'analytics.region', 'analytics.district', 'analytics.school')
+  WHERE r.`key` = 'country_admin';
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'classes.view', 'subjects.view', 'courses.view', 'courses.update', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export')
   WHERE r.`key` = 'teacher';

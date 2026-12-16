@@ -14,6 +14,7 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { useStore } from "@/lib/store";
 import type { User } from "@/lib/types";
+import { COUNTRY_ADMIN_ROLE } from "@/lib/country-scope";
 import { cn } from "@/lib/utils";
 
 export default function RoleAssignmentsPage() {
@@ -88,7 +89,8 @@ function Assignments() {
           </DialogHeader>
           <RadioGroup value={draft} onValueChange={(v) => setDraft(String(v))} className="grid gap-2">
             {roles
-              .filter((r) => (editing?.schoolId ? r.scope === "school" : r.scope === "platform"))
+              // A country administrator needs a country, so that role is given under Users → Country Administrators (spec section 9.2).
+              .filter((r) => (editing?.schoolId ? r.scope === "school" : r.scope === "platform" && (r.id !== COUNTRY_ADMIN_ROLE || editing?.roleId === COUNTRY_ADMIN_ROLE)))
               .map((r) => (
                 <label key={r.id} className={cn("flex cursor-pointer items-start gap-3 rounded-lg border p-3", draft === r.id && "border-primary bg-accent/50")}>
                   <RadioGroupItem value={r.id} className="mt-0.5" />
@@ -108,7 +110,8 @@ function Assignments() {
               onClick={() => {
                 if (!editing) return;
                 const st = useStore.getState();
-                st.update("users", editing.id, { roleId: draft });
+                // Leaving the country administrator role also lifts the country limit.
+                st.update("users", editing.id, { roleId: draft, ...(draft !== COUNTRY_ADMIN_ROLE && { countryId: undefined }) });
                 st.audit({ schoolId: editing.schoolId, action: "Role assignment changed", target: `${editing.name}: ${roleName(editing.roleId)} → ${roleName(draft)}`, category: "rbac" });
                 toast.success("Role updated");
                 setEditing(null);

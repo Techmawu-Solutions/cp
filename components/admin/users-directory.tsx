@@ -18,8 +18,10 @@ import { useCurrentUser } from "@/lib/session";
 import { fmtAgo, uid } from "@/lib/helpers";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import type { Student, User } from "@/lib/types";
+import { COUNTRY_ADMIN_ROLE, schoolInCountry } from "@/lib/country-scope";
+import { countryById } from "@/lib/data/geography";
 
-const TITLES: Record<string, string> = { student: "Students", teacher: "Teachers", school_admin: "Administrators" };
+const TITLES: Record<string, string> = { student: "Students", teacher: "Teachers", school_admin: "Administrators", country_admin: "Country Administrators" };
 
 export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: string; title?: string; description?: string }) {
   const params = useSearchParams();
@@ -33,8 +35,15 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
   const [slipFor, setSlipFor] = useState<Student | null>(null);
 
   const role = roles.find((r) => r.key === roleKey);
-  const rows = useMemo(() => (role ? users.filter((u) => u.roleId === role.id) : users), [users, role]);
-  const schoolName = (id: string | null) => (id ? schools.find((s) => s.id === id)?.shortName ?? "—" : "Platform");
+  // A country administrator sees only the people at their own country's schools (spec section 9.2).
+  const scope = me?.countryScope ?? null;
+  const ownSchools = useMemo(() => schools.filter((s) => schoolInCountry(s, scope)), [schools, scope]);
+  const rows = useMemo(() => {
+    const own = scope ? new Set(ownSchools.map((s) => s.id)) : null;
+    return users.filter((u) => (!role || u.roleId === role.id) && (!own || (!!u.schoolId && own.has(u.schoolId))));
+  }, [users, role, scope, ownSchools]);
+  const countryAdmins = roleKey === "country_admin";
+  const placeOf = (u: User) => (u.schoolId ? schools.find((s) => s.id === u.schoolId)?.shortName ?? "—" : u.countryId ? `Platform · ${countryById(u.countryId)?.name ?? u.countryId}` : "Platform");
   const roleNames = (u: User) => roles.find((r) => r.id === u.roleId)?.name ?? "No role";
 
   const setStatus = (u: User, status: User["status"]) => {
@@ -61,7 +70,9 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
       ),
     },
     { key: "role", header: "Role", sort: roleNames, cell: roleNames },
-    { key: "school", header: "School", sort: (u) => schoolName(u.schoolId), cell: (u) => schoolName(u.schoolId) },
+    countryAdmins
+      ? { key: "country", header: "Country", sort: (u) => countryById(u.countryId)?.name ?? "", cell: (u) => countryById(u.countryId)?.name ?? <span className="text-muted-foreground">Not set</span> }
+      : { key: "school", header: "School", sort: placeOf, cell: placeOf },
     { key: "status", header: "Status", sort: (u) => u.status, cell: (u) => <StatusBadge status={u.status} /> },
     { key: "last", header: "Last active", sort: (u) => u.lastActive ?? "", cell: (u) => (u.lastActive ? fmtAgo(u.lastActive) : <span className="text-muted-foreground">Never</span>), className: "whitespace-nowrap" },
     {
@@ -113,7 +124,7 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
         actions={
           me?.can("users.create") && (
             <Button onClick={() => setEditing("new")}>
-              <Plus /> Add user
+              <Plus /> {countryAdmins ? "Add country administrator" : "Add user"}
             </Button>
           )
         }
@@ -127,28 +138,31 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
         initialSort={{ key: "name", dir: "asc" }}
         filters={[
           ...(role ? [] : [{ key: "role", label: "Roles", options: roles.map((r) => ({ value: r.id, label: r.name })), predicate: (u: User, v: string) => u.roleId === v }]),
-          { key: "school", label: "Schools", options: [{ value: "__platform", label: "Platform" }, ...schools.filter((s) => users.some((u) => u.schoolId === s.id)).map((s) => ({ value: s.id, label: s.name }))], predicate: (u, v) => (v === "__platform" ? u.schoolId === null : u.schoolId === v) },
+          ...(countryAdmins ? [] : [{ key: "school", label: "Schools", options: [...(scope ? [] : [{ value: "__platform", label: "Platform" }]), ...ownSchools.filter((s) => users.some((u) => u.schoolId === s.id)).map((s) => ({ value: s.id, label: s.name }))], predicate: (u: User, v: string) => (v === "__platform" ? u.schoolId === null : u.schoolId === v) }]),
           { key: "status", label: "Statuses", options: ["active", "invited", "disabled"].map((s) => ({ value: s, label: s[0]!.toUpperCase() + s.slice(1) })), predicate: (u, v) => u.status === v },
         ]}
-        toolbar={<ExportButton filename="users" header={["Name", "Email", "Platform username", "Role", "School", "Status"]} rows={() => rows.map((u) => [u.name, u.email ?? "", u.username ?? "", roleNames(u), schoolName(u.schoolId), u.status])} />}
+        toolbar={<ExportButton filename="users" header={["Name", "Email", "Platform username", "Role", "School", "Status"]} rows={() => rows.map((u) => [u.name, u.email ?? "", u.username ?? "", roleNames(u), placeOf(u), u.status])} />}
       />
       {slipFor && <SignInSlipsDialog open onOpenChange={(o) => !o && setSlipFor(null)} schoolId={slipFor.schoolId} studentIds={[slipFor.id]} />}
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{editing === "new" ? "Add user" : "Edit user"}</DialogTitle>
+            <DialogTitle>{editing === "new" ? (countryAdmins ? "Add country administrator" : "Add user") : "Edit user"}</DialogTitle>
             <DialogDescription>New users receive an email invitation to set their password.</DialogDescription>
           </DialogHeader>
           {editing !== null && (
             <UserForm
               initial={editing === "new" ? { roleId: role?.id ?? "", status: "invited" } : editing}
+              allowedRoleIds={scope ? roles.filter((r) => (role ? r.id === role.id : r.scope === "school")).map((r) => r.id) : undefined}
+              allowedSchoolIds={scope ? ownSchools.map((s) => s.id) : undefined}
               onCancel={() => setEditing(null)}
               onSubmit={(v) => {
                 const st = useStore.getState();
-                const payload = { name: v.name, email: v.email || undefined, phone: v.phone, roleId: v.roleId, schoolId: v.schoolId || null, status: v.status };
+                const isCountryAdmin = v.roleId === COUNTRY_ADMIN_ROLE;
+                const payload = { name: v.name, email: v.email || undefined, phone: v.phone, roleId: v.roleId, schoolId: v.schoolId || null, countryId: isCountryAdmin ? v.countryId : undefined, status: v.status };
                 if (editing === "new") {
                   st.insert("users", { id: uid("usr"), avatarColor: "#0891b2", ...payload });
-                  st.audit({ schoolId: payload.schoolId, action: "User created", target: v.email ? `${v.name} (${v.email})` : v.name, category: "user" });
+                  st.audit({ schoolId: payload.schoolId, action: isCountryAdmin ? "Country administrator added" : "User created", target: `${v.email ? `${v.name} (${v.email})` : v.name}${isCountryAdmin ? ` · ${countryById(v.countryId)?.name}` : ""}`, category: isCountryAdmin ? "rbac" : "user" });
                   toast.success("User created");
                 } else {
                   const rolesChanged = editing.roleId !== v.roleId;

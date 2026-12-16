@@ -28,7 +28,7 @@ export function SidebarNav({ portal, onNavigate, collapsed = false }: { portal: 
   const { school } = useTenant();
   // Re-sorts when the interface language changes, so an A–Z menu stays A–Z in that language.
   useSyncExternalStore(subscribeLanguage, languageVersion, () => 0);
-  const items = filterNav(NAV[portal], (p) => !!me?.can(p), { isVacation: school?.kind === "vacation", parentAccess: !!school?.parentAccess, aiTutor: !!school?.aiTutor, labelOf: translateDocument, fixedOrder: FIXED_ORDER.has(portal) });
+  const items = filterNav(NAV[portal], (p) => !!me?.can(p), { isVacation: school?.kind === "vacation", parentAccess: !!school?.parentAccess, aiTutor: !!school?.aiTutor, countryId: me?.countryScope, labelOf: translateDocument, fixedOrder: FIXED_ORDER.has(portal) });
   const liveCount = useLiveNow().sessions.length;
 
   return (

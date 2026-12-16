@@ -29,6 +29,7 @@ The login page has one-click buttons for each persona under **Prototype demo acc
 | Persona | Email | Shows |
 |---|---|---|
 | Super Administrator | superadmin@katon360classroom.com | Schools, onboarding, per-country catalogue & requests, Import Data (students, teachers, programmes, subjects), RBAC, global/country/regional/district analytics, Vacation Classes |
+| Country Administrator | country.gh@katon360classroom.com | Ghana only: its schools (add, import, edit official details, activate or suspend), their administrators, audit trail and national analytics, from a dashboard of schools that need attention. country.mz@katon360classroom.com does the same for Mozambique |
 | School Administrator | admin@ridgeview.edu.gh | Ridgeview SHS (semesters): sessions, programmes, classes, subjects, students, enrolments, grades, attendance |
 | Teacher | eric.dzontoh@ridgeview.edu.gh | Course workspace, content builder, assessments, gradebook, live classroom; also teaches in Vacation Classes |
 | Student | john.mensah@ridgeview.edu.gh | Learning dashboard, lessons, quizzes, grades, forums, live classes |

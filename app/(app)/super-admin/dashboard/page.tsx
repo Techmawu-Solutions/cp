@@ -18,6 +18,7 @@ import { useCurrentUser } from "@/lib/session";
 import { byCountry, dailySeries, monthlySeries, platformTotals } from "@/lib/analytics";
 import { fmtAgo, fmtCompact, fmtNumber, fmtTime, greeting } from "@/lib/helpers";
 import { locationLabel } from "@/lib/data/geography";
+import { CountryDashboard } from "@/components/admin/country-dashboard";
 
 export default function SuperAdminDashboardPage() {
   const me = useCurrentUser();
@@ -27,7 +28,9 @@ export default function SuperAdminDashboardPage() {
   useEffect(() => {
     if (limited) router.replace(me!.can("analytics.global") ? "/super-admin/analytics" : "/super-admin/analytics/regions");
   }, [limited, me, router]);
-  return limited ? null : <SuperAdminDashboard />;
+  if (limited) return null;
+  // Country administrators get their own country's view (spec section 9.2).
+  return me?.countryScope ? <CountryDashboard countryId={me.countryScope} /> : <SuperAdminDashboard />;
 }
 
 function SuperAdminDashboard() {

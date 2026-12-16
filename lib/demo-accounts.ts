@@ -1,6 +1,7 @@
 /** One-click personas for the prototype (password for all: "password"). */
 export const DEMO_ACCOUNTS = [
   { email: "superadmin@katon360classroom.com", label: "Super Administrator", description: "Platform-wide: schools, RBAC, national analytics" },
+  { email: "country.gh@katon360classroom.com", label: "Country Administrator", description: "Abena Darko · sets up and looks after Ghana's schools" },
   { email: "admin@ridgeview.edu.gh", label: "School Administrator", description: "Grace Asamoah · Ridgeview SHS (semesters)" },
   { email: "eric.dzontoh@ridgeview.edu.gh", label: "Teacher", description: "Mr. Eric Dzontoh · ICT, Ridgeview SHS" },
   { email: "john.mensah@ridgeview.edu.gh", label: "Student", description: "John Mensah · SHS 1A, Ridgeview SHS" },

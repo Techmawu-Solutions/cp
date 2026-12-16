@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,6 +22,7 @@ import { PhoneInput } from "@/components/forms/phone-input";
 import { OWNERSHIP_LABEL, SCHOOL_CATEGORIES, SCHOOL_OWNERSHIPS, SHORT_NAME_MAX, categoriesLabel, parentAccessDefault } from "@/lib/school-meta";
 import { phoneProblem, redial } from "@/lib/phone";
 import { useStore } from "@/lib/store";
+import { useCurrentUser } from "@/lib/session";
 import { onboardSchool, sessionNames } from "@/lib/actions";
 import { isCalendarYearName, suggestYear, yearNameProblem } from "@/lib/academic-year";
 import { schoolCodeFields, takenSchoolCodes, waecNeed, type TakenCodes } from "@/lib/school-codes";
@@ -107,6 +108,8 @@ function Wizard() {
   const schools = useStore((s) => s.schools);
   const users = useStore((s) => s.users);
   const [step, setStep] = useState(0);
+  // A country administrator adds schools in their own country only (spec section 9.2).
+  const scope = useCurrentUser()?.countryScope ?? null;
   const y = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
 
   const taken = useMemo(() => ({ ...takenSchoolCodes(schools), emails: new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))) }), [schools, users]);
@@ -160,6 +163,11 @@ function Wizard() {
     replace(year.sessions);
     form.clearErrors();
   };
+  useEffect(() => {
+    if (scope && form.getValues("countryId") !== scope) setCountry(scope);
+    // Once, when the country administrator opens the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope]);
 
   const next = async () => {
     const ok = await form.trigger(STEP_FIELDS[step] as (keyof Values)[]);
@@ -230,8 +238,8 @@ function Wizard() {
               {step === 0 && (
                 <StepIntro title="Location" text="Start with the country. The school's codes, phone numbers and usual school year follow it.">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Country" required className="sm:col-span-2">
-                      <AppSelect value={v.countryId} onChange={setCountry} options={COUNTRY_OPTIONS} aria-label="Country" />
+                    <Field label="Country" required className="sm:col-span-2" hint={scope ? "You add schools in the country you look after." : undefined}>
+                      <AppSelect value={v.countryId} onChange={setCountry} options={COUNTRY_OPTIONS} aria-label="Country" disabled={!!scope} />
                     </Field>
                     <Field label={country.regionLabel} error={e.regionId?.message} required>
                       <Controller control={form.control} name="regionId" render={({ field }) => <AppSelect value={field.value} onChange={(val) => (field.onChange(val), form.setValue("districtId", ""))} options={regionsOf(v.countryId).map((r) => ({ value: r.id, label: r.name }))} placeholder={`Select ${labelWord(country.regionLabel)}`} aria-label={country.regionLabel} />} />
@@ -275,7 +283,11 @@ function Wizard() {
                       <span className="block text-sm font-medium">Parent access</span>
                       <span className="text-xs text-muted-foreground">Parents and guardians can sign in to follow their children&apos;s progress, grades, work and live-class attendance. On by default for Basic and JHS schools; older students usually manage their own. Only a platform administrator can change this later.</span>
                     </span>
-                    <Controller control={form.control} name="parentAccess" render={({ field }) => <Switch checked={field.value} onCheckedChange={(on) => form.setValue("parentAccess", on, { shouldDirty: true })} aria-label="Parent access" />} />
+                    {scope ? (
+                      <span className="shrink-0 text-sm text-muted-foreground">{v.parentAccess ? "On" : "Off"}</span>
+                    ) : (
+                      <Controller control={form.control} name="parentAccess" render={({ field }) => <Switch checked={field.value} onCheckedChange={(on) => form.setValue("parentAccess", on, { shouldDirty: true })} aria-label="Parent access" />} />
+                    )}
                   </label>
                 </StepIntro>
               )}
