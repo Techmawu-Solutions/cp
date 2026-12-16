@@ -1,4 +1,5 @@
 import type { GraphSpec } from "@/lib/graph-math";
+import type { TutorConfidence, TutorGoal, TutorStyle } from "@/lib/tutor/types";
 /**
  * Core data entities (spec sections 58–60).
  *
@@ -485,6 +486,21 @@ export interface TutorChat {
   sessionId: ID;
   studentId: ID;
   courseId: ID;
+  /** Asked before the first chat in the subject (spec section 30.3.1). */
+  confidence?: TutorConfidence;
+  /** In the student's own words: what they find hard in the subject. */
+  struggles?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** What a student told Katon AI Tutor about how they learn; asked once, for every subject (spec section 30.3.1). */
+export interface TutorProfile {
+  id: ID;
+  schoolId: ID;
+  studentId: ID;
+  style: TutorStyle;
+  goal: TutorGoal;
   createdAt: string;
   updatedAt: string;
 }

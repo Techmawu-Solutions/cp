@@ -27,6 +27,7 @@ import type {
   PastEnrollment,
   StudentTransfer,
   TutorChat,
+  TutorProfile,
   TutorMessage,
   Course,
   CourseModule,
@@ -154,9 +155,11 @@ export interface DB {
   /** Students' conversations with Katon AI Tutor, one per subject (spec section 30.3). */
   tutorChats: TutorChat[];
   tutorMessages: TutorMessage[];
+  /** Not session-scoped: how a student likes to learn carries over to every year. */
+  tutorProfiles: TutorProfile[];
 }
 
-export const DB_VERSION = 53;
+export const DB_VERSION = 54;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -327,6 +330,7 @@ export function createSeed(now = new Date()): DB {
     studentTransfers: [],
     tutorChats: [],
     tutorMessages: [],
+    tutorProfiles: [],
   };
 
   // ---------------------------------------------------------------- roles

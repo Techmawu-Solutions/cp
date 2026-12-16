@@ -162,3 +162,51 @@ describe("Katon AI Tutor and SCORM", () => {
     assert.match(about.text, /- Input devices/);
   });
 });
+
+describe("Katon AI Tutor gets to know the student first (spec section 30.3.1)", () => {
+  const now = Date.parse("2098-12-25T00:00:00Z");
+  const withMarks = { ...marked, totalMarks: 4 } as Assessment;
+  const markedSubs: Record<string, Submission> = { ...subs, "a-marked": { ...subs["a-marked"]!, score: 3 } };
+  const known = (intake: Parameters<typeof buildTutorContext>[0]["intake"]) =>
+    buildTutorContext({ studentFirstName: "Ama", subject: "ICT", course, modules, items, assessments: [open, closed, withMarks], submissionFor: (a) => markedSubs[a.id], intake, doneItemIds: new Set<string>(), now });
+
+  test("the platform side: lessons, marks, questions got wrong, work due soon", () => {
+    const l = known({ style: "short", goal: "exams", confidence: "hard", struggles: "  subnets  " }).learner!;
+    assert.deepEqual([l.lessonsDone, l.lessonsTotal, l.nextLessonId], [0, 1, "l1"]);
+    assert.equal(l.average, 75);
+    assert.equal(l.marked, 1);
+    assert.deepEqual(l.missed.map((m) => m.workTitle), ["Marked networks check"], "only marked or closed work; the closed test was never answered");
+    assert.deepEqual(l.dueSoon.map((d) => [d.title, d.submitted]), [["Networks quiz", true]], "open work due within two weeks, the marked one left out");
+    assert.equal(l.struggles, "subnets");
+  });
+
+  test("open work's answers stay out of the learner picture too", () => {
+    const all = JSON.stringify(known({ goal: "exams" }).learner);
+    assert.ok(!all.includes("LAN"), "no correct answers in what the learner picture carries");
+  });
+
+  test("the first message says where they stand and starts with what they want", () => {
+    const r = standInReply({ context: known({ style: "steps", goal: "exams", confidence: "hard", struggles: "subnets" }), history: [], message: "" });
+    assert.equal(r.kind, "help");
+    assert.match(r.text, /averages \*\*75%\*\*/);
+    assert.match(r.text, /wrong in Marked networks check/);
+    assert.match(r.text, /"subnets"/);
+    assert.match(r.text, /quiz me/);
+    assert.match(r.text, /step by step/);
+    const lessons = standInReply({ context: known({ goal: "lessons" }), history: [], message: "" });
+    assert.match(lessons.text, /next lesson, \*\*Computer networks\*\*/);
+    assert.equal(lessons.refs[0]?.id, "l1");
+  });
+
+  test("explanations follow the style they chose", () => {
+    const say = (style: "steps" | "short" | "examples") => standInReply({ context: known({ style }), history: [], message: "Explain types of network" }).text;
+    assert.match(say("steps"), /\*\*Step 1\.\*\*/);
+    assert.equal((say("short").match(/^- /gm) ?? []).length, 2);
+    assert.match(say("examples"), /everyday life/);
+  });
+
+  test("practice starts with a question they got wrong", () => {
+    const r = standInReply({ context: known({ goal: "exams" }), history: [], message: "quiz me" });
+    assert.match(r.text, /one you got wrong before \(from \*\*Marked networks check\*\*\)/);
+  });
+});

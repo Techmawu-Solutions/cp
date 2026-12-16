@@ -50,6 +50,38 @@ export interface TutorWork {
   feedback?: string;
 }
 
+/** How the student likes things explained (asked once, spec section 30.3.1). */
+export type TutorStyle = "steps" | "examples" | "short";
+/** What they want help with most (asked once). */
+export type TutorGoal = "lessons" | "work" | "exams" | "ahead";
+/** How they feel about this subject (asked once per subject). */
+export type TutorConfidence = "hard" | "okay" | "confident";
+
+/**
+ * What the tutor knows about the student before it starts (spec section 30.3.1):
+ * what they told it, and what the platform already knows about them in this
+ * subject. Never their full name, contact details or other subjects' marks.
+ */
+export interface TutorLearner {
+  style?: TutorStyle;
+  goal?: TutorGoal;
+  confidence?: TutorConfidence;
+  /** In their own words: what they find hard in this subject. */
+  struggles?: string;
+  lessonsDone: number;
+  lessonsTotal: number;
+  /** The first lesson, in course order, they haven't finished. */
+  nextLessonId?: string;
+  /** Average mark on marked work in this subject, as a whole percentage; absent until something is marked. */
+  average?: number;
+  /** How many pieces of work that average comes from. */
+  marked: number;
+  /** Questions they got wrong in work that is closed or marked, most recent work first. */
+  missed: { workId: string; workTitle: string; number: number; prompt: string }[];
+  /** Work still to do or not yet marked, due within two weeks (or overdue by up to a week), soonest first. */
+  dueSoon: { workId: string; title: string; dueDate: string; submitted: boolean }[];
+}
+
 /** Everything the tutor knows about one subject the student is registered in. */
 export interface TutorContext {
   studentFirstName: string;
@@ -59,6 +91,7 @@ export interface TutorContext {
   courseTitle: string;
   lessons: TutorLesson[];
   work: TutorWork[];
+  learner?: TutorLearner;
 }
 
 export interface TutorTurn {

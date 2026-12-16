@@ -2,23 +2,25 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, ClipboardList, Lightbulb, RotateCcw, SendHorizontal, Sparkles } from "lucide-react";
+import { BookOpen, ClipboardList, Lightbulb, RotateCcw, SendHorizontal, Sparkles, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { AppSelect } from "@/components/common/app-select";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EmptyState } from "@/components/common/empty-state";
 import { useSessionEditable } from "@/components/academic/session-banner";
-import { askTutor, clearTutorChat } from "@/lib/actions";
+import { askTutor, clearTutorChat, saveTutorIntake } from "@/lib/actions";
 import { useStudentData } from "@/lib/student";
 import { useStore } from "@/lib/store";
 import { useTenant } from "@/lib/session";
-import { buildTutorContext } from "@/lib/tutor/context";
+import { buildLearner, buildTutorContext, type TutorIntake } from "@/lib/tutor/context";
 import { TUTOR_CONNECTED } from "@/lib/tutor";
 import { scormLessonText } from "@/lib/tutor/scorm";
 import type { Course, TutorMessage } from "@/lib/types";
+import type { TutorConfidence, TutorGoal, TutorStyle } from "@/lib/tutor/types";
 import { cn } from "@/lib/utils";
 
 const STARTERS = [
@@ -73,6 +75,7 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
   const { d, student } = s;
   const subject = d.byId.subject.get(course.subjectId);
   const chats = useStore((x) => x.tutorChats);
+  const profiles = useStore((x) => x.tutorProfiles);
   const allMessages = useStore((x) => x.tutorMessages);
   const modules = useStore((x) => x.modules);
   const chat = chats.find((c) => c.studentId === student?.id && c.courseId === course.id);
@@ -80,7 +83,12 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [aboutMe, setAboutMe] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const profile = profiles.find((p) => p.studentId === student?.id);
+  // Before tutoring starts in a subject, the tutor asks a few questions (spec section 30.3.1).
+  const intake: TutorIntake = { style: profile?.style, goal: profile?.goal, confidence: chat?.confidence, struggles: chat?.struggles };
+  const askIntake = editable && (aboutMe || !profile || !chat?.confidence);
   const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -88,8 +96,8 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
   }, [messages.length, busy]);
 
   const level = student ? d.byId.class.get(d.classOf.get(student.id) ?? "")?.level : undefined;
-  const send = async (text: string) => {
-    if (!student || !text.trim() || busy) return;
+  const send = async (text: string, opening = false, told: TutorIntake = intake) => {
+    if (!student || (!text.trim() && !opening) || busy) return;
     setBusy(true);
     setDraft("");
     const items = s.itemsOf(course.id);
@@ -105,10 +113,12 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
       assessments: s.assessments.filter((a) => a.courseId === course.id),
       submissionFor: s.submissionFor,
       packageText,
+      intake: told,
+      doneItemIds: s.done,
     });
     // The stand-in answers at once; a short pause reads more naturally.
     if (!TUTOR_CONNECTED) await new Promise((r) => setTimeout(r, 450));
-    const res = await askTutor({ schoolId: student.schoolId, sessionId: course.sessionId, studentId: student.id, context, message: text });
+    const res = await askTutor({ schoolId: student.schoolId, sessionId: course.sessionId, studentId: student.id, context, message: text, opening });
     setBusy(false);
     if (!res.ok) {
       toast.error(res.error);
@@ -127,7 +137,12 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
           <p className="truncate font-medium">{`Katon AI Tutor · ${subject?.name ?? course.title}`}</p>
           <p className="truncate text-xs text-muted-foreground">Hints on work that is still open; full answers once it&apos;s closed or marked.</p>
         </div>
-        {chat && editable && (
+        {profile && chat?.confidence && editable && !aboutMe && (
+          <Button variant="ghost" size="sm" onClick={() => setAboutMe(true)}>
+            <UserRound /> <span className="hidden sm:inline">About me</span>
+          </Button>
+        )}
+        {chat && editable && messages.length > 0 && (
           <Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)}>
             <RotateCcw /> <span className="hidden sm:inline">Start over</span>
           </Button>
@@ -135,7 +150,25 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
       </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4" aria-live="polite">
-        {messages.length === 0 && (
+        {askIntake && student && (
+          <IntakeCard
+            subject={subject?.name ?? course.title}
+            level={level}
+            initial={intake}
+            askAboutLearning={!profile || aboutMe}
+            editing={aboutMe}
+            learner={buildLearner({ items: s.itemsOf(course.id), assessments: s.assessments.filter((a) => a.courseId === course.id), submissionFor: s.submissionFor, doneItemIds: s.done })}
+            onCancel={aboutMe ? () => setAboutMe(false) : undefined}
+            onSave={(v) => {
+              saveTutorIntake({ schoolId: student.schoolId, sessionId: course.sessionId, studentId: student.id, courseId: course.id, ...v });
+              setAboutMe(false);
+              // A new chat starts with the tutor, from what it now knows.
+              if (messages.length === 0) void send("", true, v);
+              else toast.success("Saved. The tutor will use this from your next message.");
+            }}
+          />
+        )}
+        {!askIntake && messages.length === 0 && !busy && (
           <div className="mx-auto max-w-md py-6 text-center">
             <p className="font-medium">{`Ask anything about ${subject?.name ?? course.title}`}</p>
             <p className="mt-1 text-sm text-muted-foreground">I use your lessons and your work in this subject. I won&apos;t give answers to work that&apos;s still open, but I&apos;ll help you get there.</p>
@@ -159,7 +192,7 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
             )}
           </div>
         )}
-        {messages.map((m) => (
+        {!aboutMe && messages.map((m) => (
           <Bubble key={m.id} m={m} />
         ))}
         {busy && (
@@ -171,7 +204,9 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
       </div>
 
       <div className="border-t p-3">
-        {editable ? (
+        {askIntake ? (
+          <p className="text-sm text-muted-foreground">{aboutMe ? "Change your answers above, then save." : "Answer the questions above to start."}</p>
+        ) : editable ? (
           <form
             className="flex items-end gap-2"
             onSubmit={(e) => {
@@ -220,6 +255,122 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
         }}
       />
     </Card>
+  );
+}
+
+const STYLES: { value: TutorStyle; label: string }[] = [
+  { value: "steps", label: "Step by step" },
+  { value: "examples", label: "With everyday examples" },
+  { value: "short", label: "Short and to the point" },
+];
+const GOALS: { value: TutorGoal; label: string }[] = [
+  { value: "lessons", label: "Understanding my lessons" },
+  { value: "work", label: "My assignments and homework" },
+  { value: "exams", label: "Getting ready for exams" },
+  { value: "ahead", label: "Going further than my class" },
+];
+const CONFIDENCE: { value: TutorConfidence; label: string }[] = [
+  { value: "hard", label: "I find it hard" },
+  { value: "okay", label: "It's okay" },
+  { value: "confident", label: "I'm confident" },
+];
+
+function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T | undefined; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-2 text-sm font-medium">{label}</legend>
+      <RadioGroup value={value ?? ""} onValueChange={(v) => onChange(String(v) as T)} className="grid gap-2 sm:grid-cols-2" aria-label={label}>
+        {options.map((o) => (
+          <label key={o.value} className={cn("flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 text-sm", value === o.value && "border-primary bg-accent/50")}>
+            <RadioGroupItem value={o.value} />
+            {o.label}
+          </label>
+        ))}
+      </RadioGroup>
+    </fieldset>
+  );
+}
+
+/**
+ * Before tutoring starts (spec section 30.3.1): a few quick questions, and what else the
+ * tutor will use, so the student sees everything it knows about them.
+ */
+function IntakeCard({
+  subject,
+  level,
+  initial,
+  askAboutLearning,
+  editing,
+  learner,
+  onSave,
+  onCancel,
+}: {
+  subject: string;
+  level?: string;
+  initial: TutorIntake;
+  askAboutLearning: boolean;
+  editing: boolean;
+  learner: ReturnType<typeof buildLearner>;
+  onSave: (v: { style: TutorStyle; goal: TutorGoal; confidence: TutorConfidence; struggles?: string }) => void;
+  onCancel?: () => void;
+}) {
+  const [style, setStyle] = useState(initial.style);
+  const [goal, setGoal] = useState(initial.goal);
+  const [confidence, setConfidence] = useState(initial.confidence);
+  const [struggles, setStruggles] = useState(initial.struggles ?? "");
+  const ready = !!style && !!goal && !!confidence;
+  const known = [
+    level && `Your class: ${level}`,
+    learner.lessonsTotal ? `Lessons finished in ${subject}: ${learner.lessonsDone} of ${learner.lessonsTotal}` : undefined,
+    learner.average !== undefined ? `Your marked work in ${subject}: ${learner.average}% on average, from ${learner.marked}` : `Your marked work in ${subject}: none yet`,
+    learner.missed.length ? `Questions you got wrong in marked work: ${learner.missed.length}` : undefined,
+    learner.dueSoon.length ? `Work due in the next two weeks: ${learner.dueSoon.length}` : undefined,
+  ].filter((x): x is string => !!x);
+  return (
+    <form
+      className="mx-auto max-w-xl space-y-5 rounded-xl border p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (style && goal && confidence) onSave({ style, goal, confidence, struggles });
+      }}
+    >
+      <div>
+        <p className="font-medium">{editing ? "What you told me" : "Before we start"}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{editing ? "Change anything, and I'll use it from your next message." : "A few quick questions, so I can help you the way you learn best."}</p>
+      </div>
+      {askAboutLearning && (
+        <>
+          <Choice label="How do you like things explained?" value={style} options={STYLES} onChange={setStyle} />
+          <Choice label="What do you want help with most?" value={goal} options={GOALS} onChange={setGoal} />
+        </>
+      )}
+      <Choice label={`How do you feel about ${subject}?`} value={confidence} options={CONFIDENCE} onChange={setConfidence} />
+      <div className="space-y-2">
+        <label htmlFor="tutor-struggles" className="text-sm font-medium">
+          {`Anything in ${subject} you find hard? (optional)`}
+        </label>
+        <Textarea id="tutor-struggles" value={struggles} onChange={(e) => setStruggles(e.target.value)} maxLength={300} rows={2} placeholder="For example: a topic, a kind of question, or a word you don't understand" />
+      </div>
+      <div className="rounded-lg bg-muted/60 p-3 text-sm">
+        <p className="font-medium">I&apos;ll also use</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
+          {known.map((k) => (
+            <li key={k}>{k}</li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-muted-foreground">I don&apos;t see your full name, your contact details or your marks in other subjects. Only you can see this chat.</p>
+      </div>
+      <div className="flex justify-end gap-2">
+        {onCancel && (
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" disabled={!ready}>
+          {editing ? "Save" : <><Sparkles /> Start</>}
+        </Button>
+      </div>
+    </form>
   );
 }
 

@@ -1992,11 +1992,37 @@ It never sees teachers' learning outcomes and indicators (section 25.2), other s
 - **Help with my work:** name the work and the question number, or paste the question.
 - **Quiz me:** practice questions from closed or marked work (the tutor checks the answer, including A/B/C/D), or from the lessons' headings when there are none (the tutor shows what the lesson says, to compare).
 - Anything outside the subject gets a polite "I can only help with your ICT lessons", with links to lessons to ask about.
-- **Start over** deletes the subject's chat.
+- **Start over** deletes the subject's messages; what the student told the tutor (section 30.3.1) is kept.
 
 Replies point to lessons and work as links. Chats are private to the student; teachers and administrators don't read them. A chat belongs to its session: in a closed session it can be read but not continued (section 6.5).
 
 **Engine.** The tutor is built so the engine can change without changing the page. In the prototype a **stand-in** answers on the device from the student's lessons, by matching words, and no AI model is connected; the page says so. In production the page sends only the subject, the message and the chat so far to the Laravel API. The API checks the student is registered for the subject, builds the tutor's knowledge itself from the database with the same rules (it never trusts what the browser sends), and asks the model. The model replies in the student's language; the stand-in replies in English.
+
+#### 30.3.1 Getting to know the student first
+
+Before the tutor starts in a subject, it asks the student a few quick questions, on a **Before we start** card in place of the chat:
+
+- **How do you like things explained?** Step by step, with everyday examples, or short and to the point.
+- **What do you want help with most?** Understanding my lessons, my assignments and homework, getting ready for exams, or going further than my class.
+- **How do you feel about this subject?** I find it hard, it's okay, or I'm confident.
+- **Anything in this subject you find hard?** Optional, in their own words (up to 300 characters).
+
+The first two are asked once and used for every subject; the last two are asked once per subject. The student must answer the first three to start. **About me** in the chat's header shows the answers again to change; the change is used from the next message.
+
+The card also lists what the tutor will use from the platform, so the student sees everything it knows about them:
+- their class level;
+- lessons finished in the subject, and the next one;
+- their marked work in the subject: the average mark and how many pieces it comes from;
+- the questions they got wrong in work that is closed or marked;
+- work due in the next two weeks (or up to a week overdue) that isn't marked yet, and whether they've handed it in.
+
+It says what the tutor doesn't see: their full name (only the first name is used), contact details, and marks in other subjects. The hints-only rule still applies: none of this carries the answers to open work.
+
+**How the tutor uses it.**
+- The chat opens with the tutor's message, not the student's: where they stand (lessons finished, average mark, questions missed, what's due soon, what they said they find hard) and a first step that fits what they want: their next lesson, hints on their work, or practice.
+- **Step by step** numbers the points of an explanation; **short** gives fewer points and no second lesson; **everyday examples** asks the student for an example from daily life and checks it.
+- Practice (**Quiz me**) starts with the questions they got wrong.
+- When they find the subject hard, hints start with "one small step at a time".
 
 ---
 
@@ -3613,6 +3639,7 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **Every year keeps its own class places.** Promotion (section 22.4) adds class places and registrations in the new year's session and never changes the old one. Each promotion is kept with one row per student: their outcome, their new class, and what undo restores (`promotion_runs`, `promotion_outcomes`). A school's class levels are kept in order, the highest being its one final year (`school_levels`), and how it progresses on the school (`schools.progression_model`). Graduation is kept on the student: date, cohort and how long alumni access lasts.
 - **A class change keeps the old class's registrations.** A move during a session (section 22.5) is kept with its date and reason (`class_moves`). The registrations it ended are kept with the day they ended (`past_enrollments`). A registration can say from which day it counts and, after a transfer, until which day (`enrollments.from_date`, `enrollments.until_date`).
 - **A transfer keeps both schools' records.** Each transfer (section 22.6) is kept with its two schools and student records, the hashed code, its expiry and wrong tries, and its state (`student_transfers`). A shared transcript is a copy taken on the day of the transfer (`student_transfer_transcripts`). The sending school's student record is marked transferred, with the date.
+- **What students tell Katon AI Tutor is kept** (section 30.3.1): how they like things explained and what they want help with once per student (`tutor_profiles`), and how they feel about a subject and what they find hard on that subject's chat (`tutor_chats.confidence`, `tutor_chats.struggles`). Marks, lessons finished and work due are read from their records each time, not copied.
 - **Katon AI Tutor chats are kept per student and subject.** Whether a school has the tutor is on the school (`schools.ai_tutor`, set by the Super Administrator). Each student has one chat per course (`tutor_chats`), and its messages keep who wrote them, the reply type (explain, hint, answer, quiz…), the lessons and work it linked, and which engine wrote it, the stand-in or a model (`tutor_messages`). Chats belong to the course's session (section 30.3).
 - **Country administrators carry their country.** A platform user can be limited to one country (`users.country_id`, section 9.2); it is set for the built-in Country Administrator role and empty for everyone else on the platform.
 - **Parents are linked, not copied.** A parent is an account with the Parent / Guardian role, linked to each child in `guardian_links`. Whether a school offers parent access is kept on the school (`parent_access`, section 22.3).
@@ -4394,3 +4421,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | A school has **one final year**: its last level (the "Set as final year" switch is gone; move a level to the bottom to make it the final year). In **School Settings → School profile**, the school's official identity (country, region, district, name, short name, type, categories and codes) is read-only once filled in and changed only by the platform administrator; the school edits its contact details | 5, 5.3, 22.4.1, 58.1 |
 | Dec 2026 | **Katon AI Tutor** for students: one chat per registered subject, from the student menu or a subject card; it knows the subject's lessons (SCORM packages included, read from their pages but never their answer data) and work. Hints only on open work, whose answers it is never given; full answers once work is closed or marked; quiz practice; off-topic questions turned away. Turned on per school by the Super Administrator. The prototype answers with an on-device stand-in, and no AI model is connected yet; the server engine is ready to plug in | 30.3, 58.1, 68 |
 | Dec 2026 | **Country Administrators**: the platform administrator adds one or more per country; each sets up and looks after that country's schools (adds and imports them with their first administrator, edits official details, activates and suspends them, follows the country's analytics) from their own dashboard, and is refused other countries and platform-wide pages by menu and address | 9.2, 8, 58.1 |
+| Dec 2026 | **Katon AI Tutor gets to know the student first**: before tutoring a subject it asks how they like things explained and what they want help with (once), and how they feel about the subject and what they find hard (per subject); it also shows what it will use from the platform (class, lessons finished, marks, questions missed, work due soon). It then opens the chat itself with where they stand and a first step, explains in their chosen style, and starts practice with what they got wrong. **About me** changes the answers; Start over keeps them | 30.3.1, 58.1 |

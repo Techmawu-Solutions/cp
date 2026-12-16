@@ -1,4 +1,4 @@
-import type { TutorContext, TutorEngine, TutorLesson, TutorQuestion, TutorRef, TutorReply, TutorReplyKind, TutorRequest, TutorWork } from "@/lib/tutor/types";
+import type { TutorContext, TutorEngine, TutorLearner, TutorLesson, TutorQuestion, TutorRef, TutorReply, TutorReplyKind, TutorRequest, TutorWork } from "@/lib/tutor/types";
 
 /**
  * The stand-in tutor (spec section 30.3): answers on the device from the
@@ -53,7 +53,12 @@ function pieces(lesson: TutorLesson): { text: string; heading?: string }[] {
 
 function bestLessons(ctx: TutorContext, query: Set<string>) {
   return ctx.lessons
-    .map((l) => ({ lesson: l, score: overlap(query, l.title) * 3 + overlap(query, l.section) + overlap(query, l.text) }))
+    .map((l) => {
+      const inText = overlap(query, l.text);
+      const score = overlap(query, l.title) * 3 + overlap(query, l.section) + inText;
+      // A link or file with a matching title but almost no words of its own has little to teach from.
+      return { lesson: l, score: inText === 0 && l.text.length < 120 ? score / 3 : score };
+    })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score);
 }
@@ -136,6 +141,8 @@ function hintReply(ctx: TutorContext, work: TutorWork, question: TutorQuestion |
   const query = new Set(words(question ? question.prompt : work.title));
   const [top] = bestLessons(ctx, query);
   const lines = [`**${work.title}** is still open, so I won't give you the answer, but I can help you work it out yourself.`, ""];
+  // They said the subject is hard for them: one step at a time.
+  if (ctx.learner?.confidence === "hard") lines.push("Let's take it one small step at a time.", "");
   if (question) {
     lines.push(`Question ${question.number}: "${short(plain(question.prompt))}"`, "");
     lines.push(`- ${STRATEGY[question.type] ?? STRATEGY.file}`);
@@ -183,13 +190,21 @@ function explainReply(ctx: TutorContext, query: Set<string>): TutorReply | undef
   const ranked = bestLessons(ctx, query);
   if (!ranked.length) return undefined;
   const top = ranked[0]!.lesson;
-  const chosen = bestPieces(top, query, 3);
-  const lines = [`Here's what your lesson **${top.title}** says:`, "", ...chosen.map((p) => `- ${p.text}`), ""];
+  // The way the student asked to have things explained (spec section 30.3.1).
+  const style = ctx.learner?.style;
+  const chosen = bestPieces(top, query, style === "short" ? 2 : 3);
+  const lines = [
+    style === "steps" ? `Let's go through **${top.title}** step by step:` : `Here's what your lesson **${top.title}** says:`,
+    "",
+    ...chosen.map((p, i) => (style === "steps" ? `- **Step ${i + 1}.** ${p.text}` : `- ${p.text}`)),
+    "",
+  ];
   const heading = chosen.find((p) => p.heading)?.heading;
-  lines.push(heading ? `Check yourself: ${heading.endsWith("?") ? `how would you answer "${heading}"` : `how would you explain "${heading}"`} to a classmate, in your own words?` : "Check yourself: can you put this in your own words, with an example from everyday life?");
+  if (style === "examples") lines.push("Now think of an example from everyday life: where have you seen this at home, at school or in town? Tell me, and I'll check it fits.");
+  else lines.push(heading ? `Check yourself: ${heading.endsWith("?") ? `how would you answer "${heading}"` : `how would you explain "${heading}"`} to a classmate, in your own words?` : "Check yourself: can you put this in your own words, with an example from everyday life?");
   const refs = [lessonRef(top)];
   const second = ranked[1];
-  if (second && second.score >= ranked[0]!.score / 2) {
+  if (second && style !== "short" && second.score >= ranked[0]!.score / 2) {
     lines.push("", `**${second.lesson.title}** covers this too.`);
     refs.push(lessonRef(second.lesson));
   }
@@ -200,9 +215,11 @@ function explainReply(ctx: TutorContext, query: Set<string>): TutorReply | undef
 function quizReply(ctx: TutorContext, history: TutorRequest["history"]): TutorReply {
   const asked = history.filter((t) => t.kind === "quiz").map((t) => t.text).join("\n");
   const fromWork = ctx.work.flatMap((w) => (w.state === "revealed" ? w.questions.filter((q) => q.correct && !asked.includes(plain(q.prompt))).map((q) => ({ w, q })) : []));
+  // Questions they got wrong come first, so practice starts where it helps most.
+  const missed = fromWork.filter((x) => x.q.gotItRight === false);
   if (fromWork.length) {
-    const { w, q } = fromWork[history.length % fromWork.length]!;
-    const lines = [`Practice question (from **${w.title}**):`, "", plain(q.prompt)];
+    const { w, q } = missed[0] ?? fromWork[history.length % fromWork.length]!;
+    const lines = [missed.length ? `Let's try one you got wrong before (from **${w.title}**):` : `Practice question (from **${w.title}**):`, "", plain(q.prompt)];
     if (q.options?.length && (q.type === "mcq" || q.type === "multi_select")) lines.push("", ...q.options.map((o, i) => `- ${String.fromCharCode(65 + i)}. ${o}`));
     if (q.type === "true_false") lines.push("", "True or false?");
     lines.push("", "Type your answer and I'll check it.");
@@ -246,7 +263,58 @@ function quizFeedback(ctx: TutorContext, quizText: string, answer: string): Tuto
   return reply(lines.join("\n"), "explain", lesson ? [lessonRef(lesson)] : []);
 }
 
-function helpReply(ctx: TutorContext): TutorReply {
+const GOAL_NEXT: Record<NonNullable<TutorLearner["goal"]>, string> = {
+  lessons: "Ask me to explain anything in your lessons",
+  work: "Tell me which piece of work and which question you're on, and I'll give you hints",
+  exams: "Say \"quiz me\" and I'll start with the questions you got wrong",
+  ahead: "Ask me about any lesson, including ones your class hasn't reached yet",
+};
+const STYLE_SAID: Record<NonNullable<TutorLearner["style"]>, string> = {
+  steps: "I'll explain things step by step, as you asked.",
+  examples: "I'll ask you for everyday examples as we go, as you asked.",
+  short: "I'll keep my explanations short, as you asked.",
+};
+const days = (iso: string) => Math.round((Date.parse(iso) - Date.now()) / 86_400_000);
+const whenDue = (iso: string) => {
+  const n = days(iso);
+  return n < 0 ? `${-n} ${n === -1 ? "day" : "days"} overdue` : n === 0 ? "due today" : n === 1 ? "due tomorrow" : `due in ${n} days`;
+};
+
+/**
+ * The opening once the student has told the tutor about themselves (spec section 30.3.1):
+ * where they stand in the subject, and a first step that fits what they want.
+ */
+function introReply(ctx: TutorContext, l: TutorLearner): TutorReply {
+  const refs: TutorRef[] = [];
+  const lines = [`Hi ${ctx.studentFirstName}! Here's where you are in **${ctx.subject}**:`, ""];
+  if (l.lessonsTotal) lines.push(`- You've finished ${l.lessonsDone} of ${l.lessonsTotal} lessons.`);
+  if (l.average !== undefined) lines.push(`- Your marked work averages **${l.average}%** (${l.marked} ${l.marked === 1 ? "piece" : "pieces"}).`);
+  if (l.missed.length) {
+    const titles = [...new Set(l.missed.map((m) => m.workTitle))];
+    lines.push(`- You got ${l.missed.length} ${l.missed.length === 1 ? "question" : "questions"} wrong in ${titles.slice(0, 2).join(" and ")}${titles.length > 2 ? " and more" : ""}. We can go over ${l.missed.length === 1 ? "it" : "them"}.`);
+  }
+  for (const d of l.dueSoon.slice(0, 2)) {
+    lines.push(`- **${d.title}** is ${whenDue(d.dueDate)}${d.submitted ? " (handed in, not marked yet)" : ""}.`);
+    const w = ctx.work.find((x) => x.id === d.workId);
+    if (w) refs.push(workRef(w));
+  }
+  if (l.struggles) lines.push(`- You said you find this hard: "${short(l.struggles, 120)}". Ask me about it any time.`);
+  else if (l.confidence === "hard") lines.push("- You said you find this subject hard. That's fine: we'll go one step at a time.");
+  lines.push("");
+  const next = ctx.lessons.find((x) => x.id === l.nextLessonId);
+  if (l.goal === "lessons" && next) {
+    lines.push(`${GOAL_NEXT.lessons}, or start with your next lesson, **${next.title}**.`);
+    refs.unshift(lessonRef(next));
+  } else if (l.goal === "exams" && !l.missed.length) lines.push("Say \"quiz me\" for practice questions from your lessons and marked work.");
+  else if (l.goal) lines.push(`${GOAL_NEXT[l.goal]}.`);
+  else lines.push("What would you like to do first?");
+  if (l.style) lines.push("", STYLE_SAID[l.style]);
+  return reply(lines.join("\n"), "help", refs);
+}
+
+function helpReply(ctx: TutorContext, history: TutorRequest["history"] = []): TutorReply {
+  // The first message of a chat, once the student has told the tutor about themselves.
+  if (ctx.learner && (ctx.learner.goal || ctx.learner.style) && !history.length) return introReply(ctx, ctx.learner);
   return reply(
     [
       `Hi ${ctx.studentFirstName}! I'm Katon AI Tutor for **${ctx.subject}**. I can:`,
@@ -265,7 +333,7 @@ function helpReply(ctx: TutorContext): TutorReply {
 export function standInReply({ context: ctx, history, message }: TutorRequest): TutorReply {
   const text = message.trim();
   const lower = text.toLowerCase();
-  if (!text || /^(hi|hello|hey|good (morning|afternoon|evening))\b[\s!.,]*$/i.test(text) || /\b(what can you do|how do(es)? (this|it) work)\b/i.test(lower) || /^help\??$/i.test(text)) return helpReply(ctx);
+  if (!text || /^(hi|hello|hey|good (morning|afternoon|evening))\b[\s!.,]*$/i.test(text) || /\b(what can you do|how do(es)? (this|it) work)\b/i.test(lower) || /^help\??$/i.test(text)) return helpReply(ctx, history);
   if (/\b(quiz me|test me|ask me|practi[cs]e question|another one|one more)\b/i.test(lower)) return quizReply(ctx, history);
   const last = [...history].reverse().find((t) => t.role === "tutor");
   if (last?.kind === "quiz" && text.split(/\s+/).length <= 40 && !text.endsWith("?")) return quizFeedback(ctx, last.text, text);

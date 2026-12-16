@@ -2187,6 +2187,9 @@ CREATE TABLE tutor_chats (
   session_id  BIGINT UNSIGNED NOT NULL,
   student_id  BIGINT UNSIGNED NOT NULL,
   course_id   BIGINT UNSIGNED NOT NULL,
+  -- Asked before the first chat in the subject (spec section 30.3.1).
+  confidence  ENUM('hard','okay','confident') NULL,
+  struggles   VARCHAR(300) NULL,          -- the student's own words: what they find hard
   created_at  DATETIME NULL,
   updated_at  DATETIME NULL,
   UNIQUE KEY tutor_chats_student_course (student_id, course_id),
@@ -2195,6 +2198,21 @@ CREATE TABLE tutor_chats (
   CONSTRAINT tutor_chats_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id) ON DELETE CASCADE,
   CONSTRAINT tutor_chats_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
   CONSTRAINT tutor_chats_course FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- How a student likes to learn, told to Katon AI Tutor once and used for every
+-- subject (spec section 30.3.1). Not session-scoped: it carries over to later years.
+CREATE TABLE tutor_profiles (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id   BIGINT UNSIGNED NOT NULL,
+  student_id  BIGINT UNSIGNED NOT NULL UNIQUE,
+  style       ENUM('steps','examples','short') NOT NULL,
+  goal        ENUM('lessons','work','exams','ahead') NOT NULL,
+  created_at  DATETIME NULL,
+  updated_at  DATETIME NULL,
+  KEY tutor_profiles_school (school_id),
+  CONSTRAINT tutor_profiles_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE,
+  CONSTRAINT tutor_profiles_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE tutor_messages (

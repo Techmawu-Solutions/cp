@@ -37,6 +37,7 @@ import type {
   Student,
   Submission,
   Teacher,
+  TutorChat,
   User,
 } from "@/lib/types";
 import { SAMPLE_VIDEO_URL } from "@/lib/data/content-library";
@@ -49,7 +50,7 @@ import { lockedForSchool } from "@/lib/school-profile";
 import { countryScopeOf, OutsideCountryError } from "@/lib/country-scope";
 import { parentAccessDefault } from "@/lib/school-meta";
 import { tutorEngine } from "@/lib/tutor";
-import type { TutorContext, TutorTurn } from "@/lib/tutor/types";
+import type { TutorConfidence, TutorContext, TutorGoal, TutorStyle, TutorTurn } from "@/lib/tutor/types";
 
 /**
  * Composite operations — each maps to one future Laravel endpoint. They keep
@@ -199,13 +200,36 @@ export function setAiTutor(schoolId: ID, on: boolean) {
 }
 
 /**
- * Sends a student's message to the tutor and keeps both sides of the exchange.
+ * What a student tells Katon AI Tutor before it starts (spec section 30.3.1): how they
+ * like things explained and what they want help with (kept for every subject), and
+ * how they feel about this subject and what they find hard (kept on its chat).
+ */
+export function saveTutorIntake(input: { schoolId: ID; sessionId: ID; studentId: ID; courseId: ID; style: TutorStyle; goal: TutorGoal; confidence: TutorConfidence; struggles?: string }): TutorChat {
+  const s = S();
+  const now = new Date().toISOString();
+  const profile = s.tutorProfiles.find((p) => p.studentId === input.studentId);
+  if (profile) s.update("tutorProfiles", profile.id, { style: input.style, goal: input.goal, updatedAt: now });
+  else s.insert("tutorProfiles", { id: uid("tpf"), schoolId: input.schoolId, studentId: input.studentId, style: input.style, goal: input.goal, createdAt: now, updatedAt: now });
+  const subject = { confidence: input.confidence, struggles: input.struggles?.trim().slice(0, 300) || undefined, updatedAt: now };
+  const chat = s.tutorChats.find((c) => c.studentId === input.studentId && c.courseId === input.courseId);
+  if (chat) {
+    s.update("tutorChats", chat.id, subject);
+    return { ...chat, ...subject };
+  }
+  const created: TutorChat = { id: uid("tch"), schoolId: input.schoolId, sessionId: input.sessionId, studentId: input.studentId, courseId: input.courseId, createdAt: now, ...subject };
+  s.insert("tutorChats", created);
+  return created;
+}
+
+/**
+ * Sends a student's message to the tutor and keeps both sides of the exchange. With
+ * `opening`, there is no student message: the tutor starts the chat from what it knows.
  * The context comes from buildTutorContext, which leaves out the answers to open work.
  */
-export async function askTutor(input: { schoolId: ID; sessionId: ID; studentId: ID; context: TutorContext; message: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function askTutor(input: { schoolId: ID; sessionId: ID; studentId: ID; context: TutorContext; message: string; opening?: boolean }): Promise<{ ok: true } | { ok: false; error: string }> {
   const s = S();
   const text = input.message.trim();
-  if (!text) return { ok: false, error: "Type a question first." };
+  if (!text && !input.opening) return { ok: false, error: "Type a question first." };
   if (!s.schools.find((x) => x.id === input.schoolId)?.aiTutor) return { ok: false, error: "Katon AI Tutor isn't turned on for your school." };
   const now = new Date().toISOString();
   let chat = s.tutorChats.find((c) => c.studentId === input.studentId && c.courseId === input.context.courseId);
@@ -219,7 +243,7 @@ export async function askTutor(input: { schoolId: ID; sessionId: ID; studentId: 
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .slice(-20)
     .map((m) => ({ role: m.role, text: m.text, kind: m.kind as TutorTurn["kind"] }));
-  S().insert("tutorMessages", { id: uid("tmsg"), chatId, role: "student", text, createdAt: now });
+  if (!input.opening) S().insert("tutorMessages", { id: uid("tmsg"), chatId, role: "student", text, createdAt: now });
   try {
     const reply = await tutorEngine.reply({ context: input.context, history, message: text });
     S().insert("tutorMessages", { id: uid("tmsg"), chatId, role: "tutor", text: reply.text, kind: reply.kind, refs: reply.refs, engine: reply.engine, createdAt: new Date().toISOString() });
@@ -230,11 +254,11 @@ export async function askTutor(input: { schoolId: ID; sessionId: ID; studentId: 
   }
 }
 
-/** Starts a subject's chat afresh: its messages are deleted. */
+/** Starts a subject's chat afresh: its messages are deleted; what the student told the tutor is kept. */
 export function clearTutorChat(chatId: ID) {
   const s = S();
   s.removeWhere("tutorMessages", (m) => m.chatId === chatId);
-  s.remove("tutorChats", chatId);
+  s.update("tutorChats", chatId, { updatedAt: new Date().toISOString() });
 }
 
 export const RELATIONSHIP_LABEL: Record<GuardianRelationship, string> = { mother: "Mother", father: "Father", guardian: "Guardian", other: "Other" };
