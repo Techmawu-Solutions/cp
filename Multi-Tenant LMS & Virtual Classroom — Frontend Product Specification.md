@@ -1588,7 +1588,7 @@ Teachers write **learning outcomes** and **learning indicators** for **each less
 |---|---|
 | Summary | Lessons; share with outcomes and indicators; outcomes only; not added; teachers complete vs still to finish |
 | Per teacher | Lessons, done, outcomes only, not added, % complete, status (**Complete**, **In progress**, **Not started**), last updated |
-| Per lesson (select a teacher) | Course, section, lesson, status, how many outcomes and indicators, when updated — school administrators can open the lesson |
+| Per lesson (select a teacher) | Opens in a side panel (full screen on phones): course, section, lesson, status, how many outcomes and indicators, when updated — school administrators can open the lesson |
 
 Both lists search, filter by status and export to Excel/CSV. A lesson counts as complete when it has at least one outcome and one indicator.
 
@@ -4332,3 +4332,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | Teachers can reschedule or edit a live class until it starts (students are told the new time); the course's Live Classes tab no longer repeats the Schedule live class button | 33.1 |
 | Dec 2026 | The Katon Classroom logo sits on a white plate everywhere so it shows on dark backgrounds; one sidebar collapse button (top bar) instead of two; hidden chats can be found and shown again from the chat list and from inside the chat | 2.1, 41.2, 50.1 |
 | Dec 2026 | **Change class** during a session: the student's registrations follow the new class, work before the move stays with the old class, and work due before they joined isn't counted in the new one. **Transfers between schools**: the old school transfers the student out with a printable slip and one-time code (and an optional transcript); the new school admits them with the code and date of birth, keeping the same account and parents. Transferred records are read-only; a transfer can be cancelled until it is used | 9, 22.4, 22.5, 22.6, 58.1 |
+| Dec 2026 | Learning Outcomes: selecting a teacher opens their lessons in a side panel; before, the list appeared below the table, out of sight, so the click seemed to do nothing | 25.2 |

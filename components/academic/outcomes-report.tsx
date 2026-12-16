@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpenCheck, CircleDashed, ListChecks, Target, UserCheck } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { StatusBadge } from "@/components/common/status-badge";
 import { EmptyState } from "@/components/common/empty-state";
@@ -64,7 +65,7 @@ export function OutcomesReport({ courses, showSchool, lessonHref }: { courses: C
             search={(r) => `${r.name} ${school(r.schoolId)}`}
             searchPlaceholder="Search teacher…"
             initialSort={{ key: "pct", dir: "asc" }}
-            onRowClick={(r) => setPicked(r.teacherId === picked ? null : r.teacherId)}
+            onRowClick={(r) => setPicked(r.teacherId)}
             filters={[
               { key: "state", label: "Statuses", options: ["Complete", "In progress", "Not started"].map((v) => ({ value: v, label: v })), predicate: (r, v) => teacherState(r).label === v },
               ...(showSchool ? [{ key: "school", label: "Schools", options: [...new Set(rows.map((r) => r.schoolId))].map((id) => ({ value: id, label: schools.find((s) => s.id === id)?.name ?? id })), predicate: (r: { schoolId: string }, v: string) => r.schoolId === v }] : []),
@@ -90,34 +91,39 @@ export function OutcomesReport({ courses, showSchool, lessonHref }: { courses: C
         </CardContent>
       </Card>
 
-      {chosen && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <UserCheck className="size-5" /> {chosen.name}
-            </CardTitle>
-            <CardDescription>
-              {chosen.complete} of {chosen.lessons} lessons have outcomes and indicators{showSchool ? ` · ${school(chosen.schoolId)}` : ""}.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <DataTable
-              rows={chosenLessons.map((l) => ({ ...l, id: l.item.id }))}
-              search={(l) => `${l.item.title} ${l.course.title}`}
-              searchPlaceholder="Search lesson…"
-              filters={[{ key: "status", label: "Statuses", options: (["missing", "partial", "complete"] as const).map((v) => ({ value: v, label: OUTCOME_LABEL[v] })), predicate: (l, v) => l.status === v }]}
-              toolbar={<ExportButton filename={`learning-outcomes-${chosen.name.replace(/\W+/g, "-")}`} header={["Course", "Section", "Lesson", "Status", "Outcomes", "Indicators", "Updated"]} rows={() => chosenLessons.map((l) => [l.course.title, moduleTitle(l.item.moduleId), l.item.title, OUTCOME_LABEL[l.status], l.item.learningOutcomes?.length ?? 0, l.item.learningIndicators?.length ?? 0, l.item.outcomesUpdatedAt?.slice(0, 10) ?? ""])} />}
-              columns={[
-                { key: "course", header: "Course", sort: (l) => l.course.title, cell: (l) => (<div><p>{l.course.title}</p><p className="text-xs text-muted-foreground">{moduleTitle(l.item.moduleId)}</p></div>) },
-                { key: "lesson", header: "Lesson", sort: (l) => l.item.title, cell: (l) => (lessonHref ? <Link href={lessonHref(l)} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{l.item.title}</Link> : <span className="font-medium">{l.item.title}</span>) },
-                { key: "status", header: "Status", sort: (l) => l.status, cell: (l) => <StatusBadge tone={STATUS_TONE[l.status]}>{OUTCOME_LABEL[l.status]}</StatusBadge> },
-                { key: "counts", header: "Written", cell: (l) => <span className="text-xs text-muted-foreground tabular-nums">{l.item.learningOutcomes?.length ?? 0} outcomes · {l.item.learningIndicators?.length ?? 0} indicators</span> },
-                { key: "updated", header: "Updated", sort: (l) => l.item.outcomesUpdatedAt ?? "", cell: (l) => (l.item.outcomesUpdatedAt ? <span className="text-xs whitespace-nowrap text-muted-foreground">{fmtAgo(l.item.outcomesUpdatedAt)}</span> : "—") },
-              ]}
-            />
-          </CardContent>
-        </Card>
-      )}
+      {/* A side panel, so the lessons show at once wherever the teacher's row is in the list. */}
+      <Sheet open={!!chosen} onOpenChange={(open) => !open && setPicked(null)}>
+        <SheetContent side="right" className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-4xl">
+          {chosen && (
+            <>
+              <SheetHeader className="border-b pr-12">
+                <SheetTitle className="flex items-center gap-2">
+                  <UserCheck className="size-5" /> {chosen.name}
+                </SheetTitle>
+                <SheetDescription>
+                  {chosen.complete} of {chosen.lessons} lessons have outcomes and indicators{showSchool ? ` · ${school(chosen.schoolId)}` : ""}.
+                </SheetDescription>
+              </SheetHeader>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                <DataTable
+                  rows={chosenLessons.map((l) => ({ ...l, id: l.item.id }))}
+                  search={(l) => `${l.item.title} ${l.course.title}`}
+                  searchPlaceholder="Search lesson…"
+                  filters={[{ key: "status", label: "Statuses", options: (["missing", "partial", "complete"] as const).map((v) => ({ value: v, label: OUTCOME_LABEL[v] })), predicate: (l, v) => l.status === v }]}
+                  toolbar={<ExportButton filename={`learning-outcomes-${chosen.name.replace(/\W+/g, "-")}`} header={["Course", "Section", "Lesson", "Status", "Outcomes", "Indicators", "Updated"]} rows={() => chosenLessons.map((l) => [l.course.title, moduleTitle(l.item.moduleId), l.item.title, OUTCOME_LABEL[l.status], l.item.learningOutcomes?.length ?? 0, l.item.learningIndicators?.length ?? 0, l.item.outcomesUpdatedAt?.slice(0, 10) ?? ""])} />}
+                  columns={[
+                    { key: "course", header: "Course", sort: (l) => l.course.title, cell: (l) => (<div><p>{l.course.title}</p><p className="text-xs text-muted-foreground">{moduleTitle(l.item.moduleId)}</p></div>) },
+                    { key: "lesson", header: "Lesson", sort: (l) => l.item.title, cell: (l) => (lessonHref ? <Link href={lessonHref(l)} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{l.item.title}</Link> : <span className="font-medium">{l.item.title}</span>) },
+                    { key: "status", header: "Status", sort: (l) => l.status, cell: (l) => <StatusBadge tone={STATUS_TONE[l.status]}>{OUTCOME_LABEL[l.status]}</StatusBadge> },
+                    { key: "counts", header: "Written", cell: (l) => <span className="text-xs text-muted-foreground tabular-nums">{l.item.learningOutcomes?.length ?? 0} outcomes · {l.item.learningIndicators?.length ?? 0} indicators</span> },
+                    { key: "updated", header: "Updated", sort: (l) => l.item.outcomesUpdatedAt ?? "", cell: (l) => (l.item.outcomesUpdatedAt ? <span className="text-xs whitespace-nowrap text-muted-foreground">{fmtAgo(l.item.outcomesUpdatedAt)}</span> : "—") },
+                  ]}
+                />
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
