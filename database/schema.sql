@@ -180,7 +180,7 @@ CREATE TABLE schools (
   created_at                   DATETIME NULL,
   updated_at                   DATETIME NULL,
   -- At most one vacation workspace per country (NULL for ordinary schools, which don't clash).
-  vacation_country_id          BIGINT UNSIGNED AS (IF(kind = 'vacation', country_id, NULL)) STORED,
+  vacation_country_id          BIGINT UNSIGNED AS (CASE WHEN kind = 'vacation' THEN country_id END) STORED,
   UNIQUE KEY schools_one_vacation_per_country (vacation_country_id),
   KEY schools_country_idx (country_id),
   KEY schools_region_idx (region_id),
