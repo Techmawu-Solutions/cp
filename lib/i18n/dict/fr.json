@@ -4478,5 +4478,7 @@
 "School name or town…":"Nom de l'établissement ou ville…",
 "Search for the new school…":"Rechercher le nouvel établissement…",
 "That day is after this session ends. To admit them into the next one, view it from Academic → Academic Sessions first.":"Ce jour est après la fin de cette session. Pour l'admettre dans la suivante, affichez-la d'abord depuis Académique → Sessions académiques.",
-"That day is before this session starts.":"Ce jour est avant le début de cette session."
+"That day is before this session starts.":"Ce jour est avant le début de cette session.",
+"Lowest first. Each year students move up one level. The last level is the final year, and a school has only one: students who complete it graduate. A school that runs Basic and JHS together lists both, so Basic 6 moves on to JHS 1. To change the final year, move the level you want to the bottom.":"Du plus bas au plus haut. Chaque année, les élèves montent d'un niveau. Le dernier niveau est l'année finale, et une école n'en a qu'une : les élèves qui la terminent obtiennent leur diplôme. Une école qui regroupe le primaire et le JHS liste les deux, et Basic 6 passe donc en JHS 1. Pour changer l'année finale, déplacez le niveau voulu tout en bas.",
+"The school's name, location, type, categories and codes are set by the platform administrator; ask them to change these. You can keep the contact details up to date.":"Le nom, l'emplacement, le type, les catégories et les codes de l'école sont définis par l'administrateur de la plateforme ; demandez-lui de les modifier. Vous pouvez tenir à jour les coordonnées."
 }

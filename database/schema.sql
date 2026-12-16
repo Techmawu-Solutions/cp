@@ -195,17 +195,15 @@ CREATE TABLE school_categories (
 
 -- The school's class levels, lowest first (spec section 22.4): Basic 1–6, JHS 1–3,
 -- SHS 1–3 or Level 100–400 by default, created from the categories with the school.
--- Promotion moves each class one position up, except from a final year, whose
--- students graduate. A school that runs Basic and JHS together has both on one
--- ladder. classes.level holds the name a class had when it was set,
+-- Promotion moves each class one position up, except from the final year, whose
+-- students graduate. A school has one final year: its highest position. A school
+-- that runs Basic and JHS together has both on one ladder. classes.level holds the name a class had when it was set,
 -- so closed sessions keep their levels when the ladder changes later.
 CREATE TABLE school_levels (
   id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   school_id  BIGINT UNSIGNED NOT NULL,
   name       VARCHAR(30) NOT NULL,
   position   SMALLINT UNSIGNED NOT NULL,      -- 1 = lowest
-  -- Students who complete it graduate. The highest level always is one; an SHS with TVET also has SHS 3.
-  is_final   BOOLEAN NOT NULL DEFAULT FALSE,
   created_at DATETIME NULL,
   updated_at DATETIME NULL,
   UNIQUE KEY school_levels_school_name (school_id, name),

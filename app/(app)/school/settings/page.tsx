@@ -9,9 +9,10 @@ import { BrandingSettings, ContentProtectionSettings } from "@/components/school
 import { LevelsSettings } from "@/components/school/levels-settings";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { takenSchoolCodes } from "@/lib/school-codes";
-import { updateSchoolProfile } from "@/lib/actions";
+import { updateOwnSchoolProfile } from "@/lib/actions";
 import { useStore } from "@/lib/store";
 import { useTenant } from "@/lib/session";
+import { lockedForSchool } from "@/lib/school-profile";
 
 export default function SchoolSettingsPage() {
   const { school } = useTenant();
@@ -27,15 +28,16 @@ export default function SchoolSettingsPage() {
         <Card className="max-w-3xl">
           <CardHeader>
             <CardTitle>School profile</CardTitle>
-            <CardDescription>School codes must be unique across the platform. Status and structure are managed by the platform administrator.</CardDescription>
+            <CardDescription>The school&apos;s name, location, type, categories and codes are set by the platform administrator; ask them to change these. You can keep the contact details up to date.</CardDescription>
           </CardHeader>
           <CardContent>
             <SchoolForm
               initial={school}
               takenCodes={takenSchoolCodes(schools, school.id)}
+              locked={lockedForSchool(school)}
               submitLabel="Save changes"
               onSubmit={(v) => {
-                updateSchoolProfile(school.id, v, "School profile updated");
+                updateOwnSchoolProfile(school.id, v, "School profile updated");
                 toast.success("School profile saved");
               if (!school.waecCode && !school.emisCode && (v.waecCode || v.emisCode)) toast.message("Sign in with your school code from now on", { description: `Next time, sign in with your school code, ${v.waecCode || v.emisCode}, and your password — not your email.`, duration: 12000 });
                 offerUsernameGeneration(school.id);

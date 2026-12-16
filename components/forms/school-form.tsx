@@ -49,6 +49,7 @@ export function SchoolForm({
   takenCodes,
   onCancel,
   validateOnMount,
+  locked,
 }: {
   initial?: Partial<School>;
   onSubmit: (v: SchoolValues) => void;
@@ -57,6 +58,8 @@ export function SchoolForm({
   onCancel?: () => void;
   /** Highlight missing/invalid fields immediately (profile completion prompt). */
   validateOnMount?: boolean;
+  /** Fields the school can't change: set by the platform administrator (lockedForSchool). */
+  locked?: ReadonlySet<string>;
 }) {
   const form = useForm<SchoolValues>({
     resolver: (values, context, options) => zodResolver(schoolSchema.extend(schoolCodeFields(values.countryId, values.categories, takenCodes)))(values, context, options),
@@ -84,13 +87,16 @@ export function SchoolForm({
   const regionLabel = country?.regionLabel ?? "Region";
   const districtLabel = country?.districtLabel ?? "District";
   const { trigger } = form;
+  const isLocked = (key: keyof SchoolValues) => !!locked?.has(key);
+  const lockedHint = "Set by the platform administrator";
+  const lockedClass = "bg-muted/60 text-muted-foreground";
   useEffect(() => {
     if (validateOnMount) trigger();
   }, [validateOnMount, trigger]);
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2" noValidate>
-      <Field label="Country" error={e.countryId?.message} required className="sm:col-span-2">
+      <Field label="Country" error={e.countryId?.message} required className="sm:col-span-2" hint={isLocked("countryId") ? lockedHint : undefined}>
         <Controller
           control={form.control}
           name="countryId"
@@ -107,11 +113,12 @@ export function SchoolForm({
                 form.setValue("emisCode", "");
               }}
               options={COUNTRY_OPTIONS}
+              disabled={isLocked("countryId")}
             />
           )}
         />
       </Field>
-      <Field label={regionLabel} error={e.regionId?.message} required>
+      <Field label={regionLabel} error={e.regionId?.message} required hint={isLocked("regionId") ? lockedHint : undefined}>
         <Controller
           control={form.control}
           name="regionId"
@@ -124,38 +131,39 @@ export function SchoolForm({
               }}
               options={regionsOf(country?.id ?? DEFAULT_COUNTRY).map((r) => ({ value: r.id, label: r.name }))}
               placeholder={`Select ${labelWord(regionLabel)}`}
+              disabled={isLocked("regionId")}
             />
           )}
         />
       </Field>
-      <Field label={districtLabel} error={e.districtId?.message} required>
+      <Field label={districtLabel} error={e.districtId?.message} required hint={isLocked("districtId") ? lockedHint : undefined}>
         <Controller
           control={form.control}
           name="districtId"
-          render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={districtsOf(regionId).map((d) => ({ value: d.id, label: d.name }))} placeholder={regionId ? `Select ${labelWord(districtLabel)}` : `Select a ${labelWord(regionLabel)} first`} disabled={!regionId} />}
+          render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={districtsOf(regionId).map((d) => ({ value: d.id, label: d.name }))} placeholder={regionId ? `Select ${labelWord(districtLabel)}` : `Select a ${labelWord(regionLabel)} first`} disabled={!regionId || isLocked("districtId")} />}
         />
       </Field>
       <Field label="Address" htmlFor="address" error={e.address?.message} required className="sm:col-span-2">
         <Input id="address" {...form.register("address")} aria-invalid={!!e.address} />
       </Field>
-      <Field label="School name" htmlFor="name" error={e.name?.message} required className="sm:col-span-2">
-        <Input id="name" {...form.register("name")} aria-invalid={!!e.name} />
+      <Field label="School name" htmlFor="name" error={e.name?.message} required className="sm:col-span-2" hint={isLocked("name") ? lockedHint : undefined}>
+        <Input id="name" readOnly={isLocked("name")} className={isLocked("name") ? lockedClass : undefined} {...form.register("name")} aria-invalid={!!e.name} />
       </Field>
-      <Field label="Short name" htmlFor="shortName" error={e.shortName?.message} required>
-        <Input id="shortName" maxLength={SHORT_NAME_MAX} {...form.register("shortName")} aria-invalid={!!e.shortName} />
+      <Field label="Short name" htmlFor="shortName" error={e.shortName?.message} required hint={isLocked("shortName") ? lockedHint : undefined}>
+        <Input id="shortName" maxLength={SHORT_NAME_MAX} readOnly={isLocked("shortName")} className={isLocked("shortName") ? lockedClass : undefined} {...form.register("shortName")} aria-invalid={!!e.shortName} />
       </Field>
-      <Field label="School type" error={e.ownership?.message} required>
-        <Controller control={form.control} name="ownership" render={({ field }) => <AppSelect value={field.value ?? ""} onChange={field.onChange} options={SCHOOL_OWNERSHIPS.map((t) => ({ value: t, label: OWNERSHIP_LABEL[t] }))} placeholder="Public or private" />} />
+      <Field label="School type" error={e.ownership?.message} required hint={isLocked("ownership") ? lockedHint : undefined}>
+        <Controller control={form.control} name="ownership" render={({ field }) => <AppSelect value={field.value ?? ""} onChange={field.onChange} options={SCHOOL_OWNERSHIPS.map((t) => ({ value: t, label: OWNERSHIP_LABEL[t] }))} placeholder="Public or private" disabled={isLocked("ownership")} />} />
       </Field>
-      <Field label="Categories" error={e.categories?.message} required className="sm:col-span-2" hint="Tick every level the school runs">
-        <Controller control={form.control} name="categories" render={({ field }) => <CategoryPicker value={field.value} onChange={field.onChange} />} />
+      <Field label="Categories" error={e.categories?.message} required className="sm:col-span-2" hint={isLocked("categories") ? lockedHint : "Tick every level the school runs"}>
+        <Controller control={form.control} name="categories" render={({ field }) => <CategoryPicker value={field.value} onChange={field.onChange} disabled={isLocked("categories")} />} />
       </Field>
-      <Field label={country?.schoolCodeLabel ?? "School code"} htmlFor="emis" error={e.emisCode?.message} required hint={country?.id === "gh" ? undefined : "The number the education ministry gave the school. The administrator signs in with it."}>
-        <Input id="emis" {...form.register("emisCode")} aria-invalid={!!e.emisCode} />
+      <Field label={country?.schoolCodeLabel ?? "School code"} htmlFor="emis" error={e.emisCode?.message} required hint={isLocked("emisCode") ? lockedHint : country?.id === "gh" ? undefined : "The number the education ministry gave the school. The administrator signs in with it."}>
+        <Input id="emis" readOnly={isLocked("emisCode")} className={isLocked("emisCode") ? lockedClass : undefined} {...form.register("emisCode")} aria-invalid={!!e.emisCode} />
       </Field>
       {waec !== "none" && (
-        <Field label={waec === "required" ? "WAEC code" : "WAEC code (optional)"} htmlFor="waec" error={e.waecCode?.message} required={waec === "required"} hint={waec === "optional" ? "7 digits. Leave empty if the school doesn't present candidates for WAEC exams." : undefined}>
-          <Input id="waec" inputMode="numeric" maxLength={7} {...form.register("waecCode")} aria-invalid={!!e.waecCode} />
+        <Field label={waec === "required" ? "WAEC code" : "WAEC code (optional)"} htmlFor="waec" error={e.waecCode?.message} required={waec === "required"} hint={isLocked("waecCode") ? lockedHint : waec === "optional" ? "7 digits. Leave empty if the school doesn't present candidates for WAEC exams." : undefined}>
+          <Input id="waec" inputMode="numeric" maxLength={7} readOnly={isLocked("waecCode")} className={isLocked("waecCode") ? lockedClass : undefined} {...form.register("waecCode")} aria-invalid={!!e.waecCode} />
         </Field>
       )}
       <Field label="Phone" htmlFor="phone" error={e.phone?.message} required>

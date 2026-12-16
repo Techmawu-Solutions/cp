@@ -13,6 +13,28 @@ export const REQUIRED_PROFILE_FIELDS: { key: keyof School; label: string }[] = [
   { key: "email", label: "Email" },
 ];
 
+/**
+ * The school's official identity (spec section 5): only the platform administrator
+ * changes these once they are filled in. The school keeps its contact details.
+ */
+export const PLATFORM_SET_FIELDS = ["countryId", "regionId", "districtId", "name", "shortName", "ownership", "categories", "emisCode", "waecCode"] as const;
+export type PlatformSetField = (typeof PLATFORM_SET_FIELDS)[number];
+
+/**
+ * The platform-set fields a school administrator can't change: those that are filled in.
+ * An empty one stays open, so a school added without its code can complete its profile (section 5.2).
+ */
+export function lockedForSchool(school: School): Set<PlatformSetField> {
+  const missing = new Set(missingProfileFields(school).map((m) => m.key));
+  return new Set(
+    PLATFORM_SET_FIELDS.filter((key) => {
+      if (missing.has(key)) return false;
+      const v = school[key];
+      return Array.isArray(v) ? v.length > 0 : typeof v === "string" && v.trim() !== "";
+    }),
+  );
+}
+
 export function missingProfileFields(school: School): { key: keyof School; label: string }[] {
   // The platform-run Vacation Classes workspace has no WAEC or ministry registration.
   if (school.kind === "vacation") return [];

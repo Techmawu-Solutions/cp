@@ -7,9 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { SchoolForm } from "@/components/forms/school-form";
 import { takenSchoolCodes } from "@/lib/school-codes";
-import { updateSchoolProfile } from "@/lib/actions";
+import { updateOwnSchoolProfile } from "@/lib/actions";
 import { useStore } from "@/lib/store";
-import { missingProfileFields } from "@/lib/school-profile";
+import { lockedForSchool, missingProfileFields } from "@/lib/school-profile";
 import type { School } from "@/lib/types";
 
 /**
@@ -52,10 +52,11 @@ export function ProfileGate({ school }: { school: School }) {
           <SchoolForm
             initial={school}
             takenCodes={takenSchoolCodes(schools, school.id)}
+            locked={lockedForSchool(school)}
             submitLabel="Save and continue"
             validateOnMount
             onSubmit={(v) => {
-              updateSchoolProfile(school.id, v, "School profile completed", missing.map((m) => m.label).join(", "));
+              updateOwnSchoolProfile(school.id, v, "School profile completed", missing.map((m) => m.label).join(", "));
               toast.success("Profile complete — you can now continue setting up your school");
               if (!school.waecCode && !school.emisCode && (v.waecCode || v.emisCode)) toast.message("Sign in with your school code from now on", { description: `Next time, sign in with your school code, ${v.waecCode || v.emisCode}, and your password — not your email.`, duration: 12000 });
               offerUsernameGeneration(school.id);

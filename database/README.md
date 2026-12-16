@@ -153,7 +153,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | Interface language (`localStorage` `katon360-classroom-lang` in the prototype, per device) | `users.locale` (`en`, `fr`, `pt`, `es`), so the choice follows the person to every device |
 | `academicSessions[].batch` | `vacation_batches` |
 | `placements` | `class_placements` |
-| `schools[].levels`, `finalLevels` (unset = the categories' ladder in `lib/promotion.ts`) | `school_levels` (one row per level, by position; `is_final`) |
+| `schools[].levels` (unset = the categories' ladder in `lib/promotion.ts`) | `school_levels` (one row per level, by position; the highest position is the school's one final year) |
 | `schools[].progressionModel` (unset = from the categories) | `schools.progression_model` (set by the Super Administrator, spec section 22.4) |
 | `students[].graduatedOn`, `cohortLabel`, `alumniAccessUntil` | `students.graduated_on`, `cohort_label`, `alumni_access_until` |
 | `promotionRuns` (`outcomes`) | `promotion_runs`, `promotion_outcomes` |

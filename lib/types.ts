@@ -118,15 +118,10 @@ export interface School {
   progressionModel?: ProgressionModel;
   /**
    * The school's class levels, lowest first (spec section 22.4). The last one is the
-   * final year: students who complete it graduate. Undefined means the categories'
-   * default ladder (lib/promotion.ts).
+   * school's only final year: students who complete it graduate. Undefined means the
+   * categories' default ladder (lib/promotion.ts).
    */
   levels?: string[];
-  /**
-   * Other levels whose students also graduate, for a school that runs separate
-   * programmes side by side: SHS 3 where SHS and TVET run together.
-   */
-  finalLevels?: string[];
   /**
    * Headline counts for schools whose individual records aren't loaded in the
    * prototype. National/regional analytics aggregate these; the demo tenants

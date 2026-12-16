@@ -242,12 +242,12 @@ University
 ```
 
 The categories decide:
-- the class levels the school starts with and its final years (section 22.4.1);
+- the class levels the school starts with, and so its final year (section 22.4.1);
 - whether a WAEC code is required (section 4.1);
 - what is asked for about each student, by class (section 22.1);
 - the starting setting for parent access (section 22.3) and for progression (below).
 
-Lists show them together, e.g. "Basic + JHS". Filtering by a category finds every school that runs it, alone or with others. A school's administrator can change the categories in School Settings.
+Lists show them together, e.g. "Basic + JHS". Filtering by a category finds every school that runs it, alone or with others. The platform administrator changes a school's categories (section 5.3).
 
 ### Short Name
 
@@ -326,6 +326,14 @@ Profile incomplete?  ── No ──→ Dashboard / Setup Guide
         ↓
 Save → continue school setup
 ```
+
+### 5.3 Who Changes the Profile
+
+The school's **official identity** is set by the platform administrator, on the school's page under Schools: country, region, district, school name, short name, school type (public or private), categories, the ministry's school code and the WAEC code. In **School Settings → School profile** the school administrator sees them read-only, each marked "Set by the platform administrator", and asks the platform administrator to change them.
+
+The school keeps its **contact details** up to date itself: address, phone, email and website.
+
+An official detail that is still **empty** stays open to the school, so a school added without its code or district can complete its profile (section 5.2). Once saved, only the platform administrator can change it. The rule is applied when the profile is saved, not only on the form.
 
 
 ### 5.3 Branding and content protection
@@ -1311,7 +1319,7 @@ This section applies to schools that progress **by class** (section 5). Vacation
 
 ### 22.4.1 Class levels
 
-Each school has an ordered list of levels in **School Settings → Class levels**, lowest first. Students who complete a **final year** graduate. The last level is always a final year, and a school can have others.
+Each school has an ordered list of levels in **School Settings → Class levels**, lowest first. Students who complete the **final year** graduate. A school has **only one final year: its last level**.
 
 | Category | Default levels | Final year |
 |---|---|---|
@@ -1321,12 +1329,10 @@ Each school has an ordered list of levels in **School Settings → Class levels*
 | TVET | Year 1 – Year 3 | Year 3 |
 | College, University | Level 100 – Level 400 | Level 400 |
 
-A school with several categories starts with all their levels:
-- **Basic, JHS and SHS continue into each other.** At a Basic + JHS school, Basic 6 moves on to JHS 1 and JHS 3 is the only final year.
-- **The others run side by side.** At an SHS + TVET school, SHS 3 and Year 3 are both final years, and SHS 3 doesn't lead to Year 1.
+A school with several categories starts with all their levels in one list, and the last of them is its final year. At a Basic + JHS school, Basic 6 moves on to JHS 1 and JHS 3 is the final year. At an SHS + TVET school the list runs SHS 1 – SHS 3, then Year 1 – Year 3, so Year 3 is the final year; the school reorders or removes levels to suit how it runs.
 
 Administrators can add, rename, reorder and remove levels:
-- **Set as final year** marks another level whose students graduate.
+- The last level shows **Final year**. To make another level the final year, move it to the bottom.
 - When the school's categories change, its levels follow. If the list was never edited it becomes the new default list, keeping any level that current classes use. If it was edited it is kept, and the new category's levels are added at the end.
 - Renaming a level renames it on the classes of the active and upcoming sessions; closed sessions keep the name they had.
 - A level can't be removed while classes in the active or upcoming sessions use it.
@@ -3554,7 +3560,7 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **The class library is stored once, not per school.** Topics and materials are kept by catalogue subject and level (section 25.3), and courses find them through their subject and class level. Students' completion of library materials is kept separately from course items.
 - **Every SMS is logged.** The SMS outbox keeps each guardian alert (section 49.1.8), at most one per student, live class and kind, and each sign-in code text with the code blanked out.
 - **Sign-in codes are stored as hashes** (`user_activation_codes`, section 10.1): one current code per person, with its expiry, wrong tries and who issued it.
-- **Every year keeps its own class places.** Promotion (section 22.4) adds class places and registrations in the new year's session and never changes the old one. Each promotion is kept with one row per student: their outcome, their new class, and what undo restores (`promotion_runs`, `promotion_outcomes`). A school's class levels are kept in order, each marked when it is a final year (`school_levels`), and how it progresses on the school (`schools.progression_model`). Graduation is kept on the student: date, cohort and how long alumni access lasts.
+- **Every year keeps its own class places.** Promotion (section 22.4) adds class places and registrations in the new year's session and never changes the old one. Each promotion is kept with one row per student: their outcome, their new class, and what undo restores (`promotion_runs`, `promotion_outcomes`). A school's class levels are kept in order, the highest being its one final year (`school_levels`), and how it progresses on the school (`schools.progression_model`). Graduation is kept on the student: date, cohort and how long alumni access lasts.
 - **A class change keeps the old class's registrations.** A move during a session (section 22.5) is kept with its date and reason (`class_moves`). The registrations it ended are kept with the day they ended (`past_enrollments`). A registration can say from which day it counts and, after a transfer, until which day (`enrollments.from_date`, `enrollments.until_date`).
 - **A transfer keeps both schools' records.** Each transfer (section 22.6) is kept with its two schools and student records, the hashed code, its expiry and wrong tries, and its state (`student_transfers`). A shared transcript is a copy taken on the day of the transfer (`student_transfer_transcripts`). The sending school's student record is marked transferred, with the date.
 - **Parents are linked, not copied.** A parent is an account with the Parent / Guardian role, linked to each child in `guardian_links`. Whether a school offers parent access is kept on the school (`parent_access`, section 22.3).
@@ -4333,3 +4339,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | The Katon Classroom logo sits on a white plate everywhere so it shows on dark backgrounds; one sidebar collapse button (top bar) instead of two; hidden chats can be found and shown again from the chat list and from inside the chat | 2.1, 41.2, 50.1 |
 | Dec 2026 | **Change class** during a session: the student's registrations follow the new class, work before the move stays with the old class, and work due before they joined isn't counted in the new one. **Transfers between schools**: the old school transfers the student out with a printable slip and one-time code (and an optional transcript); the new school admits them with the code and date of birth, keeping the same account and parents. Transferred records are read-only; a transfer can be cancelled until it is used | 9, 22.4, 22.5, 22.6, 58.1 |
 | Dec 2026 | Learning Outcomes: selecting a teacher opens their lessons in a side panel; before, the list appeared below the table, out of sight, so the click seemed to do nothing | 25.2 |
+| Dec 2026 | A school has **one final year**: its last level (the "Set as final year" switch is gone; move a level to the bottom to make it the final year). In **School Settings → School profile**, the school's official identity (country, region, district, name, short name, type, categories and codes) is read-only once filled in and changed only by the platform administrator; the school edits its contact details | 5, 5.3, 22.4.1, 58.1 |

@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { COUNTRIES, countryById, countryIdOf } from "@/lib/data/geography";
 import { createSeed } from "@/lib/data/seed";
 import { joinPhone, phoneProblem, redial, splitPhone } from "@/lib/phone";
-import { categoryOfLevel, defaultLadder, defaultOutcome, finalsOf, ladderAfterChange, nextLevel, outcomesFor, progressionOf } from "@/lib/promotion";
+import { categoryOfLevel, defaultLadder, defaultOutcome, finalLevelOf, ladderAfterChange, nextLevel, outcomesFor, progressionOf } from "@/lib/promotion";
 import { schoolCodeFields, waecNeed } from "@/lib/school-codes";
 import { parentAccessDefault, parseCategories } from "@/lib/school-meta";
 import { missingProfileFields } from "@/lib/school-profile";
@@ -45,30 +45,19 @@ describe("school codes by country", () => {
 });
 
 describe("a school with several categories", () => {
-  test("Basic, JHS and SHS make one ladder; TVET and SHS finish separately", () => {
+  test("the categories' levels make one ladder with one final year", () => {
     const through = defaultLadder(["Primary", "JHS", "SHS"]);
     assert.equal(through.levels.length, 12);
-    assert.deepEqual(through.finals, ["SHS 3"]);
-    assert.equal(nextLevel(through.levels, "JHS 3", through.finals), "SHS 1");
-
-    const tech = defaultLadder(["SHS", "TVET"]);
-    assert.deepEqual(tech.finals, ["SHS 3", "Year 3"]);
-    assert.equal(nextLevel(tech.levels, "SHS 3", tech.finals), null);
-    assert.equal(nextLevel(tech.levels, "Year 1", tech.finals), "Year 2");
-    assert.equal(defaultOutcome(tech.levels, "SHS 3", tech.finals), "graduate");
-    assert.ok(outcomesFor(tech.levels, "SHS 3", tech.finals).includes("graduate"));
-    // Basic pupils don't jump to SHS 1.
-    assert.deepEqual(defaultLadder(["Primary", "SHS"]).finals, ["Basic 6", "SHS 3"]);
+    assert.equal(nextLevel(through.levels, "JHS 3"), "SHS 1");
+    assert.equal(nextLevel(through.levels, "SHS 3"), null);
     assert.equal(new Set(defaultLadder(["College", "University"]).levels).size, 4);
   });
 
   test("adding a category adds its levels, and an edited ladder is kept", () => {
     const basic = { categories: ["Primary" as const], ...defaults(["Primary"]) };
     assert.deepEqual(ladderAfterChange(basic, ["Primary", "JHS"], []), defaultLadder(["Primary", "JHS"]));
-    const renamed = { categories: ["Primary" as const], levels: ["P1", "P2"], finalLevels: ["P2"] };
-    assert.deepEqual(ladderAfterChange(renamed, ["Primary", "JHS"], []), { levels: ["P1", "P2", "JHS 1", "JHS 2", "JHS 3"], finals: ["JHS 3"] });
-    const shs = { categories: ["SHS" as const], levels: ["Form 1", "Form 2"], finalLevels: ["Form 2"] };
-    assert.deepEqual(ladderAfterChange(shs, ["SHS", "TVET"], []).finals, ["Form 2", "Year 3"]);
+    const renamed = { categories: ["Primary" as const], levels: ["P1", "P2"] };
+    assert.deepEqual(ladderAfterChange(renamed, ["Primary", "JHS"], []), { levels: ["P1", "P2", "JHS 1", "JHS 2", "JHS 3"] });
   });
 
   test("dropping a category keeps the levels its current classes use", () => {
@@ -76,12 +65,16 @@ describe("a school with several categories", () => {
     assert.deepEqual(ladderAfterChange(both, ["JHS"], []), defaultLadder(["JHS"]));
     const kept = ladderAfterChange(both, ["JHS"], ["SHS 3"]);
     assert.deepEqual(kept.levels, ["JHS 1", "JHS 2", "JHS 3", "SHS 3"]);
-    assert.deepEqual(kept.finals, ["JHS 3", "SHS 3"]);
   });
 
-  test("the last level is always a final year", () => {
-    assert.deepEqual(finalsOf({ categories: ["SHS"], levels: ["SHS 1", "SHS 2"] }), ["SHS 2"]);
-    assert.deepEqual(finalsOf({ categories: ["SHS", "TVET"] }), ["SHS 3", "Year 3"]);
+  test("a school has one final year: its last level", () => {
+    assert.equal(finalLevelOf({ categories: ["SHS"], levels: ["SHS 1", "SHS 2"] }), "SHS 2");
+    assert.equal(finalLevelOf({ categories: ["Primary", "JHS"] }), "JHS 3");
+    const levels = defaultLadder(["SHS", "TVET"]).levels;
+    assert.equal(finalLevelOf({ categories: ["SHS", "TVET"] }), "Year 3");
+    assert.equal(nextLevel(levels, "SHS 3"), "Year 1");
+    assert.deepEqual(outcomesFor(levels, "SHS 3"), ["promote", "repeat", "leave"]);
+    assert.equal(defaultOutcome(levels, "Year 3"), "graduate");
   });
 
   test("parent access, progression and category names follow every category", () => {
@@ -120,8 +113,7 @@ describe("a school with several categories", () => {
 });
 
 function defaults(categories: School["categories"]) {
-  const { levels, finals } = defaultLadder(categories);
-  return { levels, finalLevels: finals };
+  return defaultLadder(categories);
 }
 
 describe("phone numbers", () => {

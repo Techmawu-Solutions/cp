@@ -7,24 +7,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { setSchoolLevels } from "@/lib/actions";
-import { PROGRESSION_LABEL, defaultLadder, finalsOf, levelsOf, progressionOf } from "@/lib/promotion";
+import { PROGRESSION_LABEL, defaultLadder, levelsOf, progressionOf } from "@/lib/promotion";
 import type { School } from "@/lib/types";
 
-type Row = { key: number; orig?: string; name: string; final: boolean };
+type Row = { key: number; orig?: string; name: string };
 
 /**
  * The school's class levels, lowest first (spec section 22.4). Promotion moves each
- * class one level up; students who complete the last level graduate.
+ * class one level up; the last level is the school's one final year, whose students graduate.
  */
 export function LevelsSettings({ school, canEdit }: { school: School; canEdit: boolean }) {
-  const toRows = (levels: string[], finals: string[]): Row[] => levels.map((name, key) => ({ key, orig: name, name, final: finals.includes(name) }));
-  const [rows, setRows] = useState<Row[]>(() => toRows(levelsOf(school), finalsOf(school)));
+  const toRows = (levels: string[]): Row[] => levels.map((name, key) => ({ key, orig: name, name }));
+  const [rows, setRows] = useState<Row[]>(() => toRows(levelsOf(school)));
   const [nextKey, setNextKey] = useState(1000);
   const saved = levelsOf(school);
-  const savedFinals = finalsOf(school);
-  /** The last level is a final year whatever its switch says. */
-  const isFinal = (r: Row, i: number) => r.final || i === rows.length - 1;
-  const dirty = rows.length !== saved.length || rows.some((r, i) => r.name.trim() !== saved[i] || isFinal(r, i) !== savedFinals.includes(saved[i]!));
+  const dirty = rows.length !== saved.length || rows.some((r, i) => r.name.trim() !== saved[i]);
   const move = (i: number, by: number) =>
     setRows((rs) => {
       const n = [...rs];
@@ -37,7 +34,7 @@ export function LevelsSettings({ school, canEdit }: { school: School; canEdit: b
     <Card className="max-w-3xl">
       <CardHeader>
         <CardTitle>Class levels</CardTitle>
-        <CardDescription>Lowest first. Each year students move up one level; those who complete a final year graduate. A school that runs Basic and JHS together lists both, so Basic 6 moves on to JHS 1. Where programmes run side by side, such as SHS and TVET, each has its own final year.</CardDescription>
+        <CardDescription>Lowest first. Each year students move up one level. The last level is the final year, and a school has only one: students who complete it graduate. A school that runs Basic and JHS together lists both, so Basic 6 moves on to JHS 1. To change the final year, move the level you want to the bottom.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <ol className="space-y-1.5">
@@ -45,16 +42,10 @@ export function LevelsSettings({ school, canEdit }: { school: School; canEdit: b
             <li key={r.key} className="flex items-center gap-1.5">
               <span className="w-6 text-right text-xs text-muted-foreground tabular-nums">{i + 1}</span>
               <Input value={r.name} disabled={!canEdit} aria-label={`Level ${i + 1}`} onChange={(e) => setRows((rs) => rs.map((x) => (x.key === r.key ? { ...x, name: e.target.value } : x)))} className="max-w-56" />
-              {canEdit && i < rows.length - 1 ? (
-                <Button size="sm" variant={r.final ? "secondary" : "ghost"} aria-pressed={r.final} className={r.final ? "" : "text-muted-foreground"} onClick={() => setRows((rs) => rs.map((x) => (x.key === r.key ? { ...x, final: !x.final } : x)))}>
-                  <GraduationCap /> {r.final ? "Final year" : "Set as final year"}
-                </Button>
-              ) : (
-                isFinal(r, i) && (
-                  <span className="inline-flex items-center gap-1 px-2.5 text-xs text-violet-700 dark:text-violet-300">
-                    <GraduationCap className="size-3.5" /> Final year
-                  </span>
-                )
+              {i === rows.length - 1 && (
+                <span className="inline-flex items-center gap-1 px-2.5 text-xs text-violet-700 dark:text-violet-300">
+                  <GraduationCap className="size-3.5" /> Final year
+                </span>
               )}
               {canEdit && (
                 <span className="ml-auto flex gap-0.5">
@@ -74,10 +65,10 @@ export function LevelsSettings({ school, canEdit }: { school: School; canEdit: b
         </ol>
         {canEdit && (
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => (setRows((rs) => [...rs, { key: nextKey, name: "", final: false }]), setNextKey((k) => k + 1))}>
+            <Button size="sm" variant="outline" onClick={() => (setRows((rs) => [...rs, { key: nextKey, name: "" }]), setNextKey((k) => k + 1))}>
               <Plus /> Add level
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setRows(toRows(defaultLadder(school.categories).levels, defaultLadder(school.categories).finals))}>
+            <Button size="sm" variant="ghost" onClick={() => setRows(toRows(defaultLadder(school.categories).levels))}>
               Use the default levels
             </Button>
             <Button
@@ -86,9 +77,9 @@ export function LevelsSettings({ school, canEdit }: { school: School; canEdit: b
               disabled={!dirty}
               onClick={() => {
                 const renames = Object.fromEntries(rows.filter((r) => r.orig && r.orig !== r.name.trim()).map((r) => [r.orig!, r.name.trim()]));
-                const res = setSchoolLevels(school.id, rows.map((r) => r.name), renames, rows.filter(isFinal).map((r) => r.name));
+                const res = setSchoolLevels(school.id, rows.map((r) => r.name), renames);
                 if (!res.ok) return void toast.error(res.error);
-                setRows(toRows(rows.map((r) => r.name.trim()).filter(Boolean), rows.filter(isFinal).map((r) => r.name.trim())));
+                setRows(toRows(rows.map((r) => r.name.trim()).filter(Boolean)));
                 toast.success("Class levels saved", { description: Object.keys(renames).length ? "Classes in current and upcoming sessions follow the new names; closed sessions keep theirs." : undefined });
               }}
             >

@@ -8,7 +8,7 @@ import type { ID, ProgressionModel, PromotionOutcome, School, SchoolClass, Schoo
 
 const range = (prefix: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `${prefix} ${from + i}`);
 
-/** Each category's levels until the school sets its own. The last one is that category's final year. */
+/** Each category's levels until the school sets its own. */
 export const DEFAULT_LEVELS: Record<SchoolType, string[]> = {
   Primary: range("Basic", 1, 6),
   JHS: range("JHS", 1, 3),
@@ -18,22 +18,14 @@ export const DEFAULT_LEVELS: Record<SchoolType, string[]> = {
   University: ["Level 100", "Level 200", "Level 300", "Level 400"],
 };
 
-/** Categories whose students carry on to the next: Basic 6 → JHS 1, JHS 3 → SHS 1. */
-const CONTINUES: Partial<Record<SchoolType, SchoolType>> = { Primary: "JHS", JHS: "SHS" };
-
 /**
- * The levels of a school that runs these categories, lowest first, and the ones
- * where students finish. Basic, JHS and SHS continue into each other; the others
- * run side by side, so SHS 3 and Year 3 are both final years at an SHS with TVET.
+ * The levels of a school that runs these categories, lowest first. A school has
+ * one final year: the last level (spec section 22.4.1).
  */
-export function defaultLadder(categories: readonly SchoolType[]): { levels: string[]; finals: string[] } {
-  const runs = (c: SchoolType | undefined) => !!c && categories.includes(c);
-  const ordered = (Object.keys(DEFAULT_LEVELS) as SchoolType[]).filter(runs);
-  return {
-    // Colleges and universities share level names, so a school with both lists them once.
-    levels: [...new Set(ordered.flatMap((c) => DEFAULT_LEVELS[c]))],
-    finals: [...new Set(ordered.filter((c) => !runs(CONTINUES[c])).map((c) => DEFAULT_LEVELS[c].at(-1)!))],
-  };
+export function defaultLadder(categories: readonly SchoolType[]): { levels: string[] } {
+  const ordered = (Object.keys(DEFAULT_LEVELS) as SchoolType[]).filter((c) => categories.includes(c));
+  // Colleges and universities share level names, so a school with both lists them once.
+  return { levels: [...new Set(ordered.flatMap((c) => DEFAULT_LEVELS[c]))] };
 }
 
 /**
@@ -41,34 +33,25 @@ export function defaultLadder(categories: readonly SchoolType[]): { levels: stri
  * replaced by the new default, keeping any level that current classes use; an
  * edited one is kept, and the added categories' levels go at the end.
  */
-export function ladderAfterChange(school: Pick<School, "categories" | "levels" | "finalLevels">, categories: readonly SchoolType[], inUse: readonly string[]): { levels: string[]; finals: string[] } {
+export function ladderAfterChange(school: Pick<School, "categories" | "levels">, categories: readonly SchoolType[], inUse: readonly string[]): { levels: string[] } {
   const was = defaultLadder(school.categories);
   const next = defaultLadder(categories);
   const levels = levelsOf(school);
-  const finals = finalsOf(school);
   if (levels.join("|") === was.levels.join("|")) {
     const kept = inUse.filter((l) => levels.includes(l) && !next.levels.includes(l));
     // These are all default names, so a kept "SHS 1" goes back to its place after "JHS 3".
     const order = Object.values(DEFAULT_LEVELS).flat();
-    const all = [...new Set([...next.levels, ...kept])].sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    return kept.length ? { levels: all, finals: [...new Set([...next.finals, ...kept.filter((l) => was.finals.includes(l))])] } : next;
+    return kept.length ? { levels: [...new Set([...next.levels, ...kept])].sort((a, b) => order.indexOf(a) - order.indexOf(b)) } : next;
   }
   const added = categories.filter((c) => !school.categories.includes(c));
-  if (!added.length) return { levels, finals };
-  const more = defaultLadder(added);
-  const continues = school.categories.some((c) => added.includes(CONTINUES[c]!));
-  return { levels: [...new Set([...levels, ...more.levels])], finals: [...new Set([...finals.filter((l) => !(continues && l === levels.at(-1))), ...more.finals])] };
+  if (!added.length) return { levels };
+  return { levels: [...new Set([...levels, ...defaultLadder(added).levels])] };
 }
 
 export const levelsOf = (school: Pick<School, "categories" | "levels"> | null | undefined): string[] => (school?.levels?.length ? school.levels : school ? defaultLadder(school.categories).levels : []);
 
-/** Every level whose students graduate. The last level always is one. */
-export function finalsOf(school: Pick<School, "categories" | "levels" | "finalLevels"> | null | undefined): string[] {
-  if (!school) return [];
-  const levels = levelsOf(school);
-  const finals = school.finalLevels ?? (school.levels?.length ? [] : defaultLadder(school.categories).finals);
-  return levels.filter((l, i) => i === levels.length - 1 || finals.includes(l));
-}
+/** The school's one final year: its last level, whose students graduate. */
+export const finalLevelOf = (school: Pick<School, "categories" | "levels"> | null | undefined): string | undefined => levelsOf(school).at(-1);
 
 /** The category a class level belongs to; undefined when its name doesn't say at a school with several. */
 export function categoryOfLevel(school: Pick<School, "categories">, level: string | undefined): SchoolType | undefined {
@@ -89,15 +72,15 @@ export const PROGRESSION_LABEL: Record<ProgressionModel, string> = {
   credit: "By student (universities and colleges)",
 };
 
-/** The level after this one; null for a final level, undefined for a level that isn't on the ladder. */
-export function nextLevel(levels: string[], level: string, finals: string[] = []): string | null | undefined {
+/** The level after this one; null for the final year, undefined for a level that isn't on the ladder. */
+export function nextLevel(levels: string[], level: string): string | null | undefined {
   const i = levels.indexOf(level);
   if (i < 0) return undefined;
-  return isFinalLevel(levels, level, finals) ? null : levels[i + 1]!;
+  return isFinalLevel(levels, level) ? null : levels[i + 1]!;
 }
 
-/** `finals` are the final years besides the last level (finalsOf). */
-export const isFinalLevel = (levels: string[], level: string, finals: string[] = []) => levels.length > 0 && (levels[levels.length - 1] === level || (finals.includes(level) && levels.includes(level)));
+/** A school has one final year: the last level. */
+export const isFinalLevel = (levels: string[], level: string) => levels.length > 0 && levels[levels.length - 1] === level;
 
 /**
  * The stream that tells a level's classes apart: "SHS 2A" → "A", "JHS 2 Gold" → "Gold".
@@ -128,11 +111,11 @@ export function matchClass(from: ClassLike, level: string, targets: ClassLike[],
 }
 
 /** Where each source class's students go by default: the next level for promotion, the same level for repeaters. */
-export function suggestClassMap(fromClasses: ClassLike[], toClasses: ClassLike[], levels: string[], programmeCode: (programmeId: ID) => string | undefined, finals: string[] = []) {
+export function suggestClassMap(fromClasses: ClassLike[], toClasses: ClassLike[], levels: string[], programmeCode: (programmeId: ID) => string | undefined) {
   const promote: Record<ID, ID | undefined> = {};
   const repeat: Record<ID, ID | undefined> = {};
   for (const c of fromClasses) {
-    const next = nextLevel(levels, c.level, finals);
+    const next = nextLevel(levels, c.level);
     if (next) promote[c.id] = matchClass(c, next, toClasses, programmeCode);
     repeat[c.id] = matchClass(c, c.level, toClasses, programmeCode);
   }
@@ -140,13 +123,13 @@ export function suggestClassMap(fromClasses: ClassLike[], toClasses: ClassLike[]
 }
 
 /** Final-year students graduate; everyone else moves up. A level off the ladder is left to the administrator. */
-export function defaultOutcome(levels: string[], level: string, finals: string[] = []): PromotionOutcome {
-  return isFinalLevel(levels, level, finals) ? "graduate" : "promote";
+export function defaultOutcome(levels: string[], level: string): PromotionOutcome {
+  return isFinalLevel(levels, level) ? "graduate" : "promote";
 }
 
 /** The outcomes allowed for a student in this level: only final-year students can graduate. */
-export function outcomesFor(levels: string[], level: string, finals: string[] = []): PromotionOutcome[] {
-  return isFinalLevel(levels, level, finals) ? ["graduate", "repeat", "leave"] : ["promote", "repeat", "leave"];
+export function outcomesFor(levels: string[], level: string): PromotionOutcome[] {
+  return isFinalLevel(levels, level) ? ["graduate", "repeat", "leave"] : ["promote", "repeat", "leave"];
 }
 
 export const OUTCOME_LABEL: Record<PromotionOutcome, string> = { promote: "Promote", repeat: "Repeat", graduate: "Graduate", leave: "Leave the school" };

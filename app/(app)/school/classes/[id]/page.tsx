@@ -18,7 +18,7 @@ import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
 import { DataTable } from "@/components/tables/data-table";
 import { ClassForm } from "@/components/academic/forms";
-import { finalsOf, isFinalLevel, levelsOf, progressionOf } from "@/lib/promotion";
+import { isFinalLevel, levelsOf, progressionOf } from "@/lib/promotion";
 import { GraduateClassDialog } from "@/components/academic/graduation";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { RequirePermission } from "@/components/layout/app-shell";
@@ -76,7 +76,7 @@ function ClassDetail() {
           editable && (
             <>
               {/* Final-year students often leave after their exams, before the year ends (spec section 22.4). */}
-              {me?.can("students.promote") && d.school && d.school.kind !== "vacation" && progressionOf(d.school) === "cohort" && isFinalLevel(levelsOf(d.school), cls.level, finalsOf(d.school)) && roster.some((s) => s.status === "active") && (
+              {me?.can("students.promote") && d.school && d.school.kind !== "vacation" && progressionOf(d.school) === "cohort" && isFinalLevel(levelsOf(d.school), cls.level) && roster.some((s) => s.status === "active") && (
                 <Button variant="outline" onClick={() => setGraduating(true)}>
                   <GraduationCap /> Graduate class
                 </Button>

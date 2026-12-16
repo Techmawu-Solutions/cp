@@ -45,6 +45,7 @@ import { assignSchoolUsernames, isValidWaec, needsSchoolUsername, resolveSignIn 
 import { completing } from "@/lib/session-lock";
 import { categoryOfLevel, defaultLadder, ladderAfterChange, needsClass, progressionOf, subjectsToEnrol, type PlannedStudent } from "@/lib/promotion";
 import { subjectCode } from "@/lib/mooc";
+import { lockedForSchool } from "@/lib/school-profile";
 
 /**
  * Composite operations — each maps to one future Laravel endpoint. They keep
@@ -93,7 +94,6 @@ export function onboardSchool(input: OnboardInput): School {
     sessionStructure: input.year.structure,
     // The categories' ladder and progression; the school and the platform can change them later (spec section 22.4).
     levels: input.school.levels ?? defaultLadder(input.school.categories).levels,
-    finalLevels: input.school.finalLevels ?? defaultLadder(input.school.categories).finals,
     progressionModel: input.school.progressionModel ?? progressionOf(input.school),
     stats: { students: 0, teachers: 0, activeStudents: 0, activeTeachers: 0, liveClasses: 0, assignments: 0, quizzes: 0, engagement: 0 },
   };
@@ -125,10 +125,21 @@ export function updateSchoolProfile(schoolId: ID, v: Pick<School, "name" | "shor
   if (v.categories.join() !== school.categories.join()) {
     const open = new Set(s.academicSessions.filter((x) => x.schoolId === schoolId && x.status !== "closed").map((x) => x.id));
     const ladder = ladderAfterChange(school, v.categories, [...new Set(s.classes.filter((c) => open.has(c.sessionId)).map((c) => c.level))]);
-    Object.assign(patch, { levels: ladder.levels, finalLevels: ladder.finals });
+    patch.levels = ladder.levels;
   }
   s.update("schools", schoolId, patch);
   s.audit({ schoolId, action, target, category: "school" });
+}
+
+/**
+ * A school administrator saving their own profile: the official details the platform
+ * administrator set (lockedForSchool) are kept as they are, whatever the form sent.
+ */
+export function updateOwnSchoolProfile(schoolId: ID, v: Parameters<typeof updateSchoolProfile>[1], action: string, target?: string) {
+  const school = S().schools.find((x) => x.id === schoolId);
+  if (!school) return;
+  const kept = Object.fromEntries([...lockedForSchool(school)].map((k) => [k, school[k]]));
+  updateSchoolProfile(schoolId, { ...v, ...kept }, action, target);
 }
 
 // ------------------------------------------------------------------ parents & guardians (spec section 22.3)
@@ -441,7 +452,7 @@ export function reinstateStudent(studentId: ID) {
  * classes in sessions that aren't closed follow the rename, closed sessions keep
  * the name they had (spec section 6.5).
  */
-export function setSchoolLevels(schoolId: ID, levels: string[], renames: Record<string, string> = {}, finals: string[] = []): { ok: true } | { ok: false; error: string } {
+export function setSchoolLevels(schoolId: ID, levels: string[], renames: Record<string, string> = {}): { ok: true } | { ok: false; error: string } {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
   if (!school) return { ok: false, error: "School not found." };
@@ -453,7 +464,7 @@ export function setSchoolLevels(schoolId: ID, levels: string[], renames: Record<
   const renamed = (level: string) => renames[level] ?? level;
   const orphaned = openClasses.filter((c) => !clean.includes(renamed(c.level)));
   if (orphaned.length) return { ok: false, error: `${orphaned.length} classes still use ${[...new Set(orphaned.map((c) => c.level))].join(", ")}. Move them to another level first.` };
-  s.update("schools", schoolId, { levels: clean, finalLevels: finals.map((l) => l.trim()).filter((l) => clean.includes(l)) });
+  s.update("schools", schoolId, { levels: clean });
   for (const c of openClasses) if (renamed(c.level) !== c.level) s.update("classes", c.id, { level: renamed(c.level) });
   s.audit({ schoolId, action: "Class levels updated", target: clean.join(" → "), category: "academic" });
   return { ok: true };
