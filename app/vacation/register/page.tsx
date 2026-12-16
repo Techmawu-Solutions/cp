@@ -17,7 +17,8 @@ import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
-import { PAYMENT_LABEL, confirmPayment, fmtGhs, homeProfile, quote, startRegistration, useVacationCatalogue, type NewStudentInput } from "@/lib/vacation";
+import { PAYMENT_LABEL, confirmPayment, homeProfile, isMobileMoney, momoNumberOk, moneyOf, paymentMethodsFor, quote, startRegistration, useVacationCatalogue, useVacationCountry, vacationSchoolOfSession, type NewStudentInput } from "@/lib/vacation";
+import { countryById, countryIdOf } from "@/lib/data/geography";
 import type { PaymentMethod, SchoolType, VacationRegistration } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -34,8 +35,10 @@ export default function VacationRegisterPage() {
 function Register() {
   const params = useSearchParams();
   const router = useRouter();
-  const v = useVacationCatalogue();
+  const { country } = useVacationCountry();
+  const v = useVacationCatalogue(country?.id);
   const db = useStore();
+  const fmtGhs = v.money;
   const me = useCurrentUser();
   const presetBundle = v.bundles.find((b) => b.id === params.get("bundle"));
   const [step, setStep] = useState(params.get("class") || (presetBundle && presetBundle.classIds.length === 1) ? 1 : 0);
@@ -60,6 +63,7 @@ function Register() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-bold sm:text-3xl">Register — {v.session.name}</h1>
+      {country && <p className="mt-1 text-muted-foreground">{`Vacation Classes in ${country.name}`}</p>}
       <ol className="mt-4 mb-6 flex flex-wrap items-center gap-2 text-sm">
         {STEPS.map((s, i) => (
           <li key={s} className="flex items-center gap-2">
@@ -134,6 +138,7 @@ function Register() {
           {step === 2 && (
             <AccountStep
               schoolName={v.school.name}
+              countryId={country?.id}
               isStaff={!!isStaff}
               onReady={(input) => {
                 const r = startRegistration({ sessionId: v.session!.id, classId, bundleId: mode === "bundle" ? bundleId : undefined, subjectIds: chosenIds.filter((id) => !alreadyPaid.has(id)), ...input });
@@ -216,7 +221,7 @@ function Register() {
 }
 
 /** Existing users sign in and their details are picked up; new students create an account (spec section 49.1.4). */
-function AccountStep({ onReady, isStaff, schoolName }: { onReady: (a: { existingUserId?: string; newStudent?: NewStudentInput }) => void; isStaff: boolean; schoolName: string }) {
+function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a: { existingUserId?: string; newStudent?: NewStudentInput }) => void; isStaff: boolean; schoolName: string; countryId?: string }) {
   const me = useCurrentUser();
   const db = useStore();
   const [email, setEmail] = useState("");
@@ -358,7 +363,7 @@ function AccountStep({ onReady, isStaff, schoolName }: { onReady: (a: { existing
               />
             </Field>
             <Field label="Current school" hint="Optional">
-              <SchoolPicker level={n.currentSchoolType} value={n.currentSchoolId} onChange={(id, name) => (setN((x) => ({ ...x, currentSchoolId: id, currentSchool: name })), setErr(null))} />
+              <SchoolPicker level={n.currentSchoolType} countryId={countryId} value={n.currentSchoolId} onChange={(id, name) => (setN((x) => ({ ...x, currentSchoolId: id, currentSchool: name })), setErr(null))} />
             </Field>
             <div className="sm:col-span-2">
               <SchoolNotListed />
@@ -414,16 +419,24 @@ function PathCard({ selected, onSelect, tone, icon: Icon, title, text }: { selec
   );
 }
 
+const MOMO_EXAMPLE: Record<string, string> = { gh: "024 123 4567", mz: "84 123 4567" };
+const MOMO_COLOUR: Partial<Record<PaymentMethod, string>> = { momo_mtn: "text-yellow-500", momo_telecel: "text-red-500", momo_airteltigo: "text-blue-500", mpesa: "text-red-600", emola: "text-orange-500", mkesh: "text-sky-600" };
+
 function PaymentStep({ reg, onPaid }: { reg: VacationRegistration; onPaid: (r: VacationRegistration) => void }) {
-  const [method, setMethod] = useState<PaymentMethod>("momo_mtn");
+  const school = useStore((s) => vacationSchoolOfSession(s, reg.sessionId));
+  const fmtGhs = moneyOf(school);
+  const country = countryById(school ? countryIdOf(school) : "gh")!;
+  const methods = paymentMethodsFor(country.id);
+  const [method, setMethod] = useState<PaymentMethod>(methods[0]!);
   const [phone, setPhone] = useState("");
   const [card, setCard] = useState({ number: "", expiry: "", cvc: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const momo = method.startsWith("momo");
+  const momo = isMobileMoney(method);
+  const example = MOMO_EXAMPLE[country.id] ?? `${country.dialCode} …`;
 
   const pay = () => {
-    if (momo && !/^0\d{9}$/.test(phone.replace(/\s/g, ""))) return setErr("Enter your 10-digit Mobile Money number, e.g. 0241234567");
+    if (momo && !momoNumberOk(country, phone)) return setErr(`Enter your ${PAYMENT_LABEL[method]} number, e.g. ${example}`);
     if (!momo && (card.number.replace(/\s/g, "").length < 15 || !/^\d{2}\/\d{2}$/.test(card.expiry) || card.cvc.length < 3)) return setErr("Check your card details");
     setErr(null);
     setBusy(true);
@@ -443,16 +456,16 @@ function PaymentStep({ reg, onPaid }: { reg: VacationRegistration; onPaid: (r: V
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-2 sm:grid-cols-2">
-          {(["momo_mtn", "momo_telecel", "momo_airteltigo", "card"] as PaymentMethod[]).map((m) => (
+          {methods.map((m) => (
             <button key={m} onClick={() => setMethod(m)} className={cn("flex items-center gap-3 rounded-lg border p-3 text-left text-sm", method === m && "border-primary bg-primary/5 ring-2 ring-primary/30")}>
-              {m === "card" ? <CreditCard className="size-5" /> : <Smartphone className={cn("size-5", m === "momo_mtn" ? "text-yellow-500" : m === "momo_telecel" ? "text-red-500" : "text-blue-500")} />}
+              {m === "card" ? <CreditCard className="size-5" /> : <Smartphone className={cn("size-5", MOMO_COLOUR[m])} />}
               {PAYMENT_LABEL[m]}
             </button>
           ))}
         </div>
         {momo ? (
-          <Field label="Mobile Money number" htmlFor="pay-phone">
-            <Input id="pay-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="024 123 4567" />
+          <Field label={`${PAYMENT_LABEL[method]} number`} htmlFor="pay-phone">
+            <Input id="pay-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={example} />
           </Field>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_100px_80px]">
@@ -471,7 +484,7 @@ function PaymentStep({ reg, onPaid }: { reg: VacationRegistration; onPaid: (r: V
         {busy && momo && (
           <Alert>
             <Loader2 className="animate-spin" />
-            <AlertDescription>A payment prompt was sent to {phone}. Approve it with your Mobile Money PIN… (simulated)</AlertDescription>
+            <AlertDescription>A payment prompt was sent to {phone}. Approve it with your PIN… (simulated)</AlertDescription>
           </Alert>
         )}
         <Button size="lg" className="h-11 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={pay}>
@@ -485,6 +498,7 @@ function PaymentStep({ reg, onPaid }: { reg: VacationRegistration; onPaid: (r: V
 
 function Receipt({ reg, onGo }: { reg: VacationRegistration; onGo: () => void }) {
   const db = useStore();
+  const fmtGhs = moneyOf(vacationSchoolOfSession(db, reg.sessionId));
   const user = db.users.find((u) => u.id === reg.userId);
   const cls = db.classes.find((c) => c.id === reg.classId);
   const bundle = db.vacationBundles.find((b) => b.id === reg.bundleId);

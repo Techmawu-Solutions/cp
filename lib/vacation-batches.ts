@@ -3,7 +3,7 @@
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/helpers";
 import { actualMinutes, attended } from "@/lib/live-reports";
-import { vacationSchool } from "@/lib/vacation";
+import { vacationSchoolOfSession } from "@/lib/vacation";
 import type { DB } from "@/lib/data/seed";
 import type { AcademicSession, BatchCloseout, ID, SchoolClass, Subject, VacationBundle, VacationPrice } from "@/lib/types";
 
@@ -105,7 +105,7 @@ export interface CloseOptions {
 export function closeBatch(sessionId: ID, opts: CloseOptions): BatchCloseout | null {
   const s = S();
   const session = s.academicSessions.find((x) => x.id === sessionId);
-  const school = vacationSchool(s);
+  const school = vacationSchoolOfSession(s, sessionId);
   if (!session || !school) return null;
   const summary = batchSummary(s, sessionId);
   const now = new Date();
@@ -156,6 +156,8 @@ export function closeBatch(sessionId: ID, opts: CloseOptions): BatchCloseout | n
 }
 
 export interface SetupInput {
+  /** The vacation workspace (one per country). */
+  schoolId: ID;
   name: string;
   startDate: string;
   endDate: string;
@@ -171,7 +173,7 @@ export interface SetupInput {
 /** Creates the next batch (or fills an existing empty one), copying classes, subjects, prices and bundles. */
 export function setupBatch(input: SetupInput): AcademicSession | null {
   const s = S();
-  const school = vacationSchool(s);
+  const school = s.schools.find((x) => x.id === input.schoolId && x.kind === "vacation");
   if (!school) return null;
   const batches = s.academicSessions.filter((x) => x.schoolId === school.id);
   const number = Math.max(0, ...batches.map((x) => x.batch?.number ?? 0)) + 1;

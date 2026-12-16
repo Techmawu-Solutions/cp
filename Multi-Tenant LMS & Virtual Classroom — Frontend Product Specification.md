@@ -2947,9 +2947,23 @@ Vacation Classes are a **separate, paid module** run by the platform during scho
 - Students already on the platform through their school, and
 - Students who are **not yet onboarded** by any school.
 
+## 49.1.0 A module run per country
+
+Vacation Classes run **only in the countries where the platform administrator turns them on**. The Super Administrator's **Vacation Classes** page lists every country with a switch (**Where it runs**). Country administrators (section 9.2) don't see the page or the switch, because it decides what the platform sells; their dashboard only says whether it runs in their country.
+
+- **Turning it on** in a country for the first time creates that country's **own vacation workspace** ("Katon360 Classroom Vacation Classes Mozambique") with the current academic year, named the country's way (section 6.1). The Super Admin opens it to add a coordinator under Users, then the coordinator sets up the first batch (section 49.1.7). Each country's workspace has its own batches, levels, subjects, prices and bundles, coordinators and teachers. There is at most one per country.
+- **Prices are in the country's currency** (GHS in Ghana, MZN in Mozambique), on the public page, the registration, receipts, the coordinator's pages and the platform view.
+- **Payment uses the country's mobile money** then a card: MTN Mobile Money, Telecel Cash and AirtelTigo Money in Ghana; M-Pesa, e-Mola and mKesh in Mozambique; a card only where no mobile money is set up yet. The number is checked in the country's own form (024 123 4567 in Ghana, 84 123 4567 in Mozambique).
+- **The public page** (section 49.1.2) offers only countries where it runs. With more than one, a country choice sits at the top: it starts on the visitor's own school's country (when it runs there), and a link such as `/vacation?country=mz` opens on that country. The wording follows the country: BECE and WASSCE are mentioned only in Ghana.
+- **New students pick their current school** from that country's schools only, and the coordinator links teachers from that country's schools only (section 49.1.5).
+- **Turning it off** takes the country off the public page and stops new registrations (they are refused even from an open form). Batches already paid for run to the end, students keep their classes, and **nothing is deleted**: the workspace stays for the Super Admin and its coordinators, with a notice that it is off. Turning it on again brings it back as it was.
+- The workspace switcher and the top bar name a vacation workspace with its country: "Vacation Classes · Ghana".
+
+The prototype runs it in Ghana only at first; Mozambique can be turned on from the page.
+
 ## 49.1.1 Vacation Classes as a workspace
 
-Vacation Classes run as their own tenant ("Katon360 Classroom Vacation Classes"), with each vacation period as an academic session. This gives vacation classes **every LMS feature** — courses, modules and content, live classes and recordings, assignments, quizzes and assessments, gradebook, attendance, forums, messages, calendar and analytics.
+Each country's Vacation Classes run as their own tenant ("Katon360 Classroom Vacation Classes"), with each vacation period as an academic session. This gives vacation classes **every LMS feature** — courses, modules and content, live classes and recordings, assignments, quizzes and assessments, gradebook, attendance, forums, messages, calendar and analytics.
 
 Students and teachers who also belong to a school get a **workspace switcher** in the profile menu at the top right, directly under their name:
 
@@ -2991,7 +3005,7 @@ Account — two clearly separate choices:
   ├── "I already have an account" → sign in; name, school (and its level) and class are picked up
   └── "I'm new here" → name, email, phone, current school level, current school, guardian, password
         ↓
-Pay the fee (Mobile Money: MTN / Telecel / AirtelTigo, or card)
+Pay the fee (the country's mobile money, e.g. MTN / Telecel / AirtelTigo in Ghana or M-Pesa / e-Mola / mKesh in Mozambique, or card; section 49.1.0)
         ↓
 Payment confirmed → registered and enrolled in the chosen subjects
         ↓
@@ -3639,6 +3653,7 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **Every year keeps its own class places.** Promotion (section 22.4) adds class places and registrations in the new year's session and never changes the old one. Each promotion is kept with one row per student: their outcome, their new class, and what undo restores (`promotion_runs`, `promotion_outcomes`). A school's class levels are kept in order, the highest being its one final year (`school_levels`), and how it progresses on the school (`schools.progression_model`). Graduation is kept on the student: date, cohort and how long alumni access lasts.
 - **A class change keeps the old class's registrations.** A move during a session (section 22.5) is kept with its date and reason (`class_moves`). The registrations it ended are kept with the day they ended (`past_enrollments`). A registration can say from which day it counts and, after a transfer, until which day (`enrollments.from_date`, `enrollments.until_date`).
 - **A transfer keeps both schools' records.** Each transfer (section 22.6) is kept with its two schools and student records, the hashed code, its expiry and wrong tries, and its state (`student_transfers`). A shared transcript is a copy taken on the day of the transfer (`student_transfer_transcripts`). The sending school's student record is marked transferred, with the date.
+- **Vacation Classes run per country** (section 49.1.0): which countries is a platform setting kept on the country (`countries.vacation_classes`), set by the Super Admin only. Each country has at most one vacation workspace (`schools.kind = 'vacation'`, one per `country_id`); turning a country off hides it and keeps every record. Payments record the country's mobile money method.
 - **What students tell Katon AI Tutor is kept** (section 30.3.1): how they like things explained and what they want help with once per student (`tutor_profiles`), and how they feel about a subject and what they find hard on that subject's chat (`tutor_chats.confidence`, `tutor_chats.struggles`). Marks, lessons finished and work due are read from their records each time, not copied.
 - **Katon AI Tutor chats are kept per student and subject.** Whether a school has the tutor is on the school (`schools.ai_tutor`, set by the Super Administrator). Each student has one chat per course (`tutor_chats`), and its messages keep who wrote them, the reply type (explain, hint, answer, quiz…), the lessons and work it linked, and which engine wrote it, the stand-in or a model (`tutor_messages`). Chats belong to the course's session (section 30.3).
 - **Country administrators carry their country.** A platform user can be limited to one country (`users.country_id`, section 9.2); it is set for the built-in Country Administrator role and empty for everyone else on the platform.
@@ -4422,3 +4437,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Katon AI Tutor** for students: one chat per registered subject, from the student menu or a subject card; it knows the subject's lessons (SCORM packages included, read from their pages but never their answer data) and work. Hints only on open work, whose answers it is never given; full answers once work is closed or marked; quiz practice; off-topic questions turned away. Turned on per school by the Super Administrator. The prototype answers with an on-device stand-in, and no AI model is connected yet; the server engine is ready to plug in | 30.3, 58.1, 68 |
 | Dec 2026 | **Country Administrators**: the platform administrator adds one or more per country; each sets up and looks after that country's schools (adds and imports them with their first administrator, edits official details, activates and suspends them, follows the country's analytics) from their own dashboard, and is refused other countries and platform-wide pages by menu and address | 9.2, 8, 58.1 |
 | Dec 2026 | **Katon AI Tutor gets to know the student first**: before tutoring a subject it asks how they like things explained and what they want help with (once), and how they feel about the subject and what they find hard (per subject); it also shows what it will use from the platform (class, lessons finished, marks, questions missed, work due soon). It then opens the chat itself with where they stand and a first step, explains in their chosen style, and starts practice with what they got wrong. **About me** changes the answers; Start over keeps them | 30.3.1, 58.1 |
+| Dec 2026 | **Vacation Classes run per country**: the Super Admin turns them on or off per country under Vacation Classes; each country gets its own workspace (batches, prices in its currency, coordinators, teachers), its own mobile money at payment, and a place on the public page with a country choice. Off hides it and stops new registrations; paid batches run on and nothing is deleted | 49.1.0, 49.1.4, 58.1 |

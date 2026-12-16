@@ -90,7 +90,7 @@ function requireSchoolInCountry(school: School) {
 }
 
 /** Paid and platform-wide switches stay with the platform administrator. */
-function requirePlatformWide() {
+export function requirePlatformWide() {
   if (myCountryScope()) throw new Error("Only the platform administrator can change this.");
 }
 

@@ -25,7 +25,7 @@ Then reload `schema.sql` into an empty database to check it still runs.
 - **One shared database.** Each school is a tenant: every row a school owns has `school_id`, and the API scopes every query to the signed-in user's school. The Super Administrator sees every school.
 - **Academic records also carry `session_id`** (programmes, classes, subjects, enrollments, courses, assessments, live classes, attendance…), so one academic year's data never mixes with another's (spec section 7, section 60).
 - **No country is hard-coded.** Each school has a country (`countries`), and its own timezone, currency and locale. Its official codes are rows in `school_identifiers`, typed by `school_identifier_schemes`. Ghana is the first country, seeded with its two schemes: the WAEC code (sign-in, username prefix) and the GES EMIS code (sign-in). Mozambique is the second, with one scheme, the ministry's school code (sign-in only), and `calendar_year` set because its school year is one calendar year. Money is stored as whole minor units (`*_minor`, pesewas for GHS) with its currency beside it.
-- **Vacation Classes is a tenant too** (`schools.kind = 'vacation'`). A school student who registers for vacation classes gets a second `students` row, in the vacation workspace, for the same user.
+- **Vacation Classes is a tenant too** (`schools.kind = 'vacation'`), one per country where it runs: `countries.vacation_classes` is the Super Admin's switch, and the generated `schools.vacation_country_id` keeps it to one workspace per country (spec section 49.1.0). A school student who registers for vacation classes gets a second `students` row, in the vacation workspace, for the same user.
 
 ## Sign-in names (spec section 10.1)
 
@@ -49,6 +49,7 @@ erDiagram
   districts ||--o{ schools : has
   schools ||--o{ users : has
   countries ||--o{ users : "country administrators"
+  countries ||--o| schools : "vacation workspace"
   roles ||--o{ users : "given to"
   roles }o--o{ permissions : role_permissions
   schools ||--o{ academic_years : has
@@ -209,6 +210,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `vacationPrices[].classIds` | `vacation_price_classes` |
 | `vacationBundles` (`classIds`, `subjectIds`) | `vacation_bundle_classes`, `vacation_bundle_subjects` |
 | `vacationRegistrations` (`subjectIds`, `payment`) | `vacation_registration_subjects`, `payments` |
+| `settings.vacationCountries` | `countries.vacation_classes` (spec section 49.1.0) |
 | Uploaded files (data URLs and IndexedDB in the prototype) | `files`, referenced by `file_id` columns |
 
 **Not stored in the database:**

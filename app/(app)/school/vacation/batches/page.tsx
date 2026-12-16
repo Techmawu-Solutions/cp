@@ -17,7 +17,7 @@ import { useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
 import { downloadBlob, fmtDate } from "@/lib/helpers";
-import { fmtGhs } from "@/lib/vacation";
+import { useVacationMoney } from "@/lib/vacation";
 import { BATCH_STATE_LABEL, batchRecord, batchState, batchSummary, closeBatch, setupBatch, type BatchState } from "@/lib/vacation-batches";
 import type { AcademicSession } from "@/lib/types";
 
@@ -41,6 +41,7 @@ export default function VacationBatchesPage() {
 }
 
 function Batches() {
+  const money = useVacationMoney();
   const { schoolId } = useScope();
   const db = useStore();
   const setSession = useStore((s) => s.setSession);
@@ -138,7 +139,7 @@ function Batches() {
                   <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4 lg:grid-cols-7">
                     <Stat label="Students" value={sum.students} hint={sum.returning ? `${sum.returning} returning` : undefined} />
                     <Stat label="Awaiting payment" value={sum.awaitingPayment} />
-                    <Stat label="Revenue" value={fmtGhs(sum.revenue)} />
+                    <Stat label="Revenue" value={money(sum.revenue)} />
                     <Stat label="Teachers" value={sum.teachers.length} />
                     <Stat label="Live classes held" value={sum.classesHeld} />
                     <Stat label="Attendance" value={sum.attendanceRate == null ? "—" : `${Math.round(sum.attendanceRate)}%`} />
@@ -171,7 +172,7 @@ function Batches() {
       </div>
 
       {closing && <CloseDialog batch={closing} batches={batches} now={now} onDone={() => setClosing(null)} />}
-      {setup && <SetupDialog existing={setup.existing} batches={batches} onDone={() => setSetup(null)} />}
+      {setup && schoolId && <SetupDialog schoolId={schoolId} existing={setup.existing} batches={batches} onDone={() => setSetup(null)} />}
     </>
   );
 }
@@ -295,7 +296,7 @@ function CloseDialog({ batch, batches, now, onDone }: { batch: AcademicSession; 
   );
 }
 
-function SetupDialog({ existing, batches, onDone }: { existing?: AcademicSession; batches: AcademicSession[]; onDone: () => void }) {
+function SetupDialog({ schoolId, existing, batches, onDone }: { schoolId: string; existing?: AcademicSession; batches: AcademicSession[]; onDone: () => void }) {
   const db = useStore();
   const setSession = useStore((s) => s.setSession);
   const sources = batches.filter((b) => b.id !== existing?.id && db.classes.some((c) => c.sessionId === b.id));
@@ -322,7 +323,7 @@ function SetupDialog({ existing, batches, onDone }: { existing?: AcademicSession
 
   const save = () => {
     if (problem) return;
-    const s = setupBatch({ name, startDate, endDate, registrationOpens: opens || startDate, registrationCloses: closes || startDate, copyFrom: from === "none" ? undefined : from, copy, existingSessionId: existing?.id });
+    const s = setupBatch({ schoolId, name, startDate, endDate, registrationOpens: opens || startDate, registrationCloses: closes || startDate, copyFrom: from === "none" ? undefined : from, copy, existingSessionId: existing?.id });
     if (s) {
       toast.success(`${s.name} is set up`, { description: "Assign teachers in Teacher Matching once students register." });
       setSession(s.schoolId, s.id);

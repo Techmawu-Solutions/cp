@@ -64,7 +64,11 @@ CREATE TABLE countries (
   dial_code        VARCHAR(5)  NOT NULL,                 -- fills in phone numbers, e.g. +233
   -- TRUE when the school year is one calendar year and is named by it ("2027"),
   -- as in Mozambique; FALSE when it crosses two ("2026/2027").
-  calendar_year    BOOLEAN NOT NULL DEFAULT FALSE
+  calendar_year    BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Vacation Classes run here (spec section 49.1.0). Set by the Super Admin only.
+  -- Off: the country leaves the public page and takes no new registrations;
+  -- its vacation workspace and records stay.
+  vacation_classes BOOLEAN NOT NULL DEFAULT FALSE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE regions (
@@ -130,7 +134,7 @@ CREATE TABLE catalogue_subject_programmes (
 
 CREATE TABLE schools (
   id                           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  -- 'vacation' is the platform-run Vacation Classes workspace (spec section 49.1).
+  -- 'vacation' is the platform-run Vacation Classes workspace (spec section 49.1): one per country (section 49.1.0).
   kind                         ENUM('school','vacation') NOT NULL DEFAULT 'school',
   name                         VARCHAR(190) NOT NULL,
   short_name                   VARCHAR(15)  NOT NULL,
@@ -175,6 +179,9 @@ CREATE TABLE schools (
   onboarded_on                 DATE NULL,
   created_at                   DATETIME NULL,
   updated_at                   DATETIME NULL,
+  -- At most one vacation workspace per country (NULL for ordinary schools, which don't clash).
+  vacation_country_id          BIGINT UNSIGNED AS (IF(kind = 'vacation', country_id, NULL)) STORED,
+  UNIQUE KEY schools_one_vacation_per_country (vacation_country_id),
   KEY schools_country_idx (country_id),
   KEY schools_region_idx (region_id),
   KEY schools_district_idx (district_id),
@@ -2012,7 +2019,8 @@ CREATE TABLE vacation_registration_subjects (
 CREATE TABLE payments (
   id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   registration_id BIGINT UNSIGNED NOT NULL,
-  method          ENUM('momo_mtn','momo_telecel','momo_airteltigo','card','cash') NOT NULL,
+  -- Mobile money by country (spec section 49.1.0): MTN, Telecel, AirtelTigo in Ghana; M-Pesa, e-Mola, mKesh in Mozambique.
+  method          ENUM('momo_mtn','momo_telecel','momo_airteltigo','mpesa','emola','mkesh','card','cash') NOT NULL,
   amount_minor    BIGINT UNSIGNED NOT NULL,   -- in minor units of currency
   currency        CHAR(3) NOT NULL,
   reference       VARCHAR(80) NOT NULL UNIQUE,
@@ -2071,9 +2079,9 @@ INSERT INTO platform_settings (id, platform_name, support_email) VALUES (1, 'Kat
 -- Ghana, the first country, and its two kinds of school code (spec section 10.1).
 -- Mozambique has one ministry code, whose format isn't confirmed yet, and no code
 -- that starts usernames: its students sign in with the platform username.
-INSERT INTO countries (id, code, name, currency, default_locale, default_timezone, region_label, district_label, subregion, dial_code, calendar_year) VALUES
-  (1, 'GH', 'Ghana',      'GHS', 'en', 'Africa/Accra',  'Region',   'District', 'West Africa',     '+233', FALSE),
-  (2, 'MZ', 'Mozambique', 'MZN', 'pt', 'Africa/Maputo', 'Province', 'District', 'Southern Africa', '+258', TRUE);
+INSERT INTO countries (id, code, name, currency, default_locale, default_timezone, region_label, district_label, subregion, dial_code, calendar_year, vacation_classes) VALUES
+  (1, 'GH', 'Ghana',      'GHS', 'en', 'Africa/Accra',  'Region',   'District', 'West Africa',     '+233', FALSE, TRUE),
+  (2, 'MZ', 'Mozambique', 'MZN', 'pt', 'Africa/Maputo', 'Province', 'District', 'Southern Africa', '+258', TRUE,  FALSE);
 INSERT INTO school_identifier_schemes (country_id, code, name, pattern, sign_in, prefixes_usernames, required_for) VALUES
   (1, 'waec',     'WAEC code',        '^[0-9]{7}$', TRUE, TRUE,  'SHS,JHS'),
   (1, 'ges_emis', 'GES EMIS code',    NULL,         TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University'),

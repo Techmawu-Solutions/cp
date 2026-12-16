@@ -159,7 +159,7 @@ export interface DB {
   tutorProfiles: TutorProfile[];
 }
 
-export const DB_VERSION = 54;
+export const DB_VERSION = 55;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -267,6 +267,7 @@ export function createSeed(now = new Date()): DB {
       allowSelfRegistration: false,
       maintenanceMode: false,
       moocRecommendations: true,
+      vacationCountries: ["gh"],
       maxUploadMb: 100,
       recordingRetentionDays: 365,
     },

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { SchoolLogo } from "@/components/common/user-avatar";
 import { useStore } from "@/lib/store";
+import { vacationLabel } from "@/lib/vacation";
 import { PORTAL_HOME, useCurrentUser, useTenant } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ export function WorkspaceMenuItems() {
       <DropdownMenuGroup>
         <DropdownMenuLabel>Switch workspace</DropdownMenuLabel>
         {workspaces.map((w) => {
-          const name = w.kind === "vacation" ? "Vacation Classes" : w.name;
+          const name = w.kind === "vacation" ? vacationLabel(w) : w.name;
           const current = w.id === school.id;
           return (
             <DropdownMenuItem

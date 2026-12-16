@@ -8,22 +8,34 @@ import { LinkButton } from "@/components/common/link-button";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { EmptyState } from "@/components/common/empty-state";
 import { useStore } from "@/lib/store";
-import { fmtGhs, quote, useVacationCatalogue } from "@/lib/vacation";
+import { PAYMENT_LABEL, paymentMethodsFor, quote, useVacationCatalogue, useVacationCountry } from "@/lib/vacation";
+import { VacationCountryPicker } from "@/components/vacation/country-picker";
 import { fmtDateLong } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 
-const FAQ = [
+const faq = (payWith: string) => [
   ["Who can join?", "Any student — whether or not your school uses Katon360 Classroom. If you already have an account from your school, sign in and your details are picked up; you only pay the vacation fee."],
   ["How are classes delivered?", "Live online classes with experienced teachers, plus recordings, notes, quizzes and assignments you can access any time during the vacation."],
-  ["How do I pay?", "MTN Mobile Money, Telecel Cash, AirtelTigo Money or a debit/credit card. You're enrolled as soon as your payment is confirmed."],
+  ["How do I pay?", `${payWith}. You're enrolled as soon as your payment is confirmed.`],
   ["Can I choose only some subjects?", "Yes. Pick a bundle for the best value, or choose individual subjects and pay for just those."],
   ["What if I miss a live class?", "Every live class is recorded and added to your course so you can watch it later — including in picture-in-picture while you take notes."],
 ];
 
 export default function VacationLandingPage() {
-  const v = useVacationCatalogue();
+  const { country, countries } = useVacationCountry();
+  const v = useVacationCatalogue(country?.id);
   const db = useStore();
-  if (!v.session) return <EmptyState title="No vacation classes are open right now" description="Check back before the next school vacation." className="m-8" />;
+  const fmtGhs = v.money;
+  if (!country) return <EmptyState title="Vacation Classes isn't running right now" description="Check back before the next school vacation." className="m-8" />;
+  if (!v.session)
+    return (
+      <div className="m-8 flex flex-col items-center gap-4">
+        {countries.length > 1 && <VacationCountryPicker />}
+        <EmptyState title={`No vacation classes are open in ${country.name} right now`} description="Check back before the next school vacation." />
+      </div>
+    );
+  const methods = paymentMethodsFor(country.id).map((m) => (m === "card" ? "a debit/credit card" : PAYMENT_LABEL[m]));
+  const payWith = methods.length > 1 ? `${methods.slice(0, -1).join(", ")} or ${methods.at(-1)}` : `With ${methods[0]}`;
   const bundles = [...v.bundles].sort((a, b) => Number(b.featured) - Number(a.featured));
   const levelName = (ids: string[]) => (ids.length === 0 ? "All levels" : ids.map((id) => v.classes.find((c) => c.id === id)?.name).join(", "));
 
@@ -35,11 +47,12 @@ export default function VacationLandingPage() {
         <div className="absolute -bottom-24 left-10 size-64 rounded-full bg-white/5" />
         <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-14 md:grid-cols-[1.3fr_1fr] md:py-20">
           <div>
+            {countries.length > 1 && <VacationCountryPicker tone="dark" className="mb-4" />}
             <Badge className="mb-4 bg-white/20 text-white">
               <CalendarDays /> {fmtDateLong(v.session.startDate)} – {fmtDateLong(v.session.endDate)}
             </Badge>
             <h1 className="text-3xl leading-tight font-bold sm:text-5xl">{v.session.name}</h1>
-            <p className="mt-4 max-w-xl text-lg text-white/90">Live online revision for BECE, WASSCE and every SHS level. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in Ghana.</p>
+            <p className="mt-4 max-w-xl text-lg text-white/90">{country.bece ? `Live online revision for BECE, WASSCE and every SHS level. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.` : `Live online revision for every level. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.`}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <LinkButton href="/vacation/register" size="lg" className="h-11 bg-white px-5 text-base text-katon-navy hover:bg-white/90">
                 Register now <ArrowRight />
@@ -70,9 +83,9 @@ export default function VacationLandingPage() {
         <h2 className="text-center text-2xl font-bold">How it works</h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: GraduationCap, title: "Choose your level", text: "JHS 3 BECE prep through SHS 3 WASSCE prep." },
+            { icon: GraduationCap, title: "Choose your level", text: country.bece ? "JHS 3 BECE prep through SHS 3 WASSCE prep." : "Pick the class you are in or going into." },
             { icon: Star, title: "Pick a bundle or subjects", text: "Bundles save you money; or pay only for the subjects you need." },
-            { icon: CreditCard, title: "Pay securely", text: "Mobile Money or card. Enrolled the moment payment is confirmed." },
+            { icon: CreditCard, title: "Pay securely", text: paymentMethodsFor(country.id).length > 1 ? "Mobile money or card. Enrolled the moment payment is confirmed." : "By card. Enrolled the moment payment is confirmed." },
             { icon: MonitorPlay, title: "Start learning", text: "Live classes, recordings, notes, quizzes and a class forum." },
           ].map((s, i) => (
             <Card key={s.title}>
@@ -180,7 +193,7 @@ export default function VacationLandingPage() {
       <section className="bg-muted/40 py-14">
         <div className="mx-auto max-w-6xl px-4">
           <h2 className="text-2xl font-bold">Your teachers</h2>
-          <p className="mt-1 text-muted-foreground">Experienced classroom teachers from schools across Ghana.</p>
+          <p className="mt-1 text-muted-foreground">{`Experienced classroom teachers from schools across ${country.name}.`}</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {v.teachers.map((t) => (
               <Card key={t.id} size="sm">
@@ -204,7 +217,7 @@ export default function VacationLandingPage() {
       <section id="faq" className="mx-auto max-w-3xl scroll-mt-16 px-4 py-14">
         <h2 className="mb-6 text-2xl font-bold">Frequently asked questions</h2>
         <div className="space-y-2">
-          {FAQ.map(([q, a]) => (
+          {faq(payWith).map(([q, a]) => (
             <Collapsible key={q} className="rounded-lg border">
               <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left font-medium">
                 {q}

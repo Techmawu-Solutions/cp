@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { AlertTriangle, Clock, Plus, School, Upload, UserPlus, Users, UserSquare2, Activity } from "lucide-react";
+import { AlertTriangle, Clock, Plus, School, Sun, Upload, UserPlus, Users, UserSquare2, Activity } from "lucide-react";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/common/page-header";
 import { LinkButton } from "@/components/common/link-button";
@@ -18,6 +18,7 @@ import { aggregate, byRegion } from "@/lib/analytics";
 import { countryById, labelWord, locationLabel } from "@/lib/data/geography";
 import { missingProfileFields } from "@/lib/school-profile";
 import { logsInCountry, schoolInCountry } from "@/lib/country-scope";
+import { vacationRunsIn } from "@/lib/vacation";
 import { fmtNumber, greeting } from "@/lib/helpers";
 import type { ID, School as SchoolRow } from "@/lib/types";
 
@@ -81,6 +82,10 @@ export function CountryDashboard({ countryId }: { countryId: ID }) {
         <StatCard label="Teachers" value={fmtNumber(agg.teachers)} icon={UserSquare2} tone="violet" href="/super-admin/analytics/schools" />
         <StatCard label="Engagement" value={`${agg.engagement}%`} icon={Activity} tone="teal" hint="students active this week" href={`/super-admin/analytics/countries/${countryId}`} />
       </section>
+      <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+        <Sun className="size-4" aria-hidden />
+        {vacationRunsIn(db.settings, country.id) ? `Vacation Classes runs in ${country.name}. The platform administrator turns it on or off.` : `Vacation Classes doesn't run in ${country.name}. The platform administrator turns it on or off.`}
+      </p>
 
       <section className="mt-6 grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">

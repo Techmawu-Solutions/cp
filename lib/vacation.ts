@@ -2,18 +2,28 @@
 
 import { useMemo } from "react";
 import { useStore } from "@/lib/store";
+import { useUi } from "@/lib/ui-store";
+import { useTenant } from "@/lib/session";
+import { COUNTRIES, DEFAULT_COUNTRY, countryById, countryIdOf, districtsOf, regionsOf } from "@/lib/data/geography";
+import { suggestYear } from "@/lib/academic-year";
 import { uid } from "@/lib/helpers";
 import { AVATAR_COLORS } from "@/lib/helpers";
-import { assignTeacher, enroll } from "@/lib/actions";
+import { assignTeacher, enroll, requirePlatformWide } from "@/lib/actions";
 import { nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
 import { categoryOfLevel } from "@/lib/promotion";
-import type { Gender, ID, PaymentMethod, School, SchoolType, Student, VacationRegistration } from "@/lib/types";
+import type { Country, Gender, ID, PaymentMethod, PlatformSettings, School, SchoolType, Student, VacationRegistration } from "@/lib/types";
 
 /**
  * Vacation Classes (spec section 49.1): pricing, bundles, paid registration and
  * teacher matching. The vacation workspace is an ordinary tenant, so once a
  * student is paid and enrolled every LMS feature works unchanged.
+ *
+ * It runs per country (spec section 49.1.0): the platform administrator turns it
+ * on for a country, which gets its own vacation workspace (its own batches,
+ * prices in its currency, coordinators and teachers). Turning it off takes the
+ * country off the public page and stops new registrations; batches already paid
+ * for run to the end and nothing is deleted.
  */
 
 const S = () => useStore.getState();
@@ -22,21 +32,140 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   momo_mtn: "MTN Mobile Money",
   momo_telecel: "Telecel Cash",
   momo_airteltigo: "AirtelTigo Money",
+  mpesa: "M-Pesa",
+  emola: "e-Mola",
+  mkesh: "mKesh",
   card: "Debit / credit card",
   cash: "Cash (recorded by coordinator)",
 };
 
-export const fmtGhs = (n: number) => `GHS ${new Intl.NumberFormat("en-GH", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n)}`;
+/** The ways to pay in a country: its mobile money first, then a card. Cash is recorded by a coordinator. */
+const MOBILE_MONEY: Record<ID, PaymentMethod[]> = { gh: ["momo_mtn", "momo_telecel", "momo_airteltigo"], mz: ["mpesa", "emola", "mkesh"] };
+export const paymentMethodsFor = (countryId: ID): PaymentMethod[] => [...(MOBILE_MONEY[countryId] ?? []), "card"];
+export const isMobileMoney = (m: PaymentMethod) => m !== "card" && m !== "cash";
 
-export function vacationSchool(db: Pick<DB, "schools">): School | undefined {
-  return db.schools.find((s) => s.kind === "vacation");
+/** A mobile money number in the country's own form: 024 123 4567 in Ghana, 84 123 4567 in Mozambique. */
+export function momoNumberOk(country: Country, value: string) {
+  let d = value.replace(/[\s-]/g, "");
+  if (d.startsWith(country.dialCode)) d = d.slice(country.dialCode.length);
+  else if (country.trunkZero) {
+    if (!d.startsWith("0")) return false;
+    d = d.slice(1);
+  }
+  return /^\d+$/.test(d) && d.length >= country.phoneDigits[0] && d.length <= country.phoneDigits[1];
+}
+
+/** An amount in a currency, e.g. "GHS 1,200" or "MZN 1,500". */
+export const fmtMoney = (n: number, currency = "GHS") => `${currency} ${new Intl.NumberFormat("en-GH", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n)}`;
+/** Formats amounts in the currency of a vacation workspace's country; `.currency` is the code, e.g. "MZN". */
+export const moneyOf = (school: Pick<School, "countryId" | "regionId"> | null | undefined) => {
+  const currency = (school && countryById(countryIdOf(school))?.currency) || "GHS";
+  return Object.assign((n: number) => fmtMoney(n, currency), { currency });
+};
+
+/** Countries where Vacation Classes run (spec section 49.1.0). */
+export const vacationCountryIds = (settings: Pick<PlatformSettings, "vacationCountries">): ID[] => settings.vacationCountries ?? [DEFAULT_COUNTRY];
+export const vacationRunsIn = (settings: Pick<PlatformSettings, "vacationCountries">, countryId: ID) => vacationCountryIds(settings).includes(countryId);
+
+/** Formats amounts in the current vacation workspace's currency. */
+export function useVacationMoney() {
+  const { school } = useTenant();
+  return useMemo(() => moneyOf(school), [school]);
+}
+
+/** What a vacation workspace is called in the app: "Vacation Classes · Ghana". */
+export const vacationLabel = (school: Pick<School, "countryId" | "regionId">) => `Vacation Classes · ${countryById(countryIdOf(school))?.name ?? ""}`;
+
+/** A country's vacation workspace, whether or not it runs there now. */
+export function vacationSchool(db: Pick<DB, "schools">, countryId: ID = DEFAULT_COUNTRY): School | undefined {
+  return db.schools.find((s) => s.kind === "vacation" && countryIdOf(s) === countryId);
+}
+
+export const vacationSchools = (db: Pick<DB, "schools">) => db.schools.filter((s) => s.kind === "vacation");
+
+/** The vacation workspace a batch (session) belongs to. */
+export function vacationSchoolOfSession(db: Pick<DB, "schools" | "academicSessions">, sessionId: ID): School | undefined {
+  const schoolId = db.academicSessions.find((x) => x.id === sessionId)?.schoolId;
+  return db.schools.find((s) => s.id === schoolId && s.kind === "vacation");
+}
+
+/**
+ * The country the public Vacation Classes pages show: the one the visitor picked,
+ * else their own school's country, else the first where it runs. Only countries
+ * where it runs are offered.
+ */
+export function useVacationCountry(): { country: Country | undefined; countries: Country[]; pick: (id: ID) => void } {
+  const settings = useStore((s) => s.settings);
+  const userId = useStore((s) => s.userId);
+  const users = useStore((s) => s.users);
+  const schools = useStore((s) => s.schools);
+  const picked = useUi((s) => s.vacationCountry);
+  const pick = useUi((s) => s.setVacationCountry);
+  return useMemo(() => {
+    const on = vacationCountryIds(settings);
+    const countries = COUNTRIES.filter((c) => on.includes(c.id));
+    const home = schools.find((s) => s.id === users.find((u) => u.id === userId)?.schoolId);
+    const mine = home ? countryIdOf(home) : undefined;
+    const id = [picked, mine].find((x) => x && on.includes(x)) ?? countries[0]?.id;
+    return { country: countries.find((c) => c.id === id), countries, pick };
+  }, [settings, userId, users, schools, picked, pick]);
+}
+
+/**
+ * Turns Vacation Classes on or off in a country (Super Administrator only; it
+ * decides what the platform sells there). Turning it on the first time creates
+ * the country's vacation workspace with the current academic year; a
+ * coordinator is then added to it under Users.
+ */
+export function setVacationCountry(countryId: ID, on: boolean): School | undefined {
+  requirePlatformWide();
+  const s = S();
+  const country = countryById(countryId);
+  if (!country) return undefined;
+  const ids = vacationCountryIds(s.settings);
+  s.updateSettings({ vacationCountries: on ? [...new Set([...ids, countryId])] : ids.filter((x) => x !== countryId) });
+  let school = vacationSchool(s, countryId);
+  if (on && !school) {
+    const region = regionsOf(countryId)[0];
+    const district = region ? districtsOf(region.id)[0] : undefined;
+    if (!region || !district) throw new Error(`${country.name} has no regions yet.`);
+    const now = new Date();
+    const startYear = country.calendarYear ? now.getFullYear() : now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+    const year = suggestYear(startYear, "vacation", country.calendarYear);
+    school = {
+      id: uid("sch"),
+      kind: "vacation",
+      countryId,
+      guardianAlerts: { enabled: true, lateAfterMinutes: 10, awayMinutes: 5 },
+      name: `Katon360 Classroom Vacation Classes ${country.name}`,
+      shortName: `EVC ${country.code}`,
+      categories: ["SHS"],
+      ownership: "private",
+      waecCode: "",
+      emisCode: "",
+      regionId: region.id,
+      districtId: district.id,
+      address: "Online — live virtual classes",
+      phone: "",
+      email: `vacation.${country.code.toLowerCase()}@katon360classroom.com`,
+      logoColor: "#ea580c",
+      status: "active",
+      dateOnboarded: now.toISOString(),
+      sessionStructure: "vacation",
+      stats: { students: 0, teachers: 0, activeStudents: 0, activeTeachers: 0, liveClasses: 0, assignments: 0, quizzes: 0, engagement: 0 },
+    };
+    s.insert("schools", school);
+    s.insert("academicYears", { id: uid("ay"), schoolId: school.id, name: year.name, startDate: year.startDate, endDate: year.endDate });
+  }
+  s.audit({ schoolId: null, action: on ? "Vacation Classes turned on" : "Vacation Classes turned off", target: country.name, category: "school" });
+  return school;
 }
 
 /** Everything the landing page and registration flow need about the open vacation session. */
-export function useVacationCatalogue(preferSessionId?: string) {
+export function useVacationCatalogue(countryId: ID | undefined, preferSessionId?: string) {
   const db = useStore();
   return useMemo(() => {
-    const school = vacationSchool(db);
+    const school = countryId && vacationRunsIn(db.settings, countryId) ? vacationSchool(db, countryId) : undefined;
     const sessions = db.academicSessions.filter((s) => s.schoolId === school?.id && s.status !== "closed").sort((a, b) => a.startDate.localeCompare(b.startDate));
     const session = sessions.find((s) => s.id === preferSessionId) ?? sessions.find((s) => db.vacationBundles.some((b) => b.sessionId === s.id)) ?? sessions[0];
     const classes = db.classes.filter((c) => c.sessionId === session?.id).sort((a, b) => a.name.localeCompare(b.name));
@@ -46,8 +175,8 @@ export function useVacationCatalogue(preferSessionId?: string) {
     const priceOf = (subjectId: ID) => prices.find((p) => p.subjectId === subjectId)?.fee ?? 0;
     const subjectsFor = (classId: ID) => subjects.filter((x) => prices.some((p) => p.subjectId === x.id && (p.classIds.length === 0 || p.classIds.includes(classId))));
     const bundlesFor = (classId: ID) => bundles.filter((b) => b.classIds.length === 0 || b.classIds.includes(classId));
-    return { school, session, sessions, classes, subjects, prices, bundles, priceOf, subjectsFor, bundlesFor, teachers: db.teachers.filter((t) => t.schoolId === school?.id) };
-  }, [db, preferSessionId]);
+    return { school, session, sessions, classes, subjects, prices, bundles, priceOf, subjectsFor, bundlesFor, money: moneyOf(school), teachers: db.teachers.filter((t) => t.schoolId === school?.id) };
+  }, [db, countryId, preferSessionId]);
 }
 
 export function quote(db: Pick<DB, "vacationBundles" | "vacationPrices">, pick: { bundleId?: ID; subjectIds: ID[] }) {
@@ -90,7 +219,11 @@ export interface NewStudentInput {
 /** Creates (or reuses) the account and vacation student record, and a registration awaiting payment. */
 export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?: ID; subjectIds: ID[]; existingUserId?: ID; newStudent?: NewStudentInput }): VacationRegistration {
   const s = S();
-  const school = vacationSchool(s)!;
+  const school = vacationSchoolOfSession(s, input.sessionId);
+  if (!school) throw new Error("That vacation batch doesn't exist.");
+  const country = countryIdOf(school);
+  if (!vacationRunsIn(s.settings, country)) throw new Error(`Vacation Classes isn't taking registrations in ${countryById(country)?.name ?? "this country"} right now.`);
+  const money = moneyOf(school);
   let userId = input.existingUserId;
   let source: VacationRegistration["source"] = "existing";
   let homeSchoolId: ID | undefined;
@@ -136,7 +269,7 @@ export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?
   const q = quote(S(), { bundleId: input.bundleId, subjectIds: input.subjectIds });
   const reg: VacationRegistration = { id: uid("vreg"), sessionId: input.sessionId, userId: userId!, studentId: student.id, classId: input.classId, bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, status: "awaiting_payment", source, homeSchoolId, homeSchoolName, homeSchoolType, createdAt: new Date().toISOString() };
   S().insert("vacationRegistrations", reg);
-  S().audit({ schoolId: school.id, action: "Vacation registration started", target: `${user.name} · ${fmtGhs(q.total)}`, category: "user" });
+  S().audit({ schoolId: school.id, action: "Vacation registration started", target: `${user.name} · ${money(q.total)}`, category: "user" });
   return reg;
 }
 
@@ -145,7 +278,8 @@ export function confirmPayment(regId: ID, payment: { method: PaymentMethod; phon
   const s = S();
   const reg = s.vacationRegistrations.find((r) => r.id === regId);
   if (!reg || reg.status === "paid") return reg;
-  const school = vacationSchool(s)!;
+  const school = vacationSchoolOfSession(s, reg.sessionId)!;
+  const money = moneyOf(school);
   const paidAt = new Date().toISOString();
   const reference = `EVC${Date.now().toString(36).toUpperCase().slice(-7)}`;
   s.update("vacationRegistrations", regId, { status: "paid", payment: { ...payment, reference, paidAt } });
@@ -155,11 +289,11 @@ export function confirmPayment(regId: ID, payment: { method: PaymentMethod; phon
   }
   enroll(school.id, reg.sessionId, reg.classId, [reg.studentId], reg.subjectIds, true);
   const user = S().users.find((u) => u.id === reg.userId);
-  S().notify({ userId: reg.userId, schoolId: null, kind: "system", title: "Vacation Classes: payment received", body: `${fmtGhs(reg.amount)} received (ref ${reference}). You're enrolled in ${reg.subjectIds.length} subjects.`, href: "/student/dashboard" });
+  S().notify({ userId: reg.userId, schoolId: null, kind: "system", title: "Vacation Classes: payment received", body: `${money(reg.amount)} received (ref ${reference}). You're enrolled in ${reg.subjectIds.length} subjects.`, href: "/student/dashboard" });
   for (const admin of S().users.filter((u) => u.schoolId === school.id && u.roleId === "role_school_admin")) {
-    S().notify({ userId: admin.id, schoolId: school.id, kind: "system", title: "New paid registration", body: `${user?.name} paid ${fmtGhs(reg.amount)} (${PAYMENT_LABEL[payment.method]}).`, href: "/school/vacation/registrations" });
+    S().notify({ userId: admin.id, schoolId: school.id, kind: "system", title: "New paid registration", body: `${user?.name} paid ${money(reg.amount)} (${PAYMENT_LABEL[payment.method]}).`, href: "/school/vacation/registrations" });
   }
-  S().audit({ schoolId: school.id, action: "Vacation payment received", target: `${user?.name} · ${fmtGhs(reg.amount)} · ${reference}`, category: "user" });
+  S().audit({ schoolId: school.id, action: "Vacation payment received", target: `${user?.name} · ${money(reg.amount)} · ${reference}`, category: "user" });
   return S().vacationRegistrations.find((r) => r.id === regId);
 }
 
@@ -168,13 +302,14 @@ export function cancelRegistration(regId: ID) {
   const reg = s.vacationRegistrations.find((r) => r.id === regId);
   if (!reg || reg.status !== "awaiting_payment") return;
   s.update("vacationRegistrations", regId, { status: "cancelled" });
-  s.audit({ schoolId: vacationSchool(s)?.id ?? null, action: "Vacation registration cancelled", target: s.users.find((u) => u.id === reg.userId)?.name ?? regId, category: "user" });
+  s.audit({ schoolId: vacationSchoolOfSession(s, reg.sessionId)?.id ?? null, action: "Vacation registration cancelled", target: s.users.find((u) => u.id === reg.userId)?.name ?? regId, category: "user" });
 }
 
-/** Links a teacher from any school into the vacation workspace under the same account. */
-export function linkExistingTeacher(userId: ID) {
+/** Links a teacher from any school into a vacation workspace under the same account. */
+export function linkExistingTeacher(userId: ID, schoolId: ID) {
   const s = S();
-  const school = vacationSchool(s)!;
+  const school = s.schools.find((x) => x.id === schoolId && x.kind === "vacation");
+  if (!school) return;
   if (s.teachers.some((t) => t.userId === userId && t.schoolId === school.id)) return;
   const home = s.teachers.find((t) => t.userId === userId);
   if (!home) return;

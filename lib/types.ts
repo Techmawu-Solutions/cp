@@ -105,7 +105,7 @@ export interface School {
   dateOnboarded: string;
   /** "semester" (2 per year) or "term" (3 per year) — spec section 6.3 */
   sessionStructure: SessionType;
-  /** The platform-run Vacation Classes workspace is a tenant of kind "vacation" (spec section 49.1). */
+  /** The platform-run Vacation Classes workspace is a tenant of kind "vacation" (spec section 49.1); there is one per country where it runs. */
   kind?: "school" | "vacation";
   /** Vacation Classes: SMS a student's guardian when they miss or leave a live class (spec section 49.1.8). */
   guardianAlerts?: GuardianAlertSettings;
@@ -1177,7 +1177,8 @@ export interface VacationBundle {
   featured: boolean;
 }
 
-export type PaymentMethod = "momo_mtn" | "momo_telecel" | "momo_airteltigo" | "card" | "cash";
+/** Mobile money differs by country (spec section 49.1.3): MTN, Telecel and AirtelTigo in Ghana; M-Pesa, e-Mola and mKesh in Mozambique. */
+export type PaymentMethod = "momo_mtn" | "momo_telecel" | "momo_airteltigo" | "mpesa" | "emola" | "mkesh" | "card" | "cash";
 
 export interface VacationRegistration {
   id: ID;
@@ -1216,6 +1217,12 @@ export interface PlatformSettings {
   recordingRetentionDays: number;
   /** Students see subject-matched courses from Katon360 Classroom Open (spec section 49.2). Undefined means on. */
   moocRecommendations?: boolean;
+  /**
+   * Countries where Vacation Classes run (spec section 49.1.0). Each has its own vacation workspace.
+   * Turning a country off takes it off the public page and stops new registrations; nothing is deleted.
+   * Undefined means Ghana only.
+   */
+  vacationCountries?: ID[];
 }
 
 // ---------------------------------------------------------------- whiteboard / flip charts (spec section 32)

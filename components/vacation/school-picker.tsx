@@ -5,25 +5,26 @@ import { Check, ChevronsUpDown, LifeBuoy } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useStore } from "@/lib/store";
-import { DISTRICTS } from "@/lib/data/geography";
+import { DISTRICTS, countryIdOf } from "@/lib/data/geography";
 import { CATEGORY_SHORT } from "@/lib/school-meta";
 import type { ID, SchoolType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
- * Searchable list of the platform's schools at one level (spec section 49.1.4).
+ * Searchable list of the platform's schools at one level, in the vacation
+ * workspace's country (spec sections 49.1.0 and 49.1.4).
  * Students whose school isn't listed are pointed to support.
  */
-export function SchoolPicker({ level, value, onChange }: { level?: SchoolType; value?: ID; onChange: (id: ID | undefined, name: string) => void }) {
+export function SchoolPicker({ level, countryId, value, onChange }: { level?: SchoolType; countryId?: ID; value?: ID; onChange: (id: ID | undefined, name: string) => void }) {
   const schools = useStore((s) => s.schools);
   const [open, setOpen] = useState(false);
   const options = useMemo(
     () =>
       schools
-        .filter((s) => s.kind !== "vacation" && s.status === "active" && (!level || s.categories.includes(level)))
+        .filter((s) => s.kind !== "vacation" && s.status === "active" && (!level || s.categories.includes(level)) && (!countryId || countryIdOf(s) === countryId))
         .map((s) => ({ id: s.id, name: s.name, district: DISTRICTS.find((d) => d.id === s.districtId)?.name ?? "" }))
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [schools, level],
+    [schools, level, countryId],
   );
   const selected = options.find((o) => o.id === value);
 

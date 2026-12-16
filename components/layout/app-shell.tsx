@@ -22,6 +22,7 @@ import { LinkButton } from "@/components/common/link-button";
 import { LiveClassAlerts } from "@/components/classroom/live-class-alerts";
 import { SchoolTheme } from "@/components/school/school-theme";
 import { useHydrated, useStore } from "@/lib/store";
+import { vacationLabel } from "@/lib/vacation";
 import { PORTAL_HOME, useCurrentUser, useTenant, type Portal } from "@/lib/session";
 import { requiredPermissions } from "@/lib/route-permissions";
 import { outsideCountry } from "@/lib/country-scope";
@@ -135,7 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link href={PORTAL_HOME[navPortal]} className="flex min-w-0 items-center gap-2.5 rounded-lg px-1 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               <SchoolLogo name={school.name} color={school.logoColor} src={school.logoUrl} size="sm" />
               <span className="line-clamp-2 min-w-0 text-sm leading-tight font-semibold sm:truncate sm:text-base" title={school.name}>
-                {school.kind === "vacation" ? "Vacation Classes" : school.name}
+                {school.kind === "vacation" ? vacationLabel(school) : school.name}
               </span>
             </Link>
           )}

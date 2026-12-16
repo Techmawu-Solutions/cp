@@ -16,7 +16,7 @@ import { Field } from "@/components/forms/field";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
-import { fmtGhs, quote } from "@/lib/vacation";
+import { useVacationMoney, quote } from "@/lib/vacation";
 import { uid } from "@/lib/helpers";
 import type { VacationBundle } from "@/lib/types";
 
@@ -30,6 +30,7 @@ export default function VacationPricingPage() {
 }
 
 function Pricing() {
+  const money = useVacationMoney();
   const d = useSchoolData();
   const prices = useStore((s) => s.vacationPrices).filter((p) => p.sessionId === d.sessionId);
   const bundles = useStore((s) => s.vacationBundles).filter((b) => b.sessionId === d.sessionId);
@@ -62,7 +63,7 @@ function Pricing() {
             <thead className="bg-muted/40 text-xs text-muted-foreground uppercase">
               <tr>
                 <th className="px-4 py-2 text-left font-medium">Subject</th>
-                <th className="px-4 py-2 text-left font-medium">Fee (GHS)</th>
+                <th className="px-4 py-2 text-left font-medium">{`Fee (${money.currency})`}</th>
                 {d.classes.map((c) => (
                   <th key={c.id} className="px-2 py-2 text-center font-medium">
                     {c.level}
@@ -77,7 +78,7 @@ function Pricing() {
                   <tr key={s.id} className="border-t">
                     <td className="px-4 py-2 font-medium">{s.name}</td>
                     <td className="px-4 py-2">
-                      <Input type="number" min={0} className="h-8 w-28" defaultValue={p?.fee ?? ""} placeholder="Not offered" onBlur={(e) => e.target.value && Number(e.target.value) !== p?.fee && (setFee(s.id, Number(e.target.value)), toast.success(`${s.name}: ${fmtGhs(Number(e.target.value))}`))} />
+                      <Input type="number" min={0} className="h-8 w-28" defaultValue={p?.fee ?? ""} placeholder="Not offered" onBlur={(e) => e.target.value && Number(e.target.value) !== p?.fee && (setFee(s.id, Number(e.target.value)), toast.success(`${s.name}: ${money(Number(e.target.value))}`))} />
                     </td>
                     {d.classes.map((c) => (
                       <td key={c.id} className="px-2 py-2 text-center">
@@ -113,8 +114,8 @@ function Pricing() {
                 <p className="text-sm">{b.subjectIds.map((id) => d.byId.subject.get(id)?.name).join(" · ")}</p>
                 <div className="flex items-end justify-between border-t pt-2">
                   <span>
-                    <span className="text-xl font-bold">{fmtGhs(b.price)}</span>
-                    {q.saving > 0 && <span className="ml-2 text-xs text-emerald-700 dark:text-emerald-400">saves {fmtGhs(q.saving)}</span>}
+                    <span className="text-xl font-bold">{money(b.price)}</span>
+                    {q.saving > 0 && <span className="ml-2 text-xs text-emerald-700 dark:text-emerald-400">saves {money(q.saving)}</span>}
                   </span>
                   <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
                     <Pencil /> Edit
@@ -131,6 +132,7 @@ function Pricing() {
 }
 
 function BundleDialog({ value, onClose }: { value: VacationBundle | "new" | null; onClose: () => void }) {
+  const money = useVacationMoney();
   const d = useSchoolData();
   const db = useStore();
   const [draft, setDraft] = useState<Omit<VacationBundle, "id" | "sessionId">>({ name: "", description: "", classIds: [], subjectIds: [], price: 0, active: true, featured: false });
@@ -176,7 +178,7 @@ function BundleDialog({ value, onClose }: { value: VacationBundle | "new" | null
               ))}
             </div>
           </Field>
-          <Field label="Bundle price (GHS)" required hint={`Subjects bought separately: ${fmtGhs(full)}${draft.price > 0 && draft.price < full ? ` — students save ${fmtGhs(full - draft.price)}` : ""}`}>
+          <Field label={`Bundle price (${money.currency})`} required hint={`Subjects bought separately: ${money(full)}${draft.price > 0 && draft.price < full ? ` — students save ${money(full - draft.price)}` : ""}`}>
             <Input type="number" min={1} value={draft.price || ""} onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })} className="w-40" />
           </Field>
           <label className="flex items-center justify-between text-sm">
@@ -199,7 +201,7 @@ function BundleDialog({ value, onClose }: { value: VacationBundle | "new" | null
               const payload = { ...draft, name: draft.name.trim() };
               if (value === "new") st.insert("vacationBundles", { id: uid("vb"), sessionId: d.sessionId!, ...payload });
               else if (value) st.update("vacationBundles", value.id, payload);
-              st.audit({ schoolId: d.schoolId, action: value === "new" ? "Vacation bundle created" : "Vacation bundle updated", target: `${payload.name} · ${fmtGhs(payload.price)}`, category: "academic" });
+              st.audit({ schoolId: d.schoolId, action: value === "new" ? "Vacation bundle created" : "Vacation bundle updated", target: `${payload.name} · ${money(payload.price)}`, category: "academic" });
               toast.success("Bundle saved");
               onClose();
             }}

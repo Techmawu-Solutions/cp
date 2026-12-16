@@ -10,6 +10,9 @@ interface UiState {
   /** Raise a device notification when a live class starts (needs browser permission too). */
   deviceAlerts: boolean;
   setDeviceAlerts: (on: boolean) => void;
+  /** The country picked on the public Vacation Classes pages (spec section 49.1.0). */
+  vacationCountry: string | null;
+  setVacationCountry: (id: string) => void;
   /**
    * Set while switching accounts: the new user is signed in before the router
    * reaches their portal, and the shell shows a loader instead of flashing
@@ -26,9 +29,11 @@ export const useUi = create<UiState>()(
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       deviceAlerts: true,
       setDeviceAlerts: (deviceAlerts) => set({ deviceAlerts }),
+      vacationCountry: null,
+      setVacationCountry: (vacationCountry) => set({ vacationCountry }),
       navigatingTo: null,
       setNavigatingTo: (navigatingTo) => set({ navigatingTo }),
     }),
-    { name: "katon360-classroom-ui", storage: createJSONStorage(() => localStorage), partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, deviceAlerts: s.deviceAlerts }) },
+    { name: "katon360-classroom-ui", storage: createJSONStorage(() => localStorage), partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, deviceAlerts: s.deviceAlerts, vacationCountry: s.vacationCountry }) },
   ),
 );

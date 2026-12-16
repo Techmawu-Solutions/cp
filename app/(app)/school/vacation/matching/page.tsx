@@ -19,6 +19,7 @@ import { useStore } from "@/lib/store";
 import { assignTeacher } from "@/lib/actions";
 import { autoMatch, linkExistingTeacher, rankTeachers } from "@/lib/vacation";
 import { teacherName } from "@/lib/session";
+import { countryIdOf } from "@/lib/data/geography";
 
 /** Teacher matching for vacation subject classes (spec section 49.1.5). */
 export default function VacationMatchingPage() {
@@ -153,7 +154,10 @@ function LinkTeacherDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   const db = useStore();
   const [q, setQ] = useState("");
   const linked = new Set(d.teachers.map((t) => t.userId));
-  const candidates = db.teachers.filter((t) => t.schoolId !== d.schoolId && !linked.has(t.userId) && `${t.firstName} ${t.lastName} ${t.specialization}`.toLowerCase().includes(q.toLowerCase())).slice(0, 40);
+  // Teachers from schools in the workspace's own country (spec section 49.1.0).
+  const country = d.school ? countryIdOf(d.school) : undefined;
+  const inCountry = new Set(db.schools.filter((s) => s.kind !== "vacation" && countryIdOf(s) === country).map((s) => s.id));
+  const candidates = db.teachers.filter((t) => inCountry.has(t.schoolId) && !linked.has(t.userId) && `${t.firstName} ${t.lastName} ${t.specialization}`.toLowerCase().includes(q.toLowerCase())).slice(0, 40);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -172,7 +176,7 @@ function LinkTeacherDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                   {t.specialization} · {db.schools.find((s) => s.id === t.schoolId)?.shortName}
                 </p>
               </div>
-              <Button size="sm" onClick={() => (linkExistingTeacher(t.userId), toast.success(`${teacherName(t)} added to Vacation Classes`))}>
+              <Button size="sm" onClick={() => (linkExistingTeacher(t.userId, d.schoolId!), toast.success(`${teacherName(t)} added to Vacation Classes`))}>
                 Add
               </Button>
             </div>

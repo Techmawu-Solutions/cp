@@ -63,6 +63,7 @@ export function seedVacation(db: DB, t: Time) {
   db.schools.push({
     id: sid,
     kind: "vacation",
+    countryId: "gh",
     guardianAlerts: { enabled: true, lateAfterMinutes: 10, awayMinutes: 5 },
     name: "Katon360 Classroom Vacation Classes",
     shortName: "EVC",

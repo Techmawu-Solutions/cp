@@ -12,7 +12,7 @@ import { ActivityChart, ChartLegend, CHART_COLORS, DonutChart, UsageChart } from
 import { VacationGuard } from "@/components/vacation/vacation-guard";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
-import { PAYMENT_LABEL, fmtGhs } from "@/lib/vacation";
+import { PAYMENT_LABEL, useVacationMoney } from "@/lib/vacation";
 import { fmtAgo } from "@/lib/helpers";
 
 /** Vacation coordinator overview (spec section 49.1.6). */
@@ -25,6 +25,7 @@ export default function VacationOverviewPage() {
 }
 
 function Overview() {
+  const money = useVacationMoney();
   const d = useSchoolData();
   const all = useStore((s) => s.vacationRegistrations);
   const users = useStore((s) => s.users);
@@ -78,17 +79,17 @@ function Overview() {
         <StatCard label="Registrations" value={regs.length} icon={Users} />
         <StatCard label="Paid" value={paid.length} icon={UserCheck} tone="green" />
         <StatCard label="Awaiting payment" value={awaiting.length} icon={Clock} tone="amber" href="/school/vacation/registrations" />
-        <StatCard label="Revenue" value={fmtGhs(revenue)} icon={Banknote} tone="teal" />
+        <StatCard label="Revenue" value={money(revenue)} icon={Banknote} tone="teal" />
         <StatCard label="New to the platform" value={regs.filter((r) => r.source === "new").length} icon={UserPlus} tone="violet" hint={`${regs.filter((r) => r.source === "existing").length} from partner schools`} />
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>Revenue</CardTitle>
-            <CardDescription>Payments received, last 14 days (GHS)</CardDescription>
+            <CardDescription>{`Payments received, last 14 days (${money.currency})`}</CardDescription>
           </CardHeader>
           <CardContent>
-            <ActivityChart data={byDay} series={[{ key: "value", label: "GHS", color: "var(--chart-3)" }]} height={230} />
+            <ActivityChart data={byDay} series={[{ key: "value", label: money.currency, color: "var(--chart-3)" }]} height={230} />
           </CardContent>
         </Card>
         <Card>
@@ -96,8 +97,8 @@ function Overview() {
             <CardTitle>Payment methods</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <DonutChart data={byMethod} centerLabel="GHS" height={170} />
-            <ChartLegend items={byMethod.map((m, i) => ({ label: m.name, color: CHART_COLORS[i]!, value: fmtGhs(m.value) }))} />
+            <DonutChart data={byMethod} centerLabel={money.currency} height={170} />
+            <ChartLegend items={byMethod.map((m, i) => ({ label: m.name, color: CHART_COLORS[i]!, value: money(m.value) }))} />
           </CardContent>
         </Card>
         <Card className="xl:col-span-2">
@@ -150,7 +151,7 @@ function Overview() {
                 <span className="font-medium">{users.find((u) => u.id === r.userId)?.name}</span>
                 <span className="text-muted-foreground"> · {d.byId.class.get(r.classId)?.name} · {r.homeSchoolName ?? "No school listed"}</span>
               </span>
-              <span className="tabular-nums">{fmtGhs(r.amount)}</span>
+              <span className="tabular-nums">{money(r.amount)}</span>
               <StatusBadge status={r.status === "paid" ? "active" : r.status === "awaiting_payment" ? "pending" : "cancelled"}>{r.status === "paid" ? "Paid" : r.status === "awaiting_payment" ? "Awaiting payment" : "Cancelled"}</StatusBadge>
               <span className="w-24 text-right text-xs text-muted-foreground">{fmtAgo(r.createdAt)}</span>
             </div>

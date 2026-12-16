@@ -317,7 +317,7 @@ Code: `lib/scorm/*`, `components/course/scorm-*.tsx`, `public/scorm-content/sw.j
 
 ## Vacation Classes
 
-A separate paid workspace with every LMS feature, open to students from any school or none.
+A separate paid workspace with every LMS feature, open to students from any school or none. It runs per country (spec section 49.1.0): the Super Admin turns it on per country, and each such country has its own workspace, prices in its currency and its own mobile money. `lib/vacation.ts` holds the switch (`setVacationCountry`), the country lookups (`vacationSchool`, `vacationSchoolOfSession`, `useVacationCountry`) and the money and payment helpers.
 
 ```mermaid
 flowchart TD

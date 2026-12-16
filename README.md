@@ -39,7 +39,7 @@ The login page has one-click buttons for each persona under **Prototype demo acc
 | Student in school + Vacation | ama.boateng@ridgeview.edu.gh | Workspace switcher between Ridgeview and Vacation Classes, in the profile menu (top right) |
 | Regional Officer (custom role) | j.ankrah@ges.gov.gh | A custom platform role with analytics-only permissions |
 
-The public Vacation Classes landing page is at `/vacation`.
+The public Vacation Classes landing page is at `/vacation`. Vacation Classes run per country (spec section 49.1.0): as the Super Administrator, open **Vacation Classes** and turn Mozambique on under **Where it runs**. That creates Mozambique's own workspace, with prices in MZN and M-Pesa, e-Mola and mKesh at payment, and the public page then offers a country choice. Turning a country off hides it and keeps its records.
 
 **Countries** (spec sections 4.1 and 43.1): Ghana is the first country and Mozambique the second, with its 11 provinces, 154 districts and Maputo City's 7 municipal districts; its schools are generated samples. Nigeria and Côte d'Ivoire are demo countries with sample schools, so **Analytics → Global** and **Countries** compare them. Each country uses its own division names (Province / District in Mozambique) and has its own programme and subject catalogue; Mozambique's catalogue is still empty. To try it, sign in as the Super Administrator, choose **Schools → Add School** and pick Mozambique first: the provinces, the +258 dialling code, the Código da Escola in place of the WAEC and GES EMIS codes, and a school year named `2027` follow.
 
