@@ -878,6 +878,10 @@ CREATE TABLE files (
   name        VARCHAR(255) NOT NULL,          -- original file name
   mime_type   VARCHAR(120) NOT NULL,
   size_bytes  BIGINT UNSIGNED NOT NULL,
+  purpose     VARCHAR(20) NOT NULL DEFAULT 'document', -- what it may be attached to
+  -- Announced, then arrived and being checked for viruses, then openable. Only
+  -- a 'ready' file can be opened.
+  status      ENUM('uploading','checking','ready','refused') NOT NULL DEFAULT 'uploading',
   created_at  DATETIME NULL,
   KEY files_school_idx (school_id),
   CONSTRAINT files_school   FOREIGN KEY (school_id)   REFERENCES schools (id),
