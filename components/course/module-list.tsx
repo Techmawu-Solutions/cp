@@ -1,9 +1,6 @@
 "use client";
 
 import { OUTCOME_LABEL, fromLines, isLesson, outcomeStatus, toLines } from "@/lib/outcomes";
-import { ensureScormServer, installPackage, readPackage } from "@/lib/scorm/package";
-import { linkScormToGradebook, unlinkScormFromGradebook } from "@/lib/scorm/attempts";
-import { ScormPackageError } from "@/lib/scorm/manifest";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronsDownUp, ChevronsUpDown, Eye, EyeOff, FolderInput, GripVertical, ListVideo, MoreHorizontal, Pencil, Plus, Target, Trash2 } from "lucide-react";
@@ -23,20 +20,20 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
 import { CONTENT_META, contentMeta } from "@/components/course/content-meta";
+import { PageLoading } from "@/components/api/load-state";
 import { DOCUMENT_ACCEPT, documentKind } from "@/lib/document-kind";
-import { useStore } from "@/lib/store";
+import { ApiError } from "@/lib/api/client";
 import { useCurrentUser } from "@/lib/session";
-import { notifyCourseStudents } from "@/lib/actions";
-import { registerUpload } from "@/lib/file-registry";
-import { fmtBytes, fmtDateTime, sectionTerm, uid } from "@/lib/helpers";
+import { fmtBytes, fmtDateTime, sectionTerm } from "@/lib/helpers";
 import { isLive, publishState } from "@/lib/publishing";
+import { NEW_SECTION, sectionVisibilityMessage, useCourseContentSource, type CourseContentSource } from "@/lib/sources/course-content";
+import { Refused } from "@/lib/sources/load";
+import { refusalText, useRun } from "@/lib/use-run";
 import { PublishControl, VisibilityField, type Visibility } from "@/components/course/publish-control";
 import type { ContentItem, ContentType, Course, CourseModule, SectionLabel } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const ADDABLE: ContentType[] = ["text", "video", "document", "link"];
-/** Name for the section created when a SCORM package goes into a course that has none. */
-const NEW_SECTION = "__new__";
 const SECTION_LABELS: SectionLabel[] = ["Section", "Module", "Topic", "Week", "Unit"];
 
 /**
@@ -46,18 +43,12 @@ const SECTION_LABELS: SectionLabel[] = ["Section", "Module", "Topic", "Week", "U
  * reorder them, and show or hide either from students. `view` is read-only.
  */
 export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "edit" | "view"; itemHref: (item: ContentItem) => string }) {
-  const allModules = useStore((s) => s.modules);
-  const allContents = useStore((s) => s.contents);
-  const videoSets = useStore((s) => s.videoInteractionSets);
-  const videoInteractions = useStore((s) => s.videoInteractions);
-  /** Questions on a video lesson's published version (spec section 26.3). */
-  const questionsOn = (itemId: string) => {
-    const set = videoSets.find((x) => x.contentId === itemId && x.status === "published");
-    return set ? videoInteractions.filter((i) => i.setId === set.id).length : 0;
-  };
-  const canHaveQuestions = (it: ContentItem) => it.type === "video" && !!it.url && !!parseVideoUrl(it.url);
-  const modules = allModules.filter((m) => m.courseId === course.id).sort((a, b) => a.order - b.order);
-  const items = (moduleId: string) => allContents.filter((c) => c.moduleId === moduleId).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
+  const src = useCourseContentSource(course);
+  const [, run] = useRun();
+  const { questionsOn, items } = src;
+  const canHaveQuestions = (it: ContentItem) => src.videoQuestions && it.type === "video" && !!it.url && !!parseVideoUrl(it.url);
+  const modules = src.sections;
+  const itemById = (id: string) => modules.flatMap((m) => items(m.id)).find((c) => c.id === id);
   const [moduleDialog, setModuleDialog] = useState<CourseModule | "new" | null>(null);
   const [itemDialog, setItemDialog] = useState<{ moduleId: string; item?: ContentItem } | null>(null);
   const [deleting, setDeleting] = useState<{ kind: "module" | "item"; id: string; title: string } | null>(null);
@@ -80,21 +71,8 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
   const isOpen = (id: string, i: number) => open[id] ?? i < 4;
 
   /** Writes a new order for a section's items (optionally moving one in from another section). */
-  const placeItem = (itemId: string, sectionId: string, beforeId: string | null) => {
-    const list = items(sectionId).filter((c) => c.id !== itemId);
-    const at = beforeId ? list.findIndex((c) => c.id === beforeId) : list.length;
-    const ids = [...list.map((c) => c.id)];
-    ids.splice(at < 0 ? ids.length : at, 0, itemId);
-    const order = new Map(ids.map((id, i) => [id, i]));
-    useStore.getState().mutate((db) => ({ contents: db.contents.map((c) => (order.has(c.id) ? { ...c, moduleId: sectionId, order: order.get(c.id)! } : c)) }));
-  };
-  const placeSection = (sectionId: string, beforeId: string | null) => {
-    const ids = modules.map((m) => m.id).filter((id) => id !== sectionId);
-    const at = beforeId ? ids.indexOf(beforeId) : ids.length;
-    ids.splice(at < 0 ? ids.length : at, 0, sectionId);
-    const order = new Map(ids.map((id, i) => [id, i]));
-    useStore.getState().mutate((db) => ({ modules: db.modules.map((m) => (order.has(m.id) ? { ...m, order: order.get(m.id)! } : m)) }));
-  };
+  const placeItem = (itemId: string, sectionId: string, beforeId: string | null) => run(() => src.placeItem(itemId, sectionId, beforeId));
+  const placeSection = (sectionId: string, beforeId: string | null) => run(() => src.placeSection(sectionId, beforeId));
   const moveSection = (m: CourseModule, dir: -1 | 1) => {
     const idx = modules.findIndex((x) => x.id === m.id);
     const target = modules[idx + dir];
@@ -106,23 +84,19 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
     placeItem(it.id, it.moduleId, dir === -1 ? list[idx - 1]!.id : (list[idx + 2]?.id ?? null));
   };
 
-  /** Applies a visibility change and tells students when something becomes visible now. */
-  const setSectionVisibility = (m: CourseModule, v: Visibility, withContent = false) => {
-    const st = useStore.getState();
-    st.update("modules", m.id, { published: v.published, availableFrom: v.availableFrom });
-    if (withContent) st.mutate((db) => ({ contents: db.contents.map((c) => (c.moduleId === m.id ? { ...c, published: v.published, availableFrom: v.availableFrom } : c)) }));
-    const state = publishState(v);
-    if (state === "published") notifyCourseStudents(course, { kind: "material", title: "New course material", body: `${m.title} is now available in ${course.title}.`, href: `/learn/${course.id}` });
-    st.audit({ schoolId: course.schoolId, action: `${term.one} ${state === "published" ? "published" : state === "scheduled" ? "scheduled" : "unpublished"}`, target: `${m.title}${withContent ? " (with its content)" : ""}`, category: "lms" });
-    toast.success(state === "published" ? `${term.one} published${withContent ? " with all its content" : ""} — students notified` : state === "scheduled" ? `${term.one} scheduled for ${fmtDateTime(v.availableFrom!)}` : `${term.one} unpublished${withContent ? " with all its content" : ""}`);
-  };
-  const setItemVisibility = (it: ContentItem, v: Visibility) => {
-    useStore.getState().update("contents", it.id, { published: v.published, availableFrom: v.availableFrom });
-    const state = publishState(v);
-    const section = modules.find((x) => x.id === it.moduleId);
-    if (state === "published" && section && isLive(section)) notifyCourseStudents(course, { kind: "material", title: "New course material", body: `${it.title} was added to ${course.title}.`, href: `/learn/${course.id}/${it.id}` });
-    toast.success(state === "published" ? (section && !isLive(section) ? `Published — students will see it when “${section.title}” is published` : "Published — students notified") : state === "scheduled" ? `Scheduled for ${fmtDateTime(v.availableFrom!)}` : "Unpublished — back to draft");
-  };
+  /** Applies a visibility change; in the demo, students hear when something becomes visible now. */
+  const setSectionVisibility = (m: CourseModule, v: Visibility, withContent = false) =>
+    run(async () => {
+      await src.setSectionVisibility(m, v, withContent);
+      toast.success(sectionVisibilityMessage(term, v, withContent, src.notifies));
+    });
+  const setItemVisibility = (it: ContentItem, v: Visibility) =>
+    run(async () => {
+      await src.setItemVisibility(it, v);
+      const state = publishState(v);
+      const section = modules.find((x) => x.id === it.moduleId);
+      toast.success(state === "published" ? (section && !isLive(section) ? `Published — students will see it when “${section.title}” is published` : src.notifies ? "Published — students notified" : "Published") : state === "scheduled" ? `Scheduled for ${fmtDateTime(v.availableFrom!)}` : "Unpublished — back to draft");
+    });
 
   // Drag ids: "s:<sectionId>" for sections, "i:<itemId>" for items. Drop targets:
   // an item ("i:") inserts before it; a section header ("s:") or a section's end zone ("end:") appends.
@@ -131,21 +105,22 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
     const [kind, id] = drag.split(":") as ["s" | "i", string];
     const [tk, tid] = target.split(":") as ["s" | "i" | "end", string];
     if (kind === "s") {
-      const sec = tk === "s" || tk === "end" ? tid : allContents.find((c) => c.id === tid)?.moduleId;
-      if (sec && sec !== id) placeSection(id, sec);
+      const sec = tk === "s" || tk === "end" ? tid : itemById(tid)?.moduleId;
+      if (sec && sec !== id) void placeSection(id, sec);
       return;
     }
     if (tk === "i") {
       if (tid === id) return;
-      const t = allContents.find((c) => c.id === tid);
-      if (t) placeItem(id, t.moduleId, t.id);
-    } else placeItem(id, tid, null);
-    if (tk !== "i" || allContents.find((c) => c.id === tid)?.moduleId !== allContents.find((c) => c.id === id)?.moduleId) {
-      const sec = modules.find((m) => m.id === (tk === "i" ? allContents.find((c) => c.id === tid)?.moduleId : tid));
+      const t = itemById(tid);
+      if (t) void placeItem(id, t.moduleId, t.id);
+    } else void placeItem(id, tid, null);
+    if (tk !== "i" || itemById(tid)?.moduleId !== itemById(id)?.moduleId) {
+      const sec = modules.find((m) => m.id === (tk === "i" ? itemById(tid)?.moduleId : tid));
       if (sec) setOpen((o) => ({ ...o, [sec.id]: true }));
     }
   });
 
+  if (src.state.pending || src.state.error) return <PageLoading state={src.state} />;
   if (modules.length === 0)
     return (
       <>
@@ -154,7 +129,7 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
           description={edit ? `Organise the course into ${term.lower}s, e.g. “${term.one} 1 — Introduction”, then add lessons, videos, documents and links to each.` : "Content added by the teacher appears here."}
           action={can.addSection && <Button onClick={() => setModuleDialog("new")}><Plus /> Add {term.lower}</Button>}
         />
-        {edit && <ModuleDialog course={course} value={moduleDialog} onClose={() => setModuleDialog(null)} nextOrder={0} />}
+        {edit && <ModuleDialog course={course} src={src} value={moduleDialog} onClose={() => setModuleDialog(null)} nextOrder={0} />}
       </>
     );
 
@@ -176,7 +151,7 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
                 aria-label="What to call sections"
                 className="w-32"
                 value={term.one}
-                onChange={(v) => (useStore.getState().update("courses", course.id, { sectionLabel: v as SectionLabel }), toast.success(`Now called ${v.toLowerCase()}s`))}
+                onChange={(v) => run(async () => (await src.setLabel(v as SectionLabel), toast.success(`Now called ${v.toLowerCase()}s`)))}
                 options={SECTION_LABELS.map((l) => ({ value: l, label: `${l}s` }))}
               />
             </label>
@@ -345,7 +320,7 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
                                     {modules
                                       .filter((x) => x.id !== m.id)
                                       .map((x) => (
-                                        <DropdownMenuItem key={x.id} onClick={() => (placeItem(it.id, x.id, null), toast.success(`Moved to ${x.title}`))}>
+                                        <DropdownMenuItem key={x.id} onClick={() => void placeItem(it.id, x.id, null).then((ok) => ok && toast.success(`Moved to ${x.title}`))}>
                                           <span className="truncate">{x.title}</span>
                                         </DropdownMenuItem>
                                       ))}
@@ -388,7 +363,7 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
           {can.addSection && <Button variant="outline" className="w-full border-dashed" onClick={() => setModuleDialog("new")}>
             <Plus /> Add {term.lower}
           </Button>}
-          <ModuleDialog course={course} value={moduleDialog} onClose={() => setModuleDialog(null)} nextOrder={(modules[modules.length - 1]?.order ?? -1) + 1} />
+          <ModuleDialog course={course} src={src} value={moduleDialog} onClose={() => setModuleDialog(null)} nextOrder={modules.length} />
           <ContentDialog course={course} value={itemDialog} onClose={() => setItemDialog(null)} types={may("scorm.upload") ? [...ADDABLE, "scorm"] : ADDABLE} />
           <ConfirmDialog
             open={!!deleting}
@@ -399,13 +374,13 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
             confirmLabel="Delete"
             onConfirm={() => {
               if (!deleting) return;
-              const st = useStore.getState();
-              if (deleting.kind === "module") {
-                st.removeWhere("contents", (c) => c.moduleId === deleting.id);
-                st.remove("modules", deleting.id);
-              } else st.remove("contents", deleting.id);
-              st.audit({ schoolId: course.schoolId, action: deleting.kind === "module" ? `${term.one} deleted` : "Content deleted", target: deleting.title, category: "lms" });
-              toast.success("Deleted");
+              const section = deleting.kind === "module" ? modules.find((m) => m.id === deleting.id) : undefined;
+              const item = deleting.kind === "item" ? itemById(deleting.id) : undefined;
+              void run(async () => {
+                if (section) await src.removeSection(section);
+                else if (item) await src.removeItem(item);
+                toast.success("Deleted");
+              });
             }}
           />
         </>
@@ -414,8 +389,9 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
   );
 }
 
-function ModuleDialog({ course, value, onClose, nextOrder }: { course: Course; value: CourseModule | "new" | null; onClose: () => void; nextOrder: number }) {
+function ModuleDialog({ course, src, value, onClose, nextOrder }: { course: Course; src: CourseContentSource; value: CourseModule | "new" | null; onClose: () => void; nextOrder: number }) {
   const term = sectionTerm(course);
+  const [busy, run] = useRun();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<Visibility>({ published: true });
@@ -439,16 +415,13 @@ function ModuleDialog({ course, value, onClose, nextOrder }: { course: Course; v
           onSubmit={(e) => {
             e.preventDefault();
             if (title.trim().length < 3) return toast.error(`Give the ${term.lower} a title`);
-            const st = useStore.getState();
-            if (value === "new") {
-              st.insert("modules", { id: uid("mod"), courseId: course.id, title: title.trim(), description: description.trim(), order: nextOrder, published: visibility.published, availableFrom: visibility.availableFrom });
-              st.audit({ schoolId: course.schoolId, action: `${term.one} created`, target: `${title.trim()} (${course.title})`, category: "lms" });
-              toast.success(publishState(visibility) === "published" ? `${term.one} added and published` : publishState(visibility) === "scheduled" ? `${term.one} added — opens ${fmtDateTime(visibility.availableFrom!)}` : `${term.one} added as a draft`);
-            } else if (value) {
-              st.update("modules", value.id, { title: title.trim(), description: description.trim(), published: visibility.published, availableFrom: visibility.availableFrom });
-              toast.success(`${term.one} updated`);
-            }
-            onClose();
+            if (!value) return;
+            void run(async () => {
+              await src.saveSection(value === "new" ? null : value, { title, description, visibility });
+              if (value !== "new") toast.success(`${term.one} updated`);
+              else toast.success(publishState(visibility) === "published" ? `${term.one} added and published` : publishState(visibility) === "scheduled" ? `${term.one} added — opens ${fmtDateTime(visibility.availableFrom!)}` : `${term.one} added as a draft`);
+              onClose();
+            });
           }}
         >
           <Field label="Title" htmlFor="mt" required>
@@ -464,7 +437,9 @@ function ModuleDialog({ course, value, onClose, nextOrder }: { course: Course; v
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit">Save</Button>
+            <Button type="submit" disabled={busy}>
+              Save
+            </Button>
           </div>
         </form>
       </DialogContent>
@@ -492,11 +467,12 @@ export function ContentDialog({
   pickSection?: boolean;
   title?: string;
 }) {
-  const maxMb = useStore((s) => s.settings.maxUploadMb);
-  const allModules = useStore((s) => s.modules);
-  const allContents = useStore((s) => s.contents);
-  const sections = allModules.filter((m) => m.courseId === course.id).sort((a, b) => a.order - b.order);
+  const src = useCourseContentSource(course);
+  const maxMb = src.maxUploadMb;
+  const sections = src.sections;
   const term = sectionTerm(course);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [moduleId, setModuleId] = useState("");
   const [type, setType] = useState<ContentType>("text");
   const [title, setTitle] = useState("");
@@ -537,69 +513,25 @@ export function ContentDialog({
     if (type === "text" && body.trim().length < 10) return setErr("Write the lesson content");
     if (needsUrl && !/^https?:\/\/\S+$/.test(url.trim())) return setErr("Enter a full URL starting with https://");
     if (needsFile && !file && !value?.item?.fileName && !url.trim()) return setErr("Upload a file or paste a link to it");
-    if (file && file.size > maxMb * 1024 * 1024) return setErr(`Files must be ${maxMb} MB or smaller`);
+    if (file && maxMb && file.size > maxMb * 1024 * 1024) return setErr(`Files must be ${maxMb} MB or smaller`);
     if (type === "document" && file && documentKind(file.name) === "unsupported") return setErr("This kind of file can't be shown in the platform. Upload a PDF, Word, Excel or PowerPoint file, an image or a text file.");
-    const st = useStore.getState();
-    const id = value?.item?.id ?? uid("cnt");
-    // SCORM: read and check the package's imsmanifest.xml, then unpack it for the player (spec section 26.2).
-    let scorm = value?.item?.scorm;
-    if (type === "scorm" && file) {
-      try {
-        const { manifest, files } = readPackage(new Uint8Array(await file.arrayBuffer()));
-        scorm = { version: manifest.version, versionLabel: manifest.versionLabel, identifier: manifest.identifier, scos: manifest.scos };
-        await ensureScormServer();
-        await installPackage(id, files);
-      } catch (e) {
-        return setErr(e instanceof ScormPackageError ? e.message : "That package couldn't be read. Upload a SCORM 1.2 or 2004 .zip file.");
-      }
-    }
-    const fileUrl = file ? registerUpload(id, file) : undefined;
-    const patch: Partial<ContentItem> = {
-      type,
-      title: title.trim(),
-      description: description.trim(),
-      body: type === "text" ? body : undefined,
-      url: needsUrl ? url.trim() : fileUrl ?? (url.trim() || value?.item?.url),
-      fileName: file?.name ?? value?.item?.fileName,
-      fileSize: file?.size ?? value?.item?.fileSize,
-      durationMinutes: duration ? Number(duration) : undefined,
-      scorm: type === "scorm" ? scorm : undefined,
-      // Learning outcomes and indicators (spec section 25.2): staff only, never shown to students.
-      ...(() => {
-        if (!isLesson({ type })) return { learningOutcomes: undefined, learningIndicators: undefined };
-        const lo = fromLines(outcomes);
-        const li = fromLines(indicators);
-        const changed = toLines(lo) !== toLines(value?.item?.learningOutcomes) || toLines(li) !== toLines(value?.item?.learningIndicators);
-        return {
-          learningOutcomes: lo.length ? lo : undefined,
-          learningIndicators: li.length ? li : undefined,
-          ...(changed ? { outcomesUpdatedAt: new Date().toISOString(), outcomesUpdatedBy: st.userId ?? undefined } : {}),
-        };
-      })(),
-      published: visibility.published,
-      availableFrom: visibility.availableFrom,
-    };
-    if (value?.item) st.update("contents", id, patch);
-    else {
-      // A course with no sections yet gets one to hold the package.
-      let target = moduleId;
-      if (target === NEW_SECTION) {
-        target = uid("mod");
-        st.insert("modules", { id: target, courseId: course.id, title: "Interactive lessons", description: "", order: 0, published: true });
-      }
-      const nextOrder = allContents.filter((c) => c.moduleId === target).length;
-      st.insert("contents", { id, moduleId: target, courseId: course.id, order: nextOrder, createdAt: new Date().toISOString(), ...(patch as Omit<ContentItem, "id" | "moduleId" | "courseId" | "order" | "createdAt">) });
-      st.audit({ schoolId: course.schoolId, action: "Content created", target: `${title.trim()} (${contentMeta({ type, fileName: file?.name }).label})`, category: "lms" });
-      if (publishState(visibility) === "published") notifyCourseStudents(course, { kind: "material", title: "New course material", body: `${title.trim()} was added to ${course.title}.`, href: `/learn/${course.id}/${id}` });
-    }
-    // SCORM scores can count towards grades through a linked grade item (spec section 26.2).
-    if (type === "scorm") {
-      const saved = useStore.getState().contents.find((c) => c.id === id);
-      if (saved && graded) linkScormToGradebook(saved, course);
-      else if (saved) unlinkScormFromGradebook(saved);
+    if (busy) return;
+    setBusy(true);
+    try {
+      await src.saveItem(
+        value?.item,
+        { sectionId: moduleId, type, title, description, body, url, durationMinutes: duration ? Number(duration) : undefined, file, visibility, outcomes: fromLines(outcomes), indicators: fromLines(indicators), graded },
+        (share) => setProgress(Math.round(share * 100)),
+      );
+    } catch (e) {
+      if (!(e instanceof ApiError || e instanceof Refused)) throw e;
+      return setErr(refusalText(e));
+    } finally {
+      setBusy(false);
+      setProgress(null);
     }
     const state = publishState(visibility);
-    toast.success(value?.item ? "Content updated" : state === "published" ? "Content published — students notified" : state === "scheduled" ? `Scheduled — opens ${fmtDateTime(visibility.availableFrom!)}` : "Saved as draft");
+    toast.success(value?.item ? "Content updated" : state === "published" ? (src.notifies ? "Content published — students notified" : "Content published") : state === "scheduled" ? `Scheduled — opens ${fmtDateTime(visibility.availableFrom!)}` : "Saved as draft");
     onClose();
   };
 
@@ -658,7 +590,9 @@ export function ContentDialog({
               hint={
                 type === "scorm"
                   ? `Up to ${maxMb} MB. A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside.${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`
-                  : `Up to ${maxMb} MB. Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), images and text. The platform labels it from the file (PDF, Slides, Word document…). PowerPoint files are turned into PDF when uploaded; in this demo, save slides as PDF first.${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`
+                  : maxMb === null
+                    ? `Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), images and text. Save PowerPoint slides as a PDF first.${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`
+                    : `Up to ${maxMb} MB. Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), images and text. The platform labels it from the file (PDF, Slides, Word document…). PowerPoint files are turned into PDF when uploaded; in this demo, save slides as PDF first.${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`
               }
               required
             >
@@ -700,11 +634,14 @@ export function ContentDialog({
           </Field>
           {err && <p className="text-sm text-destructive">{err}</p>}
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-2">
+          {progress !== null && <span className="mr-auto text-sm text-muted-foreground tabular-nums">Uploading… {progress}%</span>}
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>Save</Button>
+          <Button onClick={save} disabled={busy}>
+            Save
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

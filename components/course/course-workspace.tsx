@@ -20,6 +20,8 @@ import { LinkButton } from "@/components/common/link-button";
 import { Field } from "@/components/forms/field";
 import { AccessDenied } from "@/components/layout/app-shell";
 import { ModuleList } from "@/components/course/module-list";
+import { ApiCourseWorkspace } from "@/components/course/api-course-workspace";
+import { usesApi } from "@/lib/api/mode";
 import { isLesson, outcomeStatus } from "@/lib/outcomes";
 import { ScormExportButton } from "@/components/course/scorm-export";
 import { Gradebook, GradePill } from "@/components/assessment/gradebook";
@@ -43,8 +45,11 @@ import { isUpcomingOrLive } from "@/lib/live-reports";
 /**
  * Course Workspace (spec section 29) for teachers (edit) and school staff (view /
  * edit by permission): Overview · Content · Assessments · Grades · Live Classes · Analytics.
+ * On the server, the Content tab alone so far.
  */
-export function CourseWorkspace({ courseId, base }: { courseId: string; base: "/teacher" | "/school" }) {
+export const CourseWorkspace: (props: { courseId: string; base: "/teacher" | "/school" }) => React.ReactNode = usesApi("school") ? ApiCourseWorkspace : DemoCourseWorkspace;
+
+function DemoCourseWorkspace({ courseId, base }: { courseId: string; base: "/teacher" | "/school" }) {
   const d = useSchoolData();
   const me = useCurrentUser();
   const myTeacher = useMyTeacher();

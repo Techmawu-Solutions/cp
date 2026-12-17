@@ -434,6 +434,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sections/{section}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE sections/{section}: with everything in it */
+        delete: operations["content.destroySection"];
+        options?: never;
+        head?: never;
+        /** PATCH sections/{section} */
+        patch: operations["content.updateSection"];
+        trace?: never;
+    };
+    "/v1/sections/{section}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT sections/{section}/visibility: publish, schedule or unpublish */
+        put: operations["content.showSection"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sections/{section}/item-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT sections/{section}/item-order: its items in the new order. Items named from the course's other sections move here */
+        put: operations["content.orderItems"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sections/{section}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST sections/{section}/items: a document names a file uploaded first (POST files) */
+        post: operations["content.storeItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content-items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET content-items/{item}: the whole item, for staff */
+        get: operations["content.showItem"];
+        put?: never;
+        post?: never;
+        /** DELETE content-items/{item} */
+        delete: operations["content.destroyItem"];
+        options?: never;
+        head?: never;
+        /** PATCH content-items/{item}: a document keeps its file when `file_id` is left out */
+        patch: operations["content.updateItem"];
+        trace?: never;
+    };
+    "/v1/content-items/{item}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT content-items/{item}/visibility */
+        put: operations["content.visibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content-items/{item}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET content-items/{item}/file: where to open the lesson's file, for a few minutes. `download=1` saves it instead */
+        get: operations["content.file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/countries": {
         parameters: {
             query?: never;
@@ -443,6 +565,160 @@ export interface paths {
         };
         /** GET countries */
         get: operations["country.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET courses: the session's, or only their own for a teacher */
+        get: operations["course.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses/{course}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET courses/{course}: with its sections and what is in them, drafts included */
+        get: operations["course.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH courses/{course}: what it calls its sections */
+        patch: operations["course.update"];
+        trace?: never;
+    };
+    "/v1/courses/{course}/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST courses/{course}/sections */
+        post: operations["course.storeSection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses/{course}/section-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT courses/{course}/section-order: every section's ID, in the new order */
+        put: operations["course.orderSections"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learning-outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET learning-outcomes: each teacher's lessons with and without learning outcomes and indicators */
+        get: operations["course.outcomes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learning-outcomes/{teacher}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET learning-outcomes/{teacher}: that teacher's lessons, in course order */
+        get: operations["course.teacherOutcomes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST files: announces a file. Send its bytes with PUT to `upload.url`, with `upload.headers`, then call `complete` */
+        post: operations["file.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/files/{file}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST files/{file}/complete: the bytes were sent. Checks they arrived and are what the name says */
+        post: operations["file.complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/files/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET files/{file}: whether one's own upload has passed its checks */
+        get: operations["file.show"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1956,6 +2232,80 @@ export interface components {
             }[];
         };
         /**
+         * ContentItemRequest
+         * @description PATCH content-items/{item}, and the shared part of adding one (StoreContentItemRequest).
+         */
+        ContentItemRequest: {
+            title: string;
+            description?: string | null;
+            body?: string | null;
+            /** Format: uri */
+            url?: string | null;
+            file_id?: string | null;
+            duration_minutes?: number | null;
+            published: boolean;
+            /** Format: date-time */
+            available_from?: string | null;
+            learning_outcomes: string[];
+            learning_indicators: string[];
+        };
+        /** ContentItemResource */
+        ContentItemResource: {
+            id: string;
+            section_id: string;
+            course_id: string;
+            /** @enum {string} */
+            type: "text" | "video" | "document" | "assignment" | "quiz" | "assessment" | "link" | "live" | "recording" | "scorm";
+            title: string;
+            description: string | null;
+            url: string | null;
+            file: components["schemas"]["FileResource"] | null;
+            duration_minutes: number | null;
+            published: boolean;
+            available_from: string | null;
+            created_at: string | null;
+            counts: {
+                questions: number;
+                outcomes: number;
+                indicators: number;
+            };
+            outcomes_updated_at: string | null;
+            body?: string | null;
+            learning_outcomes?: string[];
+            learning_indicators?: string[];
+        };
+        /** CourseResource */
+        CourseResource: {
+            id: string;
+            session_id: string;
+            title: string;
+            description: string | null;
+            /** @enum {string} */
+            section_label: "Section" | "Module" | "Topic" | "Week" | "Unit";
+            subject: {
+                id: string;
+                name: string;
+                code: string;
+                color: string;
+            };
+            class: {
+                id: string;
+                name: string;
+                level: string;
+            };
+            teacher: {
+                id: string;
+                name: string;
+            };
+            counts: {
+                students: number;
+                sections: number;
+                items: number;
+                published_items: number;
+            };
+            sections?: components["schemas"]["SectionResource"][];
+        };
+        /**
          * CreateAcademicYearRequest
          * @description POST academic-years (cp spec section 6.1). How the dates fit together is checked by the Action.
          */
@@ -1974,6 +2324,15 @@ export interface components {
                 /** Format: date */
                 end_date: string;
             }[];
+        };
+        /** FileResource */
+        FileResource: {
+            id: string;
+            name: string;
+            mime_type: string;
+            size_bytes: number;
+            /** @enum {string} */
+            status: "uploading" | "checking" | "ready" | "refused";
         };
         /**
          * ForgotPasswordRequest
@@ -2388,6 +2747,56 @@ export interface components {
             }[];
         };
         /**
+         * SectionRequest
+         * @description POST courses/{course}/sections and PATCH sections/{section}.
+         */
+        SectionRequest: {
+            title: string;
+            description?: string | null;
+            published: boolean;
+            /** Format: date-time */
+            available_from?: string | null;
+        };
+        /** SectionResource */
+        SectionResource: {
+            id: string;
+            title: string;
+            description: string | null;
+            published: boolean;
+            available_from: string | null;
+            items?: components["schemas"]["ContentItemResource"][];
+        };
+        /**
+         * SectionVisibilityRequest
+         * @description PUT sections/{section}/visibility: `with_content` gives everything in it the same.
+         */
+        SectionVisibilityRequest: {
+            published: boolean;
+            /** Format: date-time */
+            available_from?: string | null;
+            with_content: boolean;
+        };
+        /**
+         * StoreContentItemRequest
+         * @description POST sections/{section}/items.
+         */
+        StoreContentItemRequest: {
+            /** @enum {string} */
+            type: "text" | "video" | "document" | "link";
+            title: string;
+            description?: string | null;
+            body?: string | null;
+            /** Format: uri */
+            url?: string | null;
+            file_id?: string | null;
+            duration_minutes?: number | null;
+            published: boolean;
+            /** Format: date-time */
+            available_from?: string | null;
+            learning_outcomes: string[];
+            learning_indicators: string[];
+        };
+        /**
          * StudentRequest
          * @description POST students and PATCH students/{student} (cp StudentForm, spec section
          *     22.1). Which numbers are needed depends on the student's class, so
@@ -2600,6 +3009,15 @@ export interface components {
             codes: {
                 [key: string]: string | null;
             };
+        };
+        /**
+         * VisibilityRequest
+         * @description PUT content-items/{item}/visibility.
+         */
+        VisibilityRequest: {
+            published: boolean;
+            /** Format: date-time */
+            available_from?: string | null;
         };
         /** WorkspaceResource */
         WorkspaceResource: {
@@ -3621,6 +4039,290 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "content.destroySection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The section ID */
+                section: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "content.updateSection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The section ID */
+                section: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectionRequest"];
+            };
+        };
+        responses: {
+            /** @description `SectionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SectionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "content.showSection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The section ID */
+                section: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectionVisibilityRequest"];
+            };
+        };
+        responses: {
+            /** @description `SectionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SectionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "content.orderItems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The section ID */
+                section: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    item_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "content.storeItem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The section ID */
+                section: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreContentItemRequest"];
+            };
+        };
+        responses: {
+            /** @description `ContentItemResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentItemResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "content.showItem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ContentItemResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentItemResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "content.destroyItem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "content.updateItem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentItemRequest"];
+            };
+        };
+        responses: {
+            /** @description `ContentItemResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentItemResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "content.visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisibilityRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "content.file": {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            url: string;
+                            name: string;
+                            size_bytes: number;
+                            can_download: boolean;
+                            expires_in: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "country.index": {
         parameters: {
             query?: never;
@@ -3666,6 +4368,327 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "course.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `CourseResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CourseResource"][];
+                    };
+                };
+            };
+        };
+    };
+    "course.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CourseResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CourseResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "course.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    section_label: "Section" | "Module" | "Topic" | "Week" | "Unit";
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "course.storeSection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectionRequest"];
+            };
+        };
+        responses: {
+            /** @description `SectionResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SectionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "course.orderSections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    section_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "course.outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            teacher: {
+                                id: string;
+                                name: string;
+                            };
+                            courses: number;
+                            lessons: number;
+                            complete: number;
+                            partial: number;
+                            missing: number;
+                            last_updated_at: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "course.teacherOutcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The teacher ID */
+                teacher: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            course: {
+                                id: string;
+                                title: string;
+                            };
+                            section_title: string;
+                            lesson: {
+                                id: string;
+                                title: string;
+                            };
+                            outcomes: number;
+                            indicators: number;
+                            updated_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "file.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    size_bytes: number;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            upload: {
+                                url: string;
+                                headers: {
+                                    [key: string]: string;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "file.complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The file ID */
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `FileResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "file.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The file ID */
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `FileResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "guardian.store": {

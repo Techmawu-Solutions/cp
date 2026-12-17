@@ -11,8 +11,10 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { EmptyState } from "@/components/common/empty-state";
 import { DataTable } from "@/components/tables/data-table";
 import { ExportButton } from "@/components/tables/export-button";
+import { PageLoading } from "@/components/api/load-state";
 import { useStore } from "@/lib/store";
-import { OUTCOME_LABEL, outcomeCoverage, teacherState, type LessonRow } from "@/lib/outcomes";
+import { OUTCOME_LABEL, teacherState } from "@/lib/outcomes";
+import { useOutcomesSource, type LessonLine } from "@/lib/sources/outcomes";
 import { fmtAgo, fmtDate } from "@/lib/helpers";
 import type { Course } from "@/lib/types";
 
@@ -24,31 +26,28 @@ const STATUS_TONE = { complete: "green", partial: "amber", missing: "red" } as c
  * session being viewed) and the Super Administrator (every school's active
  * session). Lesson content itself isn't shown — only whether it's been written.
  */
-export function OutcomesReport({ courses, showSchool, lessonHref }: { courses: Course[]; showSchool?: boolean; lessonHref?: (row: LessonRow) => string }) {
-  const teachers = useStore((s) => s.teachers);
-  const contents = useStore((s) => s.contents);
+export function OutcomesReport({ courses, showSchool, lessonHref }: { courses: Course[]; showSchool?: boolean; lessonHref?: (row: LessonLine) => string }) {
   const schools = useStore((s) => s.schools);
-  const modules = useStore((s) => s.modules);
   const [picked, setPicked] = useState<string | null>(null);
-  const { teachers: rows, lessons } = outcomeCoverage({ teachers, contents }, courses);
+  const src = useOutcomesSource(courses, picked);
+  const { teachers: rows, lessons: chosenLessons } = src;
   const school = (id: string) => schools.find((x) => x.id === id)?.shortName ?? "";
-  const total = lessons.length;
-  const complete = lessons.filter((l) => l.status === "complete").length;
-  const partial = lessons.filter((l) => l.status === "partial").length;
+  const total = rows.reduce((n, r) => n + r.lessons, 0);
+  const complete = rows.reduce((n, r) => n + r.complete, 0);
+  const partial = rows.reduce((n, r) => n + r.partial, 0);
   const missing = total - complete - partial;
   const doneTeachers = rows.filter((r) => r.lessons > 0 && r.complete === r.lessons).length;
   const withLessons = rows.filter((r) => r.lessons > 0).length;
   const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
   const chosen = rows.find((r) => r.teacherId === picked);
-  const chosenLessons = chosen ? lessons.filter((l) => l.course.teacherId === chosen.teacherId).sort((a, b) => a.course.title.localeCompare(b.course.title) || a.item.order - b.item.order) : [];
-  const moduleTitle = (id: string) => modules.find((m) => m.id === id)?.title ?? "";
 
-  if (!courses.length) return <EmptyState icon={Target} title="No courses in this session" description="Courses and their lessons appear here once teachers are assigned." />;
+  if (src.state.pending || src.state.error) return <PageLoading state={src.state} />;
+  if (!src.courses) return <EmptyState icon={Target} title="No courses in this session" description="Courses and their lessons appear here once teachers are assigned." />;
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Lessons" value={total} icon={BookOpenCheck} hint={`${rows.length} teachers · ${courses.length} courses`} />
+        <StatCard label="Lessons" value={total} icon={BookOpenCheck} hint={`${rows.length} teachers · ${src.courses} courses`} />
         <StatCard label="Outcomes and indicators" value={`${pct(complete)}%`} icon={ListChecks} tone="green" hint={`${complete} of ${total} lessons`} />
         <StatCard label="Outcomes only" value={partial} icon={Target} tone="amber" hint="Indicators still to add" />
         <StatCard label="Not added" value={missing} icon={CircleDashed} tone="rose" hint={`${withLessons - doneTeachers} teachers still to finish · ${doneTeachers} complete`} />
@@ -105,20 +104,24 @@ export function OutcomesReport({ courses, showSchool, lessonHref }: { courses: C
                 </SheetDescription>
               </SheetHeader>
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                {src.lessonsState.pending || src.lessonsState.error ? (
+                  <PageLoading state={src.lessonsState} />
+                ) : (
                 <DataTable
-                  rows={chosenLessons.map((l) => ({ ...l, id: l.item.id }))}
-                  search={(l) => `${l.item.title} ${l.course.title}`}
+                  rows={chosenLessons}
+                  search={(l) => `${l.title} ${l.courseTitle}`}
                   searchPlaceholder="Search lesson…"
                   filters={[{ key: "status", label: "Statuses", options: (["missing", "partial", "complete"] as const).map((v) => ({ value: v, label: OUTCOME_LABEL[v] })), predicate: (l, v) => l.status === v }]}
-                  toolbar={<ExportButton filename={`learning-outcomes-${chosen.name.replace(/\W+/g, "-")}`} header={["Course", "Section", "Lesson", "Status", "Outcomes", "Indicators", "Updated"]} rows={() => chosenLessons.map((l) => [l.course.title, moduleTitle(l.item.moduleId), l.item.title, OUTCOME_LABEL[l.status], l.item.learningOutcomes?.length ?? 0, l.item.learningIndicators?.length ?? 0, l.item.outcomesUpdatedAt?.slice(0, 10) ?? ""])} />}
+                  toolbar={<ExportButton filename={`learning-outcomes-${chosen.name.replace(/\W+/g, "-")}`} header={["Course", "Section", "Lesson", "Status", "Outcomes", "Indicators", "Updated"]} rows={() => chosenLessons.map((l) => [l.courseTitle, l.sectionTitle, l.title, OUTCOME_LABEL[l.status], l.outcomes, l.indicators, l.updatedAt?.slice(0, 10) ?? ""])} />}
                   columns={[
-                    { key: "course", header: "Course", sort: (l) => l.course.title, cell: (l) => (<div><p>{l.course.title}</p><p className="text-xs text-muted-foreground">{moduleTitle(l.item.moduleId)}</p></div>) },
-                    { key: "lesson", header: "Lesson", sort: (l) => l.item.title, cell: (l) => (lessonHref ? <Link href={lessonHref(l)} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{l.item.title}</Link> : <span className="font-medium">{l.item.title}</span>) },
+                    { key: "course", header: "Course", sort: (l) => l.courseTitle, cell: (l) => (<div><p>{l.courseTitle}</p><p className="text-xs text-muted-foreground">{l.sectionTitle}</p></div>) },
+                    { key: "lesson", header: "Lesson", sort: (l) => l.title, cell: (l) => (lessonHref ? <Link href={lessonHref(l)} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{l.title}</Link> : <span className="font-medium">{l.title}</span>) },
                     { key: "status", header: "Status", sort: (l) => l.status, cell: (l) => <StatusBadge tone={STATUS_TONE[l.status]}>{OUTCOME_LABEL[l.status]}</StatusBadge> },
-                    { key: "counts", header: "Written", cell: (l) => <span className="text-xs text-muted-foreground tabular-nums">{l.item.learningOutcomes?.length ?? 0} outcomes · {l.item.learningIndicators?.length ?? 0} indicators</span> },
-                    { key: "updated", header: "Updated", sort: (l) => l.item.outcomesUpdatedAt ?? "", cell: (l) => (l.item.outcomesUpdatedAt ? <span className="text-xs whitespace-nowrap text-muted-foreground">{fmtAgo(l.item.outcomesUpdatedAt)}</span> : "—") },
+                    { key: "counts", header: "Written", cell: (l) => <span className="text-xs text-muted-foreground tabular-nums">{l.outcomes} outcomes · {l.indicators} indicators</span> },
+                    { key: "updated", header: "Updated", sort: (l) => l.updatedAt ?? "", cell: (l) => (l.updatedAt ? <span className="text-xs whitespace-nowrap text-muted-foreground">{fmtAgo(l.updatedAt)}</span> : "—") },
                   ]}
                 />
+                )}
               </div>
             </>
           )}

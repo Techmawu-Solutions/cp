@@ -4690,5 +4690,15 @@
 "{0} goes back to upcoming, and the session it closed opens again exactly as it was. Possible until {1}, as long as nothing has been recorded in {2}.":"{0} vuelve a estar próxima, y la sesión que había cerrado se abre de nuevo tal como estaba. Es posible hasta el {1}, siempre que no se haya registrado nada en {2}.",
 "It's added to the requesting school's active session.":"Se añade a la sesión activa de la escuela que lo solicitó.",
 "The school sees your reason beside its request.":"La escuela ve su motivo junto a la solicitud.",
-"This school's profile is incomplete. Its administrator will be asked to complete it on sign-in.":"El perfil de esta escuela está incompleto. Se pedirá a su administrador que lo complete al iniciar sesión."
+"This school's profile is incomplete. Its administrator will be asked to complete it on sign-in.":"El perfil de esta escuela está incompleto. Se pedirá a su administrador que lo complete al iniciar sesión.",
+"Uploading…":"Subiendo…",
+"{0} Students · {1} modules":"{0} estudiantes · {1} módulos",
+"{0} Students · {1} modules · {2} assessments":"{0} estudiantes · {1} módulos · {2} evaluaciones",
+"Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), images and text. Save PowerPoint slides as a PDF first.{0}":"Se abre en el visor de la plataforma: PDF, Word (.docx), Excel (.xlsx/.csv), imágenes y texto. Guarde primero las diapositivas de PowerPoint en PDF.{0}",
+"{0} published":"{0} publicado",
+"{0} published — students notified":"{0} publicado: estudiantes avisados",
+"{0} published with all its content":"{0} publicado con todo su contenido",
+"{0} published with all its content — students notified":"{0} publicado con todo su contenido: estudiantes avisados",
+"{0} unpublished":"{0} despublicado",
+"{0} unpublished with all its content":"{0} despublicado con todo su contenido"
 }

@@ -1691,11 +1691,13 @@ Teachers should be able to add:
 - PDF;
 - Word document (.docx);
 - Spreadsheet (.xlsx, .csv);
-- Slides (.pptx; converted to PDF when uploaded, and in this demo uploaded as a PDF);
+- Slides (.pptx; to be converted to PDF when uploaded. For now, in the demo and on real data, the teacher saves the slides as a PDF and uploads that);
 - Image;
 - Text file.
 
 The file picker offers only formats the platform's viewer can show, and other files are refused with a message, so students never get a file that can't be opened. A document counts as complete once the student opens it.
+
+On real data the file goes straight to storage, with its progress shown while it uploads. The platform then checks it: what the file really is (from its contents, not its name), its size against the platform's upload limit and, where scanning is switched on, viruses. Until the checks pass nobody can open it, and a refused file is deleted. Files open through short-lived links, so a copied link stops working after a few minutes.
 
 **Video or External link?**
 - A **Video** plays in the platform's video player (an MP4 link, YouTube or Vimeo), can carry interactive questions (section 26.3), has an estimated duration, and counts as complete when watched.
@@ -4558,3 +4560,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **A school's people on real data**: teachers, students, importing students with progress, parents, school usernames, sending a sign-in email again, and a school completing its own profile and class levels. Forms with a password or code are posted, so a password never ends up in the page address, in the demo too. The public demo is otherwise unchanged | 5.2, 10.1, 20, 22, 23, 65.2.1 |
 | Dec 2026 | **The Super Administrator's remaining set-up pages on real data**: importing schools, the programme and subject catalogue with schools' requests, importing programmes, subjects, teachers and students, opening a school's workspace, and undoing a session's activation. The public demo is unchanged | 5.1, 6.5, 17, 23, 65.2.1 |
 | Dec 2026 | **Every region and district of every country**: Ghana's 261 districts (54 before), Nigeria's 37 states and 774 LGAs and Côte d'Ivoire's 33 regions and 111 departments (samples before), on real data as well as in the demo; Côte d'Ivoire uses its regions instead of the larger districts. More spellings are recognised in imports. Analytics leave out places without a school | 4.1, 43.1, 65.2.1 |
+| Dec 2026 | **Courses and their content on real data**: the school's course list, a course's sections and content (adding, editing, ordering, moving, publishing, scheduling and deleting, and what sections are called), uploading documents with progress, lesson pages with their learning outcomes, the Learning Outcomes report, and a teacher's My Subjects and Content pages. A course page shows its content alone until assessments, grades, live classes and analytics move across; students' learning pages come next. The public demo is unchanged | 25, 25.2, 26, 29, 65.2.1 |

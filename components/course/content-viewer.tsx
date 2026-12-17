@@ -19,6 +19,13 @@ import { fmtBytes, fmtDate } from "@/lib/helpers";
 import type { ContentItem, ID } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+export interface ServerFile {
+  url?: string;
+  canDownload: boolean;
+  /** Why it can't open: still being checked, refused, or not allowed. */
+  problem?: string;
+}
+
 /**
  * LessonViewer (spec section 57) — renders any content type. Students get
  * "Mark as complete" and previous/next navigation through the course.
@@ -32,6 +39,7 @@ export function ContentViewer({
   onComplete,
   protect,
   learnerId,
+  serverFile,
 }: {
   item: ContentItem;
   prev?: ContentItem;
@@ -43,15 +51,17 @@ export function ContentViewer({
   protect?: boolean;
   /** The student whose answers and progress an interactive video records; staff and previews record nothing. */
   learnerId?: ID;
+  /** A document's file on the server: where it opens for now, or why it can't. */
+  serverFile?: ServerFile;
 }) {
   const M = contentMeta(item);
   const me = useCurrentUser();
   const { school } = useTenant();
   const stored = useUploadUrl(item.id);
-  const fileUrl = stored ?? (item.url?.startsWith("blob:") ? undefined : item.url);
+  const fileUrl = serverFile ? serverFile.url : (stored ?? (item.url?.startsWith("blob:") ? undefined : item.url));
   const isMp4 = !!item.url && /\.(mp4|webm|ogg)(\?|$)/i.test(item.url);
   const rules = school?.contentProtection;
-  const canDownloadDocs = !protect || rules?.documentDownloads !== false;
+  const canDownloadDocs = serverFile ? serverFile.canDownload : !protect || rules?.documentDownloads !== false;
   // Class recordings follow the recording rules for every viewer (teachers need an administrator's permission);
   // other videos are protected for students only.
   const canDownloadRec = useCanDownloadRecording(school?.id);
@@ -117,7 +127,8 @@ export function ContentViewer({
               <FileWarning className="size-8 text-muted-foreground" />
               <p className="mt-3 font-medium">{item.fileName ?? item.title}</p>
               <p className="max-w-sm text-sm text-muted-foreground">
-                {item.fileSize ? `${fmtBytes(item.fileSize)} · ` : ""}The file for this item hasn&apos;t been uploaded in this browser. In production it opens here from storage.
+                {item.fileSize ? `${fmtBytes(item.fileSize)} · ` : ""}
+                {serverFile ? (serverFile.problem ?? "Opening the file…") : "The file for this item hasn't been uploaded in this browser. In production it opens here from storage."}
               </p>
             </CardContent>
           </Card>

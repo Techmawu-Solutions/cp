@@ -158,3 +158,11 @@ export function sectionTerm(course: { sectionLabel?: string } | undefined): { on
 export function sectionPrefix(term: { one: string }, index: number, title: string): string | null {
   return title.trim().toLowerCase().startsWith(term.one.toLowerCase()) ? null : `${term.one} ${index + 1}`;
 }
+
+/** The ids in their new order: `id` taken out of `ids` and put before `beforeId`, or last. */
+export function placed(ids: string[], id: string, beforeId: string | null): string[] {
+  const rest = ids.filter((x) => x !== id);
+  const at = beforeId ? rest.indexOf(beforeId) : rest.length;
+  rest.splice(at < 0 ? rest.length : at, 0, id);
+  return rest;
+}

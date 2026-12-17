@@ -7,6 +7,8 @@ import { ApiError, toApiError } from "@/lib/api/client";
 import { scope, sessionsOf } from "@/lib/api/workspace";
 import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import { loadState } from "@/lib/sources/load";
+import { toCourse, toItem, toSection, type ApiCourse } from "@/lib/api/courses";
+import { placed } from "@/lib/helpers";
 import { importRows } from "@/lib/sources/student-import";
 import { studentRecord } from "@/lib/sources/student";
 import { studentQuery } from "@/lib/sources/students";
@@ -42,11 +44,11 @@ describe("which pages run on the server", () => {
 
   test("a school's own pages, once they have moved", () => {
     const school = parseDataSource("api:school");
-    for (const path of ["/school/academic-sessions", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ", "/school/teachers", "/school/teachers/VGVhY2hlcjox", "/school/students", "/school/students/import", "/school/students/U3R1ZGVudDox", "/school/parents", "/school/settings"]) {
+    for (const path of ["/school/academic-sessions", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ", "/school/teachers", "/school/teachers/VGVhY2hlcjox", "/school/students", "/school/students/import", "/school/students/U3R1ZGVudDox", "/school/parents", "/school/settings", "/school/courses", "/school/courses/Q291cnNlOjE", "/school/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/school/learning-outcomes", "/teacher/subjects", "/teacher/content", "/teacher/courses/Q291cnNlOjE", "/teacher/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ"]) {
       assert.ok(pageOnServer(path, school), path);
       assert.ok(!pageOnServer(path, schools), path);
     }
-    for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes"]) assert.ok(!pageOnServer(path, school), path);
+    for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes", "/school/courses/x/items/y/interactive", "/teacher/courses", "/teacher/courses/x/items/y/interactive", "/teacher/dashboard", "/teacher/assessments"]) assert.ok(!pageOnServer(path, school), path);
   });
 
   test("importing people and the catalogue need both the schools and their records", () => {
@@ -262,5 +264,74 @@ describe("a school's students, asked of the server", () => {
     assert.equal(history[0]!.value, "2A1, then 2A2 from 12 Nov 2026");
     assert.equal(subjects[0]!.note, "Mr. Kofi Asante");
     assert.equal(subjects[1]!.note, "Unassigned · 2A1, until 12 Nov 2026");
+  });
+});
+
+describe("courses on the server", () => {
+  const course: ApiCourse = {
+    id: "c1",
+    session_id: "s1",
+    title: "Physics — 2A1",
+    description: null,
+    section_label: "Week",
+    subject: { id: "sub1", name: "Physics", code: "PHY", color: "#123456" },
+    class: { id: "cls1", name: "2A1", level: "SHS2" },
+    teacher: { id: "t1", name: "Mr. Kofi Asante" },
+    counts: { students: 30, sections: 1, items: 1, published_items: 0 },
+    sections: [
+      {
+        id: "sec1",
+        title: "Week 1",
+        description: null,
+        published: false,
+        available_from: null,
+        items: [
+          {
+            id: "i1",
+            section_id: "sec1",
+            course_id: "c1",
+            type: "document",
+            title: "Notes",
+            description: null,
+            url: null,
+            file: { id: "f1", name: "notes.pdf", mime_type: "application/pdf", size_bytes: 2048, status: "ready" },
+            duration_minutes: null,
+            published: true,
+            available_from: "2027-01-10T08:00:00Z",
+            created_at: "2026-12-17T10:00:00Z",
+            counts: { questions: 0, outcomes: 2, indicators: 0 },
+            outcomes_updated_at: null,
+            body: null,
+            learning_outcomes: ["One", "Two"],
+            learning_indicators: [],
+          },
+        ],
+      },
+    ],
+  };
+
+  test("a course, its sections and items become cp's own records", () => {
+    assert.deepEqual(toCourse({ schoolId: "sch", sessionId: "s1" }, course), { id: "c1", schoolId: "sch", sessionId: "s1", subjectId: "sub1", classId: "cls1", teacherId: "t1", title: "Physics — 2A1", description: "", sectionLabel: "Week" });
+    const section = toSection("c1", course.sections![0]!, 0);
+    assert.equal(section.published, false);
+    assert.equal(section.availableFrom, undefined);
+    const item = toItem(course.sections![0]!.items![0]!, 3);
+    assert.equal(item.moduleId, "sec1");
+    assert.equal(item.order, 3);
+    assert.equal(item.fileName, "notes.pdf");
+    assert.equal(item.fileSize, 2048);
+    assert.equal(item.availableFrom, "2027-01-10T08:00:00Z");
+    assert.deepEqual(item.learningOutcomes, ["One", "Two"]);
+    // No indicators is the same as none written, as in the demo.
+    assert.equal(item.learningIndicators, undefined);
+  });
+
+  test("moving an item or a section", () => {
+    assert.deepEqual(placed(["a", "b", "c"], "c", "a"), ["c", "a", "b"]);
+    assert.deepEqual(placed(["a", "b", "c"], "a", null), ["b", "c", "a"]);
+    // From another section: it joins this one.
+    assert.deepEqual(placed(["a", "b"], "x", "b"), ["a", "x", "b"]);
+    // A target that's gone puts it last rather than losing it.
+    assert.deepEqual(placed(["a", "b"], "x", "zz"), ["a", "b", "x"]);
   });
 });
