@@ -122,9 +122,9 @@ erDiagram
 
 | Group | Tables |
 |---|---|
-| Platform | `platform_settings`, `countries`, `regions`, `districts`, `catalogue_programmes`, `catalogue_subjects`, `catalogue_subject_programmes` |
-| Tenants | `schools`, `school_categories`, `school_levels`, `school_identifier_schemes`, `school_identifiers` |
-| Access | `permissions`, `roles`, `role_permissions`, `users`, `user_activation_codes`, `password_reset_tokens`, `guardian_links` |
+| Platform | `platform_settings`, `sequences`, `countries`, `regions`, `districts`, `catalogue_programmes`, `catalogue_subjects`, `catalogue_subject_programmes` |
+| Tenants | `schools`, `school_categories`, `school_levels`, `school_identifier_schemes`, `school_identifiers`, `tenant_placements` |
+| Access | `permissions`, `roles`, `role_permissions`, `users`, `user_activation_codes`, `password_reset_tokens`, `refresh_tokens`, `guardian_links` |
 | Academic | `academic_years`, `academic_sessions`, `vacation_batches`, `catalogue_requests`, `programmes`, `teachers`, `classes`, `subjects`, `students`, `student_subject_interests`, `class_placements`, `promotion_runs`, `promotion_outcomes`, `class_moves`, `teaching_assignments`, `enrollments`, `past_enrollments`, `student_transfers`, `student_transfer_transcripts`, `student_transfer_transcript_subjects`, `tutor_profiles`, `tutor_chats`, `tutor_messages` |
 | Files | `files` |
 | LMS | `courses`, `course_modules`, `content_items`, `content_learning_statements`, `lesson_progress`, `library_topics`, `library_materials`, `library_progress` |

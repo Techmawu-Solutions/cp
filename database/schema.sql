@@ -255,6 +255,19 @@ CREATE TABLE school_identifiers (
   CONSTRAINT si_scheme FOREIGN KEY (scheme_id) REFERENCES school_identifier_schemes (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Which database holds each school's rows (cpback BACKEND_PLAN.md decision D1).
+-- Every school is in the shared database ('default') for now; moving a large
+-- school to a database of its own later means copying its rows and changing
+-- this one row.
+CREATE TABLE tenant_placements (
+  school_id  BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  connection VARCHAR(64) NOT NULL DEFAULT 'default',   -- the API's database connection name
+  region     VARCHAR(32) NULL,                         -- data region, once there is more than one
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL,
+  CONSTRAINT tenant_placements_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- -----------------------------------------------------------------------------
 -- 3. Access: permissions, roles, users (spec sections 8–10.1)
 -- -----------------------------------------------------------------------------
@@ -314,6 +327,13 @@ CREATE TABLE users (
   avatar_color        CHAR(7) NOT NULL DEFAULT '#64748b',
   last_active_at      DATETIME NULL,
   remember_token      VARCHAR(100) NULL,
+  -- Two-step sign-in (spec section 10.1): the authenticator secret and the
+  -- recovery codes (hashed), both encrypted by the application. Required for
+  -- the Super Administrator and Country Administrators. Confirmed once the
+  -- first code was typed; until then it isn't in force.
+  two_factor_secret         TEXT NULL,
+  two_factor_recovery_codes TEXT NULL,
+  two_factor_confirmed_at   DATETIME NULL,
   created_at          DATETIME NULL,
   updated_at          DATETIME NULL,
   KEY users_school_role_idx (school_id, role_id),
@@ -345,6 +365,34 @@ CREATE TABLE password_reset_tokens (
   created_at DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- The mobile app's refresh tokens (cpback BACKEND_PLAN.md decision D4). Each
+-- sign-in on a device starts a family; every refresh uses up its token and
+-- issues the next one. A used token presented again means it was copied, so
+-- the whole family is revoked. The web uses cookie sessions instead.
+CREATE TABLE refresh_tokens (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id     BIGINT UNSIGNED NOT NULL,
+  family_id   CHAR(36) NOT NULL,                -- one sign-in on one device
+  token_hash  CHAR(64) NOT NULL UNIQUE,         -- SHA-256; the token itself is never stored
+  device_name VARCHAR(120) NULL,
+  expires_at  DATETIME NOT NULL,                -- 30 days after it was issued
+  used_at     DATETIME NULL,                    -- exchanged for the next token
+  revoked_at  DATETIME NULL,                    -- signed out, or the family was revoked
+  created_at  DATETIME NULL,
+  KEY refresh_tokens_family_idx (family_id),
+  KEY refresh_tokens_user_idx (user_id),
+  CONSTRAINT refresh_tokens_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Counters handed out under a row lock (spec section 10.1): 'platform_username'
+-- numbers every user's cp username. Never worked out from existing rows, so two
+-- accounts created at once can't get the same number.
+CREATE TABLE sequences (
+  name       VARCHAR(60) NOT NULL PRIMARY KEY,
+  last_value BIGINT UNSIGNED NOT NULL,
+  updated_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- -----------------------------------------------------------------------------
 -- 4. Academic structure (spec section 6, sections 17–23)
 -- -----------------------------------------------------------------------------
@@ -371,11 +419,17 @@ CREATE TABLE academic_sessions (
   start_date       DATE NOT NULL,
   end_date         DATE NOT NULL,
   status           ENUM('active','upcoming','closed') NOT NULL DEFAULT 'upcoming',
+  -- When it was made active, and the session that activation closed. The Super
+  -- Administrator may undo an activation for 24 hours while nothing has been
+  -- recorded in this session (spec section 6.5).
+  activated_at        DATETIME NULL,
+  replaced_session_id BIGINT UNSIGNED NULL,
   created_at       DATETIME NULL,
   updated_at       DATETIME NULL,
   KEY academic_sessions_school_status_idx (school_id, status),
   CONSTRAINT academic_sessions_school FOREIGN KEY (school_id)        REFERENCES schools (id),
-  CONSTRAINT academic_sessions_year   FOREIGN KEY (academic_year_id) REFERENCES academic_years (id)
+  CONSTRAINT academic_sessions_year   FOREIGN KEY (academic_year_id) REFERENCES academic_years (id),
+  CONSTRAINT academic_sessions_replaced FOREIGN KEY (replaced_session_id) REFERENCES academic_sessions (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Vacation Classes run in batches; each batch is a session of the vacation
@@ -2081,7 +2135,11 @@ CREATE TABLE audit_logs (
   category   ENUM('school','user','academic','rbac','lms','assessment','live','system') NOT NULL,
   action     VARCHAR(190) NOT NULL,
   target     VARCHAR(255) NOT NULL,
+  -- The fields before and after, e.g. {"status": ["pending", "active"]}. Never
+  -- passwords, codes or secrets.
+  changes    JSON NULL,
   ip_address VARCHAR(45) NULL,
+  user_agent VARCHAR(255) NULL,
   KEY audit_logs_school_at_idx (school_id, at),
   KEY audit_logs_category_at_idx (category, at),
   CONSTRAINT audit_logs_actor  FOREIGN KEY (actor_id)  REFERENCES users (id)   ON DELETE SET NULL,
@@ -2108,6 +2166,8 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- -----------------------------------------------------------------------------
 
 INSERT INTO platform_settings (id, platform_name, support_email) VALUES (1, 'Katon360 Classroom', 'support@katon360classroom.com');
+-- Platform usernames start at cp1000001 (spec section 10.1).
+INSERT INTO sequences (name, last_value) VALUES ('platform_username', 1000000);
 
 -- Ghana, the first country, and its two kinds of school code (spec section 10.1).
 -- Mozambique has one ministry code, whose format isn't confirmed yet, and no code
@@ -2146,6 +2206,8 @@ INSERT INTO permissions (`key`, group_key, label) VALUES
   ('students.delete', 'students', 'Delete students'),
   ('students.import', 'students', 'Import students'),
   ('students.export', 'students', 'Export students'),
+  ('students.promote', 'students', 'Promote and graduate students'),
+  ('students.transfer', 'students', 'Transfer students to and from other schools'),
   ('guardians.view', 'guardians', 'View parents and guardians'),
   ('guardians.manage', 'guardians', 'Add and remove parent accounts'),
   ('teachers.view', 'teachers', 'View teachers'),
@@ -2204,10 +2266,10 @@ INSERT INTO permissions (`key`, group_key, label) VALUES
 
 -- Each built-in role's default permissions (lib/permissions.ts DEFAULT_ROLE_PERMISSIONS).
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.delete', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'users.delete', 'users.import', 'students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'library.manage', 'scorm.upload', 'scorm.export', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'analytics.school', 'analytics.district', 'analytics.region', 'analytics.national', 'analytics.global')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.delete', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'users.delete', 'users.import', 'students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'library.manage', 'scorm.upload', 'scorm.export', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'analytics.school', 'analytics.district', 'analytics.region', 'analytics.national', 'analytics.global')
   WHERE r.`key` = 'super_admin';
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school')
   WHERE r.`key` = 'school_admin';
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'analytics.national', 'analytics.region', 'analytics.district', 'analytics.school')

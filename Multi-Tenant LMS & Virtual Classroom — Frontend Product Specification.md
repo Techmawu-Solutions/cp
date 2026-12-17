@@ -498,7 +498,8 @@ When a session closes, its records are kept exactly as they were. **Nobody can c
 - Students can still open the session's courses, lessons, recordings and SCORM packages to look back, but nothing they do is recorded: no progress, no submissions, no SCORM results (packages open in SCORM's review mode).
 - Its forums stay readable but take no new threads or replies.
 - A live class that was never started before its session closed can't be started any more.
-- A closed session **can't be made active again** and its dates can't be edited, so **Set active** is offered only for upcoming sessions. The confirmation names the session that will close and says the closure is permanent.
+- A closed session's dates can't be edited, and **Set active** is offered only for upcoming sessions. The confirmation names the session that will close.
+- **Undo for 24 hours.** If the wrong session was made active, the **Super Administrator** can choose **Undo activation** for 24 hours afterwards, as long as nothing has been recorded in the newly active session yet: no lessons opened, work submitted, marks, attendance or live classes. Undo reopens the session that closed, exactly as it was, and puts the other back to upcoming; it is recorded in the audit log. After 24 hours, or once anything has been recorded, the closure is permanent. School administrators don't have Undo. *(Decided 17 December 2026; it arrives with academic sessions on the platform's server, and the prototype doesn't offer it yet.)*
 - Viewing a closed session shows an amber "Records are read-only" banner, and screens hide their editing buttons. Teachers can still open a submission to read it, without the grade fields.
 
 **Work already under way finishes.** A live class that is running when its session closes carries on normally to its end: the teacher keeps the host controls, and its attendance and recording are saved. The platform completes this itself; it is not an exception anyone can use to edit a closed session.
@@ -862,6 +863,23 @@ Everyone else         → email · platform username
 ```
 
 All sign-in names are case-insensitive. Outside Ghana, the ministry's school code takes the place of the GES EMIS code. The Vacation Classes "I already have an account" sign-in accepts the same names.
+
+## Two-step sign-in
+
+Accounts that reach many schools also need a 6-digit code from an **authenticator app** (Google Authenticator, Microsoft Authenticator and similar) after the password.
+
+- **Required** for the Super Administrator and Country Administrators. The first time they sign in, they set it up before anything else: scan the QR code, type a code to confirm, and keep their recovery codes.
+- **Optional** for everyone else, school administrators included: anyone can turn it on under **Profile → Security**, and turn it off again with their password and a code.
+- **Recovery codes:** ten codes, shown once when two-step sign-in is turned on. Each works once in place of an app code. Making new ones cancels the old ones.
+- **A lost phone:** use a recovery code. If those are lost too, the Super Administrator can reset another person's two-step sign-in (recorded in the audit log), and that person sets it up again at their next sign-in. The platform's operators can do the same for the Super Administrator on the server.
+- Codes by text message or email aren't offered: they arrive late on poor networks and are easier to intercept.
+
+## Forgotten passwords and invitations
+
+- **Forgot password?** on the sign-in page emails a link to choose a new password. It works once, for 60 minutes. The page gives the same answer whether or not the email belongs to an account. Choosing a new password signs the account out everywhere else.
+- Students without an email ask their school for a new sign-in slip (below).
+- **Invitations:** a new school administrator, country administrator, teacher or parent with an email gets an email with a link to choose their password. It works for 7 days and can be sent again; until then the account shows as *Invited*.
+- Emails come from the platform's own address. Accounts with made-up or example addresses are never emailed.
 
 ## First sign-in for students without an email
 
@@ -3700,6 +3718,10 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **The class library is stored once, not per school.** Topics and materials are kept by catalogue subject and level (section 25.3), and courses find them through their subject and class level. Students' completion of library materials is kept separately from course items.
 - **Every SMS is logged.** The SMS outbox keeps each guardian alert (section 49.1.8), at most one per student, live class and kind, and each sign-in code text with the code blanked out.
 - **Sign-in codes are stored as hashes** (`user_activation_codes`, section 10.1): one current code per person, with its expiry, wrong tries and who issued it.
+- **Sign-in security (section 10.1):** each person's two-step sign-in secret and recovery codes are kept encrypted on their account (`users.two_factor_*`), the recovery codes also hashed. The mobile app's long-lived sign-in tokens are kept only as hashes, grouped by device (`refresh_tokens`), so a stolen token that is used twice signs that device out. Platform usernames are numbered from a counter (`sequences`), never worked out from existing accounts.
+- **Each school has a place** (`tenant_placements`): which database holds its records. Today every school is in the one shared database; the row lets a large school move to its own later without changing anything else.
+- **The audit log keeps what changed:** each entry has the fields before and after, and the browser or app it came from, besides who, when, where and the school.
+- **Undoing a session's activation** (section 6.5) uses when the session was made active and which session it closed (`academic_sessions.activated_at`, `replaced_session_id`).
 - **Every year keeps its own class places.** Promotion (section 22.4) adds class places and registrations in the new year's session and never changes the old one. Each promotion is kept with one row per student: their outcome, their new class, and what undo restores (`promotion_runs`, `promotion_outcomes`). A school's class levels are kept in order, the highest being its one final year (`school_levels`), and how it progresses on the school (`schools.progression_model`). Graduation is kept on the student: date, cohort and how long alumni access lasts.
 - **A class change keeps the old class's registrations.** A move during a session (section 22.5) is kept with its date and reason (`class_moves`). The registrations it ended are kept with the day they ended (`past_enrollments`). A registration can say from which day it counts and, after a transfer, until which day (`enrollments.from_date`, `enrollments.until_date`).
 - **A transfer keeps both schools' records.** Each transfer (section 22.6) is kept with its two schools and student records, the hashed code, its expiry and wrong tries, and its state (`student_transfers`). A shared transcript is a copy taken on the day of the transfer (`student_transfer_transcripts`). The sending school's student record is marked transferred, with the date.
@@ -4512,3 +4534,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Shared live demo** (planned): one demo shared by everyone, kept on the API server, so people on different devices see each other's actions; it resets every day at 02:00 Ghana time, and the Super Administrator can reset it at any time | 65.1 |
 | Dec 2026 | **Working version on the platform's server**: the same product, from the same code, also runs at classroom.techmawu.com with its own data, alongside the public demo on Vercel; every change reaches both | 65.2 |
 | Dec 2026 | **Vacation Classes bulk registration** (planned): upload a list of students, see the amount worked out per student and in total, and pay for the whole group at once; one receipt, sign-in slips for new students, and groups shown to coordinators | 49.1.4.1, 58, 58.1 |
+| Dec 2026 | **Two-step sign-in, password resets and invitations; undo a wrong activation**: the Super Administrator and Country Administrators must use an authenticator app after their password (optional for everyone else, with recovery codes); forgotten-password links and invitation emails; the Super Administrator can undo making a session active for 24 hours if nothing has been recorded in it yet. The database gains each school's place, the mobile app's sign-in tokens, a username counter and audit details | 6.5, 10.1, 58.1 |
