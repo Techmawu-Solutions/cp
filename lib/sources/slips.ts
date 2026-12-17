@@ -4,8 +4,7 @@ import { issueActivationCodes, type SignInSlip } from "@/lib/actions";
 import { needsActivation } from "@/lib/activation";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
-import { scope } from "@/lib/api/workspace";
-import { useTenant } from "@/lib/session";
+import { scope, useApiWorkspace } from "@/lib/api/workspace";
 import { useStore } from "@/lib/store";
 import type { ID } from "@/lib/types";
 
@@ -57,7 +56,7 @@ function useDemoSource(schoolId: ID, target: SlipTarget): SlipsSource {
 }
 
 function useApiSource(schoolId: ID, target: SlipTarget, signedIn: number): SlipsSource {
-  const { school } = useTenant();
+  const school = useApiWorkspace(schoolId).data;
   return {
     schoolName: school?.name ?? "",
     count: slipCount(target),

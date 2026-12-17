@@ -18,6 +18,9 @@ export interface SessionsSource {
   createYear: (v: YearValues) => unknown;
   saveDates: (s: AcademicSession, startDate: string, endDate: string) => unknown;
   activate: (s: AcademicSession) => unknown;
+  /** Until when making this session active can still be undone (spec section 6.5). Only the Super Administrator, and only on the server. */
+  undoUntil: (sessionId: ID) => string | null;
+  undoActivation: (s: AcademicSession) => unknown;
   copy: (from: ID, to: ID, carryStudents: boolean) => Promise<{ programmes: number; classes: number; subjects: number; students: number }>;
 }
 
@@ -38,6 +41,8 @@ function useDemoSessions(): SessionsSource {
       st.audit({ schoolId: s.schoolId, action: "Academic session updated", target: `${s.name}: ${startDate} → ${endDate}`, category: "academic" });
     },
     activate: (s) => activateSession(s.id),
+    undoUntil: () => null,
+    undoActivation: () => {},
     copy: async (from, to, carryStudents) => copyStructure(from, to, { carryStudents }),
   };
 }
@@ -47,6 +52,7 @@ function useApiSessions(): SessionsSource {
   const client = useQueryClient();
   const years = useApiYears(schoolId, true);
   const counts = new Map((years.data ?? []).flatMap((y) => y.sessions.map((s) => [s.id, s.counts ?? NONE])));
+  const undo = new Map((years.data ?? []).flatMap((y) => y.sessions.map((s) => [s.id, s.undo_until])));
   const headers = schoolId ? scope(schoolId) : {};
   const refresh = () => refreshSchool(client, schoolId!);
   return {
@@ -63,6 +69,11 @@ function useApiSessions(): SessionsSource {
     },
     activate: async (s) => {
       await unwrap(api.POST("/v1/academic-sessions/{academicSession}/activate", { params: { path: { academicSession: s.id } }, headers }));
+      await refresh();
+    },
+    undoUntil: (sid) => undo.get(sid) ?? null,
+    undoActivation: async (s) => {
+      await unwrap(api.POST("/v1/academic-sessions/{academicSession}/undo-activation", { params: { path: { academicSession: s.id } }, headers }));
       await refresh();
     },
     copy: async (from, to, carryStudents) => {

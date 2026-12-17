@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useStore } from "@/lib/store";
 import type { components } from "@/lib/api/schema";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { API_MODE } from "@/lib/api/mode";
@@ -49,6 +50,8 @@ export async function signOut(client: QueryClient): Promise<void> {
   try {
     await unwrap(api.POST("/v1/auth/logout"));
   } finally {
+    // The next person to sign in here doesn't start inside the school this one had open.
+    useStore.getState().setActingSchool(null);
     client.setQueryData(ME_KEY, null);
     client.removeQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] });
   }

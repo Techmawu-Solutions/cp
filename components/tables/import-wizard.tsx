@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,7 @@ export function ImportWizard<T extends Record<string, string>>({
   requiredColumns,
   validate,
   check,
+  recheck,
   progress,
   previewColumns,
   onConfirm,
@@ -78,6 +79,8 @@ export function ImportWizard<T extends Record<string, string>>({
   validate?: (rows: T[]) => ImportIssue[][];
   /** The checks, on the server: asked when the file is chosen and again when a row is removed. */
   check?: (rows: T[]) => Promise<ImportIssue[][]>;
+  /** The choices outside the file that the server's checks depend on; a change asks again. */
+  recheck?: string;
   /** How many records have been written, while the server imports them. */
   progress?: { done: number; total: number } | null;
   previewColumns: { key: string; label: string }[];
@@ -158,17 +161,28 @@ export function ImportWizard<T extends Record<string, string>>({
     }
   };
 
-  const removeRow = async (i: number) => {
-    const left = rows.filter((_, j) => j !== i);
-    setRows(left);
+  const askAgain = async (list: T[]) => {
     setError(null);
     try {
-      await ask(left);
+      await ask(list);
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
       setError(e.message);
     }
   };
+  const removeRow = async (i: number) => {
+    const left = rows.filter((_, j) => j !== i);
+    setRows(left);
+    await askAgain(left);
+  };
+  const recheckNow = useEffectEvent(() => {
+    if (step === 1 && check) void askAgain(rows);
+  });
+  // A moment later, so ticking three categories asks once.
+  useEffect(() => {
+    const t = setTimeout(recheckNow, 300);
+    return () => clearTimeout(t);
+  }, [recheck]);
   const order = rows.map((_, i) => i);
   if (rows.length > SHOWN) order.sort((a, b) => Number(stopped(b)) - Number(stopped(a)) || a - b);
   const importing = async () => {

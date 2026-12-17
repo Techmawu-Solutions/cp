@@ -166,6 +166,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {canEnterSchool && API_MODE && profileIncomplete && (
+            <p className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">This school&apos;s profile is incomplete. Its administrator will be asked to complete it on sign-in.</p>
+          )}
           {canEnterSchool && missing.length > 0 && (
             <p className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
               This school&apos;s profile is incomplete ({missing.map((m) => m.label).join(", ")}). Its administrator will be asked to complete it on sign-in.

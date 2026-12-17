@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createStudents, generateSchoolUsernames, placeStudents } from "@/lib/actions";
 import { needsActivation } from "@/lib/activation";
-import { toStudent, useApiClasses, type ApiStudent } from "@/lib/api/academic";
+import { toStudent, useApiClasses, type ApiClass, type ApiStudent } from "@/lib/api/academic";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
 import { followTask, refreshSchool, retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
@@ -41,6 +41,9 @@ export interface StudentFormInfo {
 }
 
 export type ClassOption = SchoolClass & { studentCount: number };
+
+/** A class from the server. */
+export const classOption = (at: { schoolId: ID; sessionId: ID }, c: ApiClass): ClassOption => ({ id: c.id, ...at, programmeId: c.programme.id, name: c.name, level: c.level, capacity: c.capacity, status: c.status, studentCount: c.counts.students });
 
 /** The Students page (spec section 22). */
 export interface StudentsSource {
@@ -180,8 +183,7 @@ function useApiSource(query: TableQuery): StudentsSource {
   });
   const summary = useSummary(schoolId, sessionId);
   const classes = useApiClasses(schoolId, sessionId);
-  const at = { schoolId: schoolId!, sessionId: sessionId! };
-  const list = (classes.data ?? []).map((c): ClassOption => ({ id: c.id, ...at, programmeId: c.programme.id, name: c.name, level: c.level, capacity: c.capacity, status: c.status, studentCount: c.counts.students }));
+  const list = (classes.data ?? []).map((c) => classOption({ schoolId: schoolId!, sessionId: sessionId! }, c));
   const waiting = summary.data?.needs_slip ?? 0;
   return {
     state: loadState(!!schoolId, students),

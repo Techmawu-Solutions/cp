@@ -5,6 +5,7 @@ import { apiCodes, apiPlace, cpPlace, formErrors, toSchool, type ApiCountry, typ
 import { currentUserFrom, type Me } from "@/lib/api/identity";
 import { ApiError, toApiError } from "@/lib/api/client";
 import { scope, sessionsOf } from "@/lib/api/workspace";
+import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import { loadState } from "@/lib/sources/load";
 import { importRows } from "@/lib/sources/student-import";
 import { studentRecord } from "@/lib/sources/student";
@@ -35,7 +36,7 @@ describe("which pages run on the server", () => {
   const identityOnly = parseDataSource("api:identity");
 
   test("the Super Admin's school screens, once schools have moved", () => {
-    for (const path of ["/super-admin/schools", "/super-admin/schools/", "/super-admin/schools/new", "/super-admin/schools/U2Nob29sOjE"]) assert.ok(pageOnServer(path, schools), path);
+    for (const path of ["/super-admin/schools", "/super-admin/schools/", "/super-admin/schools/new", "/super-admin/schools/import", "/super-admin/schools/U2Nob29sOjE"]) assert.ok(pageOnServer(path, schools), path);
     assert.ok(!pageOnServer("/super-admin/schools", identityOnly));
   });
 
@@ -48,8 +49,15 @@ describe("which pages run on the server", () => {
     for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes"]) assert.ok(!pageOnServer(path, school), path);
   });
 
+  test("importing people and the catalogue need both the schools and their records", () => {
+    for (const path of ["/super-admin/import", "/super-admin/catalogue"]) {
+      assert.ok(pageOnServer(path, parseDataSource("api")), path);
+      assert.ok(!pageOnServer(path, parseDataSource("api:school")), path);
+    }
+  });
+
   test("everything else shows the notice instead of demo data", () => {
-    for (const path of ["/super-admin/dashboard", "/super-admin/schools/import", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/profile", "/"]) assert.ok(!pageOnServer(path, schools), path);
+    for (const path of ["/super-admin/dashboard", "/super-admin/import", "/super-admin/catalogue", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/profile", "/"]) assert.ok(!pageOnServer(path, schools), path);
   });
 });
 
@@ -209,6 +217,17 @@ describe("the school being worked in", () => {
     const broken = new Error("no");
     assert.equal(loadState(true, { isPending: false, data: undefined, error: broken, refetch }).error, broken);
     assert.equal(loadState(true, { isPending: false, data: [], error: broken, refetch }).error, null);
+  });
+});
+
+describe("rows of a file, sent to the server and back", () => {
+  test("only the columns that were filled in are sent", () => {
+    assert.deepEqual(filledCells([{ code: "SCI", name: "Science", description: "" }], ["code", "description"]), [{ code: "SCI" }]);
+  });
+
+  test("the server names only the rows with something to say; the rest have no issues", () => {
+    const issue = { field: "code", message: "Duplicate code", kind: "duplicate" as const };
+    assert.deepEqual(issuesByRow([{ row: 1, issues: [issue] }], 3), [[], [issue], []]);
   });
 });
 

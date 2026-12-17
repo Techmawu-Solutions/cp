@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, KeyRound } from "lucide-react";
 import { toast } from "sonner";
@@ -9,17 +9,16 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "@/components/common/status-badge";
 import { ImportWizard, type ImportIssue } from "@/components/tables/import-wizard";
-import { createTeachers, importCatalogueProgrammes, importCatalogueSubjects } from "@/lib/actions";
 import { downloadBlob, toCsv } from "@/lib/helpers";
-import { useStore } from "@/lib/store";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import { useCurrentUser } from "@/lib/session";
 import { useStudentImport, type StudentImportResult } from "@/lib/sources/student-import";
+import { TEACHER_COLUMNS, useTeacherImport, type TeacherRow } from "@/lib/sources/teacher-import";
+import { PROGRAMME_COLUMNS, SUBJECT_COLUMNS, useProgrammeImport, useSubjectImport, type ProgrammeRow, type SubjectRow } from "@/lib/sources/platform-catalogue";
 import type { StudentRules } from "@/lib/students";
 import { useRun } from "@/lib/use-run";
 import { STUDENT_ALIASES, requiredStudentColumns, rowIndex, studentColumns, type StudentRow } from "@/lib/student-import";
-import { inCatalogueOf } from "@/lib/data/geography";
-import type { ID, SchoolClass, Teacher } from "@/lib/types";
+import type { ID, SchoolClass } from "@/lib/types";
 
 /**
  * Bulk imports from CSV or Excel (spec section 23). Used by school administrators for their
@@ -27,7 +26,6 @@ import type { ID, SchoolClass, Teacher } from "@/lib/types";
  * platform catalogue (programmes, subjects).
  */
 
-const key = (s: string | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const status = (issues: ImportIssue[]) => (issues.length ? <StatusBadge tone={issues.every((i) => i.kind === "warning") ? "amber" : "red"}>{issues.map((i) => i.message).join(", ")}</StatusBadge> : <StatusBadge status="ready">Ready</StatusBadge>);
 const csv = (rows: string[][], filename: string) => downloadBlob(new Blob([toCsv(rows)], { type: "text/csv" }), filename);
 
@@ -168,11 +166,6 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
 
 // ------------------------------------------------------------------ teachers
 
-const TEACHER_COLUMNS = ["title", "first_name", "last_name", "gender", "email", "phone", "staff_id", "specialization"] as const;
-type TeacherRow = Record<(typeof TEACHER_COLUMNS)[number], string>;
-const TITLES: Teacher["title"][] = ["Mr.", "Mrs.", "Ms.", "Dr.", "Rev."];
-const titleOf = (v: string) => TITLES.find((t) => key(t) === key(v));
-
 export function teacherTemplate() {
   csv([[...TEACHER_COLUMNS], ["Mrs.", "Abena", "Owusu", "F", "abena.owusu@school.edu.gh", "+233 24 555 0110", "", "English Language"], ["Mr.", "Kofi", "Asante", "M", "kofi.asante@school.edu.gh", "+233 20 555 0120", "", "Physics, Chemistry"]], "teachers-import-template.csv");
 }
@@ -180,34 +173,9 @@ export function teacherTemplate() {
 /** Teachers for one school. They're invited by email; subjects and classes are assigned afterwards (spec section 20). */
 export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?: string }) {
   const [done, setDone] = useState<number | null>(null);
-  const users = useStore((s) => s.users);
-  const teachers = useStore((s) => s.teachers);
-
-  const validate = useCallback(
-    (rows: TeacherRow[]): ImportIssue[][] => {
-      const emails = new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : [])));
-      const staffIds = new Set(teachers.filter((t) => t.schoolId === schoolId).map((t) => t.staffNumber.toLowerCase()));
-      const count = (f: (r: TeacherRow) => string) => rows.reduce((m, r) => (f(r) ? m.set(f(r), (m.get(f(r)) ?? 0) + 1) : m), new Map<string, number>());
-      const fileEmails = count((r) => (r.email ?? "").trim().toLowerCase());
-      const fileStaff = count((r) => (r.staff_id ?? "").trim().toLowerCase());
-      return rows.map((r) => {
-        const issues: ImportIssue[] = [];
-        const email = (r.email ?? "").trim().toLowerCase();
-        const staff = (r.staff_id ?? "").trim().toLowerCase();
-        if (!r.first_name || !r.last_name) issues.push({ field: "first_name", message: "Missing name" });
-        if (!/^\S+@\S+\.\S+$/.test(email)) issues.push({ field: "email", message: email ? "Invalid email" : "Missing email" });
-        else if (emails.has(email)) issues.push({ field: "email", message: "A user with this email already exists", kind: "duplicate" });
-        else if ((fileEmails.get(email) ?? 0) > 1) issues.push({ field: "email", message: "Same email twice in this file", kind: "duplicate" });
-        if (staff && staffIds.has(staff)) issues.push({ field: "staff_id", message: "Staff ID already used at this school", kind: "duplicate" });
-        else if (staff && (fileStaff.get(staff) ?? 0) > 1) issues.push({ field: "staff_id", message: "Same staff ID twice in this file", kind: "duplicate" });
-        if (r.title && !titleOf(r.title)) issues.push({ field: "title", message: "Title must be Mr., Mrs., Ms., Dr. or Rev." });
-        if (r.gender && !/^(m|f|male|female)$/i.test(r.gender)) issues.push({ field: "gender", message: "Invalid gender" });
-        if (!staff) issues.push({ field: "staff_id", message: "Staff ID will be generated", kind: "warning" });
-        return issues;
-      });
-    },
-    [users, teachers, schoolId],
-  );
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [, run] = useRun();
+  const { validate, check, start } = useTeacherImport(schoolId);
 
   if (done !== null) return <Done count={done} label="teachers created" note="They've been invited by email. Assign their subjects and classes from the school's Subjects page." viewHref={viewHref} viewLabel="View teachers" onAgain={() => setDone(null)} />;
   return (
@@ -216,6 +184,8 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
       requiredColumns={["first_name", "last_name", "email"]}
       aliases={{ first_name: ["firstname", "given_name"], last_name: ["lastname", "surname"], staff_id: ["staff_number", "staff_no", "staffid"], specialization: ["specialisation", "subjects", "subject"], phone: ["phone_number", "mobile", "telephone"] }}
       validate={validate}
+      check={check}
+      progress={progress}
       entityLabel="teachers"
       previewColumns={[
         { key: "title", label: "Title" },
@@ -226,16 +196,14 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
         { key: "specialization", label: "Specialisation" },
       ]}
       renderStatus={status}
-      onConfirm={(rows) => {
-        const created = createTeachers(
-          schoolId,
-          rows.map((r) => {
-            const female = /^f/i.test(r.gender ?? "") || /^(mrs|ms)/i.test(r.title ?? "");
-            return { title: titleOf(r.title ?? "") ?? (female ? "Ms." : "Mr."), firstName: r.first_name.trim(), lastName: r.last_name.trim(), gender: female ? "F" : "M", email: r.email.trim().toLowerCase(), phone: r.phone ?? "", staffNumber: r.staff_id, specialization: r.specialization ?? "", status: "active" };
-          }),
-        );
-        toast.success(`${created.length} teachers imported`);
-        setDone(created.length);
+      onConfirm={async (rows) => {
+        const ok = await run(async () => {
+          const { created } = await start(rows, (n, total) => setProgress({ done: n, total }));
+          toast.success(`${created} teachers imported`);
+          setDone(created);
+        });
+        setProgress(null);
+        return ok;
       }}
     />
   );
@@ -249,11 +217,6 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
  * name already in that country's catalogue is a duplicate and skipped.
  */
 
-const PROGRAMME_COLUMNS = ["code", "name", "description"] as const;
-type ProgrammeRow = Record<(typeof PROGRAMME_COLUMNS)[number], string>;
-const SUBJECT_COLUMNS = ["code", "name", "category", "programme_codes", "description"] as const;
-type SubjectRow = Record<(typeof SUBJECT_COLUMNS)[number], string>;
-
 export function programmeTemplate() {
   csv([[...PROGRAMME_COLUMNS], ["HOSP", "Hospitality and Tourism", "Catering, front office and tourism with work placements."], ["CREART", "Creative Arts and Design", "Music, drama, dance and digital design."]], "programmes-import-template.csv");
 }
@@ -261,24 +224,10 @@ export function subjectTemplate() {
   csv([[...SUBJECT_COLUMNS], ["ROBO", "Robotics", "elective", "STEM; GSCI", "Building and programming simple robots."], ["ENTR", "Entrepreneurship", "elective", "BUS", "Starting and running a small business."]], "subjects-import-template.csv");
 }
 
-/** Flags rows whose code or name repeats in the file, or is already in the catalogue. */
-function catalogueIssues<R extends { code: string; name: string }>(rows: R[], existing: { code: string; name: string }[], what: string): ImportIssue[][] {
-  const seen = new Map<string, number>();
-  rows.forEach((r) => seen.set(key(r.code || r.name), (seen.get(key(r.code || r.name)) ?? 0) + 1));
-  return rows.map((r) => {
-    const issues: ImportIssue[] = [];
-    if (!r.name) issues.push({ field: "name", message: "Missing name" });
-    if (!r.code) issues.push({ field: "code", message: "Missing code" });
-    const hit = existing.find((c) => key(c.code) === key(r.code)) ?? existing.find((c) => key(c.name) === key(r.name));
-    if (hit) issues.push({ field: "code", message: `Already in the catalogue as ${hit.name}`, kind: "duplicate" });
-    else if ((seen.get(key(r.code || r.name)) ?? 0) > 1) issues.push({ field: "code", message: `Same ${what} twice in this file`, kind: "duplicate" });
-    return issues;
-  });
-}
-
 export function ProgrammeImport({ countryId, viewHref }: { countryId: ID; viewHref?: string }) {
   const [done, setDone] = useState<number | null>(null);
-  const catalogue = useStore((s) => s.catalogueProgrammes).filter(inCatalogueOf(countryId));
+  const [, run] = useRun();
+  const source = useProgrammeImport(countryId);
 
   if (done !== null) return <Done count={done} label="programmes added to the catalogue" note="Every school can now choose them." viewHref={viewHref} viewLabel="View catalogue" onAgain={() => setDone(null)} />;
   return (
@@ -286,7 +235,8 @@ export function ProgrammeImport({ countryId, viewHref }: { countryId: ID; viewHr
       columns={[...PROGRAMME_COLUMNS]}
       requiredColumns={["code", "name"]}
       aliases={{ name: ["programme", "programme_name", "program", "title"], code: ["programme_code", "short_code"] }}
-      validate={(rows) => catalogueIssues(rows, catalogue, "programme")}
+      validate={source.validate}
+      check={source.check}
       entityLabel="programmes"
       previewColumns={[
         { key: "code", label: "Code" },
@@ -294,11 +244,13 @@ export function ProgrammeImport({ countryId, viewHref }: { countryId: ID; viewHr
         { key: "description", label: "Description" },
       ]}
       renderStatus={status}
-      onConfirm={(rows) => {
-        const n = importCatalogueProgrammes(countryId, rows.map((r) => ({ code: r.code.trim().toUpperCase(), name: r.name.trim(), description: r.description ?? "" }))).length;
-        toast.success(`${n} programmes imported`);
-        setDone(n);
-      }}
+      onConfirm={(rows) =>
+        run(async () => {
+          const n = await source.run(rows);
+          toast.success(`${n} programmes imported`);
+          setDone(n);
+        })
+      }
     />
   );
 }
@@ -306,20 +258,8 @@ export function ProgrammeImport({ countryId, viewHref }: { countryId: ID; viewHr
 /** Catalogue subjects. Electives list the catalogue programme codes they usually belong to ("GSCI; STEM"). */
 export function SubjectImport({ countryId, viewHref }: { countryId: ID; viewHref?: string }) {
   const [done, setDone] = useState<number | null>(null);
-  const catalogue = useStore((s) => s.catalogueSubjects).filter(inCatalogueOf(countryId));
-  const catalogueProgrammes = useStore((s) => s.catalogueProgrammes).filter(inCatalogueOf(countryId));
-  const codesOf = (r: SubjectRow) => (r.programme_codes ?? "").split(/[;,|]/).map((c) => c.trim().toUpperCase()).filter(Boolean);
-
-  const validate = (rows: SubjectRow[]): ImportIssue[][] => {
-    const programmeCodes = new Set(catalogueProgrammes.map((p) => p.code.toUpperCase()));
-    return catalogueIssues(rows, catalogue, "subject").map((issues, i) => {
-      const r = rows[i]!;
-      if (r.category && !/^(core|elective)$/i.test(r.category)) issues.push({ field: "category", message: "Category must be core or elective" });
-      const unknown = codesOf(r).filter((c) => !programmeCodes.has(c));
-      if (unknown.length) issues.push({ field: "programme_codes", message: `Not a programme in this country's catalogue: ${unknown.join(", ")}` });
-      return issues;
-    });
-  };
+  const [, run] = useRun();
+  const source = useSubjectImport(countryId);
 
   if (done !== null) return <Done count={done} label="subjects added to the catalogue" note="Every school can now choose them." viewHref={viewHref} viewLabel="View catalogue" onAgain={() => setDone(null)} />;
   return (
@@ -327,7 +267,8 @@ export function SubjectImport({ countryId, viewHref }: { countryId: ID; viewHref
       columns={[...SUBJECT_COLUMNS]}
       requiredColumns={["code", "name"]}
       aliases={{ name: ["subject", "subject_name", "title"], code: ["subject_code", "short_code"], category: ["type", "core_elective"], programme_codes: ["programmes", "programme", "programme_code"] }}
-      validate={validate}
+      validate={source.validate}
+      check={source.check}
       entityLabel="subjects"
       previewColumns={[
         { key: "code", label: "Code" },
@@ -336,11 +277,13 @@ export function SubjectImport({ countryId, viewHref }: { countryId: ID; viewHref
         { key: "programme_codes", label: "Programmes" },
       ]}
       renderStatus={status}
-      onConfirm={(rows) => {
-        const n = importCatalogueSubjects(countryId, rows.map((r) => ({ code: r.code.trim().toUpperCase(), name: r.name.trim(), description: r.description ?? "", category: /^elective$/i.test(r.category ?? "") || codesOf(r).length ? "elective" : "core", programmeCodes: codesOf(r) }))).length;
-        toast.success(`${n} subjects imported`);
-        setDone(n);
-      }}
+      onConfirm={(rows) =>
+        run(async () => {
+          const n = await source.run(rows);
+          toast.success(`${n} subjects imported`);
+          setDone(n);
+        })
+      }
     />
   );
 }

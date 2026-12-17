@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -13,11 +13,14 @@ import { EmptyState } from "@/components/common/empty-state";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { ProgrammeImport, StudentImport, studentImportHelp, SubjectImport, TeacherImport, TemplateButton, programmeTemplate, studentTemplate, subjectTemplate, teacherTemplate } from "@/components/admin/bulk-imports";
 import { categoriesShort } from "@/lib/school-meta";
-import { COUNTRIES, DEFAULT_COUNTRY, countryById, countryIdOf } from "@/lib/data/geography";
-import { sessionLabel, useCurrentUser } from "@/lib/session";
-import { useStore } from "@/lib/store";
+import { DEFAULT_COUNTRY, countryById } from "@/lib/data/geography";
+import { useCurrentUser } from "@/lib/session";
+import { PageLoading } from "@/components/api/load-state";
+import { API_MODE, pageOnServer } from "@/lib/api/mode";
+import { useImportTarget } from "@/lib/sources/import-target";
+import { useCountryChoices } from "@/lib/sources/platform-catalogue";
 import { studentRules } from "@/lib/students";
-import type { ID } from "@/lib/types";
+import type { ID, School } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Tab = "students" | "teachers" | "subjects" | "programmes";
@@ -49,20 +52,15 @@ export default function SuperAdminImportPage() {
 
 function ImportTab({ tab }: { tab: Tab }) {
   const me = useCurrentUser();
-  const schools = useStore((s) => s.schools);
-  const sessions = useStore((s) => s.academicSessions);
-  const years = useStore((s) => s.academicYears);
-  const classes = useStore((s) => s.classes);
+  const countries = useCountryChoices();
   // Every import starts from a country: its schools, or its own catalogue (spec section 23.1).
   const [countryId, setCountryId] = useState<ID>(DEFAULT_COUNTRY);
   const country = countryById(countryId)!;
+
   const [schoolId, setSchoolId] = useState<ID | undefined>();
   const [chosenSession, setChosenSession] = useState<ID | undefined>();
 
-  const school = schools.find((s) => s.id === schoolId);
-  const schoolSessions = useMemo(() => sessions.filter((s) => s.schoolId === schoolId).sort((a, b) => b.startDate.localeCompare(a.startDate)), [sessions, schoolId]);
-  const sessionId = chosenSession && schoolSessions.some((s) => s.id === chosenSession) ? chosenSession : (schoolSessions.find((s) => s.status === "active") ?? schoolSessions[0])?.id;
-  const sessionClasses = useMemo(() => classes.filter((c) => c.sessionId === sessionId).sort((a, b) => a.name.localeCompare(b.name)), [classes, sessionId]);
+  const { schools, school, opening, sessions, sessionId, classes: sessionClasses } = useImportTarget(countryId, schoolId, chosenSession);
   const needsSchool = tab === "students" || tab === "teachers";
   const allowed = !!me?.can(TAB_PERM[tab]);
 
@@ -90,12 +88,12 @@ function ImportTab({ tab }: { tab: Tab }) {
             <CardContent className={cn("grid gap-4 md:items-end", tab === "students" ? "md:grid-cols-[220px_1fr_260px]" : "md:grid-cols-[220px_1fr]")}>
               <div className="space-y-2">
                 <Label>Country</Label>
-                <AppSelect aria-label="Country" value={countryId} onChange={(id) => (setCountryId(id), setSchoolId(undefined), setChosenSession(undefined))} options={COUNTRIES.map((c) => ({ value: c.id, label: c.name }))} />
+                <AppSelect aria-label="Country" value={countryId} onChange={(id) => (setCountryId(id), setSchoolId(undefined), setChosenSession(undefined))} options={countries.map((c) => ({ value: c.id, label: c.name }))} />
               </div>
               {needsSchool ? (
                 <div className="space-y-2">
                   <Label>School</Label>
-                  <SchoolSelect countryId={countryId} value={schoolId} onChange={(id) => (setSchoolId(id), setChosenSession(undefined))} />
+                  <SchoolSelect options={schools.rows} value={schoolId} onChange={(id) => (setSchoolId(id), setChosenSession(undefined))} />
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">Imported into {country.name}&apos;s catalogue. Schools in other countries don&apos;t see these entries.</p>
@@ -106,25 +104,29 @@ function ImportTab({ tab }: { tab: Tab }) {
                     <AppSelect
                       value={sessionId}
                       onChange={setChosenSession}
-                      disabled={!schoolSessions.length}
+                      disabled={!sessions.length}
                       placeholder={school ? "No sessions yet" : "Select a school first"}
-                      options={schoolSessions.map((s) => ({ value: s.id, label: `${sessionLabel(s, years.filter((y) => y.schoolId === schoolId))}${s.status === "active" ? " (active)" : ""}` }))}
+                      options={sessions.map((s) => ({ value: s.id, label: `${s.label}${s.active ? " (active)" : ""}` }))}
                     />
                   </div>
                 )}
             </CardContent>
           </Card>
 
-          {needsSchool && !school ? (
+          {needsSchool && (schools.pending || schools.error) ? (
+            <PageLoading state={schools} />
+          ) : needsSchool && schoolId && (opening.pending || opening.error) ? (
+            <PageLoading state={opening} />
+          ) : needsSchool && !school ? (
             <EmptyState title="Choose a school" description={`Pick the school in ${country.name} the file belongs to. Records are created inside that school only.`} />
           ) : tab === "students" ? (
             <>
               <p className="mb-3 text-sm text-muted-foreground">{studentImportHelp(studentRules(school!))}</p>
               {!sessionId && <p className="mb-3 text-sm text-amber-700 dark:text-amber-400">This school has no academic session yet, so students are created without a class. Place them once its sessions are set up.</p>}
-              <StudentImport key={`${schoolId}:${sessionId}`} schoolId={schoolId!} sessionId={sessionId ?? null} classes={sessionClasses} viewHref={`/super-admin/users?role=student`} />
+              <StudentImport key={`${schoolId}:${sessionId}`} schoolId={schoolId!} sessionId={sessionId ?? null} classes={sessionClasses} viewHref={open("/super-admin/users?role=student")} />
             </>
           ) : tab === "teachers" ? (
-            <TeacherImport key={schoolId} schoolId={schoolId!} viewHref="/super-admin/users?role=teacher" />
+            <TeacherImport key={schoolId} schoolId={schoolId!} viewHref={open("/super-admin/users?role=teacher")} />
           ) : tab === "subjects" ? (
             <SubjectImport key={countryId} countryId={countryId} viewHref="/super-admin/catalogue?tab=subjects" />
           ) : (
@@ -136,11 +138,12 @@ function ImportTab({ tab }: { tab: Tab }) {
   );
 }
 
+/** A link to what was imported, where that page is open. */
+const open = (href: string) => (!API_MODE || pageOnServer(href.split("?")[0]!) ? href : undefined);
+
 /** Searchable list of one country's schools (not Vacation Classes, which its coordinator manages). */
-function SchoolSelect({ countryId, value, onChange }: { countryId: ID; value?: ID; onChange: (id: ID | undefined) => void }) {
-  const schools = useStore((s) => s.schools);
+function SchoolSelect({ options, value, onChange }: { options: School[]; value?: ID; onChange: (id: ID | undefined) => void }) {
   const [open, setOpen] = useState(false);
-  const options = useMemo(() => schools.filter((s) => s.kind !== "vacation" && s.status !== "archived" && countryIdOf(s) === countryId).sort((a, b) => a.name.localeCompare(b.name)), [schools, countryId]);
   const selected = options.find((o) => o.id === value);
   return (
     <Popover open={open} onOpenChange={setOpen}>

@@ -1821,6 +1821,26 @@ export interface components {
             review_feedback: string | null;
             submitted_at: string;
         };
+        /**
+         * CatalogueImportRequest
+         * @description A file of programmes or subjects for one country's catalogue (cp spec section 23.1).
+         */
+        CatalogueImportRequest: {
+            country_id: string;
+            rows: {
+                [key: string]: string;
+            }[];
+        };
+        /**
+         * CatalogueProgrammeRequest
+         * @description POST platform/catalogue/programmes and PATCH platform/catalogue/programmes/{programme}. An entry never changes country.
+         */
+        CatalogueProgrammeRequest: {
+            name: string;
+            code: string;
+            description?: string | null;
+            active?: boolean;
+        };
         /** CatalogueProgrammeResource */
         CatalogueProgrammeResource: {
             id: string;
@@ -1850,6 +1870,19 @@ export interface components {
             requested_by: string;
             created_at: string | null;
             resolved_at: string | null;
+        };
+        /**
+         * CatalogueSubjectRequest
+         * @description POST platform/catalogue/subjects and PATCH platform/catalogue/subjects/{subject}. An entry never changes country.
+         */
+        CatalogueSubjectRequest: {
+            name: string;
+            code: string;
+            description?: string | null;
+            active?: boolean;
+            /** @enum {string} */
+            category?: "core" | "elective";
+            programme_ids?: string[];
         };
         /** CatalogueSubjectResource */
         CatalogueSubjectResource: {
@@ -1949,6 +1982,20 @@ export interface components {
         ForgotPasswordRequest: {
             /** Format: email */
             email: string;
+        };
+        /**
+         * ImportSchoolsRequest
+         * @description A file of schools, with what most of them have in common (cp spec section 5.1).
+         */
+        ImportSchoolsRequest: {
+            country_id: string;
+            categories: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University")[];
+            /** @enum {string} */
+            ownership: "public" | "private";
+            activate: boolean;
+            rows: {
+                [key: string]: string;
+            }[];
         };
         /**
          * InteractionRequest
@@ -2432,6 +2479,14 @@ export interface components {
                 account_status: string;
                 last_active_at: string | null;
             }[];
+        };
+        /**
+         * SubjectRegistrationsRequest
+         * @description POST classes/{class}/registrations and its remove: every student named, for every subject named.
+         */
+        SubjectRegistrationsRequest: {
+            student_ids: string[];
+            subject_ids: string[];
         };
         /** SubjectResource */
         SubjectResource: {
@@ -3482,7 +3537,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectRegistrationsRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -3497,6 +3556,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "class.unregister": {
@@ -3509,7 +3569,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectRegistrationsRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -3524,6 +3588,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "class.assignTeacher": {
@@ -4391,7 +4456,9 @@ export interface operations {
     };
     "platformCatalogue.programmes": {
         parameters: {
-            query?: never;
+            query: {
+                country_id: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4409,6 +4476,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformCatalogue.storeProgramme": {
@@ -4418,7 +4486,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CatalogueProgrammeRequest"] & {
+                    country_id: string;
+                };
+            };
+        };
         responses: {
             /** @description `CatalogueProgrammeResource` */
             201: {
@@ -4431,6 +4505,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformCatalogue.checkProgrammeImport": {
@@ -4440,7 +4515,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueImportRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -4462,6 +4541,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformCatalogue.importProgrammes": {
@@ -4471,7 +4551,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueImportRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -4485,6 +4569,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformCatalogue.updateProgramme": {
@@ -4497,7 +4582,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueProgrammeRequest"];
+            };
+        };
         responses: {
             /** @description `CatalogueProgrammeResource` */
             200: {
@@ -4511,11 +4600,14 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformCatalogue.subjects": {
         parameters: {
-            query?: never;
+            query: {
+                country_id: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4533,6 +4625,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformCatalogue.storeSubject": {
@@ -4542,7 +4635,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CatalogueSubjectRequest"] & {
+                    country_id: string;
+                };
+            };
+        };
         responses: {
             /** @description `CatalogueSubjectResource` */
             201: {
@@ -4555,6 +4654,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformCatalogue.checkSubjectImport": {
@@ -4564,7 +4664,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueImportRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -4586,6 +4690,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformCatalogue.importSubjects": {
@@ -4595,7 +4700,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueImportRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -4609,6 +4718,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformCatalogue.updateSubject": {
@@ -4621,7 +4731,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueSubjectRequest"];
+            };
+        };
         responses: {
             /** @description `CatalogueSubjectResource` */
             200: {
@@ -4635,6 +4749,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformCatalogue.requests": {
@@ -4693,7 +4808,12 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    existing_id?: string;
+                    existing_id?: string | null;
+                    name?: string | null;
+                    code?: string | null;
+                    description?: string | null;
+                    /** @enum {string} */
+                    category?: "core" | "elective";
                 };
             };
         };
@@ -5143,7 +5263,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportSchoolsRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -5165,6 +5289,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "school.import": {
@@ -5174,7 +5299,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportSchoolsRequest"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -5196,6 +5325,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "school.show": {

@@ -5,9 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createStudents } from "@/lib/actions";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
-import { followTask, refreshSchool, scope } from "@/lib/api/workspace";
+import { followTask, refreshSchool, scope, toWorkspaceSchool, useApiWorkspace } from "@/lib/api/workspace";
+import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import type { SlipTarget } from "@/lib/sources/slips";
-import { useTenant } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { checkStudentRows, jhsOf, parseBirthDate, type StudentColumn, type StudentRow } from "@/lib/student-import";
 import { studentRules, type StudentRules } from "@/lib/students";
@@ -93,11 +93,13 @@ const COLUMNS: StudentColumn[] = ["student_number", "first_name", "last_name", "
 
 /** Only the columns the server reads, and those with something in them. */
 export function importRows(rows: Partial<StudentRow>[], approved?: ReadonlySet<Partial<StudentRow>>): Record<string, string>[] {
-  return rows.map((r) => ({ ...Object.fromEntries(COLUMNS.flatMap((c) => (r[c] ? [[c, r[c]]] : []))), ...(approved?.has(r) ? { different_person: "1" } : {}) }));
+  return filledCells(rows, COLUMNS).map((r, i) => (approved?.has(rows[i]!) ? { ...r, different_person: "1" } : r));
 }
 
 function useApiSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[]): StudentImportSource {
-  const { school } = useTenant();
+  // Named by the caller: a Super Administrator imports into a school they haven't opened.
+  const workspace = useApiWorkspace(schoolId).data;
+  const school = workspace ? toWorkspaceSchool(workspace) : null;
   const client = useQueryClient();
   const headers = scope(schoolId, sessionId);
   const rulesFor = (className: string) => studentRules(school!, classes.find((c) => key(c.name) === key(className))?.level);
@@ -106,8 +108,7 @@ function useApiSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[]
     rulesFor,
     check: async (rows) => {
       const { data } = await unwrap(api.POST("/v1/students/import/check", { headers, body: { rows: importRows(rows) } }));
-      const found = new Map(data.issues.map((i) => [i.row, i.issues]));
-      return rows.map((_, i) => found.get(i) ?? []);
+      return issuesByRow(data.issues, rows.length);
     },
     start: async (rows, { approved, registerSubjects, onProgress }) => {
       onProgress(0, rows.length);

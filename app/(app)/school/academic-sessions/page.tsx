@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarPlus, CheckCircle2, Copy, GraduationCap, Pencil, Eye, RotateCcw } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Copy, GraduationCap, Pencil, Eye, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ import { useRun } from "@/lib/use-run";
 import { useSessionsSource } from "@/lib/sources/sessions";
 import { PageLoading } from "@/components/api/load-state";
 import { pageOnServer, usesApi } from "@/lib/api/mode";
-import { fmtDateLong } from "@/lib/helpers";
+import { fmtDateLong, fmtDateTime } from "@/lib/helpers";
 import type { AcademicSession } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { progressionOf } from "@/lib/promotion";
@@ -46,6 +46,8 @@ function Sessions() {
   const [busy, run] = useRun();
   const [creating, setCreating] = useState(false);
   const [activating, setActivating] = useState<AcademicSession | null>(null);
+  const [undoing, setUndoing] = useState<AcademicSession | null>(null);
+  const undoUntil = undoing && source.undoUntil(undoing.id);
   const [editing, setEditing] = useState<AcademicSession | null>(null);
   const [copying, setCopying] = useState<AcademicSession | null>(null);
   const [copyFrom, setCopyFrom] = useState("");
@@ -150,6 +152,11 @@ function Sessions() {
                             <CheckCircle2 /> Set active
                           </Button>
                         )}
+                        {source.undoUntil(s.id) && (
+                          <Button size="xs" variant="outline" onClick={() => setUndoing(s)}>
+                            <Undo2 /> Undo activation
+                          </Button>
+                        )}
                         {canEdit && s.status !== "closed" && (
                           <Button size="xs" variant="ghost" onClick={() => setEditing(s)}>
                             <Pencil /> Dates
@@ -217,6 +224,18 @@ function Sessions() {
         onConfirm={async () => {
           if (!activating || !(await run(() => source.activate(activating)))) return;
           toast.success(`${activating.name} is now the active session`);
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!undoing}
+        onOpenChange={(o) => !o && setUndoing(null)}
+        title={`Undo making ${undoing?.name} active?`}
+        description={`${undoing?.name} goes back to upcoming, and the session it closed opens again exactly as it was. Possible until ${undoUntil ? fmtDateTime(undoUntil) : ""}, as long as nothing has been recorded in ${undoing?.name}.`}
+        confirmLabel="Undo activation"
+        onConfirm={async () => {
+          if (!undoing || !(await run(() => source.undoActivation(undoing)))) return;
+          toast.success("Activation undone");
         }}
       />
 

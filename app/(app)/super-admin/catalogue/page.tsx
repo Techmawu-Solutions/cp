@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 import { Check, Pencil, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,50 +17,56 @@ import { AppSelect } from "@/components/common/app-select";
 import { DataTable } from "@/components/tables/data-table";
 import { Field } from "@/components/forms/field";
 import { RequirePermission } from "@/components/layout/app-shell";
-import { useStore } from "@/lib/store";
-import { resolveCatalogueRequest } from "@/lib/actions";
-import { COUNTRIES, DEFAULT_COUNTRY, countryById, countryIdOf, inCatalogueOf } from "@/lib/data/geography";
-import { fmtAgo, uid } from "@/lib/helpers";
-import type { CatalogueProgramme, CatalogueRequest, CatalogueSubject } from "@/lib/types";
+import { PageLoading } from "@/components/api/load-state";
+import { API_MODE } from "@/lib/api/mode";
+import { DEFAULT_COUNTRY, countryById } from "@/lib/data/geography";
+import { fmtAgo } from "@/lib/helpers";
+import { useCatalogueRequests, useCountryChoices, usePlatformCatalogue, type CatalogueEntry, type EntryDraft, type PlatformCatalogue, type RequestRow, type RequestsSource } from "@/lib/sources/platform-catalogue";
+import { useRun } from "@/lib/use-run";
+
+/** Notifications haven't moved to the server yet: there the outcome shows on the school's own page. */
+const notifies = !API_MODE;
 
 /** Programme & subject catalogue and school requests (spec sections 17.1–17.2). */
 export default function CataloguePage() {
-  const pending = useStore((s) => s.catalogueRequests.filter((r) => r.status === "pending").length);
-  // Each country has its own catalogue; schools only see their country's (spec section 17.1).
-  const [countryId, setCountryId] = useState(DEFAULT_COUNTRY);
-  const country = countryById(countryId)!;
   return (
     <RequirePermission perm={["programmes.create", "subjects.create"]}>
-      <PageHeader
-        title="Programme & Subject Catalogue"
-        description={`The standard list schools in ${country.name} choose from. Each country has its own catalogue; schools request anything that's missing.`}
-        breadcrumbs={[{ label: "Academic" }, { label: "Catalogue" }]}
-        actions={<AppSelect aria-label="Country" className="w-56" value={countryId} onChange={setCountryId} options={COUNTRIES.map((c) => ({ value: c.id, label: c.name }))} />}
-      />
-      <Suspense>
-        <UrlTabs tabs={[{ value: "programmes", label: "Programmes" }, { value: "subjects", label: "Subjects" }, { value: "requests", label: `Requests${pending ? ` (${pending} pending)` : ""}` }]}>
-          {(tab) => (tab === "programmes" ? <ProgrammesTab countryId={countryId} /> : tab === "subjects" ? <SubjectsTab countryId={countryId} /> : <RequestsTab />)}
-        </UrlTabs>
-      </Suspense>
+      <Catalogue />
     </RequirePermission>
   );
 }
 
-function useUsage() {
-  const programmes = useStore((s) => s.programmes);
-  const subjects = useStore((s) => s.subjects);
-  return (catalogueId: string) => new Set([...programmes, ...subjects].filter((x) => x.catalogueId === catalogueId).map((x) => x.schoolId)).size;
+function Catalogue() {
+  const countries = useCountryChoices();
+  const requests = useCatalogueRequests();
+  const pending = requests.rows.filter((r) => r.status === "pending").length;
+  // Each country has its own catalogue; schools only see their country's (spec section 17.1).
+  const [countryId, setCountryId] = useState(DEFAULT_COUNTRY);
+  const country = countryById(countryId)!;
+  const catalogue = usePlatformCatalogue(countryId);
+  return (
+    <>
+      <PageHeader
+        title="Programme & Subject Catalogue"
+        description={`The standard list schools in ${country.name} choose from. Each country has its own catalogue; schools request anything that's missing.`}
+        breadcrumbs={[{ label: "Academic" }, { label: "Catalogue" }]}
+        actions={<AppSelect aria-label="Country" className="w-56" value={countryId} onChange={setCountryId} options={countries.map((c) => ({ value: c.id, label: c.name }))} />}
+      />
+      <Suspense>
+        <UrlTabs tabs={[{ value: "programmes", label: "Programmes" }, { value: "subjects", label: "Subjects" }, { value: "requests", label: `Requests${pending ? ` (${pending} pending)` : ""}` }]}>
+          {(tab) => (tab === "requests" ? <RequestsTab source={requests} /> : catalogue.state.pending || catalogue.state.error ? <PageLoading state={catalogue.state} /> : tab === "programmes" ? <ProgrammesTab catalogue={catalogue} /> : <SubjectsTab catalogue={catalogue} />)}
+        </UrlTabs>
+      </Suspense>
+    </>
+  );
 }
 
-function ProgrammesTab({ countryId }: { countryId: string }) {
-  const all = useStore((s) => s.catalogueProgrammes);
-  const items = useMemo(() => all.filter(inCatalogueOf(countryId)), [all, countryId]);
-  const usage = useUsage();
-  const [editing, setEditing] = useState<CatalogueProgramme | "new" | null>(null);
+function ProgrammesTab({ catalogue }: { catalogue: PlatformCatalogue }) {
+  const [editing, setEditing] = useState<CatalogueEntry | "new" | null>(null);
   return (
     <>
       <DataTable
-        rows={items}
+        rows={catalogue.programmes}
         search={(p) => `${p.name} ${p.code}`}
         initialSort={{ key: "name", dir: "asc" }}
         toolbar={
@@ -71,32 +77,27 @@ function ProgrammesTab({ countryId }: { countryId: string }) {
         columns={[
           { key: "name", header: "Programme", sort: (p) => p.name, cell: (p) => (<div><p className="font-medium">{p.name}</p><p className="text-xs text-muted-foreground">{p.description}</p></div>) },
           { key: "code", header: "Code", cell: (p) => <code className="text-xs">{p.code}</code> },
-          { key: "usage", header: "Schools offering", sort: (p) => usage(p.id), cell: (p) => usage(p.id), className: "tabular-nums" },
+          { key: "usage", header: "Schools offering", sort: (p) => p.schools, cell: (p) => p.schools, className: "tabular-nums" },
           { key: "active", header: "Status", cell: (p) => <StatusBadge status={p.active ? "active" : "inactive"} /> },
           { key: "act", header: "", className: "text-right", cell: (p) => (<Button size="icon-sm" variant="ghost" onClick={() => setEditing(p)} aria-label="Edit"><Pencil /></Button>) },
         ]}
       />
-      <CatalogueItemDialog kind="programme" countryId={countryId} value={editing} onClose={() => setEditing(null)} />
+      <CatalogueItemDialog kind="programme" catalogue={catalogue} value={editing} onClose={() => setEditing(null)} />
     </>
   );
 }
 
-function SubjectsTab({ countryId }: { countryId: string }) {
-  const allSubjects = useStore((s) => s.catalogueSubjects);
-  const allProgrammes = useStore((s) => s.catalogueProgrammes);
-  const items = useMemo(() => allSubjects.filter(inCatalogueOf(countryId)), [allSubjects, countryId]);
-  const programmes = useMemo(() => allProgrammes.filter(inCatalogueOf(countryId)), [allProgrammes, countryId]);
-  const usage = useUsage();
-  const [editing, setEditing] = useState<CatalogueSubject | "new" | null>(null);
+function SubjectsTab({ catalogue }: { catalogue: PlatformCatalogue }) {
+  const [editing, setEditing] = useState<CatalogueEntry | "new" | null>(null);
   return (
     <>
       <DataTable
-        rows={items}
+        rows={catalogue.subjects}
         search={(s) => `${s.name} ${s.code}`}
         initialSort={{ key: "name", dir: "asc" }}
         filters={[
           { key: "cat", label: "Categories", options: [{ value: "core", label: "Core" }, { value: "elective", label: "Elective" }], predicate: (s, v) => s.category === v },
-          { key: "prog", label: "Programmes", options: programmes.map((p) => ({ value: p.code, label: p.name })), predicate: (s, v) => s.programmeCodes.includes(v) },
+          { key: "prog", label: "Programmes", options: catalogue.programmes.map((p) => ({ value: p.code, label: p.name })), predicate: (s, v) => s.programmeCodes.includes(v) },
         ]}
         toolbar={
           <Button onClick={() => setEditing("new")}>
@@ -108,27 +109,28 @@ function SubjectsTab({ countryId }: { countryId: string }) {
           { key: "code", header: "Code", cell: (s) => <code className="text-xs">{s.code}</code> },
           { key: "cat", header: "Category", cell: (s) => (s.category === "core" ? "Core" : "Elective") },
           { key: "progs", header: "Programmes", cell: (s) => <div className="flex flex-wrap gap-1">{s.programmeCodes.map((c) => <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>)}</div> },
-          { key: "usage", header: "Schools", sort: (s) => usage(s.id), cell: (s) => usage(s.id), className: "tabular-nums" },
+          { key: "usage", header: "Schools", sort: (s) => s.schools, cell: (s) => s.schools, className: "tabular-nums" },
           { key: "active", header: "Status", cell: (s) => <StatusBadge status={s.active ? "active" : "inactive"} /> },
           { key: "act", header: "", className: "text-right", cell: (s) => (<Button size="icon-sm" variant="ghost" onClick={() => setEditing(s)} aria-label="Edit"><Pencil /></Button>) },
         ]}
       />
-      <CatalogueItemDialog kind="subject" countryId={countryId} value={editing} onClose={() => setEditing(null)} />
+      <CatalogueItemDialog kind="subject" catalogue={catalogue} value={editing} onClose={() => setEditing(null)} />
     </>
   );
 }
 
-function CatalogueItemDialog({ kind, countryId, value, onClose }: { kind: "programme" | "subject"; countryId: string; value: CatalogueProgramme | CatalogueSubject | "new" | null; onClose: () => void }) {
+function CatalogueItemDialog({ kind, catalogue, value, onClose }: { kind: "programme" | "subject"; catalogue: PlatformCatalogue; value: CatalogueEntry | "new" | null; onClose: () => void }) {
   // Codes and names are unique within one country's catalogue.
-  const programmes = useStore((s) => s.catalogueProgrammes).filter(inCatalogueOf(countryId));
-  const all = useStore((s) => (kind === "programme" ? s.catalogueProgrammes : s.catalogueSubjects)).filter(inCatalogueOf(countryId));
-  const [draft, setDraft] = useState({ name: "", code: "", description: "", active: true, category: "elective" as "core" | "elective", programmeCodes: [] as string[] });
+  const { programmes } = catalogue;
+  const all = kind === "programme" ? programmes : catalogue.subjects;
+  const [busy, run] = useRun();
+  const [draft, setDraft] = useState<EntryDraft>({ name: "", code: "", description: "", active: true, category: "elective", programmeCodes: [] });
   const [loaded, setLoaded] = useState<string | null>(null);
   const key = value === "new" ? "new" : value?.id ?? null;
   if (key !== loaded) {
     setLoaded(key);
     const v = value && value !== "new" ? value : null;
-    setDraft({ name: v?.name ?? "", code: v?.code ?? "", description: v?.description ?? "", active: v?.active ?? true, category: (v as CatalogueSubject | null)?.category ?? "elective", programmeCodes: (v as CatalogueSubject | null)?.programmeCodes ?? [] });
+    setDraft({ name: v?.name ?? "", code: v?.code ?? "", description: v?.description ?? "", active: v?.active ?? true, category: v?.category ?? "elective", programmeCodes: v?.programmeCodes ?? [] });
   }
   const id = value && value !== "new" ? value.id : null;
   const dupe = all.some((x) => x.id !== id && (x.code.toUpperCase() === draft.code.trim().toUpperCase() || x.name.toLowerCase() === draft.name.trim().toLowerCase()));
@@ -180,22 +182,15 @@ function CatalogueItemDialog({ kind, countryId, value, onClose }: { kind: "progr
             Cancel
           </Button>
           <Button
-            disabled={!valid}
-            onClick={() => {
-              const st = useStore.getState();
-              const base = { name: draft.name.trim(), code: draft.code.trim().toUpperCase(), description: draft.description.trim(), active: draft.active };
-              if (kind === "programme") {
-                if (id) st.update("catalogueProgrammes", id, base);
-                else st.insert("catalogueProgrammes", { id: uid("cat_p"), countryId, ...base });
-              } else {
-                const full = { ...base, category: draft.category, programmeCodes: draft.programmeCodes };
-                if (id) st.update("catalogueSubjects", id, full);
-                else st.insert("catalogueSubjects", { id: uid("cat_s"), countryId, ...full });
-              }
-              st.audit({ schoolId: null, action: `Catalogue ${kind} ${id ? "updated" : "added"}`, target: base.name, category: "academic" });
-              toast.success(`${base.name} saved`);
-              onClose();
-            }}
+            disabled={!valid || busy}
+            onClick={() =>
+              run(async () => {
+                const entry = { ...draft, name: draft.name.trim(), code: draft.code.trim().toUpperCase(), description: draft.description.trim() };
+                await catalogue.save(kind, id, entry);
+                toast.success(`${entry.name} saved`);
+                onClose();
+              })
+            }
           >
             Save
           </Button>
@@ -205,17 +200,16 @@ function CatalogueItemDialog({ kind, countryId, value, onClose }: { kind: "progr
   );
 }
 
-function RequestsTab() {
-  const requests = useStore((s) => s.catalogueRequests);
-  const schools = useStore((s) => s.schools);
-  const users = useStore((s) => s.users);
-  const [approving, setApproving] = useState<CatalogueRequest | null>(null);
-  const [declining, setDeclining] = useState<CatalogueRequest | null>(null);
+function RequestsTab({ source }: { source: RequestsSource }) {
+  const [busy, run] = useRun();
+  const [approving, setApproving] = useState<RequestRow | null>(null);
+  const [declining, setDeclining] = useState<RequestRow | null>(null);
   const [note, setNote] = useState("");
+  if (source.state.pending || source.state.error) return <PageLoading state={source.state} />;
   return (
     <>
       <DataTable
-        rows={[...requests].sort((a, b) => Number(a.status !== "pending") - Number(b.status !== "pending") || b.createdAt.localeCompare(a.createdAt))}
+        rows={source.rows}
         search={(r) => `${r.name} ${r.code}`}
         filters={[
           { key: "status", label: "Statuses", options: [{ value: "pending", label: "Pending" }, { value: "approved", label: "Approved" }, { value: "declined", label: "Declined" }], predicate: (r, v) => r.status === v },
@@ -224,7 +218,7 @@ function RequestsTab() {
         emptyTitle="No requests yet"
         columns={[
           { key: "name", header: "Requested", cell: (r) => (<div><p className="font-medium">{r.name} <Badge variant="outline" className="ml-1">{r.code}</Badge></p><p className="text-xs text-muted-foreground">{r.kind === "programme" ? "Programme" : "Subject"} · {r.description}</p></div>) },
-          { key: "school", header: "School", cell: (r) => (<div><p>{schools.find((s) => s.id === r.schoolId)?.name}</p><p className="text-xs text-muted-foreground">{users.find((u) => u.id === r.requestedBy)?.name} · {fmtAgo(r.createdAt)}</p></div>) },
+          { key: "school", header: "School", cell: (r) => (<div><p>{r.schoolName}</p><p className="text-xs text-muted-foreground">{r.requesterName} · {fmtAgo(r.createdAt)}</p></div>) },
           { key: "reason", header: "Reason", cell: (r) => <p className="max-w-64 text-sm text-muted-foreground">{r.reason}</p> },
           { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status === "approved" ? "active" : r.status === "declined" ? "cancelled" : "pending"}>{r.status[0]!.toUpperCase() + r.status.slice(1)}</StatusBadge> },
           {
@@ -247,12 +241,12 @@ function RequestsTab() {
           },
         ]}
       />
-      <ApproveDialog request={approving} onClose={() => setApproving(null)} />
+      <ApproveDialog request={approving} approve={source.approve} onClose={() => setApproving(null)} />
       <Dialog open={!!declining} onOpenChange={(o) => !o && setDeclining(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Decline “{declining?.name}”?</DialogTitle>
-            <DialogDescription>The requester is notified with your reason.</DialogDescription>
+            <DialogDescription>{notifies ? "The requester is notified with your reason." : "The school sees your reason beside its request."}</DialogDescription>
           </DialogHeader>
           <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Please use “Computing” from the catalogue instead." />
           <DialogFooter>
@@ -261,12 +255,14 @@ function RequestsTab() {
             </Button>
             <Button
               variant="destructive"
-              disabled={note.trim().length < 3}
-              onClick={() => {
-                resolveCatalogueRequest(declining!.id, { approve: false, note: note.trim() });
-                toast.success("Request declined — requester notified");
-                setDeclining(null);
-              }}
+              disabled={note.trim().length < 3 || busy}
+              onClick={() =>
+                run(async () => {
+                  await source.decline(declining!, note.trim());
+                  toast.success(notifies ? "Request declined — requester notified" : "Request declined");
+                  setDeclining(null);
+                })
+              }
             >
               Decline
             </Button>
@@ -277,9 +273,10 @@ function RequestsTab() {
   );
 }
 
-function ApproveDialog({ request, onClose }: { request: CatalogueRequest | null; onClose: () => void }) {
-  const requester = useStore((s) => s.schools.find((x) => x.id === request?.schoolId));
-  const catalogue = useStore((s) => (request?.kind === "programme" ? s.catalogueProgrammes : s.catalogueSubjects)).filter(inCatalogueOf(requester ? countryIdOf(requester) : DEFAULT_COUNTRY));
+function ApproveDialog({ request, approve, onClose }: { request: RequestRow | null; approve: RequestsSource["approve"]; onClose: () => void }) {
+  const own = usePlatformCatalogue(request?.countryId ?? null);
+  const catalogue = request?.kind === "programme" ? own.programmes : own.subjects;
+  const [busy, run] = useRun();
   const [mode, setMode] = useState<"new" | "existing">("new");
   const [existingId, setExistingId] = useState("");
   const [name, setName] = useState("");
@@ -301,7 +298,7 @@ function ApproveDialog({ request, onClose }: { request: CatalogueRequest | null;
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Approve {request?.kind} request</DialogTitle>
-          <DialogDescription>It&apos;s added to the requesting school&apos;s active session and the requester is notified.</DialogDescription>
+          <DialogDescription>{notifies ? "It's added to the requesting school's active session and the requester is notified." : "It's added to the requesting school's active session."}</DialogDescription>
         </DialogHeader>
         <AppSelect value={mode} onChange={(v) => setMode(v as "new" | "existing")} options={[{ value: "new", label: "Add as a new catalogue entry" }, { value: "existing", label: "It's the same as an existing entry" }]} />
         {mode === "new" ? (
@@ -327,14 +324,15 @@ function ApproveDialog({ request, onClose }: { request: CatalogueRequest | null;
             Cancel
           </Button>
           <Button
-            disabled={!valid}
-            onClick={() => {
-              const existing = catalogue.find((c) => c.id === existingId);
-              resolveCatalogueRequest(request!.id, mode === "existing" && existing ? { approve: true, existingId: existing.id, name: existing.name, code: existing.code, description: existing.description } : { approve: true, name: name.trim(), code: code.trim(), description: description.trim() });
-              toast.success("Approved — added and requester notified");
-              onClose();
-              setLoaded(null);
-            }}
+            disabled={!valid || busy}
+            onClick={() =>
+              run(async () => {
+                await approve(request!, mode === "existing" ? { existingId } : { name: name.trim(), code: code.trim(), description: description.trim() });
+                toast.success(notifies ? "Approved — added and requester notified" : "Approved and added");
+                onClose();
+                setLoaded(null);
+              })
+            }
           >
             Approve
           </Button>

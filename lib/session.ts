@@ -58,7 +58,7 @@ export const useSessionReady: () => boolean = API_MODE ? useApiSessionReady : us
 
 function useApiSessionReady(): boolean {
   const { data, isPending } = useMe();
-  const schoolId = data?.school_id ?? null;
+  const schoolId = useApiSchoolId();
   const workspace = useApiWorkspace(schoolId);
   const seesSessions = !!data?.permissions.includes("academic_sessions.view");
   const years = useApiYears(schoolId, seesSessions);
@@ -100,14 +100,23 @@ type Tenant = { schoolId: ID | null; school: School | null; isImpersonating: boo
 
 export const useTenant: () => Tenant = API_MODE ? useApiTenant : useDemoTenant;
 
-/** On the server, a school user's own school. */
+/** On the server: a school user's own school, or the one the Super Administrator has opened. The server decides who may open which. */
+function useApiSchoolId(): ID | null {
+  const me = useCurrentUser();
+  const opened = useStore((s) => s.actingSchoolId);
+  if (me?.user.schoolId) return me.user.schoolId;
+  return usesApi("school") && me?.portal === "super-admin" && !me.countryScope ? opened : null;
+}
+
 function useApiTenant(): Tenant {
-  const schoolId = useCurrentUser()?.user.schoolId ?? null;
+  const own = !!useCurrentUser()?.user.schoolId;
+  const schoolId = useApiSchoolId();
   const { data } = useApiWorkspace(schoolId);
   return useMemo(() => {
     const school = data ? toWorkspaceSchool(data) : null;
-    return { schoolId, school, isImpersonating: false, workspaces: school ? [school] : [] };
-  }, [schoolId, data]);
+    // A school that couldn't be opened isn't "entered": its pages are refused instead of showing empty.
+    return { schoolId, school, isImpersonating: !own && !!school, workspaces: own && school ? [school] : [] };
+  }, [own, schoolId, data]);
 }
 
 function useDemoTenant(): Tenant {

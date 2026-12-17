@@ -51,9 +51,10 @@ const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|parents|
 export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = AREAS): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (areas.has("schools")) {
-    if (path === "/super-admin/schools" || path === "/super-admin/schools/new") return true;
-    // A school's own page; the bulk import arrives with the other imports.
-    if (/^\/super-admin\/schools\/[^/]+$/.test(path) && path !== "/super-admin/schools/import") return true;
+    // The list, Add School, the import and a school's own page.
+    if (/^\/super-admin\/schools(\/[^/]+)?$/.test(path)) return true;
+    // Importing people and the catalogue reach into schools' own records.
+    if (areas.has("school") && (path === "/super-admin/import" || path === "/super-admin/catalogue")) return true;
   }
   return areas.has("school") && SCHOOL_PAGES.test(path);
 }

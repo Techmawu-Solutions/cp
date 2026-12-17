@@ -4683,5 +4683,12 @@
 "{0} records were left out: the students were already registered.":"{0} registos foram deixados de fora: os alunos já estavam registados.",
 "Showing {0} of {1} records, those needing attention first.":"A mostrar {0} de {1} registos, primeiro os que precisam de atenção.",
 "{0} students · {1} items · {2} assessments":"{0} alunos · {1} itens · {2} avaliações",
-"Showing the first {0}. All {1} are printed.":"A mostrar os primeiros {0}. Todos os {1} são impressos."
+"Showing the first {0}. All {1} are printed.":"A mostrar os primeiros {0}. Todos os {1} são impressos.",
+"Activation undone":"Ativação anulada",
+"Undo activation":"Anular a ativação",
+"Undo making {0} active?":"Anular a ativação de {0}?",
+"{0} goes back to upcoming, and the session it closed opens again exactly as it was. Possible until {1}, as long as nothing has been recorded in {2}.":"{0} volta a estar por iniciar, e a sessão que tinha encerrado reabre exatamente como estava. Possível até {1}, desde que nada tenha sido registado em {2}.",
+"It's added to the requesting school's active session.":"É adicionado à sessão ativa da escola que o pediu.",
+"The school sees your reason beside its request.":"A escola vê o seu motivo ao lado do pedido.",
+"This school's profile is incomplete. Its administrator will be asked to complete it on sign-in.":"O perfil desta escola está incompleto. Será pedido ao seu administrador que o complete ao iniciar sessão."
 }

@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Archive, CheckCircle2, Globe, Mail, MapPin, Pencil, Phone, ShieldOff, UserPlus, Users, UserSquare2 } from "lucide-react";
+import { Archive, CheckCircle2, ExternalLink, Globe, Mail, MapPin, Pencil, Phone, ShieldOff, UserPlus, Users, UserSquare2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,8 @@ import { locationLabel } from "@/lib/data/geography";
 import { phoneProblem } from "@/lib/phone";
 import { fmtAgo, fmtDateLong, fmtNumber } from "@/lib/helpers";
 import { ApiError } from "@/lib/api/client";
+import { usesApi } from "@/lib/api/mode";
+import { useStore } from "@/lib/store";
 import { addAdministrator, saveSchoolProfile, setAiTutor, setParentAccess, setProgression, setSchoolStatus, useApiCountries, useApiSchool, useApiSchoolActivity, type SchoolRow } from "@/lib/api/schools";
 import type { ProgressionModel, School } from "@/lib/types";
 
@@ -48,8 +50,8 @@ const message = (e: unknown) => (e instanceof ApiError ? e.message : "Something 
 /**
  * A school's page on the server (cp spec sections 5, 9.2, 22.3, 22.4 and
  * 30.3): its profile, status, platform switches, administrators and audit
- * trail. Academic sessions, analytics and the school workspace open with
- * their own phases.
+ * trail. Its academic pages open in the school's workspace; analytics come
+ * with their own phase.
  */
 export function ApiSchoolDetail() {
   const { id } = useParams<{ id: string }>();
@@ -65,6 +67,7 @@ export function ApiSchoolDetail() {
 function Detail({ school }: { school: SchoolRow }) {
   const me = useCurrentUser();
   const queries = useQueryClient();
+  const router = useRouter();
   const countries = useApiCountries();
   const activity = useApiSchoolActivity(school.id);
   const [editOpen, setEditOpen] = useState(false);
@@ -107,6 +110,11 @@ function Detail({ school }: { school: SchoolRow }) {
         }
         actions={
           <>
+            {usesApi("school") && !countryAdmin && (
+              <Button onClick={() => (useStore.getState().setActingSchool(school.id), router.push("/school/academic-sessions"))}>
+                <ExternalLink /> Open school workspace
+              </Button>
+            )}
             {me?.can("schools.update") && (
               <Button variant="outline" onClick={() => setEditOpen(true)} disabled={!countries.data}>
                 <Pencil /> Edit

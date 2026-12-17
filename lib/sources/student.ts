@@ -13,7 +13,7 @@ import { classWindow, studentPerformance, useSchoolData, type ClassWindow } from
 import type { Guardian } from "@/lib/sources/guardians";
 import { loadState, READY, Refused, type LoadState } from "@/lib/sources/load";
 import { sendSignInEmail } from "@/lib/sources/sign-in-email";
-import { serverForm, studentBody, type ClassOption, type StudentFormInfo } from "@/lib/sources/students";
+import { classOption, serverForm, studentBody, type ClassOption, type StudentFormInfo } from "@/lib/sources/students";
 import { sessionLabel, teacherName, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { studentRules, takenIndexNumbers } from "@/lib/students";
@@ -232,7 +232,7 @@ function useApiClassChange(student: Student, current: StudentSource["cls"]): Cla
   const client = useQueryClient();
   const classes = useApiClasses(schoolId, sessionId);
   return {
-    options: others((classes.data ?? []).map((c) => ({ id: c.id, schoolId: schoolId!, sessionId: sessionId!, programmeId: c.programme.id, name: c.name, level: c.level, capacity: c.capacity, status: c.status, studentCount: c.counts.students })), current),
+    options: others((classes.data ?? []).map((c) => classOption({ schoolId: schoolId!, sessionId: sessionId! }, c)), current),
     change: async (to, { movedOn, reason }) => {
       await unwrap(api.POST("/v1/students/{student}/class-change", { params: { path: { student: student.id } }, headers: scope(schoolId!, sessionId), body: { class_id: to, moved_on: movedOn ?? null, reason: reason?.trim() || null } }));
       await refreshSchool(client, schoolId!);
