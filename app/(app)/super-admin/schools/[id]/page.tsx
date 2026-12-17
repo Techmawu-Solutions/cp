@@ -21,6 +21,8 @@ import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { SchoolForm } from "@/components/forms/school-form";
 import { UserForm } from "@/components/forms/user-form";
 import { RequirePermission } from "@/components/layout/app-shell";
+import { usesApi } from "@/lib/api/mode";
+import { ApiSchoolDetail } from "@/components/api/school-detail";
 import { OWNERSHIP_LABEL, categoriesLabel } from "@/lib/school-meta";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
@@ -40,9 +42,7 @@ const COUNTRY_LOCKED: ReadonlySet<string> = new Set(["countryId"]);
 
 export default function SchoolDetailPage() {
   return (
-    <RequirePermission perm="schools.view">
-      <SchoolDetail />
-    </RequirePermission>
+    <RequirePermission perm="schools.view">{usesApi("schools") ? <ApiSchoolDetail /> : <SchoolDetail />}</RequirePermission>
   );
 }
 

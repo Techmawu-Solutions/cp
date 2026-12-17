@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { API_MODE, pageOnServer, parseDataSource } from "@/lib/api/mode";
+import { apiCodes, apiPlace, cpPlace, formErrors, toSchool, type ApiCountry, type ApiSchool } from "@/lib/api/schools";
+import { currentUserFrom, type Me } from "@/lib/api/identity";
+import { ApiError, toApiError } from "@/lib/api/client";
+
+describe("where the data comes from (NEXT_PUBLIC_DATA_SOURCE)", () => {
+  test("nothing set means the in-browser demo, exactly as before", () => {
+    for (const raw of [undefined, "", "  ", "mock", "MOCK", "nonsense", "api:", "api:nothing"]) assert.equal(parseDataSource(raw).size, 0, String(raw));
+    // The tests run without the variable, the way the public Vercel demo builds.
+    assert.equal(API_MODE, false);
+  });
+
+  test("api turns on every area that has moved to the server", () => {
+    assert.deepEqual([...parseDataSource("api")].sort(), ["identity", "schools"]);
+    assert.deepEqual([...parseDataSource(" API ")].sort(), ["identity", "schools"]);
+  });
+
+  test("naming areas turns on those, and signing in always comes with them", () => {
+    assert.deepEqual([...parseDataSource("api:schools")].sort(), ["identity", "schools"]);
+    assert.deepEqual([...parseDataSource("api:identity")], ["identity"]);
+    assert.deepEqual([...parseDataSource("api:schools,unknown")].sort(), ["identity", "schools"]);
+  });
+});
+
+describe("which pages run on the server", () => {
+  const schools = parseDataSource("api:schools");
+  const identityOnly = parseDataSource("api:identity");
+
+  test("the Super Admin's school screens, once schools have moved", () => {
+    for (const path of ["/super-admin/schools", "/super-admin/schools/", "/super-admin/schools/new", "/super-admin/schools/U2Nob29sOjE"]) assert.ok(pageOnServer(path, schools), path);
+    assert.ok(!pageOnServer("/super-admin/schools", identityOnly));
+  });
+
+  test("everything else shows the notice instead of demo data", () => {
+    for (const path of ["/super-admin/dashboard", "/super-admin/schools/import", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/profile", "/"]) assert.ok(!pageOnServer(path, schools), path);
+  });
+});
+
+const ghana: ApiCountry = {
+  id: "Q291bnRyeTox",
+  code: "GH",
+  name: "Ghana",
+  school_codes: [
+    { code: "waec", label: "WAEC code" },
+    { code: "ges_emis", label: "GES EMIS code" },
+  ],
+  regions: [{ id: "UmVnaW9uOjE", name: "Greater Accra", districts: [{ id: "RGlzdHJpY3Q6MQ", name: "Accra Metro" }] }],
+} as unknown as ApiCountry;
+
+const school: ApiSchool = {
+  id: "U2Nob29sOjE",
+  kind: "school",
+  name: "Ridgeview Senior High School",
+  short_name: "RSHS",
+  ownership: "public",
+  categories: ["SHS"],
+  country: { id: "Q291bnRyeTox", code: "GH", name: "Ghana" },
+  region: { id: "UmVnaW9uOjE", name: "Greater Accra" },
+  district: { id: "RGlzdHJpY3Q6MQ", name: "Accra Metro" },
+  address: "P.O. Box 1",
+  phone: "+233200000000",
+  email: "office@ridgeview.edu.gh",
+  website: null,
+  codes: { waec: "0010712", ges_emis: "9876543210" },
+  logo_color: "#2563eb",
+  status: "active",
+  onboarded_on: "2026-09-01",
+  session_structure: "semester",
+  parent_access: false,
+  ai_tutor: true,
+  progression_model: "cohort",
+  counts: { students: 812, teachers: 41 },
+  administrators: [{ id: "VXNlcjoy", name: "Ama Owusu", email: "ama@ridgeview.edu.gh", phone: null, status: "invited", last_active_at: null }],
+};
+
+describe("schools in cp's own shape", () => {
+  test("places map to cp's geography ids by country code and region and district names", () => {
+    assert.deepEqual(cpPlace(school), { countryId: "gh", regionId: "gar", districtId: cpPlace(school).districtId });
+    assert.ok(cpPlace(school).districtId, "Accra Metro is in cp's district list");
+  });
+
+  test("and back to the server's ids, or null when the server doesn't have the place", () => {
+    const place = cpPlace(school);
+    assert.deepEqual(apiPlace([ghana], place), { country_id: "Q291bnRyeTox", region_id: "UmVnaW9uOjE", district_id: "RGlzdHJpY3Q6MQ" });
+    assert.equal(apiPlace([ghana], { ...place, districtId: "nowhere" }), null);
+    assert.equal(apiPlace([], place), null);
+  });
+
+  test("the WAEC code and the ministry's number become the country's code schemes", () => {
+    assert.deepEqual(apiCodes(ghana, " 0010712 ", "9876543210"), { waec: "0010712", ges_emis: "9876543210" });
+    assert.deepEqual(apiCodes(ghana, "", "9876543210"), { waec: null, ges_emis: "9876543210" });
+    const mozambique = { school_codes: [{ code: "ministry", label: "Código da Escola" }] } as unknown as ApiCountry;
+    assert.deepEqual(apiCodes(mozambique, "0010712", "12345"), { ministry: "12345" }, "no WAEC code where the country has none");
+  });
+
+  test("a school from the server reads like a demo school", () => {
+    const row = toSchool(school);
+    assert.equal(row.shortName, "RSHS");
+    assert.equal(row.waecCode, "0010712");
+    assert.equal(row.emisCode, "9876543210");
+    assert.equal(row.regionId, "gar");
+    assert.equal(row.website, undefined);
+    assert.deepEqual(row.computed, { students: 812, teachers: 41 });
+    assert.equal(row.aiTutor, true);
+    assert.deepEqual(row.administrators, [{ id: "VXNlcjoy", name: "Ama Owusu", email: "ama@ridgeview.edu.gh", phone: null, status: "invited", lastActive: null }]);
+  });
+
+  test("the server's field messages land under cp's form fields", () => {
+    const e = new ApiError(422, "VALIDATION_FAILED", "Check the form.", [
+      { field: "codes.waec", messages: ["That WAEC code is taken."] },
+      { field: "codes.ges_emis", messages: ["That code is taken."] },
+      { field: "admin.email", messages: ["Already used."] },
+      { field: "short_name", messages: ["Too long."] },
+      { field: "sessions.1.start_date", messages: ["Overlaps."] },
+    ]);
+    assert.deepEqual(formErrors(e), { waecCode: "That WAEC code is taken.", emisCode: "That code is taken.", adminEmail: "Already used.", shortName: "Too long.", "sessions.1.startDate": "Overlaps." });
+  });
+});
+
+describe("errors from the server", () => {
+  test("the envelope becomes an ApiError with its code and message", () => {
+    const e = toApiError(403, { error: { code: "SCHOOL_CLOSED", message: "Ridgeview is suspended.", details: [] } });
+    assert.equal(e.code, "SCHOOL_CLOSED");
+    assert.equal(e.message, "Ridgeview is suspended.");
+    assert.equal(e.status, 403);
+  });
+
+  test("no answer at all reads as a connection problem", () => {
+    assert.equal(toApiError(0, null).code, "NETWORK");
+    assert.equal(toApiError(502, "<html>").code, "UNEXPECTED");
+  });
+});
+
+describe("the signed-in account", () => {
+  const me: Me = {
+    id: "VXNlcjox",
+    name: "Kofi Boateng",
+    email: "kofi@techmawu.com",
+    username: "kboateng",
+    phone: null,
+    locale: "en",
+    timezone: null,
+    avatar_color: "#0ea5e9",
+    role: { id: "Um9sZToy", key: "country_admin", name: "Country Administrator", scope: "platform" },
+    portal: "super-admin",
+    permissions: ["schools.view", "schools.create"],
+    school_id: null,
+    country_scope: { id: "Q291bnRyeTox", code: "GH", name: "Ghana" },
+    workspaces: [],
+    two_factor: { enabled: false, required: true },
+  };
+
+  test("reads like cp's current user, with the country as cp's own id", () => {
+    const user = currentUserFrom(me);
+    assert.equal(user.portal, "super-admin");
+    assert.equal(user.countryScope, "gh");
+    assert.equal(user.user.countryId, "gh");
+    assert.equal(user.roles[0]!.system, true);
+    assert.equal(user.roles[0]!.scope, "platform");
+    assert.ok(user.can("schools.create"));
+    assert.ok(user.can(["schools.delete", "schools.view"]));
+    assert.ok(!user.can("schools.delete"));
+    assert.deepEqual(user.twoFactor, { enabled: false, required: true });
+  });
+
+  test("everyone else is not limited to a country", () => {
+    assert.equal(currentUserFrom({ ...me, country_scope: null }).countryScope, null);
+  });
+});

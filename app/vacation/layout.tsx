@@ -9,9 +9,16 @@ import { FullPageLoader } from "@/components/common/full-page-loader";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { useCountryFromLink } from "@/components/vacation/country-picker";
 import { useVacationCountry } from "@/lib/vacation";
+import { API_MODE } from "@/lib/api/mode";
+import { NotOnServerPage } from "@/components/api/not-on-server";
+
+/** Vacation Classes: on the server this area hasn't opened yet, so it never shows demo data. */
+export default function VacationLayout({ children }: { children: React.ReactNode }) {
+  return API_MODE ? <NotOnServerPage /> : <DemoVacationLayout>{children}</DemoVacationLayout>;
+}
 
 /** Public Vacation Classes site (spec section 49.1.2) — no sign-in required. */
-export default function VacationLayout({ children }: { children: React.ReactNode }) {
+function DemoVacationLayout({ children }: { children: React.ReactNode }) {
   const hydrated = useHydrated();
   const me = useCurrentUser();
   const { country } = useVacationCountry();

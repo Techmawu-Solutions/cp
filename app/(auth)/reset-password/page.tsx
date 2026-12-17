@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LinkButton } from "@/components/common/link-button";
 import { useStore } from "@/lib/store";
+import { API_MODE } from "@/lib/api/mode";
+import { ApiResetPassword } from "@/components/api/password-forms";
 
 const schema = z
   .object({
@@ -22,9 +24,7 @@ const schema = z
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense>
-      <ResetForm />
-    </Suspense>
+    <Suspense>{API_MODE ? <ApiResetPassword /> : <ResetForm />}</Suspense>
   );
 }
 

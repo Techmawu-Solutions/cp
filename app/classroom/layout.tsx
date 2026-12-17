@@ -7,9 +7,16 @@ import { PORTAL_HOME, useCurrentUser } from "@/lib/session";
 import { requiredPermissions } from "@/lib/route-permissions";
 import { AccessDenied } from "@/components/layout/app-shell";
 import { FullPageLoader } from "@/components/common/full-page-loader";
+import { API_MODE } from "@/lib/api/mode";
+import { NotOnServerPage } from "@/components/api/not-on-server";
+
+/** Live classroom: on the server this area hasn't opened yet, so it never shows demo data. */
+export default function ClassroomLayout({ children }: { children: React.ReactNode }) {
+  return API_MODE ? <NotOnServerPage /> : <DemoClassroomLayout>{children}</DemoClassroomLayout>;
+}
 
 /** Full-screen classroom shell (no sidebar), with its own sign-in guard. */
-export default function ClassroomLayout({ children }: { children: React.ReactNode }) {
+function DemoClassroomLayout({ children }: { children: React.ReactNode }) {
   const hydrated = useHydrated();
   const me = useCurrentUser();
   const router = useRouter();

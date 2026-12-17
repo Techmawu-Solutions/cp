@@ -1,20 +1,30 @@
 "use client";
 
 import { useMemo } from "react";
-import { useStore } from "@/lib/store";
+import { useHydrated, useStore } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
+import { API_MODE, usesApi } from "@/lib/api/mode";
+import { currentUserFrom, useMe } from "@/lib/api/identity";
 import type { AcademicSession, ID, Role, School, Student, Teacher, User } from "@/lib/types";
 import { countryScopeOf } from "@/lib/country-scope";
 
 export type Portal = "super-admin" | "school" | "teacher" | "student" | "parent";
 
 export const PORTAL_HOME: Record<Portal, string> = {
-  "super-admin": "/super-admin/dashboard",
+  // On the server, the Super Admin starts on the first screen that runs there (cpback BACKEND_PLAN.md section 22).
+  "super-admin": usesApi("schools") ? "/super-admin/schools" : "/super-admin/dashboard",
   school: "/school/dashboard",
   teacher: "/teacher/dashboard",
   student: "/student/dashboard",
   parent: "/parent/dashboard",
 };
+
+/** Where to go after sign-in: the requested page, unless it belongs to another portal (e.g. left over from the previous user). */
+export function destinationAfterSignIn(next: string | null, portal: Portal): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return PORTAL_HOME[portal];
+  const other = (Object.keys(PORTAL_HOME) as Portal[]).some((p) => p !== portal && (next === `/${p}` || next.startsWith(`/${p}/`)));
+  return other ? PORTAL_HOME[portal] : next;
+}
 
 /** Built-in roles map to their portal; custom roles fall back on scope (spec section 9). */
 export function portalFor(roles: Role[]): Portal {
@@ -35,9 +45,22 @@ export interface CurrentUser {
   /** The one country a country administrator is limited to; null means every country (spec section 9.2). */
   countryScope: ID | null;
   can: (perm: string | string[]) => boolean;
+  /** Two-step sign-in, from the server; the demo has none. */
+  twoFactor?: { enabled: boolean; required: boolean };
 }
 
-export function useCurrentUser(): CurrentUser | null {
+/** The signed-in account. Chosen once, at build time: the server's account in API mode, the demo store's otherwise. */
+export const useCurrentUser: () => CurrentUser | null = API_MODE ? useApiCurrentUser : useDemoCurrentUser;
+
+/** Whether the app knows yet who is signed in: the server has answered, or the demo store has loaded. */
+export const useSessionReady: () => boolean = API_MODE ? () => !useMe().isPending : useHydrated;
+
+function useApiCurrentUser(): CurrentUser | null {
+  const { data } = useMe();
+  return useMemo(() => (data ? currentUserFrom(data) : null), [data]);
+}
+
+function useDemoCurrentUser(): CurrentUser | null {
   const userId = useStore((s) => s.userId);
   const users = useStore((s) => s.users);
   const roles = useStore((s) => s.roles);
@@ -61,7 +84,17 @@ export function useCurrentUser(): CurrentUser | null {
  * The tenant the current user is working in. School users are pinned to their
  * own school; the Super Admin only has a tenant while "entered" into one.
  */
-export function useTenant(): { schoolId: ID | null; school: School | null; isImpersonating: boolean; workspaces: School[] } {
+type Tenant = { schoolId: ID | null; school: School | null; isImpersonating: boolean; workspaces: School[] };
+
+export const useTenant: () => Tenant = API_MODE ? useApiTenant : useDemoTenant;
+
+/** On the server, a school user's school; the school's own record arrives with the school screens in a later phase. */
+function useApiTenant(): Tenant {
+  const schoolId = useCurrentUser()?.user.schoolId ?? null;
+  return useMemo(() => ({ schoolId, school: null, isImpersonating: false, workspaces: [] }), [schoolId]);
+}
+
+function useDemoTenant(): Tenant {
   const me = useCurrentUser();
   const actingSchoolId = useStore((s) => s.actingSchoolId);
   const workspaceSchoolId = useStore((s) => s.workspaceSchoolId);

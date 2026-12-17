@@ -11,12 +11,19 @@ import { LinkButton } from "@/components/common/link-button";
 import { activateAccount, checkSignInSlip } from "@/lib/actions";
 import { newPasswordProblem } from "@/lib/activation";
 import { useHydrated } from "@/lib/store";
+import { API_MODE } from "@/lib/api/mode";
+import { NotOnServer } from "@/components/api/not-on-server";
+
+/** Sign-in slips arrive on the server with students, in a later phase; until then the page says so. */
+export default function ActivatePage() {
+  return API_MODE ? <NotOnServer home="/login" /> : <DemoActivatePage />;
+}
 
 /**
  * First sign-in with a sign-in slip (spec section 10.1): username and one-time
  * code, then the student's own password.
  */
-export default function ActivatePage() {
+function DemoActivatePage() {
   const hydrated = useHydrated();
   const router = useRouter();
   const [username, setUsername] = useState("");

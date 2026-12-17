@@ -14,7 +14,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { LinkButton } from "@/components/common/link-button";
 import { useHydrated, useStore } from "@/lib/store";
-import { PORTAL_HOME, portalFor, useCurrentUser } from "@/lib/session";
+import { destinationAfterSignIn, portalFor, useCurrentUser } from "@/lib/session";
+import { API_MODE } from "@/lib/api/mode";
+import { ApiSignInForm } from "@/components/api/sign-in-form";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 import { schoolSignInCodes, signInNameFor } from "@/lib/usernames";
 import { DEMO_PASSWORD } from "@/lib/data/seed";
@@ -26,19 +28,10 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-/** Where to go after sign-in: the requested page, unless it belongs to another portal (e.g. left over from the previous user). */
-function destination(next: string | null, portal: keyof typeof PORTAL_HOME) {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return PORTAL_HOME[portal];
-  const other = (Object.keys(PORTAL_HOME) as (keyof typeof PORTAL_HOME)[]).some((p) => p !== portal && (next === `/${p}` || next.startsWith(`/${p}/`)));
-  return other ? PORTAL_HOME[portal] : next;
-}
+const destination = destinationAfterSignIn;
 
 export default function LoginPage() {
-  return (
-    <Suspense>
-      <LoginForm />
-    </Suspense>
-  );
+  return <Suspense>{API_MODE ? <ApiSignInForm /> : <LoginForm />}</Suspense>;
 }
 
 function LoginForm() {

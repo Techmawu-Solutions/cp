@@ -9,8 +9,14 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LinkButton } from "@/components/common/link-button";
 import { useStore } from "@/lib/store";
+import { API_MODE } from "@/lib/api/mode";
+import { ApiForgotPassword } from "@/components/api/password-forms";
 
 export default function ForgotPasswordPage() {
+  return API_MODE ? <ApiForgotPassword /> : <DemoForgotPassword />;
+}
+
+function DemoForgotPassword() {
   const users = useStore((s) => s.users);
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<{ email: string; token: string | null } | null>(null);

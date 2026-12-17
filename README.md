@@ -61,7 +61,24 @@ Nothing is built on the server.
 | `VPS_DEPLOY_PATH` | `/home/admin/apps/cp-classroom`. This must be **outside** `public_html`: nginx serves files there directly, which would expose the server's code. The deploy refuses a `public_html` path. |
 | `VPS_APP_URL` | `https://classroom.techmawu.com` |
 | `VPS_APP_PORT` | optional; the local port, default `3100` |
-| `VPS_BUILD_ENV` | optional; `KEY=value` lines for the VPS build only, such as `NEXT_PUBLIC_DEMO_SYNC_URL=…` once the shared data exists |
+| `VPS_BUILD_ENV` | optional; `KEY=value` lines for the VPS build only. `NEXT_PUBLIC_DATA_SOURCE=api` puts the working version on the platform's server (see below) |
+
+**Real data, part by part** (spec section 65.2.1). `NEXT_PUBLIC_DATA_SOURCE` decides where the data comes from, when the app is built:
+
+| Value | Data |
+|---|---|
+| not set, empty or `mock` | the in-browser demo data, demo accounts and every page. Vercel always builds this way |
+| `api` | every part that runs on the server so far (today: signing in and the Super Administrator's school screens). Every other page shows a "not open yet" notice instead of demo data |
+| `api:schools` | only the parts named, comma-separated (`identity`, `schools`). Signing in always comes with any of them |
+
+`NEXT_PUBLIC_API_URL` names the server (default `https://classapi.techmawu.com`). Set both only in cp-classroom's `VPS_BUILD_ENV`, for example:
+
+```text
+NEXT_PUBLIC_DATA_SOURCE=api
+NEXT_PUBLIC_API_URL=https://classapi.techmawu.com
+```
+
+The browser signs in with the server's session cookie, so the server must list this app's address (cpback `.env`: `SANCTUM_STATEFUL_DOMAINS`, `CORS_ALLOWED_ORIGINS`, `SESSION_DOMAIN=.techmawu.com`, `FRONTEND_URL`). To try it locally, run cpback on http://localhost:8000 and start cp with `NEXT_PUBLIC_DATA_SOURCE=api NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev`. The typed client in `lib/api/schema.d.ts` is generated from cpback's `docs/openapi.json` with `npm run api:types`.
 
 It uses the organisation secrets `VPS_HOST`, `VPS_PORT`, `VPS_SSH_KEY` and `VPS_USER`, which cpback uses too. Give **cp-classroom** access to them (organisation Settings, Secrets and variables, Actions, each secret, Repository access). **Don't give public cp access.**
 

@@ -10,6 +10,8 @@ import { ExportButton } from "@/components/tables/export-button";
 import { StatusBadge } from "@/components/common/status-badge";
 import { SchoolLogo } from "@/components/common/user-avatar";
 import { RequirePermission } from "@/components/layout/app-shell";
+import { usesApi } from "@/lib/api/mode";
+import { ApiSchools } from "@/components/api/schools-list";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
 import { schoolStats } from "@/lib/analytics";
@@ -24,9 +26,7 @@ import { countryById } from "@/lib/data/geography";
 
 export default function SchoolsPage() {
   return (
-    <RequirePermission perm="schools.view">
-      <Schools />
-    </RequirePermission>
+    <RequirePermission perm="schools.view">{usesApi("schools") ? <ApiSchools /> : <Schools />}</RequirePermission>
   );
 }
 

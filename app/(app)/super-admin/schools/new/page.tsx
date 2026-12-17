@@ -30,6 +30,14 @@ import type { SchoolType } from "@/lib/types";
 import { COUNTRY_OPTIONS, countryById, DEFAULT_COUNTRY, districtById, districtsOf, labelWord, regionById, regionsOf } from "@/lib/data/geography";
 import { fmtDateLong } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
+import { usesApi } from "@/lib/api/mode";
+import { ApiError } from "@/lib/api/client";
+import { formErrors, onboardSchool as onboardOnServer, useApiCountries } from "@/lib/api/schools";
+
+/** On the server, the server checks that codes and the administrator's email are unique. */
+const ON_SERVER = usesApi("schools");
+const NOTHING_TAKEN = { waec: new Set<string>(), emis: new Set<string>(), emails: new Set<string>() };
 
 const STEPS = ["Location", "School", "Codes", "Administrator", "Academic year", "Sessions", "Activate"] as const;
 
@@ -112,7 +120,11 @@ function Wizard() {
   const scope = useCurrentUser()?.countryScope ?? null;
   const y = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
 
-  const taken = useMemo(() => ({ ...takenSchoolCodes(schools), emails: new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))) }), [schools, users]);
+  const taken = useMemo(() => (ON_SERVER ? NOTHING_TAKEN : { ...takenSchoolCodes(schools), emails: new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))) }), [schools, users]);
+  const queries = useQueryClient();
+  const serverCountries = useApiCountries();
+  // On the server, only the countries it holds reference data for can be chosen.
+  const countryOptions = ON_SERVER ? COUNTRY_OPTIONS.filter((o) => serverCountries.data?.some((c) => c.code === countryById(o.value)?.code)) : COUNTRY_OPTIONS;
   const form = useForm<Values>({
     resolver: (values, context, options) =>
       zodResolver(schemaFor(values.countryId, values.categories, taken).refine((v) => !taken.emails.has(v.adminEmail.toLowerCase()), { message: "A user with this email already exists", path: ["adminEmail"] }))(values, context, options),
@@ -192,8 +204,46 @@ function Wizard() {
     if (!form.getFieldState("parentAccess").isDirty) form.setValue("parentAccess", parentAccessDefault(categories));
   };
 
+  /** On the server: one request; its field messages go back under the right fields, on the first step that has one. */
+  const createOnServer = async (vals: Values) => {
+    if (!serverCountries.data) return toast.error("The platform's country list hasn't loaded yet. Try again in a moment.");
+    try {
+      const school = await onboardOnServer(queries, serverCountries.data, {
+        name: vals.name,
+        shortName: vals.shortName.toUpperCase(),
+        categories: vals.categories,
+        ownership: vals.ownership,
+        parentAccess: vals.parentAccess,
+        countryId: vals.countryId,
+        regionId: vals.regionId,
+        districtId: vals.districtId,
+        address: vals.address,
+        phone: vals.phone,
+        email: vals.email,
+        website: vals.website || undefined,
+        waecCode: vals.waecCode,
+        emisCode: vals.emisCode,
+        admin: { name: vals.adminName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
+        year: { name: vals.yearName, startDate: vals.yearStart, endDate: vals.yearEnd, structure: vals.structure },
+        sessions: vals.sessions,
+        activeIndex: vals.activeIndex,
+        activate: vals.activate,
+      });
+      toast.success(`${school.name} created`, { description: vals.activate ? "The school is active and its administrator has been invited." : "The school is pending activation." });
+      router.push(`/super-admin/schools/${school.id}`);
+    } catch (err) {
+      const fields = err instanceof ApiError ? formErrors(err) : {};
+      const keys = Object.keys(fields);
+      for (const k of keys) form.setError(k as keyof Values, { message: fields[k] });
+      const firstStep = STEP_FIELDS.findIndex((f) => f.some((k) => keys.some((key) => key === k || key.startsWith(`${k}.`))));
+      if (firstStep >= 0) setStep(firstStep);
+      toast.error(err instanceof ApiError ? err.message : "The school couldn't be created. Try again.");
+    }
+  };
+
   const submit = form.handleSubmit(
     (vals) => {
+      if (ON_SERVER) return createOnServer(vals);
       const school = onboardSchool({
         school: { name: vals.name, shortName: vals.shortName.toUpperCase(), categories: vals.categories, ownership: vals.ownership, parentAccess: vals.parentAccess, countryId: vals.countryId, waecCode: vals.waecCode, emisCode: vals.emisCode, regionId: vals.regionId, districtId: vals.districtId, address: vals.address, phone: vals.phone, email: vals.email, website: vals.website || undefined },
         admin: { name: vals.adminName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
@@ -239,7 +289,7 @@ function Wizard() {
                 <StepIntro title="Location" text="Start with the country. The school's codes, phone numbers and usual school year follow it.">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Country" required className="sm:col-span-2" hint={scope ? "You add schools in the country you look after." : undefined}>
-                      <AppSelect value={v.countryId} onChange={setCountry} options={COUNTRY_OPTIONS} aria-label="Country" disabled={!!scope} />
+                      <AppSelect value={v.countryId} onChange={setCountry} options={countryOptions} aria-label="Country" disabled={!!scope} />
                     </Field>
                     <Field label={country.regionLabel} error={e.regionId?.message} required>
                       <Controller control={form.control} name="regionId" render={({ field }) => <AppSelect value={field.value} onChange={(val) => (field.onChange(val), form.setValue("districtId", ""))} options={regionsOf(v.countryId).map((r) => ({ value: r.id, label: r.name }))} placeholder={`Select ${labelWord(country.regionLabel)}`} aria-label={country.regionLabel} />} />
@@ -420,7 +470,7 @@ function Wizard() {
                     Continue <ChevronRight />
                   </Button>
                 ) : (
-                  <Button type="button" onClick={submit}>
+                  <Button type="button" onClick={submit} disabled={form.formState.isSubmitting}>
                     <Rocket /> {v.activate ? "Create & activate school" : "Create school"}
                   </Button>
                 )}

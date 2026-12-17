@@ -15,6 +15,16 @@ import { useRouter } from "next/navigation";
 import { ActiveSessionBadge } from "@/components/academic/active-session-badge";
 import { LiveDot } from "@/components/classroom/live-badge";
 import { useLiveNow } from "@/lib/live";
+import { API_MODE, pageOnServer } from "@/lib/api/mode";
+
+/** On the server, the menu lists only the pages that already run there (cpback BACKEND_PLAN.md section 17). */
+function onServerOnly(items: NavItem[]): NavItem[] {
+  return items.flatMap((item): NavItem[] => {
+    const children = item.children ? onServerOnly(item.children) : undefined;
+    if (children?.length) return [{ ...item, children }];
+    return pageOnServer(item.href.split("?")[0]!) ? [{ ...item, children: undefined }] : [];
+  });
+}
 
 /**
  * Side navigation (spec section 50.1). `collapsed` renders a compact icon rail with
@@ -28,7 +38,8 @@ export function SidebarNav({ portal, onNavigate, collapsed = false }: { portal: 
   const { school } = useTenant();
   // Re-sorts when the interface language changes, so an A–Z menu stays A–Z in that language.
   useSyncExternalStore(subscribeLanguage, languageVersion, () => 0);
-  const items = filterNav(NAV[portal], (p) => !!me?.can(p), { isVacation: school?.kind === "vacation", parentAccess: !!school?.parentAccess, aiTutor: !!school?.aiTutor, countryId: me?.countryScope, labelOf: translateDocument, fixedOrder: FIXED_ORDER.has(portal) });
+  const all = filterNav(NAV[portal], (p) => !!me?.can(p), { isVacation: school?.kind === "vacation", parentAccess: !!school?.parentAccess, aiTutor: !!school?.aiTutor, countryId: me?.countryScope, labelOf: translateDocument, fixedOrder: FIXED_ORDER.has(portal) });
+  const items = API_MODE ? onServerOnly(all) : all;
   const liveCount = useLiveNow().sessions.length;
 
   return (

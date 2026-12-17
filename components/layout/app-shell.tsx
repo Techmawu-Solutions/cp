@@ -21,9 +21,11 @@ import { FullPageLoader } from "@/components/common/full-page-loader";
 import { LinkButton } from "@/components/common/link-button";
 import { LiveClassAlerts } from "@/components/classroom/live-class-alerts";
 import { SchoolTheme } from "@/components/school/school-theme";
-import { useHydrated, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { vacationLabel } from "@/lib/vacation";
-import { PORTAL_HOME, useCurrentUser, useTenant, type Portal } from "@/lib/session";
+import { PORTAL_HOME, useCurrentUser, useSessionReady, useTenant, type Portal } from "@/lib/session";
+import { API_MODE, pageOnServer } from "@/lib/api/mode";
+import { NotOnServer } from "@/components/api/not-on-server";
 import { requiredPermissions } from "@/lib/route-permissions";
 import { outsideCountry } from "@/lib/country-scope";
 import { countryById } from "@/lib/data/geography";
@@ -41,9 +43,9 @@ export function portalOfPath(pathname: string): Portal | null {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const hydrated = useHydrated();
-  // Live classes end by themselves when their time is up, even if the teacher's connection dropped.
-  useLiveAutoEnd(hydrated);
+  const hydrated = useSessionReady();
+  // Live classes end by themselves when their time is up, even if the teacher's connection dropped. Demo data only.
+  useLiveAutoEnd(hydrated && !API_MODE);
   const me = useCurrentUser();
   const { school, isImpersonating } = useTenant();
   const pathname = usePathname();
@@ -69,8 +71,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (navigatingTo && pathname === navigatingTo) setNavigatingTo(null);
   }, [navigatingTo, pathname, setNavigatingTo]);
+  // Platform staff must turn on two-step sign-in before anything else (cpback BACKEND_PLAN.md section 7).
+  const mustSetUpTwoFactor = !!me?.twoFactor?.required && !me.twoFactor.enabled;
+  useEffect(() => {
+    if (mustSetUpTwoFactor) router.replace("/two-factor");
+  }, [mustSetUpTwoFactor, router]);
 
-  if (!hydrated || !me || (navigatingTo && pathname !== navigatingTo)) return <FullPageLoader />;
+  if (!hydrated || !me || mustSetUpTwoFactor || (navigatingTo && pathname !== navigatingTo)) return <FullPageLoader />;
 
   const pathPortal = portalOfPath(pathname);
   // The Super Admin may use the school portal only while "entered" into a school.
@@ -81,7 +88,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const needed = requiredPermissions(pathname);
   const lacksPermission = !denied && !!needed && !me.can(needed);
   // Country administrators: platform-wide pages and other countries' schools are refused by address too (spec section 9.2).
-  const otherCountry = !denied && outsideCountry(pathname, me.countryScope, schools);
+  // On the server, the server itself refuses other countries' schools.
+  const otherCountry = !denied && !API_MODE && outsideCountry(pathname, me.countryScope, schools);
+  // On the server, only the pages that have moved there open; the rest would show demo data (cpback BACKEND_PLAN.md section 17).
+  const notOnServer = API_MODE && !denied && !pageOnServer(pathname);
   const navPortal: Portal = canEnterSchool ? "school" : me.portal;
   // School admins must complete a partially imported profile before anything else (spec section 5.2).
   const missing = school && navPortal === "school" ? missingProfileFields(school) : [];
@@ -89,8 +99,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <LiveClassAlerts />
-      <SchoolTheme />
+      {!API_MODE && <LiveClassAlerts />}
+      {!API_MODE && <SchoolTheme />}
       <aside className={cn("app-sidebar sticky top-0 hidden h-screen shrink-0 border-r bg-sidebar transition-[width] duration-200 lg:block print:hidden", collapsed ? "w-16" : "w-64")}>
         <Suspense>
           <SidebarNav portal={navPortal} collapsed={collapsed} />
@@ -147,8 +157,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="ml-auto flex shrink-0 items-center sm:gap-1">
             {/* On phones the language shows as its icon only, leaving room for the school's name. */}
             <LanguageSwitcher className="max-sm:px-1.5 max-sm:[&>span]:hidden" />
-            <MessageBell />
-            <NotificationBell />
+            {!API_MODE && <MessageBell />}
+            {!API_MODE && <NotificationBell />}
             <UserMenu />
           </div>
         </header>
@@ -158,7 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               This school&apos;s profile is incomplete ({missing.map((m) => m.label).join(", ")}). Its administrator will be asked to complete it on sign-in.
             </p>
           )}
-          {denied ? <AccessDenied home={PORTAL_HOME[me.portal]} superAdminOnSchool={me.portal === "super-admin" && pathPortal === "school" && !me.countryScope} /> : lacksPermission ? <AccessDenied home={PORTAL_HOME[me.portal]} message={NO_PERMISSION} /> : otherCountry ? <AccessDenied home={PORTAL_HOME[me.portal]} message={OUTSIDE_COUNTRY} /> : mustCompleteProfile && school ? <ProfileGate school={school} /> : children}
+          {notOnServer ? <NotOnServer name={me.user.name} home={pageOnServer(PORTAL_HOME[me.portal]) ? PORTAL_HOME[me.portal] : undefined} /> : denied ? <AccessDenied home={PORTAL_HOME[me.portal]} superAdminOnSchool={me.portal === "super-admin" && pathPortal === "school" && !me.countryScope} /> : lacksPermission ? <AccessDenied home={PORTAL_HOME[me.portal]} message={NO_PERMISSION} /> : otherCountry ? <AccessDenied home={PORTAL_HOME[me.portal]} message={OUTSIDE_COUNTRY} /> : mustCompleteProfile && school ? <ProfileGate school={school} /> : children}
         </main>
       </div>
     </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LogOut, Monitor, Moon, RefreshCw, Sun, UserRound, Settings, Users } from "lucide-react";
+import { KeyRound, LogOut, Monitor, Moon, RefreshCw, Sun, UserRound, Settings, Users } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import {
@@ -24,6 +25,8 @@ import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
 import { DEMO_PASSWORD } from "@/lib/data/seed";
 import { useUi } from "@/lib/ui-store";
 import { signInNameFor } from "@/lib/usernames";
+import { API_MODE } from "@/lib/api/mode";
+import { signOut } from "@/lib/api/identity";
 
 export function UserMenu() {
   const me = useCurrentUser();
@@ -33,6 +36,7 @@ export function UserMenu() {
   const login = useStore((s) => s.login);
   const roles = useStore((s) => s.roles);
   const users = useStore((s) => s.users);
+  const queries = useQueryClient();
   if (!me) return null;
 
   const switchTo = (email: string) => {
@@ -62,13 +66,23 @@ export function UserMenu() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <WorkspaceMenuItems />
-        <DropdownMenuItem onClick={() => router.push("/profile")}>
-          <UserRound /> Profile
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => router.push("/settings")}>
-          <Settings /> Preferences
-        </DropdownMenuItem>
+        {/* On the server, profile and preferences open with their own phase; the demo keeps them. */}
+        {!API_MODE && (
+          <>
+            <WorkspaceMenuItems />
+            <DropdownMenuItem onClick={() => router.push("/profile")}>
+              <UserRound /> Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push("/settings")}>
+              <Settings /> Preferences
+            </DropdownMenuItem>
+          </>
+        )}
+        {API_MODE && me.twoFactor && !me.twoFactor.enabled && (
+          <DropdownMenuItem onClick={() => router.push("/two-factor")}>
+            <KeyRound /> Turn on two-step sign-in
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Sun /> Theme
@@ -85,34 +99,45 @@ export function UserMenu() {
             </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <Users /> Switch demo account
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-72">
-            {DEMO_ACCOUNTS.map((a) => (
-              <DropdownMenuItem key={a.email} onClick={() => switchTo(a.email)} disabled={a.email === me.user.email}>
-                <div>
-                  <p className="text-sm">{a.label}</p>
-                  <p className="text-xs text-muted-foreground">{a.description}</p>
-                </div>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+        {!API_MODE && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Users /> Switch demo account
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-72">
+              {DEMO_ACCOUNTS.map((a) => (
+                <DropdownMenuItem key={a.email} onClick={() => switchTo(a.email)} disabled={a.email === me.user.email}>
+                  <div>
+                    <p className="text-sm">{a.label}</p>
+                    <p className="text-xs text-muted-foreground">{a.description}</p>
+                  </div>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => {
-            useStore.getState().resetDemo();
-            router.push("/login");
-            toast.success("Demo data reset");
-          }}
-        >
-          <RefreshCw /> Reset demo data
-        </DropdownMenuItem>
+        {!API_MODE && (
+          <DropdownMenuItem
+            onClick={() => {
+              useStore.getState().resetDemo();
+              router.push("/login");
+              toast.success("Demo data reset");
+            }}
+          >
+            <RefreshCw /> Reset demo data
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           variant="destructive"
           onClick={() => {
+            if (API_MODE) {
+              // The server ends the session; the app forgets the account either way.
+              signOut(queries)
+                .catch(() => undefined)
+                .finally(() => router.push("/login"));
+              return;
+            }
             logout();
             router.push("/login");
           }}

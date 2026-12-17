@@ -4123,6 +4123,16 @@ Besides the public demo on Vercel, the same product runs as a **working version*
 - **The working version keeps its own data.** It doesn't share the public demo's data and isn't reset every day. The Super Administrator can still reset it. Until the shared data (section 65.1) is built, it keeps data in each browser, as the demo does today.
 - **It moves to real data first:** as the API takes over each part of the product, the working version uses it, while the public demo stays on demo data.
 
+### 65.2.1 The first parts on real data
+
+The working version moves onto real data one part at a time. The first parts are signing in and the Super Administrator's school screens.
+
+- **Signing in** uses real accounts: the same sign-in names as section 10.1, then a code from an authenticator app for accounts with two-step sign-in. Forgotten-password and invitation links lead to a page where the person chooses their password. There are no demo accounts, no demo account switcher and no "Reset demo data".
+- **Two-step sign-in.** The Super Administrator and Country Administrators must turn it on before they can do anything else: they confirm their password, scan a code with an authenticator app, type the code it shows, and save ten one-time recovery codes. Everyone else can turn it on from the account menu.
+- **Schools.** The Super Administrator, and Country Administrators for their own country, see the school list, add schools, and open a school to edit its profile, change its status, set parent access, Katon AI Tutor and progression, add administrators and read its activity. Bulk school import, a school's academic sessions and analytics, and opening a school's workspace come later.
+- **Everything else says it isn't open yet.** A page that hasn't moved to real data shows a short notice instead of demo data, and the menu lists only the pages that are open, so a real account never sees or changes demo records. This includes the live classroom, the course player, Vacation Classes and sign-in slips.
+- **The public demo doesn't change.** It keeps its demo data, demo accounts and every page.
+
 ---
 
 # 66. Future Production Architecture
@@ -4535,3 +4545,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Working version on the platform's server**: the same product, from the same code, also runs at classroom.techmawu.com with its own data, alongside the public demo on Vercel; every change reaches both | 65.2 |
 | Dec 2026 | **Vacation Classes bulk registration** (planned): upload a list of students, see the amount worked out per student and in total, and pay for the whole group at once; one receipt, sign-in slips for new students, and groups shown to coordinators | 49.1.4.1, 58, 58.1 |
 | Dec 2026 | **Two-step sign-in, password resets and invitations; undo a wrong activation**: the Super Administrator and Country Administrators must use an authenticator app after their password (optional for everyone else, with recovery codes); forgotten-password links and invitation emails; the Super Administrator can undo making a session active for 24 hours if nothing has been recorded in it yet. The database gains each school's place, the mobile app's sign-in tokens, a username counter and audit details | 6.5, 10.1, 58.1 |
+| Dec 2026 | **First parts of the working version on real data**: real sign-in with two-step sign-in (set-up page, recovery codes), password reset and invitation pages, and the Super Administrator's school list, Add School and school page; pages not yet on real data show a notice instead of demo data, and the menu lists only the open pages. The public demo is unchanged | 10.1, 65.2.1 |

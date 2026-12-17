@@ -1,0 +1,54 @@
+/**
+ * Where cp's data comes from (cpback BACKEND_PLAN.md section 17, Step 2).
+ *
+ * NEXT_PUBLIC_DATA_SOURCE, read at build time:
+ * - unset, "" or "mock": the in-browser demo data, exactly as before. The
+ *   public Vercel demo always builds this way.
+ * - "api": every area that runs on the platform's server so far.
+ * - "api:identity,schools": just those areas while they move across.
+ *
+ * Only cp-classroom's VPS_BUILD_ENV repository variable sets it. Signing in
+ * is always on the server once any area is, because every request needs the
+ * real session. NEXT_PUBLIC_API_URL names the server (classapi.techmawu.com
+ * by default).
+ */
+
+export const API_AREAS = ["identity", "schools"] as const;
+export type ApiArea = (typeof API_AREAS)[number];
+
+export function parseDataSource(raw: string | undefined): ReadonlySet<ApiArea> {
+  const value = (raw ?? "").trim().toLowerCase();
+  if (value === "" || value === "mock") return new Set();
+  if (value === "api") return new Set(API_AREAS);
+  if (!value.startsWith("api:")) return new Set();
+  const named = value
+    .slice(4)
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s): s is ApiArea => (API_AREAS as readonly string[]).includes(s));
+  return named.length ? new Set<ApiArea>(["identity", ...named]) : new Set();
+}
+
+const AREAS = parseDataSource(process.env.NEXT_PUBLIC_DATA_SOURCE);
+
+/** True when cp runs against the server: real accounts, no demo data. */
+export const API_MODE = AREAS.size > 0;
+
+export const usesApi = (area: ApiArea) => AREAS.has(area);
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
+
+/**
+ * The pages that already run on the server. In API mode every other page
+ * shows a notice instead of the demo data, so real accounts never see or
+ * write demo records.
+ */
+export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = AREAS): boolean {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (areas.has("schools")) {
+    if (path === "/super-admin/schools" || path === "/super-admin/schools/new") return true;
+    // A school's own page; the bulk import arrives with the other imports.
+    if (/^\/super-admin\/schools\/[^/]+$/.test(path) && path !== "/super-admin/schools/import") return true;
+  }
+  return false;
+}
