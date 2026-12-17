@@ -87,7 +87,8 @@ export function ApiSignInForm() {
       <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
       <p className="mt-1 text-sm text-muted-foreground">Use the account your school or the platform administrator gave you.</p>
 
-      <form onSubmit={form.handleSubmit(submit)} className="mt-8 space-y-4" noValidate>
+      {/* Posted, here and on every form with a password or code: pressed before the page has loaded, the browser sends the form itself, and the password must not end up in the address. */}
+      <form method="post" onSubmit={form.handleSubmit(submit)} className="mt-8 space-y-4" noValidate>
         {error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
@@ -158,7 +159,7 @@ function TwoFactorStep({ challenge, onDone, onExpired }: { challenge: string; on
   };
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form method="post" onSubmit={submit} noValidate>
       <h1 className="text-2xl font-semibold tracking-tight">Two-step sign-in</h1>
       <p className="mt-1 text-sm text-muted-foreground">{useRecovery ? "Enter one of the recovery codes you saved when you set up two-step sign-in. Each code works once." : "Open your authenticator app and enter the 6-digit code for Katon360 Classroom."}</p>
       <div className="mt-8 space-y-2">

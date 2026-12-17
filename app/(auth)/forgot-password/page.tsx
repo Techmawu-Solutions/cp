@@ -56,7 +56,7 @@ function DemoForgotPassword() {
   }
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form method="post" onSubmit={submit} noValidate>
       <h1 className="text-2xl font-semibold tracking-tight">Forgot your password?</h1>
       <p className="mt-1 text-sm text-muted-foreground">Enter your email and we&apos;ll send you a link to reset it.</p>
       <div className="mt-8 space-y-2">

@@ -58,7 +58,7 @@ function ResetForm() {
   }
 
   return (
-    <form
+    <form method="post"
       noValidate
       onSubmit={form.handleSubmit((v) => {
         setPassword(user.id, v.password);

@@ -140,7 +140,7 @@ function SetUp() {
       )}
 
       {!secret ? (
-        <form className="mt-8 space-y-4" noValidate onSubmit={(e) => (e.preventDefault(), run(async () => setSecret(await startTwoFactor(password))))}>
+        <form method="post" className="mt-8 space-y-4" noValidate onSubmit={(e) => (e.preventDefault(), run(async () => setSecret(await startTwoFactor(password))))}>
           <div className="space-y-2">
             <Label htmlFor="password">Your password</Label>
             <Input id="password" type="password" autoComplete="current-password" className="h-10" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -152,7 +152,7 @@ function SetUp() {
           </Button>
         </form>
       ) : (
-        <form
+        <form method="post"
           className="mt-8 space-y-4"
           noValidate
           onSubmit={(e) => {

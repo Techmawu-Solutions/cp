@@ -69,7 +69,7 @@ export default function ActivatePage() {
 
   if (who)
     return (
-      <form onSubmit={finish} noValidate>
+      <form method="post" onSubmit={finish} noValidate>
         <h1 className="text-2xl font-semibold tracking-tight">{`Hello, ${who.firstName}`}</h1>
         <p className="mt-1 text-sm text-muted-foreground">Choose a password you will remember. You will use it with your username from now on.</p>
         <div className="mt-8 space-y-4">
@@ -91,7 +91,7 @@ export default function ActivatePage() {
     );
 
   return (
-    <form onSubmit={check} noValidate>
+    <form method="post" onSubmit={check} noValidate>
       <h1 className="text-2xl font-semibold tracking-tight">First time signing in</h1>
       <p className="mt-1 text-sm text-muted-foreground">Enter the username and one-time code on the sign-in slip from your school, or in the text your guardian received.</p>
       <div className="mt-8 space-y-4">
