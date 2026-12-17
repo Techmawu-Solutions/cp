@@ -146,8 +146,9 @@ CREATE TABLE schools (
   timezone                     VARCHAR(64) NOT NULL,           -- IANA, e.g. Africa/Accra
   currency                     CHAR(3)     NOT NULL,           -- ISO 4217, e.g. GHS
   locale                       VARCHAR(10) NOT NULL DEFAULT 'en',
-  region_id                    BIGINT UNSIGNED NOT NULL,
-  district_id                  BIGINT UNSIGNED NOT NULL,
+  -- NULL until known: an import may leave them out, and the school fills them in at its first sign-in (spec sections 5.1 and 5.2).
+  region_id                    BIGINT UNSIGNED NULL,
+  district_id                  BIGINT UNSIGNED NULL,
   address                      VARCHAR(255) NULL,
   phone                        VARCHAR(20)  NULL,
   email                        VARCHAR(190) NULL,
@@ -2179,7 +2180,7 @@ INSERT INTO countries (id, code, name, currency, default_locale, default_timezon
   (2, 'MZ', 'Mozambique', 'MZN', 'pt', 'Africa/Maputo', 'Province', 'District', 'Southern Africa', '+258', TRUE,  FALSE);
 INSERT INTO school_identifier_schemes (country_id, code, name, pattern, sign_in, prefixes_usernames, required_for) VALUES
   (1, 'waec',     'WAEC code',        '^[0-9]{7}$', TRUE, TRUE,  'SHS,JHS'),
-  (1, 'ges_emis', 'GES EMIS code',    NULL,         TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University'),
+  (1, 'ges_emis', 'GES EMIS code',    '^[0-9]{6,10}$', TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University'),
   (2, 'ministry', 'Código da Escola', NULL,         TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University');
 
 INSERT INTO roles (`key`, name, description, is_system, scope) VALUES

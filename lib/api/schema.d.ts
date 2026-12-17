@@ -41,6 +41,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/academic-sessions/{academicSession}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH academic-sessions/{session}: its name and dates */
+        patch: operations["academicSession.update"];
+        trace?: never;
+    };
+    "/v1/academic-sessions/{academicSession}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST academic-sessions/{session}/activate: closes the one before it */
+        post: operations["academicSession.activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/academic-sessions/{academicSession}/undo-activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST academic-sessions/{session}/undo-activation: the platform administrator, within 24 hours */
+        post: operations["academicSession.undoActivation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/academic-sessions/{academicSession}/copy-structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST academic-sessions/{session}/copy-structure: fills it from another session, in the background */
+        post: operations["academicSession.copyStructure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/academic-years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET academic-years: newest first, with their sessions */
+        get: operations["academicYear.index"];
+        put?: never;
+        /** POST academic-years: with its semesters or terms, all upcoming */
+        post: operations["academicYear.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/video-attempts/{attempt}/review": {
         parameters: {
             query?: never;
@@ -176,6 +262,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/activation/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST auth/activation/check: whether the username and code on a sign-in slip are right */
+        post: operations["auth.activation.check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST auth/activation: sets the password chosen with a sign-in slip and signs in. `tokens` only for the apps */
+        post: operations["auth.activation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -187,6 +307,127 @@ export interface paths {
         put?: never;
         /** POST auth/logout: this browser, or this device */
         post: operations["auth.logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/background-tasks/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.backgroundTask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET classes */
+        get: operations["class.index"];
+        put?: never;
+        /** POST classes */
+        post: operations["class.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/classes/{class}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET classes/{class}: with its subjects and teachers */
+        get: operations["class.show"];
+        put?: never;
+        post?: never;
+        /** DELETE classes/{class}: only an empty one */
+        delete: operations["class.destroy"];
+        options?: never;
+        head?: never;
+        /** PATCH classes/{class} */
+        patch: operations["class.update"];
+        trace?: never;
+    };
+    "/v1/classes/{class}/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST classes/{class}/subjects: adds a subject with its teacher, and may register the whole class for it */
+        post: operations["class.addSubject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/classes/{class}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST classes/{class}/registrations: students × subjects; those already registered are passed over */
+        post: operations["class.register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/classes/{class}/registrations/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST classes/{class}/registrations/remove */
+        post: operations["class.unregister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/subjects/{subject}/teacher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT subjects/{subject}/teacher: every class this teacher teaches the subject to */
+        put: operations["class.assignTeacher"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -205,6 +446,57 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/{student}/guardians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST students/{student}/guardians: links a parent, inviting them when they have no account here yet */
+        post: operations["guardian.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guardians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET guardians: every parent account of the school with its children */
+        get: operations["guardian.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guardian-links/{guardianLink}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE guardian-links/{guardianLink} */
+        delete: operations["guardian.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -485,6 +777,247 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/catalogue/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/catalogue/programmes */
+        get: operations["platformCatalogue.programmes"];
+        put?: never;
+        /** POST platform/catalogue/programmes */
+        post: operations["platformCatalogue.storeProgramme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/catalogue/programmes/import/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/catalogue/programmes/import/check: what is wrong with each row of a file, before anything is written (cp spec section 23.1) */
+        post: operations["platformCatalogue.checkProgrammeImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/catalogue/programmes/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/catalogue/programmes/import: adds every programme in the file, or none. Each row is text by column */
+        post: operations["platformCatalogue.importProgrammes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/catalogue/programmes/{catalogueProgramme}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH platform/catalogue/programmes/{programme} */
+        patch: operations["platformCatalogue.updateProgramme"];
+        trace?: never;
+    };
+    "/v1/platform/catalogue/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/catalogue/subjects */
+        get: operations["platformCatalogue.subjects"];
+        put?: never;
+        /** POST platform/catalogue/subjects */
+        post: operations["platformCatalogue.storeSubject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/catalogue/subjects/import/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/catalogue/subjects/import/check: what is wrong with each row of a file, before anything is written (cp spec section 23.1) */
+        post: operations["platformCatalogue.checkSubjectImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/catalogue/subjects/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/catalogue/subjects/import: adds every subject in the file, or none. Each row is text by column */
+        post: operations["platformCatalogue.importSubjects"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/catalogue/subjects/{catalogueSubject}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH platform/catalogue/subjects/{subject} */
+        patch: operations["platformCatalogue.updateSubject"];
+        trace?: never;
+    };
+    "/v1/platform/catalogue/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/catalogue/requests: newest first, a cursor page at a time */
+        get: operations["platformCatalogue.requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/catalogue/requests/{catalogueRequest}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/catalogue/requests/{request}/approve: as a new entry, or matched to `existing_id` */
+        post: operations["platformCatalogue.approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/catalogue/requests/{catalogueRequest}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/catalogue/requests/{request}/decline: with the reason the school sees */
+        post: operations["platformCatalogue.decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET programmes */
+        get: operations["programme.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/programmes/from-catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST programmes/from-catalogue: the entries ticked in the picker */
+        post: operations["programme.offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/programmes/{programme}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE programmes/{programme}: refused while it has classes or subjects */
+        delete: operations["programme.destroy"];
+        options?: never;
+        head?: never;
+        /** PATCH programmes/{programme} */
+        patch: operations["programme.update"];
+        trace?: never;
+    };
     "/v1/interaction-sets/{set}/progress": {
         parameters: {
             query?: never;
@@ -584,6 +1117,40 @@ export interface paths {
         put?: never;
         /** POST schools: onboarding, ending with the administrator's invitation */
         post: operations["school.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/schools/import/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST schools/import/check: what is wrong with each row of a file, before anything is written (cp spec section 5.1) */
+        post: operations["school.checkImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/schools/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST schools/import: adds every school in the file, or none. Each row is text by column; its own country, category and school type win over the upload's */
+        post: operations["school.import"];
         delete?: never;
         options?: never;
         head?: never;
@@ -693,6 +1260,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET catalogue: the active entries of the school's own country */
+        get: operations["schoolCatalogue.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalogue-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET catalogue-requests: the school's own, newest first */
+        get: operations["schoolCatalogue.requests"];
+        put?: never;
+        /** POST catalogue-requests */
+        post: operations["schoolCatalogue.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/status": {
         parameters: {
             query?: never;
@@ -707,6 +1309,230 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET students: a page at a time. `class_id=none` lists those not in a class this session */
+        get: operations["student.index"];
+        put?: never;
+        /** POST students: 409 POSSIBLE_DUPLICATE when someone with the same details is registered; send again with `different_person` */
+        post: operations["student.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET students/summary: what needs doing on the Students page */
+        get: operations["student.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET students/export: every student that matches, for a spreadsheet */
+        get: operations["student.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/import/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST students/import/check: what is wrong with each row of a file, before anything is written (cp spec section 23.2) */
+        post: operations["student.checkImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST students/import: in the background. Each row is text by column; `different_person` on a row says it isn't the student it resembles */
+        post: operations["student.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/{student}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET students/{student} */
+        get: operations["student.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH students/{student}: their details. The class changes with class-change */
+        patch: operations["student.update"];
+        trace?: never;
+    };
+    "/v1/students/{student}/class-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST students/{student}/class-change: moves them during the session (cp spec section 22.5) */
+        post: operations["student.changeClass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/classes/{class}/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST classes/{class}/placements: assigns students; those in another class move here */
+        post: operations["student.place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sign-in-slips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST sign-in-slips: new one-time codes, for the students named, those an import added (`task_id`) who need one, or everyone waiting. Shown once, to print */
+        post: operations["student.slips"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/school-usernames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST school-usernames: for every student without one, in the background */
+        post: operations["student.usernames"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET subjects: with who teaches each to which class */
+        get: operations["subject.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/subjects/from-catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST subjects/from-catalogue: the entries ticked in the picker */
+        post: operations["subject.offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/subjects/{subject}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE subjects/{subject}: with its teaching and registrations; refused once its courses have lessons */
+        delete: operations["subject.destroy"];
+        options?: never;
+        head?: never;
+        /** PATCH subjects/{subject} */
+        patch: operations["subject.update"];
         trace?: never;
     };
     "/v1/interaction-sets/{set}/suggestions": {
@@ -760,10 +1586,158 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET teachers: everyone, with how many classes they teach this session */
+        get: operations["teacher.index"];
+        put?: never;
+        /** POST teachers: creates the account and emails an invitation */
+        post: operations["teacher.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teachers/import/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST teachers/import/check: what is wrong with each row of a file, before anything is written (cp spec section 23.1) */
+        post: operations["teacher.checkImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teachers/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST teachers/import: in the background. Each row is text by column */
+        post: operations["teacher.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teachers/{teacher}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET teachers/{teacher}: with what they teach this session */
+        get: operations["teacher.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH teachers/{teacher} */
+        patch: operations["teacher.update"];
+        trace?: never;
+    };
+    "/v1/teachers/{teacher}/recording-downloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT teachers/{teacher}/recording-downloads */
+        put: operations["teacher.recordingDownloads"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET workspace */
+        get: operations["workspace.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/class-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT class-levels: lowest first. `previous_name` marks a renamed level, so its classes follow */
+        put: operations["workspace.levels"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcademicSessionResource */
+        AcademicSessionResource: {
+            id: string;
+            academic_year_id: string;
+            year_name: string;
+            /** @enum {string} */
+            type: "semester" | "term" | "vacation";
+            name: string;
+            start_date: string;
+            end_date: string;
+            /** @enum {string} */
+            status: "active" | "upcoming" | "closed";
+            undo_until: string | null;
+            counts?: {
+                classes: number;
+                subjects: number;
+                students: number;
+            };
+        };
+        /** AcademicYearResource */
+        AcademicYearResource: {
+            id: string;
+            name: string;
+            start_date: string;
+            end_date: string;
+            sessions: components["schemas"]["AcademicSessionResource"][];
+        };
         /**
          * AttemptRequest
          * @description A student's answer: POST video-interactions/{interaction}/attempts. Only the
@@ -795,6 +1769,52 @@ export interface components {
             review_feedback: string | null;
             submitted_at: string;
         };
+        /** CatalogueProgrammeResource */
+        CatalogueProgrammeResource: {
+            id: string;
+            name: string;
+            code: string;
+            description: string | null;
+            active: boolean;
+            schools_count?: number;
+        };
+        /** CatalogueRequestResource */
+        CatalogueRequestResource: {
+            id: string;
+            /** @enum {string} */
+            kind: "programme" | "subject";
+            name: string;
+            code: string;
+            description: string | null;
+            reason: string | null;
+            /** @enum {string} */
+            status: "pending" | "approved" | "declined";
+            note: string | null;
+            school: {
+                id: string;
+                name: string;
+                country_id: string;
+            };
+            requested_by: string;
+            created_at: string | null;
+            resolved_at: string | null;
+        };
+        /** CatalogueSubjectResource */
+        CatalogueSubjectResource: {
+            id: string;
+            name: string;
+            code: string;
+            description: string | null;
+            /** @enum {string} */
+            category: "core" | "elective";
+            programmes: {
+                id: string;
+                code: string;
+                name: string;
+            }[];
+            active: boolean;
+            schools_count?: number;
+        };
         /**
          * ChallengeRequest
          * @description POST auth/two-factor-challenge
@@ -803,6 +1823,72 @@ export interface components {
             challenge: string;
             code?: string | null;
             recovery_code?: string | null;
+        };
+        /**
+         * ClassRequest
+         * @description POST classes and PATCH classes/{class} (cp spec section 18).
+         */
+        ClassRequest: {
+            name: string;
+            programme_id: string;
+            level: string;
+            class_teacher_id?: string | null;
+            capacity: number;
+            /** @enum {string} */
+            status: "active" | "inactive";
+        };
+        /** ClassResource */
+        ClassResource: {
+            id: string;
+            session_id: string;
+            name: string;
+            level: string;
+            programme: {
+                id: string;
+                name: string;
+            };
+            class_teacher: {
+                id: string;
+                name: string;
+            } | null;
+            capacity: number;
+            /** @enum {string} */
+            status: "active" | "inactive";
+            counts: {
+                students: number;
+                subjects: number;
+            };
+            subjects?: {
+                id: string;
+                name: string;
+                code: string;
+                color: string;
+                teacher: {
+                    id: string;
+                    name: string;
+                };
+                students_count: number;
+            }[];
+        };
+        /**
+         * CreateAcademicYearRequest
+         * @description POST academic-years (cp spec section 6.1). How the dates fit together is checked by the Action.
+         */
+        CreateAcademicYearRequest: {
+            name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            /** @enum {string} */
+            type: "semester" | "term" | "vacation";
+            sessions: {
+                name: string;
+                /** Format: date */
+                start_date: string;
+                /** Format: date */
+                end_date: string;
+            }[];
         };
         /**
          * ForgotPasswordRequest
@@ -999,6 +2085,20 @@ export interface components {
             password: string;
             code?: string | null;
         };
+        /** ProgrammeResource */
+        ProgrammeResource: {
+            id: string;
+            catalogue_id: string | null;
+            name: string;
+            code: string;
+            description: string | null;
+            /** @enum {string} */
+            status: "active" | "inactive";
+            counts?: {
+                classes: number;
+                students: number;
+            };
+        };
         /**
          * ProgressRequest
          * @description A progress save: POST interaction-sets/{set}/progress.
@@ -1126,14 +2226,15 @@ export interface components {
                 code: string;
                 name: string;
             };
+            /** @description Missing until someone fills them in, when an import left them out (cp spec section 5.1). */
             region: {
                 id: string;
                 name: string;
-            };
+            } | null;
             district: {
                 id: string;
                 name: string;
-            };
+            } | null;
             address: string | null;
             phone: string | null;
             email: string | null;
@@ -1167,6 +2268,123 @@ export interface components {
                 last_active_at: string | null;
             }[];
         };
+        /**
+         * StudentRequest
+         * @description POST students and PATCH students/{student} (cp StudentForm, spec section
+         *     22.1). Which numbers are needed depends on the student's class, so
+         *     ManageStudent checks that.
+         */
+        StudentRequest: {
+            first_name: string;
+            last_name: string;
+            /** @enum {string} */
+            gender: "M" | "F";
+            /** Format: date */
+            date_of_birth: string;
+            admission_year: number;
+            /** @description The institution's own number, where it has one. Only when adding: it never changes. */
+            student_number?: string | null;
+            jhs_index_number?: string | null;
+            guardian_name: string;
+            guardian_phone: string;
+            /** Format: email */
+            email?: string | null;
+            /** @description When adding: also registers the student for the class's subjects. */
+            class_id?: string | null;
+            /** @description When adding: "this is someone else", after a POSSIBLE_DUPLICATE answer. */
+            different_person?: boolean;
+        };
+        /** StudentResource */
+        StudentResource: {
+            id: string;
+            user_id: string;
+            student_number: string;
+            school_username: string | null;
+            username: string;
+            first_name: string;
+            last_name: string;
+            /** @enum {string} */
+            gender: "M" | "F";
+            avatar_color: string;
+            /** @enum {string} */
+            status: "active" | "withdrawn" | "graduated" | "transferred";
+            class: {
+                id: string;
+                name: string | null;
+                level: string | null;
+            } | null;
+            subjects_count: number;
+            /** @enum {string} */
+            account_status: "active" | "invited" | "disabled";
+            /** @description No email and no password yet: they need a printed slip to sign in. */
+            needs_slip: boolean;
+            last_active_at: string | null;
+            private: {
+                admission_year: number | null;
+                jhs_index_number: string | null;
+                index_number: string | null;
+                date_of_birth: string | null;
+                email: string | null;
+                guardian_name: string | null;
+                guardian_phone: string | null;
+                graduated_on: string | null;
+                cohort_label: string | null;
+                alumni_access_until: string | null;
+            } | null;
+            class_history?: {
+                session_id: string;
+                session: string;
+                class: string;
+                moves: {
+                    from: string;
+                    to: string;
+                    moved_on: string;
+                    reason: string | null;
+                }[];
+            }[];
+            subjects?: {
+                id: string;
+                name: string;
+                color: string;
+                class: string;
+                teacher: string | null;
+                from: string | null;
+                until: string | null;
+            }[];
+            guardians?: {
+                id: string;
+                name: string;
+                email: string | null;
+                phone: string | null;
+                relationship: string;
+                account_status: string;
+                last_active_at: string | null;
+            }[];
+        };
+        /** SubjectResource */
+        SubjectResource: {
+            id: string;
+            catalogue_id: string | null;
+            name: string;
+            code: string;
+            description: string | null;
+            color: string;
+            programme: {
+                id: string;
+                name: string;
+            } | null;
+            students_count?: number;
+            teaching?: {
+                teacher: {
+                    id: string;
+                    name: string;
+                };
+                class: {
+                    id: string;
+                    name: string;
+                };
+            }[];
+        };
         /** SuggestionResource */
         SuggestionResource: {
             id: string;
@@ -1177,6 +2395,60 @@ export interface components {
             };
             rationale: string | null;
             accepted_as_id: string | null;
+        };
+        /**
+         * TeacherRequest
+         * @description POST teachers and PATCH teachers/{teacher}. A blank staff ID is generated.
+         */
+        TeacherRequest: {
+            /** @enum {string} */
+            title: "Mr." | "Mrs." | "Ms." | "Dr." | "Rev.";
+            first_name: string;
+            last_name: string;
+            /** @enum {string} */
+            gender: "M" | "F";
+            /** Format: email */
+            email: string;
+            phone?: string | null;
+            staff_number?: string | null;
+            specialization?: string | null;
+            /** @enum {string} */
+            status: "active" | "on_leave" | "inactive";
+        };
+        /** TeacherResource */
+        TeacherResource: {
+            id: string;
+            user_id: string;
+            staff_number: string;
+            /** @enum {string} */
+            title: "Mr." | "Mrs." | "Ms." | "Dr." | "Rev.";
+            first_name: string;
+            last_name: string;
+            /** @enum {string} */
+            gender: "M" | "F";
+            specialization: string | null;
+            phone: string | null;
+            /** @enum {string} */
+            status: "active" | "on_leave" | "inactive";
+            can_download_recordings: boolean;
+            email: string | null;
+            username: string;
+            avatar_color: string;
+            /** @enum {string} */
+            account_status: "active" | "invited" | "disabled";
+            last_active_at: string | null;
+            classes_count: number;
+            teaching?: {
+                subject: {
+                    id: string;
+                    name: string;
+                    color: string;
+                };
+                class: {
+                    id: string;
+                    name: string;
+                };
+            }[];
         };
         /**
          * UpdateSchoolRequest
@@ -1201,6 +2473,42 @@ export interface components {
             codes: {
                 [key: string]: string | null;
             };
+        };
+        /** WorkspaceResource */
+        WorkspaceResource: {
+            id: string;
+            /** @enum {string} */
+            kind: "school" | "vacation";
+            name: string;
+            short_name: string;
+            /** @enum {string} */
+            status: "active" | "suspended" | "pending" | "archived";
+            categories: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University")[];
+            country: {
+                code: string;
+                name: string;
+                calendar_year: boolean;
+                dial_code: string;
+            };
+            timezone: string;
+            currency: string;
+            locale: string;
+            branding: {
+                logo_color: string;
+                logo_path: string | null;
+                primary: string | null;
+                sidebar: string | null;
+            };
+            /** @enum {string} */
+            session_structure: "semester" | "term" | "vacation";
+            /** @enum {string} */
+            progression_model: "cohort" | "credit";
+            parent_access: boolean;
+            ai_tutor: boolean;
+            /** @description Lowest first; the last is the final year. */
+            levels: string[];
+            active_session: components["schemas"]["AcademicSessionResource"] | null;
+            viewing_session: components["schemas"]["AcademicSessionResource"] | null;
         };
     };
     responses: {
@@ -1240,6 +2548,175 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "academicSession.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The academic session ID */
+                academicSession: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    /** Format: date */
+                    start_date: string;
+                    /** Format: date */
+                    end_date: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `AcademicSessionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AcademicSessionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "academicSession.activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The academic session ID */
+                academicSession: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AcademicSessionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AcademicSessionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "academicSession.undoActivation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The academic session ID */
+                academicSession: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AcademicSessionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AcademicSessionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "academicSession.copyStructure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The academic session ID */
+                academicSession: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    from_session_id: string;
+                    carry_students: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 202;
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "academicYear.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AcademicYearResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AcademicYearResource"][];
+                    };
+                };
+            };
+        };
+    };
+    "academicYear.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAcademicYearRequest"];
+            };
+        };
+        responses: {
+            /** @description `AcademicYearResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AcademicYearResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "attempt.review": {
         parameters: {
             query?: never;
@@ -1598,6 +3075,110 @@ export interface operations {
             };
         };
     };
+    "auth.activation.check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    username: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            first_name: string;
+                            pin: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "auth.activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    username: string;
+                    code: string;
+                    password: string;
+                    device_name?: string | null;
+                    password_confirmation: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            status: "signed_in";
+                            me: components["schemas"]["MeResource"];
+                            tokens?: {
+                                access_token: string;
+                                /** @constant */
+                                token_type: "Bearer";
+                                expires_in: number;
+                                refresh_token: string;
+                            };
+                        } | {
+                            /** @constant */
+                            status: "two_factor";
+                            challenge: string;
+                            expires_in: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "auth.logout": {
         parameters: {
             query?: never;
@@ -1614,6 +3195,287 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    "v1.backgroundTask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            kind: string;
+                            /** @enum {string} */
+                            status: "queued" | "running" | "done" | "failed";
+                            done: number;
+                            total: number;
+                            result: {
+                                [key: string]: number;
+                            };
+                            error: string | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "class.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ClassResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassResource"][];
+                    };
+                };
+            };
+        };
+    };
+    "class.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassResource"] & Record<string, never>;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "class.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ClassResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "class.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "class.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "class.addSubject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    subject_id: string;
+                    teacher_id: string;
+                    register_students: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `ClassResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "class.register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            added: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "class.unregister": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            removed: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "class.assignTeacher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The subject ID */
+                subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    teacher_id: string;
+                    class_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "country.index": {
@@ -1661,6 +3523,101 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "guardian.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** Format: email */
+                    email: string;
+                    phone?: string | null;
+                    /** @enum {string} */
+                    relationship: "mother" | "father" | "guardian" | "other";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "guardian.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            email: string | null;
+                            phone: string | null;
+                            avatar_color: string;
+                            /** @enum {string} */
+                            account_status: "active" | "invited" | "disabled";
+                            last_active_at: string | null;
+                            children: {
+                                link_id: string;
+                                student_id: string;
+                                name: string;
+                                class: string | null;
+                                /** @enum {string} */
+                                relationship: "mother" | "father" | "guardian" | "other";
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "guardian.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The guardian link ID */
+                guardianLink: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "interaction.store": {
@@ -2342,6 +4299,464 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "platformCatalogue.programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `CatalogueProgrammeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueProgrammeResource"][];
+                    };
+                };
+            };
+        };
+    };
+    "platformCatalogue.storeProgramme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CatalogueProgrammeResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueProgrammeResource"];
+                    };
+                };
+            };
+        };
+    };
+    "platformCatalogue.checkProgrammeImport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            issues: {
+                                row: number;
+                                issues: {
+                                    field: string;
+                                    message: string;
+                                    /** @enum {string} */
+                                    kind: "error" | "duplicate" | "review" | "warning";
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platformCatalogue.importProgrammes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+        };
+    };
+    "platformCatalogue.updateProgramme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The catalogue programme ID */
+                catalogueProgramme: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CatalogueProgrammeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueProgrammeResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "platformCatalogue.subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `CatalogueSubjectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueSubjectResource"][];
+                    };
+                };
+            };
+        };
+    };
+    "platformCatalogue.storeSubject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CatalogueSubjectResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueSubjectResource"];
+                    };
+                };
+            };
+        };
+    };
+    "platformCatalogue.checkSubjectImport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            issues: {
+                                row: number;
+                                issues: {
+                                    field: string;
+                                    message: string;
+                                    /** @enum {string} */
+                                    kind: "error" | "duplicate" | "review" | "warning";
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platformCatalogue.importSubjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+        };
+    };
+    "platformCatalogue.updateSubject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The catalogue subject ID */
+                catalogueSubject: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CatalogueSubjectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueSubjectResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "platformCatalogue.requests": {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "declined";
+                kind?: "programme" | "subject";
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `CatalogueRequestResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueRequestResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description The "cursor" that points to the next set of items. */
+                            next_cursor: string | null;
+                            /** @description The "cursor" that points to the previous set of items. */
+                            prev_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformCatalogue.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The catalogue request ID */
+                catalogueRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    existing_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `CatalogueRequestResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueRequestResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformCatalogue.decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The catalogue request ID */
+                catalogueRequest: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `CatalogueRequestResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueRequestResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "programme.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ProgrammeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProgrammeResource"][];
+                    };
+                };
+            };
+        };
+    };
+    "programme.offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            added: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "programme.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The programme ID */
+                programme: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "programme.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The programme ID */
+                programme: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    description?: string | null;
+                    /** @enum {string} */
+                    status: "active" | "inactive";
+                };
+            };
+        };
+        responses: {
+            /** @description `ProgrammeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProgrammeResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "progress.store": {
         parameters: {
             query?: never;
@@ -2623,6 +5038,56 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "school.checkImport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            issues: {
+                                row: number;
+                                issues: {
+                                    field: string;
+                                    message: string;
+                                    /** @enum {string} */
+                                    kind: "error" | "duplicate" | "review" | "warning";
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "school.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+        };
+    };
     "school.show": {
         parameters: {
             query?: never;
@@ -2850,6 +5315,86 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "schoolCatalogue.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            programmes: components["schemas"]["CatalogueProgrammeResource"][];
+                            subjects: components["schemas"]["CatalogueSubjectResource"][];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "schoolCatalogue.requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `CatalogueRequestResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueRequestResource"][];
+                    };
+                };
+            };
+        };
+    };
+    "schoolCatalogue.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "programme" | "subject";
+                    name: string;
+                    code?: string | null;
+                    description?: string | null;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `CatalogueRequestResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CatalogueRequestResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.status": {
         parameters: {
             query?: never;
@@ -2879,6 +5424,507 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "student.index": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                class_id?: string | null;
+                status?: "active" | "withdrawn" | "graduated" | "transferred" | null;
+                gender?: "M" | "F" | null;
+                sign_in?: "slip" | "never" | null;
+                sort?: "name" | "-name" | "student_number" | "-student_number" | "class" | "-class" | "last_active" | "-last_active";
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `StudentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "student.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentRequest"];
+            };
+        };
+        responses: {
+            /** @description `StudentResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "student.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            unplaced: number;
+                            needs_slip: number;
+                            needs_username: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "student.export": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                class_id?: string | null;
+                status?: "active" | "withdrawn" | "graduated" | "transferred" | null;
+                gender?: "M" | "F" | null;
+                sign_in?: "slip" | "never" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `StudentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentResource"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "student.checkImport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rows: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            issues: {
+                                row: number;
+                                issues: {
+                                    field: string;
+                                    message: string;
+                                    /** @enum {string} */
+                                    kind: "error" | "duplicate" | "review" | "warning";
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "student.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rows: string[];
+                    register_subjects: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 202;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "student.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `StudentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "student.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentRequest"];
+            };
+        };
+        responses: {
+            /** @description `StudentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "student.changeClass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    class_id: string;
+                    /** Format: date */
+                    moved_on?: string | null;
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `StudentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "student.place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    student_ids: string[];
+                    register_subjects: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            placed: number;
+                            moved: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "student.slips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    student_ids?: string[];
+                    /** Format: uuid */
+                    task_id?: string;
+                    /** @enum {unknown} */
+                    waiting?: "yes" | "on" | "1" | 1 | "true" | true;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            slips: {
+                                student_id: string;
+                                name: string;
+                                class: string;
+                                username: string;
+                                code: string;
+                            }[];
+                            expires_at: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "student.usernames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 202;
+                };
+            };
+        };
+    };
+    "subject.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `SubjectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: (components["schemas"]["SubjectResource"] & Record<string, never>)[];
+                    };
+                };
+            };
+        };
+    };
+    "subject.offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            added: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "subject.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The subject ID */
+                subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "subject.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The subject ID */
+                subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    description?: string | null;
+                    color: string;
+                    programme_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `SubjectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubjectResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "suggestion.store": {
@@ -3000,6 +6046,266 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "teacher.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `TeacherResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeacherResource"][];
+                    };
+                };
+            };
+        };
+    };
+    "teacher.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeacherRequest"];
+            };
+        };
+        responses: {
+            /** @description `TeacherResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeacherResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "teacher.checkImport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rows: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            issues: {
+                                row: number;
+                                issues: {
+                                    field: string;
+                                    message: string;
+                                    /** @enum {string} */
+                                    kind: "error" | "duplicate" | "review" | "warning";
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "teacher.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rows: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 202;
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "teacher.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The teacher ID */
+                teacher: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `TeacherResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeacherResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "teacher.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The teacher ID */
+                teacher: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeacherRequest"];
+            };
+        };
+        responses: {
+            /** @description `TeacherResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeacherResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "teacher.recordingDownloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The teacher ID */
+                teacher: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    allowed: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `TeacherResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TeacherResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "workspace.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceResource"];
+                    };
+                };
+            };
+        };
+    };
+    "workspace.levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    levels: {
+                        name: string;
+                        previous_name?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
 }

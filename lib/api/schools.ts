@@ -28,10 +28,10 @@ export interface Administrator {
 }
 
 /** cp's geography ids for a place the server names. */
-export function cpPlace(s: { country: { code: string }; region: { name: string }; district: { name: string } }) {
+export function cpPlace(s: { country: { code: string }; region: { name: string } | null; district: { name: string } | null }) {
   const countryId = COUNTRIES.find((c) => c.code === s.country.code)?.id ?? s.country.code.toLowerCase();
-  const regionId = REGIONS.find((r) => r.countryId === countryId && r.name === s.region.name)?.id ?? "";
-  const districtId = DISTRICTS.find((d) => d.regionId === regionId && d.name === s.district.name)?.id ?? "";
+  const regionId = REGIONS.find((r) => r.countryId === countryId && r.name === s.region?.name)?.id ?? "";
+  const districtId = DISTRICTS.find((d) => d.regionId === regionId && d.name === s.district?.name)?.id ?? "";
   return { countryId, regionId, districtId };
 }
 
