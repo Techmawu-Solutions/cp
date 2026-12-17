@@ -81,6 +81,8 @@ It uses the organisation secrets `VPS_HOST`, `VPS_PORT`, `VPS_SSH_KEY` and `VPS_
 
 Logs: `~/.local/pm2/node_modules/.bin/pm2 logs cp-classroom` as `admin`.
 
+Every setting behind the working version (Cloudflare, GitHub, Hestia, pm2), and the steps to move it to another server or to AWS, are in [docs/SERVER_SETUP.md](docs/SERVER_SETUP.md).
+
 **Languages:** the translate button in every header switches the interface between English, French, Portuguese and Spanish (spec section 50.2). Dictionaries are in `lib/i18n/dict/`. To list interface text that has no translation yet, run `node scripts/i18n-extract.mjs . --missing`.
 
 ## Demo accounts
