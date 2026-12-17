@@ -4665,5 +4665,11 @@
 "Use a code from the app instead":"Utiliser plutôt un code de l'application",
 "You're signed in as {0}.":"Vous êtes connecté en tant que {0}.",
 "Your account already asks for a code from your authenticator app when you sign in.":"Votre compte demande déjà un code de votre application d'authentification à la connexion.",
-"Your password":"Votre mot de passe"
+"Your password":"Votre mot de passe",
+"Copying…":"Copie en cours…",
+"Loading":"Chargement",
+"This page couldn't be loaded":"Impossible de charger cette page",
+"The platform team reviews requests. An approved one is added to your school automatically, and the outcome shows on this page.":"L'équipe de la plateforme examine les demandes. Une demande approuvée est ajoutée automatiquement à votre école, et le résultat s'affiche sur cette page.",
+"The outcome will show on this page.":"Le résultat s'affichera sur cette page.",
+"This is taking longer than usual. It carries on in the background; look again in a few minutes.":"Cela prend plus de temps que d'habitude. L'opération continue en arrière-plan ; revenez dans quelques minutes."
 }

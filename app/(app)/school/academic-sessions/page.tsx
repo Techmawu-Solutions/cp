@@ -21,7 +21,10 @@ import { countryOf } from "@/lib/data/geography";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { useStore } from "@/lib/store";
 import { useCurrentUser, useScope } from "@/lib/session";
-import { activateSession, copyStructure, createAcademicYear } from "@/lib/actions";
+import { useRun } from "@/lib/use-run";
+import { useSessionsSource } from "@/lib/sources/sessions";
+import { PageLoading } from "@/components/api/load-state";
+import { pageOnServer, usesApi } from "@/lib/api/mode";
 import { fmtDateLong } from "@/lib/helpers";
 import type { AcademicSession } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -39,23 +42,25 @@ export default function AcademicSessionsPage() {
 function Sessions() {
   const { schoolId, school, session } = useScope();
   const me = useCurrentUser();
-  const db = useStore();
+  const { state, counts, ...source } = useSessionsSource();
+  const [busy, run] = useRun();
   const [creating, setCreating] = useState(false);
   const [activating, setActivating] = useState<AcademicSession | null>(null);
   const [editing, setEditing] = useState<AcademicSession | null>(null);
   const [copying, setCopying] = useState<AcademicSession | null>(null);
   const [copyFrom, setCopyFrom] = useState("");
   const [carry, setCarry] = useState(true);
+  if (state.pending || state.error) return <PageLoading state={state} />;
   if (!schoolId || !school) return null;
 
   const years = session.years;
   const nextYear = years.length ? Number(years[0]!.name.slice(0, 4)) + 1 : new Date().getFullYear();
-  const counts = (sid: string) => ({ classes: db.classes.filter((c) => c.sessionId === sid).length, students: db.placements.filter((p) => p.sessionId === sid).length, subjects: db.subjects.filter((s) => s.sessionId === sid).length });
   const canEdit = me?.can("academic_sessions.update");
   const yearOf = (sid: string) => session.sessions.find((x) => x.id === sid)?.academicYearId;
   // Students move between sessions of one year by being carried forward, and into a new year by promotion (spec sections 6.6, 22.4).
   const sameYearCopy = !!copying && yearOf(copyFrom) === copying.academicYearId;
   const byClass = progressionOf(school) === "cohort" && school.kind !== "vacation";
+  const promotionOpen = !usesApi("school") || pageOnServer("/school/promotion");
   const emptyAfter = (s: AcademicSession | null) => !!s && !!session.active && counts(s.id).students === 0 && counts(session.active.id).students > 0;
 
   return (
@@ -155,7 +160,7 @@ function Sessions() {
                             <Copy /> Copy structure
                           </Button>
                         )}
-                        {byClass && me?.can("students.promote") && s.status === "upcoming" && c.students === 0 && !!session.active && s.academicYearId !== session.active.academicYearId && (
+                        {byClass && me?.can("students.promote") && promotionOpen && s.status === "upcoming" && c.students === 0 && !!session.active && s.academicYearId !== session.active.academicYearId && (
                           <LinkButton href="/school/promotion" size="xs" variant="ghost">
                             <GraduationCap /> Promote students
                           </LinkButton>
@@ -179,8 +184,8 @@ function Sessions() {
             initial={suggestYear(nextYear, school.sessionStructure, countryOf(school).calendarYear)}
             takenYears={years.map((y) => y.name)}
             onCancel={() => setCreating(false)}
-            onSubmit={(v) => {
-              createAcademicYear(schoolId, { name: v.name, startDate: v.startDate, endDate: v.endDate, type: v.type, sessions: v.sessions });
+            onSubmit={async (v) => {
+              if (!(await run(() => source.createYear(v)))) return;
               setCreating(false);
               toast.success(`${v.name} created with ${v.sessions.length} ${v.type === "semester" ? "semesters" : "terms"}`);
             }}
@@ -188,7 +193,7 @@ function Sessions() {
         </DialogContent>
       </Dialog>
 
-      <EditDates session={editing} onClose={() => setEditing(null)} />
+      <EditDates session={editing} onClose={() => setEditing(null)} onSave={source.saveDates} />
 
       <ConfirmDialog
         open={!!activating}
@@ -209,9 +214,8 @@ function Sessions() {
           </>
         }
         confirmLabel="Activate session"
-        onConfirm={() => {
-          if (!activating) return;
-          activateSession(activating.id);
+        onConfirm={async () => {
+          if (!activating || !(await run(() => source.activate(activating)))) return;
           toast.success(`${activating.name} is now the active session`);
         }}
       />
@@ -243,9 +247,11 @@ function Sessions() {
           {byClass && !!copyFrom && !sameYearCopy && (
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span className="min-w-0 flex-1">Students aren&apos;t copied into a new academic year. They move up a level with promotion.</span>
-              <LinkButton href="/school/promotion" size="sm" variant="outline">
-                Promotion & Graduation
-              </LinkButton>
+              {promotionOpen && (
+                <LinkButton href="/school/promotion" size="sm" variant="outline">
+                  Promotion & Graduation
+                </LinkButton>
+              )}
             </p>
           )}
           <DialogFooter>
@@ -253,15 +259,17 @@ function Sessions() {
               Cancel
             </Button>
             <Button
-              disabled={!copyFrom}
-              onClick={() => {
-                if (!copying) return;
-                const r = copyStructure(copyFrom, copying.id, { carryStudents: byClass && sameYearCopy && carry });
-                toast.success(`Copied ${r.programmes} programmes, ${r.classes} classes and ${r.subjects} subjects`, { description: r.students ? `${r.students} students carried forward` : undefined });
-                setCopying(null);
-              }}
+              disabled={!copyFrom || busy}
+              onClick={() =>
+                run(async () => {
+                  if (!copying) return;
+                  const r = await source.copy(copyFrom, copying.id, byClass && sameYearCopy && carry);
+                  toast.success(`Copied ${r.programmes} programmes, ${r.classes} classes and ${r.subjects} subjects`, { description: r.students ? `${r.students} students carried forward` : undefined });
+                  setCopying(null);
+                })
+              }
             >
-              Copy structure
+              {busy ? "Copying…" : "Copy structure"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -270,7 +278,8 @@ function Sessions() {
   );
 }
 
-function EditDates({ session, onClose }: { session: AcademicSession | null; onClose: () => void }) {
+function EditDates({ session, onClose, onSave }: { session: AcademicSession | null; onClose: () => void; onSave: (s: AcademicSession, start: string, end: string) => unknown }) {
+  const [busy, run] = useRun();
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [lastId, setLastId] = useState<string | null>(null);
@@ -299,12 +308,9 @@ function EditDates({ session, onClose }: { session: AcademicSession | null; onCl
             Cancel
           </Button>
           <Button
-            disabled={invalid}
-            onClick={() => {
-              if (!session) return;
-              const st = useStore.getState();
-              st.update("academicSessions", session.id, { startDate: start, endDate: end });
-              st.audit({ schoolId: session.schoolId, action: "Academic session updated", target: `${session.name}: ${start} → ${end}`, category: "academic" });
+            disabled={invalid || busy}
+            onClick={async () => {
+              if (!session || !(await run(() => onSave(session, start, end)))) return;
               toast.success("Dates updated");
               onClose();
               setLastId(null);

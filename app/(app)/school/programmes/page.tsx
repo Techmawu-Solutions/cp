@@ -13,10 +13,10 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { ProgrammeForm } from "@/components/academic/forms";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { RequirePermission } from "@/components/layout/app-shell";
-import { useSchoolData } from "@/lib/queries";
-import { useCurrentUser } from "@/lib/session";
-import { useStore } from "@/lib/store";
-import { uid } from "@/lib/helpers";
+import { PageLoading } from "@/components/api/load-state";
+import { useProgrammesSource } from "@/lib/sources/programmes";
+import { useCurrentUser, useScope } from "@/lib/session";
+import { useRun } from "@/lib/use-run";
 import type { Programme } from "@/lib/types";
 
 export default function ProgrammesPage() {
@@ -28,16 +28,18 @@ export default function ProgrammesPage() {
 }
 
 function Programmes() {
-  const d = useSchoolData();
+  const d = useScope();
+  const { state, rows, save, remove } = useProgrammesSource();
+  const [, run] = useRun();
   const me = useCurrentUser();
   const editable = useSessionEditable();
-  const [editing, setEditing] = useState<Programme | "new" | null>(null);
+  const [editing, setEditing] = useState<Programme | null>(null);
   const [deleting, setDeleting] = useState<Programme | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
-  const classCount = (id: string) => d.classes.filter((c) => c.programmeId === id).length;
-  const studentCount = (id: string) => d.placements.filter((p) => d.byId.class.get(p.classId)?.programmeId === id).length;
+  const classesLeft = rows.find((p) => p.id === deleting?.id)?.classCount ?? 0;
 
+  if (state.pending || state.error) return <PageLoading state={state} />;
   return (
     <>
       <PageHeader
@@ -60,7 +62,7 @@ function Programmes() {
       />
       <SessionBanner />
       <DataTable
-        rows={d.programmes}
+        rows={rows}
         search={(p) => `${p.name} ${p.code}`}
         initialSort={{ key: "name", dir: "asc" }}
         emptyTitle="No programmes in this session"
@@ -68,8 +70,8 @@ function Programmes() {
         columns={[
           { key: "name", header: "Programme", sort: (p) => p.name, cell: (p) => (<div><p className="font-medium">{p.name}</p><p className="text-xs text-muted-foreground">{p.description}</p></div>) },
           { key: "code", header: "Code", sort: (p) => p.code, cell: (p) => <code className="text-xs">{p.code}</code> },
-          { key: "classes", header: "Classes", sort: (p) => classCount(p.id), cell: (p) => classCount(p.id), className: "tabular-nums" },
-          { key: "students", header: "Students", sort: (p) => studentCount(p.id), cell: (p) => studentCount(p.id), className: "tabular-nums" },
+          { key: "classes", header: "Classes", sort: (p) => p.classCount, cell: (p) => p.classCount, className: "tabular-nums" },
+          { key: "students", header: "Students", sort: (p) => p.studentCount, cell: (p) => p.studentCount, className: "tabular-nums" },
           { key: "status", header: "Status", cell: (p) => <StatusBadge status={p.status} /> },
           {
             key: "act",
@@ -96,25 +98,17 @@ function Programmes() {
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{editing === "new" ? "Add programme" : "Edit programme"}</DialogTitle>
+            <DialogTitle>Edit programme</DialogTitle>
             <DialogDescription>Belongs to {d.school?.shortName}, {d.session.label}.</DialogDescription>
           </DialogHeader>
           {editing !== null && (
             <ProgrammeForm
-              initial={editing === "new" ? undefined : editing}
-              lockIdentity={editing !== "new" && !!editing.catalogueId}
-              takenCodes={d.programmes.filter((p) => editing === "new" || p.id !== editing.id).map((p) => p.code.toUpperCase())}
+              initial={editing}
+              lockIdentity={!!editing.catalogueId}
+              takenCodes={rows.filter((p) => p.id !== editing.id).map((p) => p.code.toUpperCase())}
               onCancel={() => setEditing(null)}
-              onSubmit={(v) => {
-                const st = useStore.getState();
-                const payload = { ...v, code: v.code.toUpperCase() };
-                if (editing === "new") {
-                  st.insert("programmes", { id: uid("prg"), schoolId: d.schoolId!, sessionId: d.sessionId!, ...payload });
-                  st.audit({ schoolId: d.schoolId, action: "Programme created", target: v.name, category: "academic" });
-                } else {
-                  st.update("programmes", editing.id, payload);
-                  st.audit({ schoolId: d.schoolId, action: "Programme updated", target: v.name, category: "academic" });
-                }
+              onSubmit={async (v) => {
+                if (!(await run(() => save(editing, v)))) return;
                 toast.success("Programme saved");
                 setEditing(null);
               }}
@@ -124,7 +118,7 @@ function Programmes() {
       </Dialog>
       {d.schoolId && d.sessionId && (
         <>
-          <CataloguePicker kind="programme" open={pickerOpen} onOpenChange={setPickerOpen} schoolId={d.schoolId} sessionId={d.sessionId} existingCatalogueIds={new Set(d.programmes.map((p) => p.catalogueId))} programmeCodes={d.programmes.map((p) => p.code)} />
+          <CataloguePicker kind="programme" open={pickerOpen} onOpenChange={setPickerOpen} schoolId={d.schoolId} sessionId={d.sessionId} existingCatalogueIds={new Set(rows.map((p) => p.catalogueId))} programmeCodes={rows.map((p) => p.code)} />
           <RequestDialog kind="programme" open={requestOpen} onOpenChange={setRequestOpen} schoolId={d.schoolId} />
           <MyCatalogueRequests kind="programme" schoolId={d.schoolId} />
         </>
@@ -133,16 +127,13 @@ function Programmes() {
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
         title={`Delete ${deleting?.name}?`}
-        description={deleting && classCount(deleting.id) > 0 ? `This programme has ${classCount(deleting.id)} classes. Move or delete them first.` : "This can't be undone."}
+        description={classesLeft > 0 ? `This programme has ${classesLeft} classes. Move or delete them first.` : "This can't be undone."}
         destructive
         confirmLabel="Delete"
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!deleting) return;
-          if (classCount(deleting.id) > 0) return toast.error("Programme still has classes");
-          const st = useStore.getState();
-          st.remove("programmes", deleting.id);
-          st.audit({ schoolId: d.schoolId, action: "Programme deleted", target: deleting.name, category: "academic" });
-          toast.success("Programme deleted");
+          if (classesLeft > 0) return void toast.error("Programme still has classes");
+          if (await run(() => remove(deleting))) toast.success("Programme deleted");
         }}
       />
     </>

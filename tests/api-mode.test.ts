@@ -4,6 +4,8 @@ import { API_MODE, pageOnServer, parseDataSource } from "@/lib/api/mode";
 import { apiCodes, apiPlace, cpPlace, formErrors, toSchool, type ApiCountry, type ApiSchool } from "@/lib/api/schools";
 import { currentUserFrom, type Me } from "@/lib/api/identity";
 import { ApiError, toApiError } from "@/lib/api/client";
+import { scope, sessionsOf } from "@/lib/api/workspace";
+import { loadState } from "@/lib/sources/load";
 
 describe("where the data comes from (NEXT_PUBLIC_DATA_SOURCE)", () => {
   test("nothing set means the in-browser demo, exactly as before", () => {
@@ -13,8 +15,8 @@ describe("where the data comes from (NEXT_PUBLIC_DATA_SOURCE)", () => {
   });
 
   test("api turns on every area that has moved to the server", () => {
-    assert.deepEqual([...parseDataSource("api")].sort(), ["identity", "schools"]);
-    assert.deepEqual([...parseDataSource(" API ")].sort(), ["identity", "schools"]);
+    assert.deepEqual([...parseDataSource("api")].sort(), ["identity", "school", "schools"]);
+    assert.deepEqual([...parseDataSource(" API ")].sort(), ["identity", "school", "schools"]);
   });
 
   test("naming areas turns on those, and signing in always comes with them", () => {
@@ -31,6 +33,15 @@ describe("which pages run on the server", () => {
   test("the Super Admin's school screens, once schools have moved", () => {
     for (const path of ["/super-admin/schools", "/super-admin/schools/", "/super-admin/schools/new", "/super-admin/schools/U2Nob29sOjE"]) assert.ok(pageOnServer(path, schools), path);
     assert.ok(!pageOnServer("/super-admin/schools", identityOnly));
+  });
+
+  test("a school's own pages, once they have moved", () => {
+    const school = parseDataSource("api:school");
+    for (const path of ["/school/academic-sessions", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ"]) {
+      assert.ok(pageOnServer(path, school), path);
+      assert.ok(!pageOnServer(path, schools), path);
+    }
+    for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes"]) assert.ok(!pageOnServer(path, school), path);
   });
 
   test("everything else shows the notice instead of demo data", () => {
@@ -167,5 +178,32 @@ describe("the signed-in account", () => {
 
   test("everyone else is not limited to a country", () => {
     assert.equal(currentUserFrom({ ...me, country_scope: null }).countryScope, null);
+  });
+});
+
+const apiSession = (id: string, name: string, start: string, status: "active" | "upcoming" | "closed") => ({ id, academic_year_id: "y1", year_name: "2026/2027", type: "semester" as const, name, start_date: start, end_date: "2027-07-30", status, undo_until: null });
+
+describe("the school being worked in", () => {
+  test("sessions come newest first, and someone who can't open the Academic Sessions page still gets the active one", () => {
+    const active = apiSession("s1", "Semester 1", "2026-09-08", "active");
+    const years = [{ id: "y1", name: "2026/2027", start_date: "2026-09-08", end_date: "2027-07-30", sessions: [active, apiSession("s2", "Semester 2", "2027-02-01", "upcoming")] }];
+    assert.deepEqual(sessionsOf("sch", years, active).sessions.map((s) => s.id), ["s2", "s1"]);
+    const only = sessionsOf("sch", undefined, active);
+    assert.deepEqual([only.sessions.map((s) => s.id), only.years.map((y) => y.name)], [["s1"], ["2026/2027"]]);
+    assert.deepEqual(sessionsOf("sch", undefined, null), { sessions: [], years: [] });
+  });
+
+  test("each request names the school, and the session only when one is picked", () => {
+    assert.deepEqual(scope("sch"), { "X-Workspace": "sch" });
+    assert.deepEqual(scope("sch", "s1"), { "X-Workspace": "sch", "X-Academic-Session": "s1" });
+  });
+
+  test("a page waits for what it needs, reports a failure, and keeps records already shown", () => {
+    const refetch = () => undefined;
+    assert.equal(loadState(true, { isPending: true, data: undefined, error: null, refetch }).pending, true);
+    assert.equal(loadState(false, { isPending: true, data: undefined, error: null, refetch }).pending, false);
+    const broken = new Error("no");
+    assert.equal(loadState(true, { isPending: false, data: undefined, error: broken, refetch }).error, broken);
+    assert.equal(loadState(true, { isPending: false, data: [], error: broken, refetch }).error, null);
   });
 });

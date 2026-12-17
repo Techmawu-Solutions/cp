@@ -24,7 +24,7 @@ import { SchoolTheme } from "@/components/school/school-theme";
 import { useStore } from "@/lib/store";
 import { vacationLabel } from "@/lib/vacation";
 import { PORTAL_HOME, useCurrentUser, useSessionReady, useTenant, type Portal } from "@/lib/session";
-import { API_MODE, pageOnServer } from "@/lib/api/mode";
+import { API_MODE, pageOnServer, usesApi } from "@/lib/api/mode";
 import { NotOnServer } from "@/components/api/not-on-server";
 import { requiredPermissions } from "@/lib/route-permissions";
 import { outsideCountry } from "@/lib/country-scope";
@@ -94,13 +94,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const notOnServer = API_MODE && !denied && !pageOnServer(pathname);
   const navPortal: Portal = canEnterSchool ? "school" : me.portal;
   // School admins must complete a partially imported profile before anything else (spec section 5.2).
-  const missing = school && navPortal === "school" ? missingProfileFields(school) : [];
+  // On the server, the workspace doesn't carry the profile, so there is nothing to judge here.
+  const missing = school && !API_MODE && navPortal === "school" ? missingProfileFields(school) : [];
   const mustCompleteProfile = missing.length > 0 && me.roles.some((r) => r.key === "school_admin") && pathPortal !== null;
 
   return (
     <div className="flex min-h-screen">
       {!API_MODE && <LiveClassAlerts />}
-      {!API_MODE && <SchoolTheme />}
+      {(!API_MODE || usesApi("school")) && <SchoolTheme />}
       <aside className={cn("app-sidebar sticky top-0 hidden h-screen shrink-0 border-r bg-sidebar transition-[width] duration-200 lg:block print:hidden", collapsed ? "w-16" : "w-64")}>
         <Suspense>
           <SidebarNav portal={navPortal} collapsed={collapsed} />

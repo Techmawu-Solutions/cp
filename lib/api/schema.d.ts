@@ -1449,6 +1449,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/classes/{class}/placements/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST classes/{class}/placements/remove: takes students out of the class, with their registrations in it */
+        post: operations["student.unplace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sign-in-slips": {
         parameters: {
             query?: never;
@@ -2656,12 +2673,16 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 202;
+                    "application/json": {
+                        data: {
+                            task_id: string;
+                        };
+                    };
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
@@ -5618,12 +5639,16 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 202;
+                    "application/json": {
+                        data: {
+                            task_id: string;
+                        };
+                    };
                 };
             };
             422: components["responses"]["ValidationException"];
@@ -5758,6 +5783,40 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "student.unplace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    student_ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            removed: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "student.slips": {
         parameters: {
             query?: never;
@@ -5808,12 +5867,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 202;
+                    "application/json": {
+                        data: {
+                            task_id: string;
+                        };
+                    };
                 };
             };
         };
@@ -6151,12 +6214,16 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 202;
+                    "application/json": {
+                        data: {
+                            task_id: string;
+                        };
+                    };
                 };
             };
             404: components["responses"]["ModelNotFoundException"];

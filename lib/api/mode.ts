@@ -6,6 +6,8 @@
  *   public Vercel demo always builds this way.
  * - "api": every area that runs on the platform's server so far.
  * - "api:identity,schools": just those areas while they move across.
+ *   "schools" is the Super Admin's list of schools; "school" is the pages a
+ *   school's own administrators work in.
  *
  * Only cp-classroom's VPS_BUILD_ENV repository variable sets it. Signing in
  * is always on the server once any area is, because every request needs the
@@ -13,7 +15,7 @@
  * by default).
  */
 
-export const API_AREAS = ["identity", "schools"] as const;
+export const API_AREAS = ["identity", "schools", "school"] as const;
 export type ApiArea = (typeof API_AREAS)[number];
 
 export function parseDataSource(raw: string | undefined): ReadonlySet<ApiArea> {
@@ -38,6 +40,9 @@ export const usesApi = (area: ApiArea) => AREAS.has(area);
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
 
+/** A school's own pages that have moved to the server. */
+const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|classes(\/[^/]+)?)$/;
+
 /**
  * The pages that already run on the server. In API mode every other page
  * shows a notice instead of the demo data, so real accounts never see or
@@ -50,5 +55,5 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
     // A school's own page; the bulk import arrives with the other imports.
     if (/^\/super-admin\/schools\/[^/]+$/.test(path) && path !== "/super-admin/schools/import") return true;
   }
-  return false;
+  return areas.has("school") && SCHOOL_PAGES.test(path);
 }

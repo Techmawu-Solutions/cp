@@ -5,7 +5,8 @@ import { useHydrated, useStore } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
 import { API_MODE, usesApi } from "@/lib/api/mode";
 import { currentUserFrom, useMe } from "@/lib/api/identity";
-import type { AcademicSession, ID, Role, School, Student, Teacher, User } from "@/lib/types";
+import { sessionsOf, toWorkspaceSchool, useApiWorkspace, useApiYears } from "@/lib/api/workspace";
+import type { AcademicSession, AcademicYear, ID, Role, School, Student, Teacher, User } from "@/lib/types";
 import { countryScopeOf } from "@/lib/country-scope";
 
 export type Portal = "super-admin" | "school" | "teacher" | "student" | "parent";
@@ -13,7 +14,7 @@ export type Portal = "super-admin" | "school" | "teacher" | "student" | "parent"
 export const PORTAL_HOME: Record<Portal, string> = {
   // On the server, the Super Admin starts on the first screen that runs there (cpback BACKEND_PLAN.md section 22).
   "super-admin": usesApi("schools") ? "/super-admin/schools" : "/super-admin/dashboard",
-  school: "/school/dashboard",
+  school: usesApi("school") ? "/school/classes" : "/school/dashboard",
   teacher: "/teacher/dashboard",
   student: "/student/dashboard",
   parent: "/parent/dashboard",
@@ -52,8 +53,19 @@ export interface CurrentUser {
 /** The signed-in account. Chosen once, at build time: the server's account in API mode, the demo store's otherwise. */
 export const useCurrentUser: () => CurrentUser | null = API_MODE ? useApiCurrentUser : useDemoCurrentUser;
 
-/** Whether the app knows yet who is signed in: the server has answered, or the demo store has loaded. */
-export const useSessionReady: () => boolean = API_MODE ? () => !useMe().isPending : useHydrated;
+/** Whether the app knows yet who is signed in, and where: the server has answered, or the demo store has loaded. */
+export const useSessionReady: () => boolean = API_MODE ? useApiSessionReady : useHydrated;
+
+function useApiSessionReady(): boolean {
+  const { data, isPending } = useMe();
+  const schoolId = data?.school_id ?? null;
+  const workspace = useApiWorkspace(schoolId);
+  const seesSessions = !!data?.permissions.includes("academic_sessions.view");
+  const years = useApiYears(schoolId, seesSessions);
+  if (isPending) return false;
+  if (!usesApi("school") || !schoolId) return true;
+  return !workspace.isPending && !(seesSessions && years.isPending);
+}
 
 function useApiCurrentUser(): CurrentUser | null {
   const { data } = useMe();
@@ -88,10 +100,14 @@ type Tenant = { schoolId: ID | null; school: School | null; isImpersonating: boo
 
 export const useTenant: () => Tenant = API_MODE ? useApiTenant : useDemoTenant;
 
-/** On the server, a school user's school; the school's own record arrives with the school screens in a later phase. */
+/** On the server, a school user's own school. */
 function useApiTenant(): Tenant {
   const schoolId = useCurrentUser()?.user.schoolId ?? null;
-  return useMemo(() => ({ schoolId, school: null, isImpersonating: false, workspaces: [] }), [schoolId]);
+  const { data } = useApiWorkspace(schoolId);
+  return useMemo(() => {
+    const school = data ? toWorkspaceSchool(data) : null;
+    return { schoolId, school, isImpersonating: false, workspaces: school ? [school] : [] };
+  }, [schoolId, data]);
 }
 
 function useDemoTenant(): Tenant {
@@ -131,8 +147,35 @@ export function sessionLabel(session: AcademicSession | undefined, years: { id: 
   return `${year?.name ?? ""} — ${session.name}`;
 }
 
+export interface SessionScope {
+  sessions: AcademicSession[];
+  years: AcademicYear[];
+  active: AcademicSession | undefined;
+  /** The session being viewed: the one picked on the Academic Sessions page, or the active one. */
+  current: AcademicSession | undefined;
+  sessionId: ID | null;
+  label: string;
+  isActive: boolean;
+}
+
 /** Sessions for a school plus the one selected in the header (spec section 6.5). */
-export function useAcademicSession(schoolId: ID | null) {
+export const useAcademicSession: (schoolId: ID | null) => SessionScope = API_MODE ? useApiAcademicSession : useDemoAcademicSession;
+
+function useApiAcademicSession(schoolId: ID | null): SessionScope {
+  const me = useCurrentUser();
+  const { data: workspace } = useApiWorkspace(schoolId);
+  const { data: apiYears } = useApiYears(schoolId, !!me?.can("academic_sessions.view"));
+  // Only which session is being looked at; no records.
+  const selected = useStore((s) => (schoolId ? s.sessionBySchool[schoolId] : undefined));
+  return useMemo(() => {
+    const { sessions, years } = schoolId ? sessionsOf(schoolId, apiYears, workspace?.active_session) : { sessions: [], years: [] };
+    const active = sessions.find((x) => x.status === "active");
+    const current = sessions.find((x) => x.id === selected) ?? active ?? sessions[0];
+    return { sessions, years, active, current, sessionId: current?.id ?? null, label: sessionLabel(current, years), isActive: !!current && current.id === active?.id };
+  }, [schoolId, apiYears, workspace, selected]);
+}
+
+function useDemoAcademicSession(schoolId: ID | null): SessionScope {
   const sessions = useStore((s) => s.academicSessions);
   const years = useStore((s) => s.academicYears);
   const selected = useStore((s) => (schoolId ? s.sessionBySchool[schoolId] : undefined));

@@ -1,6 +1,5 @@
 "use client";
 
-import { DEFAULT_COUNTRY, countryIdOf, inCatalogueOf } from "@/lib/data/geography";
 import { useMemo, useState } from "react";
 import { MessageSquarePlus, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -13,34 +12,27 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Field } from "@/components/forms/field";
-import { useStore } from "@/lib/store";
-import { useCurrentUser } from "@/lib/session";
-import { addProgrammesFromCatalogue, addSubjectsFromCatalogue, submitCatalogueRequest } from "@/lib/actions";
+import { useCatalogueSource, type CatalogueKind as Kind } from "@/lib/sources/catalogue";
+import { usesApi } from "@/lib/api/mode";
+import { useRun } from "@/lib/use-run";
 import { fmtAgo } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
-
-type Kind = "programme" | "subject";
 
 /**
  * Schools select the programmes/subjects they offer from the platform
  * catalogue (spec section 17.1); anything missing is requested (spec section 17.2).
  */
 export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId, existingCatalogueIds, programmeCodes }: { kind: Kind; open: boolean; onOpenChange: (o: boolean) => void; schoolId: string; sessionId: string; existingCatalogueIds: Set<string | undefined>; programmeCodes: string[] }) {
-  // Schools choose from their own country's catalogue (spec section 17.1).
-  const school = useStore((s) => s.schools.find((x) => x.id === schoolId));
-  const countryId = school ? countryIdOf(school) : DEFAULT_COUNTRY;
-  const allProgrammes = useStore((s) => s.catalogueProgrammes);
-  const allSubjects = useStore((s) => s.catalogueSubjects);
-  const programmes = useMemo(() => allProgrammes.filter(inCatalogueOf(countryId)), [allProgrammes, countryId]);
-  const subjects = useMemo(() => allSubjects.filter(inCatalogueOf(countryId)), [allSubjects, countryId]);
+  const { items: catalogue, pending, offer } = useCatalogueSource(kind, schoolId);
+  const [busy, run] = useRun();
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [requestOpen, setRequestOpen] = useState(false);
 
   const items = useMemo(() => {
-    const list = kind === "programme" ? programmes.map((p) => ({ ...p, group: "Programmes", hint: p.description })) : subjects.map((s) => ({ ...s, group: s.category === "core" ? "Core subjects" : programmeCodes.some((c) => s.programmeCodes.includes(c)) ? "Electives for your programmes" : "Other electives", hint: s.programmeCodes.length ? s.programmeCodes.join(", ") : s.description }));
+    const list = kind === "programme" ? catalogue.map((p) => ({ ...p, group: "Programmes", hint: p.description })) : catalogue.map((s) => ({ ...s, group: s.category === "core" ? "Core subjects" : programmeCodes.some((c) => s.programmeCodes.includes(c)) ? "Electives for your programmes" : "Other electives", hint: s.programmeCodes.length ? s.programmeCodes.join(", ") : s.description }));
     return list.filter((i) => i.active && !existingCatalogueIds.has(i.id) && `${i.name} ${i.code}`.toLowerCase().includes(q.toLowerCase()));
-  }, [kind, programmes, subjects, existingCatalogueIds, q, programmeCodes]);
+  }, [kind, catalogue, existingCatalogueIds, q, programmeCodes]);
   const groups = [...new Set(items.map((i) => i.group))].sort((a, b) => ["Core subjects", "Electives for your programmes", "Programmes", "Other electives"].indexOf(a) - ["Core subjects", "Electives for your programmes", "Programmes", "Other electives"].indexOf(b));
   const label = kind === "programme" ? "programmes" : "subjects";
 
@@ -57,7 +49,7 @@ export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId,
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${label}`} className="pl-8" autoFocus />
           </div>
           <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
-            {items.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{q ? `No ${label} match “${q}”.` : `Your school already offers every ${kind} in the catalogue.`}</p>}
+            {items.length === 0 && !pending && <p className="py-6 text-center text-sm text-muted-foreground">{q ? `No ${label} match “${q}”.` : `Your school already offers every ${kind} in the catalogue.`}</p>}
             {groups.map((g) => {
               const inGroup = items.filter((i) => i.group === g);
               const allOn = inGroup.every((i) => picked.has(i.id));
@@ -100,13 +92,15 @@ export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId,
               Cancel
             </Button>
             <Button
-              disabled={picked.size === 0}
-              onClick={() => {
-                const added = kind === "programme" ? addProgrammesFromCatalogue(schoolId, sessionId, [...picked]) : addSubjectsFromCatalogue(schoolId, sessionId, [...picked]);
-                toast.success(`${added.length} ${added.length === 1 ? kind : label} added`);
-                setPicked(new Set());
-                onOpenChange(false);
-              }}
+              disabled={picked.size === 0 || busy}
+              onClick={() =>
+                run(async () => {
+                  const added = await offer(sessionId, [...picked]);
+                  toast.success(`${added} ${added === 1 ? kind : label} added`);
+                  setPicked(new Set());
+                  onOpenChange(false);
+                })
+              }
             >
               Add {picked.size || ""} {picked.size === 1 ? kind : label}
             </Button>
@@ -119,10 +113,8 @@ export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId,
 }
 
 export function RequestDialog({ kind, open, onOpenChange, schoolId, initialName = "" }: { kind: Kind; open: boolean; onOpenChange: (o: boolean) => void; schoolId: string; initialName?: string }) {
-  const me = useCurrentUser();
-  const school = useStore((s) => s.schools.find((x) => x.id === schoolId));
-  const allCatalogue = useStore((s) => (kind === "programme" ? s.catalogueProgrammes : s.catalogueSubjects));
-  const catalogue = allCatalogue.filter(inCatalogueOf(school ? countryIdOf(school) : DEFAULT_COUNTRY));
+  const { items: catalogue, request } = useCatalogueSource(kind, schoolId);
+  const [busy, run] = useRun();
   const [name, setName] = useState(initialName);
   const [code, setCode] = useState("");
   const [description, setDescription] = useState("");
@@ -143,7 +135,12 @@ export function RequestDialog({ kind, open, onOpenChange, schoolId, initialName 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Request a new {kind}</DialogTitle>
-          <DialogDescription>The platform team reviews requests. You&apos;ll be notified when it&apos;s added (it&apos;s then added to your school automatically) or if it&apos;s declined.</DialogDescription>
+          {/* Notifications haven't moved to the server yet; the outcome shows in the list of requests. */}
+          {usesApi("school") ? (
+            <DialogDescription>The platform team reviews requests. An approved one is added to your school automatically, and the outcome shows on this page.</DialogDescription>
+          ) : (
+            <DialogDescription>The platform team reviews requests. You&apos;ll be notified when it&apos;s added (it&apos;s then added to your school automatically) or if it&apos;s declined.</DialogDescription>
+          )}
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_120px]">
           <Field label={`${kind === "programme" ? "Programme" : "Subject"} name`} htmlFor="rq-name" required>
@@ -170,12 +167,13 @@ export function RequestDialog({ kind, open, onOpenChange, schoolId, initialName 
             Cancel
           </Button>
           <Button
-            onClick={() => {
+            disabled={busy}
+            onClick={async () => {
               if (name.trim().length < 2) return setErr("Enter the name");
               if (reason.trim().length < 5) return setErr("Tell us briefly why it's needed");
               if (catalogue.some((c) => c.name.toLowerCase() === name.trim().toLowerCase())) return setErr(`“${name.trim()}” is already in the catalogue — select it from the list instead.`);
-              submitCatalogueRequest({ kind, name: name.trim(), code: code.trim() || name.trim().slice(0, 4).toUpperCase(), description: description.trim(), reason: reason.trim(), schoolId, requestedBy: me!.user.id });
-              toast.success("Request sent", { description: "You'll get a notification when it's reviewed." });
+              if (!(await run(() => request({ name: name.trim(), code: code.trim() || name.trim().slice(0, 4).toUpperCase(), description: description.trim(), reason: reason.trim() })))) return;
+              toast.success("Request sent", { description: usesApi("school") ? "The outcome will show on this page." : "You'll get a notification when it's reviewed." });
               setCode("");
               setDescription("");
               setReason("");
@@ -192,8 +190,7 @@ export function RequestDialog({ kind, open, onOpenChange, schoolId, initialName 
 
 /** The school's own requests and their outcome. */
 export function MyCatalogueRequests({ kind, schoolId }: { kind: Kind; schoolId: string }) {
-  const requests = useStore((s) => s.catalogueRequests);
-  const mine = requests.filter((r) => r.kind === kind && r.schoolId === schoolId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const { requests: mine } = useCatalogueSource(kind, schoolId);
   if (mine.length === 0) return null;
   return (
     <Card className="mt-4">

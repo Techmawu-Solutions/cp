@@ -15,6 +15,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { destinationAfterSignIn, useCurrentUser, useSessionReady } from "@/lib/session";
 import { answerChallenge, signIn, useRememberMe, type Me } from "@/lib/api/identity";
 import { ApiError } from "@/lib/api/client";
+import { usesApi } from "@/lib/api/mode";
+import { LinkButton } from "@/components/common/link-button";
 
 const schema = z.object({
   identifier: z.string().trim().min(1, "Enter your email, username or staff ID"),
@@ -123,6 +125,11 @@ export function ApiSignInForm() {
           {busy ? <Loader2 className="animate-spin" /> : null}
           Sign in
         </Button>
+        {usesApi("school") && (
+          <LinkButton href="/activate" variant="outline" className="h-10 w-full">
+            First time signing in? Use your sign-in slip
+          </LinkButton>
+        )}
       </form>
     </div>
   );

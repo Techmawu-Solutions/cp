@@ -8,22 +8,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LinkButton } from "@/components/common/link-button";
-import { activateAccount, checkSignInSlip } from "@/lib/actions";
 import { newPasswordProblem } from "@/lib/activation";
+import { useActivationSource } from "@/lib/sources/activation";
 import { useHydrated } from "@/lib/store";
-import { API_MODE } from "@/lib/api/mode";
-import { NotOnServer } from "@/components/api/not-on-server";
-
-/** Sign-in slips arrive on the server with students, in a later phase; until then the page says so. */
-export default function ActivatePage() {
-  return API_MODE ? <NotOnServer home="/login" /> : <DemoActivatePage />;
-}
 
 /**
  * First sign-in with a sign-in slip (spec section 10.1): username and one-time
  * code, then the student's own password.
  */
-function DemoActivatePage() {
+export default function ActivatePage() {
+  const source = useActivationSource();
+  const [busy, setBusy] = useState(false);
   const hydrated = useHydrated();
   const router = useRouter();
   const [username, setUsername] = useState("");
@@ -43,23 +38,27 @@ function DemoActivatePage() {
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
-  const check = (e: React.FormEvent) => {
+  const check = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !code.trim()) return setError("Enter the username and code from your slip.");
-    const res = checkSignInSlip(username, code);
+    setBusy(true);
+    const res = await source.check(username, code);
+    setBusy(false);
     if (!res.ok) return setError(res.error);
     setError(null);
     setWho(res);
   };
 
-  const finish = (e: React.FormEvent) => {
+  const finish = async (e: React.FormEvent) => {
     e.preventDefault();
     const problem = newPasswordProblem(password, !!who?.pin);
     if (problem) return setError(problem);
     if (password !== confirm) return setError("Passwords don't match");
-    const res = activateAccount(username, code, password);
+    setBusy(true);
+    const res = await source.finish(username, code, password);
+    setBusy(false);
     if (!res.ok) return setError(res.error);
-    router.replace("/student/dashboard");
+    router.replace(res.next);
   };
 
   const problem = error && (
@@ -85,7 +84,7 @@ function DemoActivatePage() {
             <Input id="confirm-password" type="password" autoComplete="new-password" className="h-10" value={confirm} onChange={(e) => (setConfirm(e.target.value), setError(null))} />
           </div>
         </div>
-        <Button type="submit" size="lg" className="mt-6 h-10 w-full">
+        <Button type="submit" size="lg" className="mt-6 h-10 w-full" disabled={busy}>
           Save and sign in
         </Button>
       </form>
@@ -106,7 +105,7 @@ function DemoActivatePage() {
           <Input id="slip-code" autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-2345" className="h-10 font-mono tracking-wider uppercase placeholder:normal-case" value={code} onChange={(e) => (setCode(e.target.value), setError(null))} />
         </div>
       </div>
-      <Button type="submit" size="lg" className="mt-6 h-10 w-full" disabled={!hydrated}>
+      <Button type="submit" size="lg" className="mt-6 h-10 w-full" disabled={!hydrated || busy}>
         Continue
       </Button>
       <LinkButton href="/login" variant="ghost" className="mt-3 w-full">

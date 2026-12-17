@@ -9,8 +9,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { issueActivationCodes, type SignInSlip } from "@/lib/actions";
-import { ACTIVATION_DAYS, needsActivation } from "@/lib/activation";
+import type { SignInSlip } from "@/lib/actions";
+import { ACTIVATION_DAYS } from "@/lib/activation";
+import { useSlipsSource, type IssuedSlips } from "@/lib/sources/slips";
+import { useRun } from "@/lib/use-run";
 import { fmtDate, plural } from "@/lib/helpers";
 import { useStore } from "@/lib/store";
 import type { ID } from "@/lib/types";
@@ -19,27 +21,19 @@ import type { ID } from "@/lib/types";
  * Sign-in slips (spec section 10.1): one-time codes for students who can't be
  * invited by email, printed for the class and optionally texted to guardians.
  */
-export function SignInSlipsDialog({ open, onOpenChange, schoolId, studentIds }: { open: boolean; onOpenChange: (open: boolean) => void; schoolId: ID; studentIds: ID[] }) {
+export function SignInSlipsDialog({ open, onOpenChange, schoolId, studentIds, signedIn = 0 }: { open: boolean; onOpenChange: (open: boolean) => void; schoolId: ID; studentIds: ID[]; /** How many of them can sign in already, where the page knows; the demo works it out. */ signedIn?: number }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">{open && <Slips schoolId={schoolId} studentIds={studentIds} onClose={() => onOpenChange(false)} />}</DialogContent>
+      <DialogContent className="sm:max-w-2xl">{open && <Slips schoolId={schoolId} studentIds={studentIds} signedIn={signedIn} onClose={() => onOpenChange(false)} />}</DialogContent>
     </Dialog>
   );
 }
 
-function Slips({ schoolId, studentIds, onClose }: { schoolId: ID; studentIds: ID[]; onClose: () => void }) {
-  const users = useStore((s) => s.users);
-  const students = useStore((s) => s.students);
-  const passwords = useStore((s) => s.passwords);
-  const schoolName = useStore((s) => s.schools.find((x) => x.id === schoolId)?.name ?? "");
+function Slips({ schoolId, studentIds, signedIn, onClose }: { schoolId: ID; studentIds: ID[]; signedIn: number; onClose: () => void }) {
+  const { schoolName, count, already, left, canText, issue } = useSlipsSource(schoolId, studentIds, signedIn);
+  const [busy, run] = useRun();
   const [sms, setSms] = useState(false);
-  const [issued, setIssued] = useState<ReturnType<typeof issueActivationCodes> | null>(null);
-
-  const userById = new Map(users.map((u) => [u.id, u]));
-  const ids = new Set(studentIds);
-  const chosen = students.filter((s) => ids.has(s.id) && s.status === "active" && userById.get(s.userId)?.status !== "disabled");
-  const already = chosen.filter((s) => !needsActivation(userById.get(s.userId), passwords)).length;
-  const left = studentIds.length - chosen.length;
+  const [issued, setIssued] = useState<IssuedSlips | null>(null);
 
   if (issued)
     return (
@@ -88,29 +82,33 @@ function Slips({ schoolId, studentIds, onClose }: { schoolId: ID; studentIds: ID
       </DialogHeader>
       <div className="space-y-3 text-sm">
         <p>
-          <span className="font-medium">{plural(chosen.length, "student")}</span>. <span>{`Codes work for ${ACTIVATION_DAYS} days, and any earlier code stops working.`}</span>
+          <span className="font-medium">{plural(count, "student")}</span>. <span>{`Codes work for ${ACTIVATION_DAYS} days, and any earlier code stops working.`}</span>
         </p>
         {already > 0 && <p className="text-amber-700 dark:text-amber-400">{already === 1 ? "1 student can already sign in. Their password keeps working until they use the new code." : `${already} students can already sign in. Their passwords keep working until they use the new codes.`}</p>}
         {left > 0 && <p className="text-muted-foreground">{left === 1 ? "1 student was left out because their account is closed." : `${left} students were left out because their accounts are closed.`}</p>}
-        <label className="flex items-start gap-2 rounded-lg border p-3">
-          <Checkbox checked={sms} onCheckedChange={(c) => setSms(!!c)} className="mt-0.5" />
-          <span>
-            <span className="block">Also text each code to the guardian&apos;s phone</span>
-            <span className="block text-xs text-muted-foreground">Uses the guardian phone on the student&apos;s record.</span>
-          </span>
-        </label>
+        {canText && (
+          <label className="flex items-start gap-2 rounded-lg border p-3">
+            <Checkbox checked={sms} onCheckedChange={(c) => setSms(!!c)} className="mt-0.5" />
+            <span>
+              <span className="block">Also text each code to the guardian&apos;s phone</span>
+              <span className="block text-xs text-muted-foreground">Uses the guardian phone on the student&apos;s record.</span>
+            </span>
+          </label>
+        )}
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
         <Button
-          disabled={chosen.length === 0}
-          onClick={() => {
-            const res = issueActivationCodes(schoolId, chosen.map((s) => s.id), { sms, activateUrl: activateUrl() });
-            setIssued(res);
-            toast.success(`${res.slips.length} sign-in codes created`);
-          }}
+          disabled={count === 0 || busy}
+          onClick={() =>
+            run(async () => {
+              const res = await issue(sms, activateUrl());
+              setIssued(res);
+              toast.success(`${res.slips.length} sign-in codes created`);
+            })
+          }
         >
           <KeyRound /> Create slips
         </Button>

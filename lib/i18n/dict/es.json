@@ -4665,5 +4665,11 @@
 "Use a code from the app instead":"Usar un código de la aplicación",
 "You're signed in as {0}.":"Ha iniciado sesión como {0}.",
 "Your account already asks for a code from your authenticator app when you sign in.":"Su cuenta ya pide un código de su aplicación de autenticación al iniciar sesión.",
-"Your password":"Su contraseña"
+"Your password":"Su contraseña",
+"Copying…":"Copiando…",
+"Loading":"Cargando",
+"This page couldn't be loaded":"No se pudo cargar esta página",
+"The platform team reviews requests. An approved one is added to your school automatically, and the outcome shows on this page.":"El equipo de la plataforma revisa las solicitudes. Una solicitud aprobada se añade automáticamente a su escuela y el resultado aparece en esta página.",
+"The outcome will show on this page.":"El resultado aparecerá en esta página.",
+"This is taking longer than usual. It carries on in the background; look again in a few minutes.":"Está tardando más de lo habitual. Continúa en segundo plano; vuelva a mirar en unos minutos."
 }

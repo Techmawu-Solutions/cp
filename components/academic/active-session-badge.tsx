@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CalendarRange } from "lucide-react";
 import { useAcademicSession, useCurrentUser, useTenant } from "@/lib/session";
+import { API_MODE, pageOnServer } from "@/lib/api/mode";
 import { cn } from "@/lib/utils";
 
 /** Where each portal sets or switches the session (spec section 6.5). */
@@ -25,7 +26,8 @@ export function ActiveSessionBadge({ collapsed = false, onNavigate }: { collapse
   const name = (s: typeof active) => (s ? `${years.find((y) => y.id === s.academicYearId)?.name ?? ""} — ${s.name}` : "None active");
   const viewingOther = !!current && !!active && current.id !== active.id;
   const href = SESSIONS_HREF[me.portal];
-  const canOpen = me.can("academic_sessions.view");
+  // On the server, only once that portal's page has moved there.
+  const canOpen = me.can("academic_sessions.view") && (!API_MODE || pageOnServer(href));
   const label = `${noun}: ${name(active)}${viewingOther ? `. Viewing ${name(current)}` : ""}`;
   const className = cn(
     "relative flex items-center rounded-lg text-left outline-none",

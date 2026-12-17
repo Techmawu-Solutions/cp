@@ -1,7 +1,7 @@
 "use client";
 
 import { StudentName } from "@/components/common/student-name";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { BookPlus, GraduationCap, KeyRound, Pencil, UserMinus, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -22,13 +22,12 @@ import { isFinalLevel, levelsOf, progressionOf } from "@/lib/promotion";
 import { GraduateClassDialog } from "@/components/academic/graduation";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { RequirePermission } from "@/components/layout/app-shell";
-import { useSchoolData } from "@/lib/queries";
-import { teacherName, useCurrentUser } from "@/lib/session";
-import { useStore } from "@/lib/store";
-import { assignTeacher, enroll, placeStudents } from "@/lib/actions";
-import { needsActivation } from "@/lib/activation";
+import { PageLoading } from "@/components/api/load-state";
+import { usesApi } from "@/lib/api/mode";
+import { useClassCandidates, useClassSource, type ClassSource, type RosterRow } from "@/lib/sources/classes";
+import { useCurrentUser, useScope } from "@/lib/session";
+import { useRun } from "@/lib/use-run";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
-import type { Student } from "@/lib/types";
 
 export default function ClassDetailPage() {
   return (
@@ -40,30 +39,24 @@ export default function ClassDetailPage() {
 
 function ClassDetail() {
   const { id } = useParams<{ id: string }>();
-  const d = useSchoolData();
+  const d = useScope();
+  const source = useClassSource(id);
+  const { state, cls, roster, subjects } = source;
+  const [busy, run] = useRun();
   const me = useCurrentUser();
   const router = useRouter();
   const editable = useSessionEditable();
-  const cls = d.byId.class.get(id);
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [subjectOpen, setSubjectOpen] = useState(false);
   const [graduating, setGraduating] = useState(false);
   const [removing, setRemoving] = useState<Set<string>>(new Set());
   const [slipsFor, setSlipsFor] = useState<string[]>([]);
-  const users = useStore((s) => s.users);
-  const passwords = useStore((s) => s.passwords);
 
-  const roster = useMemo(() => d.placements.filter((p) => p.classId === id).map((p) => d.byId.student.get(p.studentId)!).filter(Boolean), [d, id]);
-  const subjects = useMemo(() => {
-    const ta = d.teachingAssignments.filter((t) => t.classId === id);
-    return ta.map((t) => ({ id: t.id, subject: d.byId.subject.get(t.subjectId)!, teacher: d.byId.teacher.get(t.teacherId), enrolled: d.enrollments.filter((e) => e.classId === id && e.subjectId === t.subjectId).length })).filter((x) => x.subject);
-  }, [d, id]);
-
+  if (state.pending || state.error) return <PageLoading state={state} />;
   if (!cls) return <EmptyState title="Class not found in this session" description="Classes belong to a single academic session. Switch session or go back to the class list." action={<Button onClick={() => router.push("/school/classes")}>Back to classes</Button>} />;
-  const programme = d.byId.programme.get(cls.programmeId);
   // With nobody ticked, the button covers everyone in the class who can't sign in yet.
-  const needSlip = roster.filter((s) => s.status === "active" && needsActivation(users.find((u) => u.id === s.userId), passwords)).map((s) => s.id);
+  const needSlip = roster.filter((s) => s.needsSlip).map((s) => s.id);
   const slipIds = removing.size ? [...removing] : needSlip;
 
   return (
@@ -71,12 +64,12 @@ function ClassDetail() {
       <PageHeader
         breadcrumbs={[{ label: "Classes", href: "/school/classes" }, { label: cls.name }]}
         title={cls.name}
-        description={`${programme?.name} · ${d.session.label} · Class teacher: ${teacherName(d.byId.teacher.get(cls.classTeacherId ?? ""))}`}
+        description={`${cls.programmeName} · ${d.session.label} · Class teacher: ${cls.teacherName}`}
         actions={
           editable && (
             <>
               {/* Final-year students often leave after their exams, before the year ends (spec section 22.4). */}
-              {me?.can("students.promote") && d.school && d.school.kind !== "vacation" && progressionOf(d.school) === "cohort" && isFinalLevel(levelsOf(d.school), cls.level) && roster.some((s) => s.status === "active") && (
+              {me?.can("students.promote") && !usesApi("school") && d.school && d.school.kind !== "vacation" && progressionOf(d.school) === "cohort" && isFinalLevel(levelsOf(d.school), cls.level) && roster.some((s) => s.status === "active") && (
                 <Button variant="outline" onClick={() => setGraduating(true)}>
                   <GraduationCap /> Graduate class
                 </Button>
@@ -119,7 +112,7 @@ function ClassDetail() {
           <TabsTrigger value="subjects">Subjects & teachers</TabsTrigger>
         </TabsList>
         <TabsContent value="students">
-          <DataTable<Student>
+          <DataTable<RosterRow>
             rows={roster}
             search={(s) => `${s.firstName} ${s.lastName} ${s.studentNumber}`}
             onRowClick={(s) => router.push(`/school/students/${s.id}`)}
@@ -135,10 +128,9 @@ function ClassDetail() {
                   {removing.size > 0 && (
                     <Button
                       variant="outline"
-                      onClick={() => {
-                        const st = useStore.getState();
-                        st.removeWhere("placements", (p) => p.classId === id && removing.has(p.studentId));
-                        st.audit({ schoolId: d.schoolId, action: "Students removed from class", target: `${removing.size} ← ${cls.name}`, category: "academic" });
+                      disabled={busy}
+                      onClick={async () => {
+                        if (!(await run(() => source.removeStudents([...removing])))) return;
                         toast.success(`${removing.size} students removed from ${cls.name}`);
                         setRemoving(new Set());
                       }}
@@ -161,7 +153,7 @@ function ClassDetail() {
               { key: "name", header: "Student", sort: (s) => `${s.lastName} ${s.firstName}`, cell: (s) => (<span className="inline-flex flex-wrap items-center gap-1.5"><StudentName student={s} />{s.status !== "active" && <StatusBadge status={s.status} />}</span>) },
               { key: "num", header: "Student ID", sort: (s) => s.studentNumber, cell: (s) => <code className="text-xs">{s.studentNumber}</code> },
               { key: "gender", header: "Gender", cell: (s) => (s.gender === "M" ? "Male" : "Female") },
-              { key: "subjects", header: "Subjects registered", cell: (s) => d.enrollments.filter((e) => e.studentId === s.id).length, className: "tabular-nums" },
+              { key: "subjects", header: "Subjects registered", cell: (s) => s.subjectCount, className: "tabular-nums" },
               { key: "guardian", header: "Guardian", cell: (s) => (<div><p>{s.guardianName}</p><p className="text-xs text-muted-foreground">{s.guardianPhone}</p></div>) },
             ]}
           />
@@ -186,10 +178,10 @@ function ClassDetail() {
                 <div className="divide-y">
                   {subjects.map((s) => (
                     <div key={s.id} className="flex flex-wrap items-center gap-3 py-3">
-                      <span className="size-3 rounded-full" style={{ background: s.subject.color }} />
+                      <span className="size-3 rounded-full" style={{ background: s.color }} />
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium">{s.subject.name}</p>
-                        <p className="text-xs text-muted-foreground">{teacherName(s.teacher)}</p>
+                        <p className="font-medium">{s.name}</p>
+                        <p className="text-xs text-muted-foreground">{s.teacherName}</p>
                       </div>
                       <span className="flex items-center gap-1 text-sm text-muted-foreground">
                         <Users className="size-3.5" /> {s.enrolled}/{roster.length} registered
@@ -203,7 +195,7 @@ function ClassDetail() {
         </TabsContent>
       </Tabs>
 
-      {d.schoolId && <SignInSlipsDialog open={slipsFor.length > 0} onOpenChange={(o) => !o && setSlipsFor([])} schoolId={d.schoolId} studentIds={slipsFor} />}
+      {d.schoolId && <SignInSlipsDialog open={slipsFor.length > 0} onOpenChange={(o) => !o && setSlipsFor([])} schoolId={d.schoolId} studentIds={slipsFor} signedIn={roster.filter((s) => slipsFor.includes(s.id) && !s.needsSlip).length} />}
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-xl">
@@ -213,14 +205,12 @@ function ClassDetail() {
           <ClassForm
             levels={levelsOf(d.school)}
             initial={cls}
-            programmes={d.programmes}
-            teachers={d.teachers}
-            takenNames={d.classes.filter((c) => c.id !== cls.id).map((c) => c.name.toLowerCase())}
+            programmes={source.programmes}
+            teachers={source.teachers}
+            takenNames={source.otherNames.map((n) => n.toLowerCase())}
             onCancel={() => setEditOpen(false)}
-            onSubmit={(v) => {
-              const st = useStore.getState();
-              st.update("classes", cls.id, { ...v, name: v.name.trim(), classTeacherId: v.classTeacherId || undefined });
-              st.audit({ schoolId: d.schoolId, action: "Class updated", target: v.name, category: "academic" });
+            onSubmit={async (v) => {
+              if (!(await run(() => source.update(v)))) return;
               toast.success("Class updated");
               setEditOpen(false);
             }}
@@ -228,18 +218,18 @@ function ClassDetail() {
         </DialogContent>
       </Dialog>
 
-      <AddStudentsDialog open={addOpen} onOpenChange={setAddOpen} classId={cls.id} className={cls.name} capacityLeft={cls.capacity - roster.length} />
-      <AddSubjectDialog open={subjectOpen} onOpenChange={setSubjectOpen} classId={cls.id} existing={subjects.map((s) => s.subject.id)} />
+      <AddStudentsDialog source={source} open={addOpen} onOpenChange={setAddOpen} classId={cls.id} className={cls.name} capacityLeft={cls.capacity - roster.length} />
+      <AddSubjectDialog source={source} open={subjectOpen} onOpenChange={setSubjectOpen} />
     </>
   );
 }
 
-function AddStudentsDialog({ open, onOpenChange, classId, className, capacityLeft }: { open: boolean; onOpenChange: (o: boolean) => void; classId: string; className: string; capacityLeft: number }) {
-  const d = useSchoolData();
+function AddStudentsDialog({ source, open, onOpenChange, classId, className, capacityLeft }: { source: ClassSource; open: boolean; onOpenChange: (o: boolean) => void; classId: string; className: string; capacityLeft: number }) {
+  const [busy, run] = useRun();
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [autoEnroll, setAutoEnroll] = useState(true);
-  const candidates = d.students.filter((s) => d.classOf.get(s.id) !== classId && s.status === "active" && `${s.firstName} ${s.lastName} ${s.studentNumber}`.toLowerCase().includes(q.toLowerCase()));
+  const { rows: candidates, pending } = useClassCandidates(classId, q, open);
   return (
     <Dialog open={open} onOpenChange={(o) => (onOpenChange(o), !o && setPicked(new Set()))}>
       <DialogContent className="sm:max-w-lg">
@@ -249,19 +239,16 @@ function AddStudentsDialog({ open, onOpenChange, classId, className, capacityLef
         </DialogHeader>
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" />
         <div className="max-h-72 overflow-y-auto rounded-lg border">
-          {candidates.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">No students available.</p>}
-          {candidates.slice(0, 100).map((s) => {
-            const current = d.byId.class.get(d.classOf.get(s.id) ?? "");
-            return (
-              <label key={s.id} className="flex items-center gap-3 border-b px-3 py-2 last:border-0">
-                <Checkbox checked={picked.has(s.id)} onCheckedChange={(c) => setPicked((p) => { const n = new Set(p); if (c) n.add(s.id); else n.delete(s.id); return n; })} />
-                <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-                  <StudentName student={s} /> <span className="text-xs text-muted-foreground">{s.studentNumber}</span>
-                </span>
-                <span className="text-xs text-muted-foreground">{current ? current.name : "Unplaced"}</span>
-              </label>
-            );
-          })}
+          {candidates.length === 0 && !pending && <p className="p-4 text-center text-sm text-muted-foreground">No students available.</p>}
+          {candidates.map((s) => (
+            <label key={s.id} className="flex items-center gap-3 border-b px-3 py-2 last:border-0">
+              <Checkbox checked={picked.has(s.id)} onCheckedChange={(c) => setPicked((p) => { const n = new Set(p); if (c) n.add(s.id); else n.delete(s.id); return n; })} />
+              <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                <StudentName student={s} /> <span className="text-xs text-muted-foreground">{s.studentNumber}</span>
+              </span>
+              <span className="text-xs text-muted-foreground">{s.currentClass ?? "Unplaced"}</span>
+            </label>
+          ))}
         </div>
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={autoEnroll} onCheckedChange={(c) => setAutoEnroll(!!c)} />
@@ -272,9 +259,9 @@ function AddStudentsDialog({ open, onOpenChange, classId, className, capacityLef
             Cancel
           </Button>
           <Button
-            disabled={picked.size === 0 || picked.size > capacityLeft}
-            onClick={() => {
-              placeStudents(d.schoolId!, d.sessionId!, [...picked], classId, { autoEnroll });
+            disabled={picked.size === 0 || picked.size > capacityLeft || busy}
+            onClick={async () => {
+              if (!(await run(() => source.addStudents([...picked], autoEnroll)))) return;
               toast.success(`${picked.size} students added to ${className}`);
               setPicked(new Set());
               onOpenChange(false);
@@ -288,12 +275,12 @@ function AddStudentsDialog({ open, onOpenChange, classId, className, capacityLef
   );
 }
 
-function AddSubjectDialog({ open, onOpenChange, classId, existing }: { open: boolean; onOpenChange: (o: boolean) => void; classId: string; existing: string[] }) {
-  const d = useSchoolData();
+function AddSubjectDialog({ source, open, onOpenChange }: { source: ClassSource; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const [busy, run] = useRun();
   const [subjectId, setSubjectId] = useState("");
   const [teacherId, setTeacherId] = useState("");
   const [enrollAll, setEnrollAll] = useState(true);
-  const available = d.subjects.filter((s) => !existing.includes(s.id));
+  const available = source.allSubjects.filter((s) => !source.subjects.some((x) => x.subjectId === s.id));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -305,7 +292,7 @@ function AddSubjectDialog({ open, onOpenChange, classId, existing }: { open: boo
             <AppSelect value={subjectId} onChange={setSubjectId} options={available.map((s) => ({ value: s.id, label: s.name }))} placeholder={available.length ? "Select subject" : "All subjects already added"} />
           </Field>
           <Field label="Teacher">
-            <AppSelect value={teacherId} onChange={setTeacherId} options={d.teachers.map((t) => ({ value: t.id, label: `${t.title} ${t.firstName} ${t.lastName} — ${t.specialization}` }))} placeholder="Select teacher" />
+            <AppSelect value={teacherId} onChange={setTeacherId} options={source.teachers.map((t) => ({ value: t.id, label: `${t.title} ${t.firstName} ${t.lastName} — ${t.specialization}` }))} placeholder="Select teacher" />
           </Field>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={enrollAll} onCheckedChange={(c) => setEnrollAll(!!c)} /> Register every student in the class for this subject
@@ -316,14 +303,9 @@ function AddSubjectDialog({ open, onOpenChange, classId, existing }: { open: boo
             Cancel
           </Button>
           <Button
-            disabled={!subjectId || !teacherId}
-            onClick={() => {
-              const existingForTeacher = d.teachingAssignments.filter((t) => t.subjectId === subjectId && t.teacherId === teacherId).map((t) => t.classId);
-              assignTeacher(d.schoolId!, d.sessionId!, subjectId, teacherId, [...existingForTeacher, classId]);
-              if (enrollAll) {
-                const ids = d.placements.filter((p) => p.classId === classId).map((p) => p.studentId);
-                enroll(d.schoolId!, d.sessionId!, classId, ids, [subjectId]);
-              }
+            disabled={!subjectId || !teacherId || busy}
+            onClick={async () => {
+              if (!(await run(() => source.addSubject(subjectId, teacherId, enrollAll)))) return;
               toast.success("Subject added");
               setSubjectId("");
               setTeacherId("");

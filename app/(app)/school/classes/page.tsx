@@ -14,10 +14,10 @@ import { ClassForm } from "@/components/academic/forms";
 import { levelsOf } from "@/lib/promotion";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { RequirePermission } from "@/components/layout/app-shell";
-import { useSchoolData } from "@/lib/queries";
-import { useCurrentUser, teacherName } from "@/lib/session";
-import { useStore } from "@/lib/store";
-import { uid } from "@/lib/helpers";
+import { PageLoading } from "@/components/api/load-state";
+import { useClassesSource } from "@/lib/sources/classes";
+import { useCurrentUser, useScope } from "@/lib/session";
+import { useRun } from "@/lib/use-run";
 
 export default function ClassesPage() {
   return (
@@ -28,13 +28,15 @@ export default function ClassesPage() {
 }
 
 function Classes() {
-  const d = useSchoolData();
+  const d = useScope();
+  const { state, rows, programmes, teachers, create } = useClassesSource();
+  const [, run] = useRun();
   const me = useCurrentUser();
   const router = useRouter();
   const editable = useSessionEditable();
   const [creating, setCreating] = useState(false);
-  const size = (id: string) => d.placements.filter((p) => p.classId === id).length;
 
+  if (state.pending || state.error) return <PageLoading state={state} />;
   return (
     <>
       <PageHeader
@@ -44,7 +46,7 @@ function Classes() {
         actions={
           editable &&
           me?.can("classes.create") && (
-            <Button onClick={() => setCreating(true)} disabled={d.programmes.length === 0} title={d.programmes.length === 0 ? "Create a programme first" : undefined}>
+            <Button onClick={() => setCreating(true)} disabled={programmes.length === 0} title={programmes.length === 0 ? "Create a programme first" : undefined}>
               <Plus /> Add class
             </Button>
           )
@@ -52,30 +54,30 @@ function Classes() {
       />
       <SessionBanner />
       <DataTable
-        rows={d.classes}
+        rows={rows}
         search={(c) => c.name}
         onRowClick={(c) => router.push(`/school/classes/${c.id}`)}
         initialSort={{ key: "name", dir: "asc" }}
         filters={[
-          { key: "prog", label: "Programmes", options: d.programmes.map((p) => ({ value: p.id, label: p.name })), predicate: (c, v) => c.programmeId === v },
-          { key: "level", label: "Levels", options: [...new Set(d.classes.map((c) => c.level))].map((l) => ({ value: l, label: l })), predicate: (c, v) => c.level === v },
+          { key: "prog", label: "Programmes", options: programmes.map((p) => ({ value: p.id, label: p.name })), predicate: (c, v) => c.programmeId === v },
+          { key: "level", label: "Levels", options: [...new Set(rows.map((c) => c.level))].map((l) => ({ value: l, label: l })), predicate: (c, v) => c.level === v },
         ]}
         emptyTitle="No classes in this session"
         columns={[
           { key: "name", header: "Class", sort: (c) => c.name, cell: (c) => <span className="font-medium">{c.name}</span> },
-          { key: "prog", header: "Programme", sort: (c) => d.byId.programme.get(c.programmeId)?.name ?? "", cell: (c) => d.byId.programme.get(c.programmeId)?.name },
+          { key: "prog", header: "Programme", sort: (c) => c.programmeName, cell: (c) => c.programmeName },
           { key: "level", header: "Level", cell: (c) => c.level },
-          { key: "teacher", header: "Class teacher", cell: (c) => teacherName(d.byId.teacher.get(c.classTeacherId ?? "")) },
-          { key: "subjects", header: "Subjects", cell: (c) => new Set(d.teachingAssignments.filter((t) => t.classId === c.id).map((t) => t.subjectId)).size, className: "tabular-nums" },
+          { key: "teacher", header: "Class teacher", cell: (c) => c.teacherName },
+          { key: "subjects", header: "Subjects", cell: (c) => c.subjectCount, className: "tabular-nums" },
           {
             key: "size",
             header: "Students",
-            sort: (c) => size(c.id),
+            sort: (c) => c.studentCount,
             cell: (c) => (
               <div className="flex min-w-32 items-center gap-2">
-                <Progress value={(size(c.id) / c.capacity) * 100} className="flex-1" />
+                <Progress value={(c.studentCount / c.capacity) * 100} className="flex-1" />
                 <span className="text-xs tabular-nums">
-                  {size(c.id)}/{c.capacity}
+                  {c.studentCount}/{c.capacity}
                 </span>
               </div>
             ),
@@ -91,19 +93,18 @@ function Classes() {
           </DialogHeader>
           <ClassForm
             levels={levelsOf(d.school)}
-            programmes={d.programmes}
-            teachers={d.teachers}
-            takenNames={d.classes.map((c) => c.name.toLowerCase())}
+            programmes={programmes}
+            teachers={teachers}
+            takenNames={rows.map((c) => c.name.toLowerCase())}
             onCancel={() => setCreating(false)}
-            onSubmit={(v) => {
-              const st = useStore.getState();
-              const id = uid("cls");
-              st.insert("classes", { id, schoolId: d.schoolId!, sessionId: d.sessionId!, name: v.name.trim(), programmeId: v.programmeId, level: v.level, classTeacherId: v.classTeacherId || undefined, capacity: v.capacity, status: v.status });
-              st.audit({ schoolId: d.schoolId, action: "Class created", target: v.name, category: "academic" });
-              toast.success(`${v.name} created`);
-              setCreating(false);
-              router.push(`/school/classes/${id}`);
-            }}
+            onSubmit={(v) =>
+              run(async () => {
+                const id = await create(v);
+                toast.success(`${v.name} created`);
+                setCreating(false);
+                router.push(`/school/classes/${id}`);
+              })
+            }
           />
         </DialogContent>
       </Dialog>

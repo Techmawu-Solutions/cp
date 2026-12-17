@@ -16,12 +16,10 @@ import { Field } from "@/components/forms/field";
 import { SubjectForm } from "@/components/academic/forms";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { RequirePermission } from "@/components/layout/app-shell";
-import { useSchoolData } from "@/lib/queries";
-import { useCurrentUser } from "@/lib/session";
-import { useStore } from "@/lib/store";
-import { assignTeacher } from "@/lib/actions";
-import { uid } from "@/lib/helpers";
-import type { Subject } from "@/lib/types";
+import { PageLoading } from "@/components/api/load-state";
+import { useSubjectsSource, type SubjectRow, type SubjectsSource } from "@/lib/sources/subjects";
+import { useCurrentUser, useScope } from "@/lib/session";
+import { useRun } from "@/lib/use-run";
 
 export default function SubjectsPage() {
   return (
@@ -32,15 +30,19 @@ export default function SubjectsPage() {
 }
 
 function Subjects() {
-  const d = useSchoolData();
+  const d = useScope();
+  const source = useSubjectsSource();
+  const { state, rows, programmes } = source;
+  const [, run] = useRun();
   const me = useCurrentUser();
   const editable = useSessionEditable();
-  const [editing, setEditing] = useState<Subject | "new" | null>(null);
-  const [assigning, setAssigning] = useState<Subject | null>(null);
-  const [deleting, setDeleting] = useState<Subject | null>(null);
+  const [editing, setEditing] = useState<SubjectRow | null>(null);
+  const [assigning, setAssigning] = useState<SubjectRow | null>(null);
+  const [deleting, setDeleting] = useState<SubjectRow | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
 
+  if (state.pending || state.error) return <PageLoading state={state} />;
   return (
     <>
       <PageHeader
@@ -63,46 +65,40 @@ function Subjects() {
       />
       <SessionBanner />
       <DataTable
-        rows={d.subjects}
+        rows={rows}
         search={(s) => `${s.name} ${s.code}`}
         initialSort={{ key: "name", dir: "asc" }}
-        filters={[{ key: "prog", label: "Programmes", options: [{ value: "__core", label: "Core subjects" }, ...d.programmes.map((p) => ({ value: p.id, label: p.name }))], predicate: (s, v) => (v === "__core" ? !s.programmeId : s.programmeId === v) }]}
+        filters={[{ key: "prog", label: "Programmes", options: [{ value: "__core", label: "Core subjects" }, ...programmes.map((p) => ({ value: p.id, label: p.name }))], predicate: (s, v) => (v === "__core" ? !s.programmeId : s.programmeId === v) }]}
         emptyTitle="No subjects in this session"
         emptyDescription="Select the subjects your school offers from the catalogue."
         columns={[
           { key: "name", header: "Subject", sort: (s) => s.name, cell: (s) => (<span className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: s.color }} /><span className="font-medium">{s.name}</span></span>) },
           { key: "code", header: "Code", cell: (s) => <code className="text-xs">{s.code}</code> },
-          { key: "prog", header: "Programme", cell: (s) => (s.programmeId ? d.byId.programme.get(s.programmeId)?.name : <span className="text-muted-foreground">Core</span>) },
+          { key: "prog", header: "Programme", cell: (s) => (s.programmeId ? s.programmeName : <span className="text-muted-foreground">Core</span>) },
           {
             key: "teachers",
             header: "Teachers → classes",
             cell: (s) => {
-              const ta = d.teachingAssignments.filter((t) => t.subjectId === s.id);
-              const byTeacher = new Map<string, string[]>();
-              ta.forEach((t) => byTeacher.set(t.teacherId, [...(byTeacher.get(t.teacherId) ?? []), d.byId.class.get(t.classId)?.name ?? ""]));
-              if (!ta.length) return <span className="text-xs text-muted-foreground">Not assigned</span>;
+              const byTeacher = new Map<string, { short: string; classes: string[] }>();
+              s.teaching.forEach((t) => byTeacher.set(t.teacherId, { short: t.short, classes: [...(byTeacher.get(t.teacherId)?.classes ?? []), t.className] }));
+              if (!byTeacher.size) return <span className="text-xs text-muted-foreground">Not assigned</span>;
               return (
                 <div className="space-y-1">
-                  {[...byTeacher.entries()].map(([tid, classes]) => {
-                    const t = d.byId.teacher.get(tid);
-                    return (
-                      <div key={tid} className="flex flex-wrap items-center gap-1 text-xs">
-                        <span className="font-medium">
-                          {t?.title} {t?.lastName}:
-                        </span>
-                        {classes.sort().map((c) => (
-                          <Badge key={c} variant="secondary" className="px-1.5 py-0 text-[10px] font-normal">
-                            {c}
-                          </Badge>
-                        ))}
-                      </div>
-                    );
-                  })}
+                  {[...byTeacher.entries()].map(([tid, t]) => (
+                    <div key={tid} className="flex flex-wrap items-center gap-1 text-xs">
+                      <span className="font-medium">{t.short}:</span>
+                      {t.classes.sort().map((c) => (
+                        <Badge key={c} variant="secondary" className="px-1.5 py-0 text-[10px] font-normal">
+                          {c}
+                        </Badge>
+                      ))}
+                    </div>
+                  ))}
                 </div>
               );
             },
           },
-          { key: "enrol", header: "Students", sort: (s) => d.enrollments.filter((e) => e.subjectId === s.id).length, cell: (s) => d.enrollments.filter((e) => e.subjectId === s.id).length, className: "tabular-nums" },
+          { key: "enrol", header: "Students", sort: (s) => s.studentCount, cell: (s) => s.studentCount, className: "tabular-nums" },
           {
             key: "act",
             header: "",
@@ -133,21 +129,17 @@ function Subjects() {
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{editing === "new" ? "Add subject" : "Edit subject"}</DialogTitle>
+            <DialogTitle>Edit subject</DialogTitle>
           </DialogHeader>
           {editing !== null && (
             <SubjectForm
-              initial={editing === "new" ? undefined : editing}
-              lockIdentity={editing !== "new" && !!editing.catalogueId}
-              programmes={d.programmes}
-              takenCodes={d.subjects.filter((s) => editing === "new" || s.id !== editing.id).map((s) => s.code.toUpperCase())}
+              initial={editing}
+              lockIdentity={!!editing.catalogueId}
+              programmes={programmes}
+              takenCodes={rows.filter((s) => s.id !== editing.id).map((s) => s.code.toUpperCase())}
               onCancel={() => setEditing(null)}
-              onSubmit={(v) => {
-                const st = useStore.getState();
-                const payload = { ...v, code: v.code.toUpperCase(), programmeId: v.programmeId || undefined };
-                if (editing === "new") st.insert("subjects", { id: uid("sub"), schoolId: d.schoolId!, sessionId: d.sessionId!, ...payload });
-                else st.update("subjects", editing.id, payload);
-                st.audit({ schoolId: d.schoolId, action: editing === "new" ? "Subject created" : "Subject updated", target: v.name, category: "academic" });
+              onSubmit={async (v) => {
+                if (!(await run(() => source.save(editing, v)))) return;
                 toast.success("Subject saved");
                 setEditing(null);
               }}
@@ -157,12 +149,12 @@ function Subjects() {
       </Dialog>
       {d.schoolId && d.sessionId && (
         <>
-          <CataloguePicker kind="subject" open={pickerOpen} onOpenChange={setPickerOpen} schoolId={d.schoolId} sessionId={d.sessionId} existingCatalogueIds={new Set(d.subjects.map((s) => s.catalogueId))} programmeCodes={d.programmes.map((p) => p.code)} />
+          <CataloguePicker kind="subject" open={pickerOpen} onOpenChange={setPickerOpen} schoolId={d.schoolId} sessionId={d.sessionId} existingCatalogueIds={new Set(rows.map((s) => s.catalogueId))} programmeCodes={programmes.map((p) => p.code)} />
           <RequestDialog kind="subject" open={requestOpen} onOpenChange={setRequestOpen} schoolId={d.schoolId} />
           <MyCatalogueRequests kind="subject" schoolId={d.schoolId} />
         </>
       )}
-      <AssignTeacherDialog subject={assigning} onClose={() => setAssigning(null)} />
+      <AssignTeacherDialog source={source} subject={assigning} onClose={() => setAssigning(null)} />
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
@@ -170,14 +162,8 @@ function Subjects() {
         description="Teacher assignments and student registrations for this subject in this session will also be removed."
         destructive
         confirmLabel="Delete"
-        onConfirm={() => {
-          if (!deleting) return;
-          const st = useStore.getState();
-          st.removeWhere("teachingAssignments", (t) => t.subjectId === deleting.id);
-          st.removeWhere("enrollments", (e) => e.subjectId === deleting.id);
-          st.remove("subjects", deleting.id);
-          st.audit({ schoolId: d.schoolId, action: "Subject deleted", target: deleting.name, category: "academic" });
-          toast.success("Subject deleted");
+        onConfirm={async () => {
+          if (deleting && (await run(() => source.remove(deleting)))) toast.success("Subject deleted");
         }}
       />
     </>
@@ -185,16 +171,16 @@ function Subjects() {
 }
 
 /** Spec section 20: Subject → Teacher → tick the classes they teach it in. */
-function AssignTeacherDialog({ subject, onClose }: { subject: Subject | null; onClose: () => void }) {
-  const d = useSchoolData();
+function AssignTeacherDialog({ source, subject, onClose }: { source: SubjectsSource; subject: SubjectRow | null; onClose: () => void }) {
+  const [busy, run] = useRun();
   const [teacherId, setTeacherId] = useState("");
   const [classes, setClasses] = useState<Set<string>>(new Set());
   const pickTeacher = (tid: string) => {
     setTeacherId(tid);
-    setClasses(new Set(d.teachingAssignments.filter((t) => t.subjectId === subject?.id && t.teacherId === tid).map((t) => t.classId)));
+    setClasses(new Set(subject?.teaching.filter((t) => t.teacherId === tid).map((t) => t.classId)));
   };
-  const eligible = d.classes.filter((c) => !subject?.programmeId || c.programmeId === subject.programmeId);
-  const ownerOf = (classId: string) => d.teachingAssignments.find((t) => t.subjectId === subject?.id && t.classId === classId);
+  const eligible = source.classes.filter((c) => !subject?.programmeId || c.programmeId === subject.programmeId);
+  const ownerOf = (classId: string) => subject?.teaching.find((t) => t.classId === classId);
 
   return (
     <Dialog open={!!subject} onOpenChange={(o) => !o && (onClose(), setTeacherId(""), setClasses(new Set()))}>
@@ -204,7 +190,7 @@ function AssignTeacherDialog({ subject, onClose }: { subject: Subject | null; on
           <DialogDescription>Tick the classes this teacher teaches {subject?.name} in. A class can have one teacher per subject.</DialogDescription>
         </DialogHeader>
         <Field label="Teacher">
-          <AppSelect value={teacherId} onChange={pickTeacher} options={d.teachers.map((t) => ({ value: t.id, label: `${t.title} ${t.firstName} ${t.lastName}` }))} placeholder="Select teacher" />
+          <AppSelect value={teacherId} onChange={pickTeacher} options={source.teachers.map((t) => ({ value: t.id, label: t.name }))} placeholder="Select teacher" />
         </Field>
         {teacherId && (
           <div className="space-y-1.5">
@@ -212,12 +198,12 @@ function AssignTeacherDialog({ subject, onClose }: { subject: Subject | null; on
             <div className="grid max-h-64 gap-1.5 overflow-y-auto sm:grid-cols-2">
               {eligible.map((c) => {
                 const owner = ownerOf(c.id);
-                const other = owner && owner.teacherId !== teacherId ? d.byId.teacher.get(owner.teacherId) : null;
+                const other = owner && owner.teacherId !== teacherId ? owner.short : null;
                 return (
                   <label key={c.id} className="flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm">
                     <Checkbox checked={classes.has(c.id)} onCheckedChange={(v) => setClasses((s) => { const n = new Set(s); if (v) n.add(c.id); else n.delete(c.id); return n; })} />
                     <span className="flex-1">{c.name}</span>
-                    {other && <span className="text-[10px] text-amber-700 dark:text-amber-300">replaces {other.lastName}</span>}
+                    {other && <span className="text-[10px] text-amber-700 dark:text-amber-300">replaces {other}</span>}
                   </label>
                 );
               })}
@@ -229,10 +215,9 @@ function AssignTeacherDialog({ subject, onClose }: { subject: Subject | null; on
             Cancel
           </Button>
           <Button
-            disabled={!teacherId}
-            onClick={() => {
-              if (!subject) return;
-              assignTeacher(d.schoolId!, d.sessionId!, subject.id, teacherId, [...classes]);
+            disabled={!teacherId || busy}
+            onClick={async () => {
+              if (!subject || !(await run(() => source.assign(subject.id, teacherId, [...classes])))) return;
               toast.success("Teacher assignment saved");
               onClose();
               setTeacherId("");

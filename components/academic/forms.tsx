@@ -11,12 +11,14 @@ import { Field } from "@/components/forms/field";
 import { isCalendarYearName, suggestYear, yearNameProblem } from "@/lib/academic-year";
 import type { Programme, SchoolClass, SessionType, Subject, Teacher } from "@/lib/types";
 
-const Actions = ({ onCancel, label }: { onCancel: () => void; label: string }) => (
+const Actions = ({ onCancel, label, busy }: { onCancel: () => void; label: string; busy?: boolean }) => (
   <div className="flex justify-end gap-2 sm:col-span-2">
     <Button type="button" variant="outline" onClick={onCancel}>
       Cancel
     </Button>
-    <Button type="submit">{label}</Button>
+    <Button type="submit" disabled={busy}>
+      {label}
+    </Button>
   </div>
 );
 
@@ -47,7 +49,7 @@ const yearSchema = z
 export type YearValues = z.infer<typeof yearSchema>;
 
 /** Creates an academic year together with its semesters/terms. */
-export function AcademicSessionForm({ initial, takenYears, onSubmit, onCancel }: { initial: YearValues; takenYears: string[]; onSubmit: (v: YearValues) => void; onCancel: () => void }) {
+export function AcademicSessionForm({ initial, takenYears, onSubmit, onCancel }: { initial: YearValues; takenYears: string[]; onSubmit: (v: YearValues) => unknown; onCancel: () => void }) {
   const form = useForm<YearValues>({
     resolver: zodResolver(yearSchema.refine((v) => !takenYears.includes(v.name), { message: "This academic year already exists", path: ["name"] })),
     defaultValues: initial,
@@ -108,7 +110,7 @@ export function AcademicSessionForm({ initial, takenYears, onSubmit, onCancel }:
           Add {form.watch("type")}
         </Button>
       </div>
-      <Actions onCancel={onCancel} label="Create academic year" />
+      <Actions onCancel={onCancel} label="Create academic year" busy={form.formState.isSubmitting} />
     </form>
   );
 }
@@ -123,7 +125,7 @@ const programmeSchema = z.object({
 });
 export type ProgrammeValues = z.infer<typeof programmeSchema>;
 
-export function ProgrammeForm({ initial, takenCodes, onSubmit, onCancel, lockIdentity }: { initial?: Partial<Programme>; takenCodes: string[]; onSubmit: (v: ProgrammeValues) => void; onCancel: () => void; lockIdentity?: boolean }) {
+export function ProgrammeForm({ initial, takenCodes, onSubmit, onCancel, lockIdentity }: { initial?: Partial<Programme>; takenCodes: string[]; onSubmit: (v: ProgrammeValues) => unknown; onCancel: () => void; lockIdentity?: boolean }) {
   const form = useForm<ProgrammeValues>({
     resolver: zodResolver(programmeSchema.refine((v) => !takenCodes.includes(v.code.toUpperCase()), { message: "Code already used this session", path: ["code"] })),
     defaultValues: { name: initial?.name ?? "", code: initial?.code ?? "", description: initial?.description ?? "", status: initial?.status ?? "active" },
@@ -143,7 +145,7 @@ export function ProgrammeForm({ initial, takenCodes, onSubmit, onCancel, lockIde
       <Field label="Status">
         <Controller control={form.control} name="status" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} />} />
       </Field>
-      <Actions onCancel={onCancel} label="Save programme" />
+      <Actions onCancel={onCancel} label="Save programme" busy={form.formState.isSubmitting} />
     </form>
   );
 }
@@ -161,7 +163,7 @@ const classSchema = z.object({
 export type ClassValues = z.infer<typeof classSchema>;
 
 /** `levels` is the school's ladder (School Settings → Class levels, spec section 22.4). */
-export function ClassForm({ initial, levels, programmes, teachers, takenNames, onSubmit, onCancel }: { initial?: Partial<SchoolClass>; levels: string[]; programmes: Programme[]; teachers: Teacher[]; takenNames: string[]; onSubmit: (v: ClassValues) => void; onCancel: () => void }) {
+export function ClassForm({ initial, levels, programmes, teachers, takenNames, onSubmit, onCancel }: { initial?: Partial<SchoolClass>; levels: string[]; programmes: Programme[]; teachers: Teacher[]; takenNames: string[]; onSubmit: (v: ClassValues) => unknown; onCancel: () => void }) {
   // A class keeps a level the school has since dropped until it's moved to another.
   const levelOptions = initial?.level && !levels.includes(initial.level) ? [...levels, initial.level] : levels;
   const form = useForm<z.input<typeof classSchema>, unknown, ClassValues>({
@@ -189,7 +191,7 @@ export function ClassForm({ initial, levels, programmes, teachers, takenNames, o
       <Field label="Status">
         <Controller control={form.control} name="status" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} />} />
       </Field>
-      <Actions onCancel={onCancel} label="Save class" />
+      <Actions onCancel={onCancel} label="Save class" busy={form.formState.isSubmitting} />
     </form>
   );
 }
@@ -206,7 +208,7 @@ const subjectSchema = z.object({
 export type SubjectValues = z.infer<typeof subjectSchema>;
 const COLORS = ["#2563eb", "#16a34a", "#db2777", "#ea580c", "#7c3aed", "#0891b2", "#ca8a04", "#dc2626", "#4f46e5", "#059669"];
 
-export function SubjectForm({ initial, programmes, takenCodes, onSubmit, onCancel, lockIdentity }: { initial?: Partial<Subject>; programmes: Programme[]; takenCodes: string[]; onSubmit: (v: SubjectValues) => void; onCancel: () => void; lockIdentity?: boolean }) {
+export function SubjectForm({ initial, programmes, takenCodes, onSubmit, onCancel, lockIdentity }: { initial?: Partial<Subject>; programmes: Programme[]; takenCodes: string[]; onSubmit: (v: SubjectValues) => unknown; onCancel: () => void; lockIdentity?: boolean }) {
   const form = useForm<SubjectValues>({
     resolver: zodResolver(subjectSchema.refine((v) => !takenCodes.includes(v.code.toUpperCase()), { message: "Code already used this session", path: ["code"] })),
     defaultValues: { name: initial?.name ?? "", code: initial?.code ?? "", description: initial?.description ?? "", programmeId: initial?.programmeId ?? "", color: initial?.color ?? COLORS[0]! },
@@ -239,7 +241,7 @@ export function SubjectForm({ initial, programmes, takenCodes, onSubmit, onCance
       <Field label="Description" htmlFor="sd" className="sm:col-span-2">
         <Textarea id="sd" rows={2} {...form.register("description")} />
       </Field>
-      <Actions onCancel={onCancel} label="Save subject" />
+      <Actions onCancel={onCancel} label="Save subject" busy={form.formState.isSubmitting} />
     </form>
   );
 }
