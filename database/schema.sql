@@ -604,6 +604,8 @@ CREATE TABLE students (
   updated_at        DATETIME NULL,
   UNIQUE KEY students_user_school (user_id, school_id),
   UNIQUE KEY students_school_number (school_id, student_number),
+  -- Finds a pupil who may already be registered, at any school (spec section 22.1).
+  KEY students_birth_idx (date_of_birth),
   CONSTRAINT students_user   FOREIGN KEY (user_id)   REFERENCES users (id),
   CONSTRAINT students_school FOREIGN KEY (school_id) REFERENCES schools (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
