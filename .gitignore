@@ -15,6 +15,7 @@ Katon360-Classroom-Virtual-Classroom.pptx
 
 # next.js
 /.next/
+/.next-*/
 /out/
 
 # production

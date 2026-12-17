@@ -1,0 +1,124 @@
+name: CI
+
+# One codebase, two deployments (README, "Deploy"):
+# - Vercel builds every push itself (the public demo); this workflow doesn't touch it.
+# - The working version on the VPS is built here and deployed after the checks pass.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  quality:
+    name: Types, lint, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npx eslint .
+      - run: npm test
+
+  deploy-vps:
+    name: Deploy the working version (VPS)
+    needs: quality
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # Two pushes in a row deploy one after the other, never at the same time.
+    concurrency:
+      group: deploy-vps
+      cancel-in-progress: false
+    steps:
+      - name: Check the deploy is configured
+        id: configured
+        env:
+          DEPLOY_PATH: ${{ vars.VPS_DEPLOY_PATH }}
+          HAS_KEY: ${{ secrets.VPS_SSH_KEY != '' && secrets.VPS_HOST != '' }}
+        run: |
+          if [ -z "$DEPLOY_PATH" ] || [ "$HAS_KEY" != "true" ]; then
+            echo "::warning::VPS deploy skipped: set the VPS_DEPLOY_PATH repository variable, and give this repository access to the organisation's VPS_* secrets (README, Deploy)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.configured.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - if: steps.configured.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - if: steps.configured.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Build the standalone server
+        if: steps.configured.outputs.ready == 'true'
+        env:
+          NEXT_OUTPUT: standalone
+          NEXT_TELEMETRY_DISABLED: 1
+          VPS_BUILD_ENV: ${{ vars.VPS_BUILD_ENV }}
+        run: |
+          # Settings that differ from the Vercel demo, such as NEXT_PUBLIC_*
+          # URLs, one KEY=value per line. They are fixed at build time.
+          if [ -n "$VPS_BUILD_ENV" ]; then printf '%s\n' "$VPS_BUILD_ENV" > .env.production.local; fi
+          npx next build
+
+      - name: Package the release
+        if: steps.configured.outputs.ready == 'true'
+        run: |
+          # The standalone server doesn't include the static files: add them.
+          server="$(find .next/standalone -name server.js -not -path '*/node_modules/*' | head -n 1)"
+          [ -n "$server" ] || { echo "No server.js in .next/standalone"; exit 1; }
+          root="$(dirname "$server")"
+          mkdir -p "$root/.next"
+          cp -r .next/static "$root/.next/static"
+          cp -r public "$root/public"
+          # The one-time root helper travels with each release (README, Deploy).
+          cp scripts/deploy/hestia-proxy-template.sh "$root/hestia-proxy-template.sh"
+          tar -czf release.tgz -C "$root" .
+          ls -lh release.tgz
+
+      - name: Upload and deploy
+        if: steps.configured.outputs.ready == 'true'
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SSH_HOST: ${{ secrets.VPS_HOST }}
+          SSH_PORT: ${{ secrets.VPS_PORT }}
+          SSH_USER: ${{ secrets.VPS_USER }}
+          DEPLOY_PATH: ${{ vars.VPS_DEPLOY_PATH }}
+          APP_URL: ${{ vars.VPS_APP_URL }}
+          APP_PORT: ${{ vars.VPS_APP_PORT }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          port="${SSH_PORT:-22}"
+          opts=(-i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=15)
+          release_id="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          upload=".deploy-uploads/cp-$release_id.tgz"
+
+          # "i/o timeout" here means the runner couldn't reach the server
+          # (network or firewall), not a problem with the code: retry.
+          uploaded=0
+          for attempt in 1 2 3; do
+            if ssh "${opts[@]}" -p "$port" "$SSH_USER@$SSH_HOST" 'mkdir -p ~/.deploy-uploads' \
+              && scp "${opts[@]}" -P "$port" release.tgz "$SSH_USER@$SSH_HOST:$upload"; then
+              uploaded=1
+              break
+            fi
+            echo "Upload attempt $attempt failed."
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 45))
+          done
+          [ "$uploaded" = "1" ] || { echo "Couldn't reach the server after 3 attempts."; exit 1; }
+
+          ssh "${opts[@]}" -p "$port" "$SSH_USER@$SSH_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' RELEASE_TGZ=\"\$HOME/$upload\" RELEASE_ID='$release_id' APP_PORT='${APP_PORT:-3100}' APP_URL='$APP_URL' bash -s" \
+            < scripts/deploy/vps-deploy.sh

@@ -4093,6 +4093,14 @@ The public demo can run as **one shared demo** instead of one private copy per b
 - **Uploaded files** (submissions, documents) are kept with the shared demo too, so another user can open them. They are removed at each reset.
 - Without the shared demo turned on, the demo works as before, privately in each browser, with "Reset demo data" in the user menu.
 
+## 65.2 Working version on the platform's server
+
+Besides the public demo on Vercel, the same product runs as a **working version** on the platform's own server (`classroom.techmawu.com`, next to the API at `classapi.techmawu.com`).
+
+- **One product, two places.** Both are built from the same code. Every change reaches both at once, and they differ only in their settings.
+- **The working version keeps its own data.** It doesn't share the public demo's data and isn't reset every day. The Super Administrator can still reset it. Until the shared data (section 65.1) is built, it keeps data in each browser, as the demo does today.
+- **It moves to real data first:** as the API takes over each part of the product, the working version uses it, while the public demo stays on demo data.
+
 ---
 
 # 66. Future Production Architecture
@@ -4502,4 +4510,5 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Katon AI Tutor gets to know the student first**: before tutoring a subject it asks how they like things explained and what they want help with (once), and how they feel about the subject and what they find hard (per subject); it also shows what it will use from the platform (class, lessons finished, marks, questions missed, work due soon). It then opens the chat itself with where they stand and a first step, explains in their chosen style, and starts practice with what they got wrong. **About me** changes the answers; Start over keeps them | 30.3.1, 58.1 |
 | Dec 2026 | **Vacation Classes run per country**: the Super Admin turns them on or off per country under Vacation Classes; each country gets its own workspace (batches, prices in its currency, coordinators, teachers), its own mobile money at payment, and a place on the public page with a country choice. Off hides it and stops new registrations; paid batches run on and nothing is deleted | 49.1.0, 49.1.4, 58.1 |
 | Dec 2026 | **Shared live demo** (planned): one demo shared by everyone, kept on the API server, so people on different devices see each other's actions; it resets every day at 02:00 Ghana time, and the Super Administrator can reset it at any time | 65.1 |
+| Dec 2026 | **Working version on the platform's server**: the same product, from the same code, also runs at classroom.techmawu.com with its own data, alongside the public demo on Vercel; every change reaches both | 65.2 |
 | Dec 2026 | **Vacation Classes bulk registration** (planned): upload a list of students, see the amount worked out per student and in total, and pay for the whole group at once; one receipt, sign-in slips for new students, and groups shown to coordinators | 49.1.4.1, 58, 58.1 |

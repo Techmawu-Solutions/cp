@@ -2,7 +2,7 @@
 
 Frontend prototype of the platform described in
 [`Multi-Tenant LMS & Virtual Classroom — Frontend Product Specification.md`](./Multi-Tenant%20LMS%20%26%20Virtual%20Classroom%20%E2%80%94%20Frontend%20Product%20Specification.md).
-It runs entirely in the browser on mock data (spec section 65), so it can be deployed to Vercel's free tier with no backend.
+It runs entirely in the browser on mock data (spec section 65). It is deployed twice from the same `main` branch: to Vercel as the public demo, and to the VPS as the working version (see Deploy).
 
 The planned database is in [`database/schema.sql`](database/schema.sql) (see [`database/README.md`](database/README.md)).
 
@@ -16,9 +16,57 @@ The backend, a Laravel API that will replace the in-browser data, is built in th
 npm install
 npm run dev        # http://localhost:3000
 npm run build      # production build (what Vercel runs)
+npm test           # logic tests (Node's built-in runner)
 ```
 
-Deploy: import the repo in Vercel — no environment variables are needed.
+## Deploy
+
+One codebase, deployed to two places from `main`. **Every push to `main` updates both**, so every change reaches the demo and the working version alike:
+
+| | Vercel (public demo) | VPS (working version) |
+|---|---|---|
+| Address | the Vercel URL | https://classroom.techmawu.com |
+| Built by | Vercel, on every push | GitHub Actions (`.github/workflows/ci.yml`), after the checks pass |
+| Runs as | Vercel's own hosting | Next.js "standalone" Node server under pm2, behind the domain's nginx |
+| Settings | Vercel's environment variables (none needed today) | the `VPS_BUILD_ENV` repository variable |
+
+Settings that differ between the two, such as `NEXT_PUBLIC_*` addresses, are fixed when each one is built. The code stays the same. `next.config.ts` turns on the standalone server only when `NEXT_OUTPUT=standalone`, which only the VPS build sets, so Vercel builds exactly as before.
+
+CI runs the type check, ESLint and `npm test` on every push and pull request. On `main` it then builds the standalone server, uploads it, and runs `scripts/deploy/vps-deploy.sh` on the server. That script:
+- unpacks the release into its own folder under `releases/`;
+- restarts the app under pm2 and waits until it answers;
+- rolls back to the previous release if it doesn't answer;
+- keeps the last 3 releases;
+- checks `/login` through the public address.
+
+Nothing is built on the server.
+
+**Repository variables** (GitHub, cp, Settings, Secrets and variables, Actions, Variables). The deploy is skipped with a warning until `VPS_DEPLOY_PATH` is set:
+
+| Variable | Value |
+|---|---|
+| `VPS_DEPLOY_PATH` | `/home/admin/apps/cp-classroom`. This must be **outside** `public_html`: nginx serves files there directly, which would expose the server's code. The deploy refuses a `public_html` path. |
+| `VPS_APP_URL` | `https://classroom.techmawu.com` |
+| `VPS_APP_PORT` | optional; the local port, default `3100` |
+| `VPS_BUILD_ENV` | optional; `KEY=value` lines for the VPS build only, such as `NEXT_PUBLIC_DEMO_SYNC_URL=…` once the shared data exists |
+
+It uses the organisation secrets `VPS_HOST`, `VPS_PORT`, `VPS_SSH_KEY` and `VPS_USER`, which cpback uses too. If organisation secrets are limited to selected repositories, add cp to them.
+
+**One time, on the server:**
+1. The web domain `classroom.techmawu.com` exists in Hestia with Let's Encrypt. Its `public_html` stays unused.
+2. Run the first deploy. The app starts on `127.0.0.1:3100`, but the public check fails because the domain still shows Hestia's placeholder.
+3. As root, point the domain at the app. `hestia-proxy-template.sh` (from `scripts/deploy/`, shipped with every release) copies Hestia's default nginx proxy template, sends requests to `127.0.0.1:3100`, and applies it to the domain:
+   ```bash
+   sudo bash /home/admin/apps/cp-classroom/current/hestia-proxy-template.sh admin classroom.techmawu.com 3100
+   ```
+   Then re-run the deploy job; the public check passes.
+4. As root, have pm2 start the app again after a reboot:
+   ```bash
+   sudo env PATH=$PATH:/usr/bin /home/admin/.local/pm2/node_modules/.bin/pm2 startup systemd -u admin --hp /home/admin
+   ```
+   The deploy installs pm2 for `admin` in `~/.local/pm2` and saves the process list every time. It warns until this step is done.
+
+Logs: `~/.local/pm2/node_modules/.bin/pm2 logs cp-classroom` as `admin`.
 
 **Languages:** the translate button in every header switches the interface between English, French, Portuguese and Spanish (spec section 50.2). Dictionaries are in `lib/i18n/dict/`. To list interface text that has no translation yet, run `node scripts/i18n-extract.mjs . --missing`.
 
