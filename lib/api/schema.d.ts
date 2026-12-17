@@ -411,8 +411,7 @@ export interface paths {
         put?: never;
         /** POST me/two-factor: a new secret for the authenticator app; not in force until confirmed */
         post: operations["me.two-factor.start"];
-        /** DELETE me/two-factor: only where the role doesn't require it */
-        delete: operations["me.two-factor.disable"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -446,6 +445,23 @@ export interface paths {
         put?: never;
         /** POST me/two-factor/recovery-codes: new codes; the old ones stop working */
         post: operations["me.two-factor.recovery-codes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/two-factor/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST me/two-factor/disable: only where the role doesn't require it */
+        post: operations["me.two-factor.disable"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2223,28 +2239,6 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "me.two-factor.disable": {
-        parameters: {
-            query: {
-                password: string;
-                code?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            422: components["responses"]["ValidationException"];
-        };
-    };
     "me.two-factor.confirm": {
         parameters: {
             query?: never;
@@ -2299,6 +2293,29 @@ export interface operations {
                         };
                     };
                 };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "me.two-factor.disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             422: components["responses"]["ValidationException"];
         };
