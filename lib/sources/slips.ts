@@ -9,6 +9,11 @@ import { useTenant } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { ID } from "@/lib/types";
 
+/** Who the slips are for: the students chosen or, on the server, everyone still waiting or those one import added. */
+export type SlipTarget = { ids: ID[] } | { waiting: true; count: number } | { taskId: ID; count: number };
+
+export const slipCount = (t: SlipTarget) => ("ids" in t ? t.ids.length : t.count);
+
 export interface IssuedSlips {
   slips: SignInSlip[];
   expiresAt: string;
@@ -30,9 +35,10 @@ export interface SlipsSource {
   issue: (sms: boolean, activateUrl: string) => Promise<IssuedSlips>;
 }
 
-export const useSlipsSource: (schoolId: ID, studentIds: ID[], signedIn: number) => SlipsSource = usesApi("school") ? useApiSource : useDemoSource;
+export const useSlipsSource: (schoolId: ID, target: SlipTarget, signedIn: number) => SlipsSource = usesApi("school") ? useApiSource : useDemoSource;
 
-function useDemoSource(schoolId: ID, studentIds: ID[]): SlipsSource {
+function useDemoSource(schoolId: ID, target: SlipTarget): SlipsSource {
+  const studentIds = "ids" in target ? target.ids : [];
   const users = useStore((s) => s.users);
   const students = useStore((s) => s.students);
   const passwords = useStore((s) => s.passwords);
@@ -50,16 +56,16 @@ function useDemoSource(schoolId: ID, studentIds: ID[]): SlipsSource {
   };
 }
 
-function useApiSource(schoolId: ID, studentIds: ID[], signedIn: number): SlipsSource {
+function useApiSource(schoolId: ID, target: SlipTarget, signedIn: number): SlipsSource {
   const { school } = useTenant();
   return {
     schoolName: school?.name ?? "",
-    count: studentIds.length,
+    count: slipCount(target),
     already: signedIn,
     left: 0,
     canText: false,
     issue: async () => {
-      const { data } = await unwrap(api.POST("/v1/sign-in-slips", { headers: scope(schoolId), body: { student_ids: studentIds } }));
+      const { data } = await unwrap(api.POST("/v1/sign-in-slips", { headers: scope(schoolId), body: "ids" in target ? { student_ids: target.ids } : "taskId" in target ? { task_id: target.taskId } : { waiting: true } }));
       return { slips: data.slips.map((s) => ({ studentId: s.student_id, name: s.name, className: s.class, username: s.username, code: s.code })), expiresAt: data.expires_at, texted: 0 };
     },
   };

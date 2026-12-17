@@ -143,7 +143,7 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
         ]}
         toolbar={<ExportButton filename="users" header={["Name", "Email", "Platform username", "Role", "School", "Status"]} rows={() => rows.map((u) => [u.name, u.email ?? "", u.username ?? "", roleNames(u), placeOf(u), u.status])} />}
       />
-      {slipFor && <SignInSlipsDialog open onOpenChange={(o) => !o && setSlipFor(null)} schoolId={slipFor.schoolId} studentIds={[slipFor.id]} />}
+      {slipFor && <SignInSlipsDialog open onOpenChange={(o) => !o && setSlipFor(null)} schoolId={slipFor.schoolId} target={{ ids: [slipFor.id] }} />}
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>

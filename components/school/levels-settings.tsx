@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { setSchoolLevels } from "@/lib/actions";
+import { useSchoolProfile } from "@/lib/sources/school-profile";
+import { useRun } from "@/lib/use-run";
 import { PROGRESSION_LABEL, defaultLadder, levelsOf, progressionOf } from "@/lib/promotion";
 import type { School } from "@/lib/types";
 
@@ -19,6 +20,8 @@ type Row = { key: number; orig?: string; name: string };
 export function LevelsSettings({ school, canEdit }: { school: School; canEdit: boolean }) {
   const toRows = (levels: string[]): Row[] => levels.map((name, key) => ({ key, orig: name, name }));
   const [rows, setRows] = useState<Row[]>(() => toRows(levelsOf(school)));
+  const { saveLevels } = useSchoolProfile();
+  const [busy, run] = useRun();
   const [nextKey, setNextKey] = useState(1000);
   const saved = levelsOf(school);
   const dirty = rows.length !== saved.length || rows.some((r, i) => r.name.trim() !== saved[i]);
@@ -74,14 +77,15 @@ export function LevelsSettings({ school, canEdit }: { school: School; canEdit: b
             <Button
               size="sm"
               className="ml-auto"
-              disabled={!dirty}
-              onClick={() => {
-                const renames = Object.fromEntries(rows.filter((r) => r.orig && r.orig !== r.name.trim()).map((r) => [r.orig!, r.name.trim()]));
-                const res = setSchoolLevels(school.id, rows.map((r) => r.name), renames);
-                if (!res.ok) return void toast.error(res.error);
-                setRows(toRows(rows.map((r) => r.name.trim()).filter(Boolean)));
-                toast.success("Class levels saved", { description: Object.keys(renames).length ? "Classes in current and upcoming sessions follow the new names; closed sessions keep theirs." : undefined });
-              }}
+              disabled={!dirty || busy}
+              onClick={() =>
+                run(async () => {
+                  const renames = Object.fromEntries(rows.filter((r) => r.orig && r.orig !== r.name.trim()).map((r) => [r.orig!, r.name.trim()]));
+                  await saveLevels(rows.map((r) => r.name), renames);
+                  setRows(toRows(rows.map((r) => r.name.trim()).filter(Boolean)));
+                  toast.success("Class levels saved", { description: Object.keys(renames).length ? "Classes in current and upcoming sessions follow the new names; closed sessions keep theirs." : undefined });
+                })
+              }
             >
               Save levels
             </Button>

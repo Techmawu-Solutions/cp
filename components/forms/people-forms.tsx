@@ -68,7 +68,7 @@ export function StudentForm({
   possibleMatch?: (p: { firstName: string; lastName: string; dateOfBirth: string; guardianPhone: string }) => string | undefined;
   /** The Student ID a new student would get for an admission year. */
   previewNumber?: (admissionYear: number) => string;
-  onSubmit: (v: StudentValues) => void;
+  onSubmit: (v: StudentValues) => unknown;
   onCancel: () => void;
   showClass?: boolean;
 }) {
@@ -190,7 +190,9 @@ export function StudentForm({
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit">Save student</Button>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          Save student
+        </Button>
       </div>
     </form>
   );
@@ -211,7 +213,7 @@ const teacherSchema = z.object({
 });
 export type TeacherValues = z.infer<typeof teacherSchema>;
 
-export function TeacherForm({ initial, takenEmails, onSubmit, onCancel, suggestedNumber }: { initial?: Partial<Teacher> & { email?: string }; takenEmails: string[]; onSubmit: (v: TeacherValues) => void; onCancel: () => void; suggestedNumber?: string }) {
+export function TeacherForm({ initial, takenEmails, onSubmit, onCancel, suggestedNumber }: { initial?: Partial<Teacher> & { email?: string }; takenEmails: string[]; onSubmit: (v: TeacherValues) => unknown; onCancel: () => void; suggestedNumber?: string }) {
   const form = useForm<TeacherValues>({
     resolver: zodResolver(teacherSchema.refine((v) => !takenEmails.includes(v.email.toLowerCase()), { message: "A user with this email already exists", path: ["email"] })),
     defaultValues: {
@@ -260,7 +262,9 @@ export function TeacherForm({ initial, takenEmails, onSubmit, onCancel, suggeste
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit">Save teacher</Button>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          Save teacher
+        </Button>
       </div>
     </form>
   );

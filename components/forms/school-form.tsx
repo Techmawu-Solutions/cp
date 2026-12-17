@@ -52,7 +52,7 @@ export function SchoolForm({
   locked,
 }: {
   initial?: Partial<School>;
-  onSubmit: (v: SchoolValues) => void;
+  onSubmit: (v: SchoolValues) => unknown;
   submitLabel?: string;
   takenCodes: TakenCodes;
   onCancel?: () => void;
@@ -181,7 +181,9 @@ export function SchoolForm({
             Cancel
           </Button>
         )}
-        <Button type="submit">{submitLabel}</Button>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {submitLabel}
+        </Button>
       </div>
     </form>
   );

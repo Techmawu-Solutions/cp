@@ -13,10 +13,10 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { TeacherForm } from "@/components/forms/people-forms";
 import { RequirePermission } from "@/components/layout/app-shell";
-import { useSchoolData } from "@/lib/queries";
-import { useCurrentUser } from "@/lib/session";
-import { useStore } from "@/lib/store";
-import { createTeacher } from "@/lib/actions";
+import { PageLoading } from "@/components/api/load-state";
+import { useCurrentUser, useScope } from "@/lib/session";
+import { useTeachersSource } from "@/lib/sources/teachers";
+import { useRun } from "@/lib/use-run";
 import { fmtAgo } from "@/lib/helpers";
 
 export default function TeachersPage() {
@@ -28,19 +28,19 @@ export default function TeachersPage() {
 }
 
 function Teachers() {
-  const d = useSchoolData();
+  const { school, session } = useScope();
+  const { state, rows, takenEmails, create } = useTeachersSource();
+  const [, run] = useRun();
   const me = useCurrentUser();
   const router = useRouter();
-  const users = useStore((s) => s.users);
   const [creating, setCreating] = useState(false);
-  const user = (id: string) => users.find((u) => u.id === id);
-  const load = (tid: string) => d.teachingAssignments.filter((t) => t.teacherId === tid);
+  if (state.pending || state.error) return <PageLoading state={state} />;
 
   return (
     <>
       <PageHeader
         title="Teachers"
-        description={`${d.teachers.length} teachers at ${d.school?.shortName}. Teaching loads reflect ${d.session.label}.`}
+        description={`${rows.length} teachers at ${school?.shortName}. Teaching loads reflect ${session.label}.`}
         breadcrumbs={[{ label: "Teachers" }]}
         actions={
           me?.can("teachers.create") && (
@@ -51,12 +51,12 @@ function Teachers() {
         }
       />
       <DataTable
-        rows={d.teachers}
-        search={(t) => `${t.firstName} ${t.lastName} ${t.staffNumber} ${t.specialization} ${user(t.userId)?.username ?? ""}`}
+        rows={rows}
+        search={(t) => `${t.firstName} ${t.lastName} ${t.staffNumber} ${t.specialization} ${t.username}`}
         onRowClick={(t) => router.push(`/school/teachers/${t.id}`)}
         initialSort={{ key: "name", dir: "asc" }}
         filters={[{ key: "status", label: "Statuses", options: [{ value: "active", label: "Active" }, { value: "on_leave", label: "On leave" }, { value: "inactive", label: "Inactive" }], predicate: (t, v) => t.status === v }]}
-        toolbar={<ExportButton filename="teachers" header={["Staff ID", "Platform username", "Name", "Specialisation", "Email", "Phone", "Classes", "Status"]} rows={() => d.teachers.map((t) => [t.staffNumber, user(t.userId)?.username ?? "", `${t.title} ${t.firstName} ${t.lastName}`, t.specialization, user(t.userId)?.email, t.phone, load(t.id).length, t.status])} />}
+        toolbar={<ExportButton filename="teachers" header={["Staff ID", "Platform username", "Name", "Specialisation", "Email", "Phone", "Classes", "Status"]} rows={() => rows.map((t) => [t.staffNumber, t.username, `${t.title} ${t.firstName} ${t.lastName}`, t.specialization, t.email, t.phone, t.classCount, t.status])} />}
         columns={[
           {
             key: "name",
@@ -64,12 +64,12 @@ function Teachers() {
             sort: (t) => `${t.lastName} ${t.firstName}`,
             cell: (t) => (
               <div className="flex items-center gap-3">
-                <UserAvatar name={`${t.firstName} ${t.lastName}`} color={user(t.userId)?.avatarColor} size="sm" />
+                <UserAvatar name={`${t.firstName} ${t.lastName}`} color={t.avatarColor} size="sm" />
                 <div>
                   <p className="font-medium">
                     {t.title} {t.firstName} {t.lastName}
                   </p>
-                  <p className="text-xs text-muted-foreground">{user(t.userId)?.email}</p>
+                  <p className="text-xs text-muted-foreground">{t.email}</p>
                 </div>
               </div>
             ),
@@ -77,12 +77,12 @@ function Teachers() {
           { key: "staff", header: "Staff ID", sort: (t) => t.staffNumber, cell: (t) => (
               <div className="leading-tight">
                 <code className="text-xs">{t.staffNumber}</code>
-                <p className="text-[11px] text-muted-foreground">Platform: {user(t.userId)?.username}</p>
+                <p className="text-[11px] text-muted-foreground">Platform: {t.username}</p>
               </div>
             ) },
           { key: "spec", header: "Specialisation", cell: (t) => t.specialization },
-          { key: "load", header: "Classes taught", sort: (t) => load(t.id).length, cell: (t) => load(t.id).length, className: "tabular-nums" },
-          { key: "last", header: "Last active", cell: (t) => { const la = user(t.userId)?.lastActive; return la ? <span className="text-xs text-muted-foreground">{fmtAgo(la)}</span> : <StatusBadge status="invited" />; } },
+          { key: "load", header: "Classes taught", sort: (t) => t.classCount, cell: (t) => t.classCount, className: "tabular-nums" },
+          { key: "last", header: "Last active", cell: (t) => (t.lastActive ? <span className="text-xs text-muted-foreground">{fmtAgo(t.lastActive)}</span> : <StatusBadge status="invited" />) },
           { key: "status", header: "Status", cell: (t) => <StatusBadge status={t.status} /> },
         ]}
       />
@@ -93,15 +93,17 @@ function Teachers() {
             <DialogDescription>They&apos;ll receive an email invitation. Assign subjects from the Subjects page.</DialogDescription>
           </DialogHeader>
           <TeacherForm
-            suggestedNumber={`${d.school?.shortName}/STF/${String(d.teachers.length + 1).padStart(3, "0")}`}
-            takenEmails={users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))}
+            suggestedNumber={`${school?.shortName}/STF/${String(rows.length + 1).padStart(3, "0")}`}
+            takenEmails={takenEmails}
             onCancel={() => setCreating(false)}
-            onSubmit={(v) => {
-              const t = createTeacher(d.schoolId!, v);
-              toast.success(`${v.title} ${v.lastName} added`);
-              setCreating(false);
-              router.push(`/school/teachers/${t.id}`);
-            }}
+            onSubmit={(v) =>
+              run(async () => {
+                const id = await create(v);
+                toast.success(`${v.title} ${v.lastName} added`);
+                setCreating(false);
+                router.push(`/school/teachers/${id}`);
+              })
+            }
           />
         </DialogContent>
       </Dialog>

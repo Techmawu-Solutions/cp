@@ -68,7 +68,7 @@ Nothing is built on the server.
 | Value | Data |
 |---|---|
 | not set, empty or `mock` | the in-browser demo data, demo accounts and every page. Vercel always builds this way |
-| `api` | every part that runs on the server so far (today: signing in, the Super Administrator's school screens and the School Administrator's academic pages). Every other page shows a "not open yet" notice instead of demo data |
+| `api` | every part that runs on the server so far (today: signing in, the Super Administrator's school screens and the School Administrator's academic pages, teachers, students, parents and settings). Every other page shows a "not open yet" notice instead of demo data |
 | `api:schools` | only the parts named, comma-separated (`identity`, `schools`, `school`). Signing in always comes with any of them |
 
 `NEXT_PUBLIC_API_URL` names the server (default `https://classapi.techmawu.com`). Set both only in cp-classroom's `VPS_BUILD_ENV`, for example:

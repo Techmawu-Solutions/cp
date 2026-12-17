@@ -126,7 +126,7 @@ export function useApiCountries() {
     queryKey: ["countries"],
     queryFn: async () => (await unwrap(api.GET("/v1/countries"))).data,
     staleTime: Infinity,
-    enabled: usesApi("schools"),
+    enabled: usesApi("schools") || usesApi("school"),
   });
 }
 

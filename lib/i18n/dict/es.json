@@ -4671,5 +4671,17 @@
 "This page couldn't be loaded":"No se pudo cargar esta página",
 "The platform team reviews requests. An approved one is added to your school automatically, and the outcome shows on this page.":"El equipo de la plataforma revisa las solicitudes. Una solicitud aprobada se añade automáticamente a su escuela y el resultado aparece en esta página.",
 "The outcome will show on this page.":"El resultado aparecerá en esta página.",
-"This is taking longer than usual. It carries on in the background; look again in a few minutes.":"Está tardando más de lo habitual. Continúa en segundo plano; vuelva a mirar en unos minutos."
+"This is taking longer than usual. It carries on in the background; look again in a few minutes.":"Está tardando más de lo habitual. Continúa en segundo plano; vuelva a mirar en unos minutos.",
+"Is this a different person?":"¿Es otra persona?",
+"Yes, add them":"Sí, añadir",
+"The export didn't work. Try again.":"La exportación no funcionó. Inténtalo de nuevo.",
+"Waiting to start…":"Esperando para empezar…",
+"You can leave this page. The import carries on.":"Puedes salir de esta página. La importación continúa.",
+"Your school's profile and class levels.":"El perfil y los niveles de clase de tu escuela.",
+"{0} of {1} records imported":"{0} de {1} registros importados",
+"1 record was left out: the student was already registered.":"Se dejó fuera 1 registro: el estudiante ya estaba registrado.",
+"{0} records were left out: the students were already registered.":"Se dejaron fuera {0} registros: los estudiantes ya estaban registrados.",
+"Showing {0} of {1} records, those needing attention first.":"Se muestran {0} de {1} registros, primero los que requieren atención.",
+"{0} students · {1} items · {2} assessments":"{0} estudiantes · {1} elementos · {2} evaluaciones",
+"Showing the first {0}. All {1} are printed.":"Se muestran los primeros {0}. Se imprimen los {1}."
 }

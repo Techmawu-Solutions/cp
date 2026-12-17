@@ -11,24 +11,26 @@ import { Field } from "@/components/forms/field";
 import { AppSelect } from "@/components/common/app-select";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { StatusBadge } from "@/components/common/status-badge";
-import { RELATIONSHIP_LABEL, addGuardian, removeGuardianLink } from "@/lib/actions";
-import { useCurrentUser } from "@/lib/session";
-import { useStore } from "@/lib/store";
-import type { GuardianRelationship, ID } from "@/lib/types";
+import { RELATIONSHIP_LABEL } from "@/lib/actions";
+import { ApiError } from "@/lib/api/client";
+import { useCurrentUser, useTenant } from "@/lib/session";
+import { useGuardianActions, type Guardian } from "@/lib/sources/guardians";
+import { Refused } from "@/lib/sources/load";
+import { refusalText, useRun } from "@/lib/use-run";
+import type { GuardianRelationship, ID, Student } from "@/lib/types";
 
 /**
  * A student's parents and guardians (spec section 22.3). Only where the Super Administrator
  * turned parent access on for the school; otherwise it explains who can turn it on.
  */
-export function GuardianCard({ studentId }: { studentId: ID }) {
+export function GuardianCard({ student, guardians }: { student: Student; guardians: Guardian[] }) {
   const me = useCurrentUser();
-  const student = useStore((s) => s.students.find((x) => x.id === studentId));
-  const school = useStore((s) => s.schools.find((x) => x.id === student?.schoolId));
-  const links = useStore((s) => s.guardianLinks).filter((l) => l.studentId === studentId);
-  const users = useStore((s) => s.users);
+  const { school } = useTenant();
+  const { remove } = useGuardianActions(student.id);
+  const [, run] = useRun();
   const [open, setOpen] = useState(false);
   const [removing, setRemoving] = useState<ID | null>(null);
-  if (!student || !school || school.kind === "vacation" || !me?.can("guardians.view")) return null;
+  if (!school || school.kind === "vacation" || !me?.can("guardians.view")) return null;
   const canManage = me.can("guardians.manage");
 
   return (
@@ -48,36 +50,32 @@ export function GuardianCard({ studentId }: { studentId: ID }) {
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {!school.parentAccess && <p className="text-muted-foreground">The platform administrator turns parent access on per school, usually for Basic and JHS levels.</p>}
-        {school.parentAccess && links.length === 0 && <p className="text-muted-foreground">No parent account yet. Add one so a parent can follow this student.</p>}
-        {links.map((l) => {
-          const u = users.find((x) => x.id === l.guardianUserId);
-          if (!u) return null;
-          return (
-            <div key={l.id} className="flex items-start gap-2 rounded-lg border p-2.5">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">
-                  {u.name} <span className="font-normal text-muted-foreground">· {RELATIONSHIP_LABEL[l.relationship]}</span>
+        {school.parentAccess && guardians.length === 0 && <p className="text-muted-foreground">No parent account yet. Add one so a parent can follow this student.</p>}
+        {guardians.map((g) => (
+          <div key={g.linkId} className="flex items-start gap-2 rounded-lg border p-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">
+                {g.name} <span className="font-normal text-muted-foreground">· {RELATIONSHIP_LABEL[g.relationship]}</span>
+              </p>
+              <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                <Mail className="size-3" /> {g.email}
+              </p>
+              {g.phone && (
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Phone className="size-3" /> {g.phone}
                 </p>
-                <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                  <Mail className="size-3" /> {u.email}
-                </p>
-                {u.phone && (
-                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Phone className="size-3" /> {u.phone}
-                  </p>
-                )}
-                <StatusBadge status={u.status} className="mt-1" />
-              </div>
-              {canManage && (
-                <Button size="icon-sm" variant="ghost" aria-label={`Unlink ${u.name}`} title="Unlink" onClick={() => setRemoving(l.id)}>
-                  <Unlink />
-                </Button>
               )}
+              <StatusBadge status={g.status} className="mt-1" />
             </div>
-          );
-        })}
+            {canManage && (
+              <Button size="icon-sm" variant="ghost" aria-label={`Unlink ${g.name}`} title="Unlink" onClick={() => setRemoving(g.linkId)}>
+                <Unlink />
+              </Button>
+            )}
+          </div>
+        ))}
       </CardContent>
-      <AddGuardianDialog open={open} onOpenChange={setOpen} studentId={studentId} studentFirstName={student.firstName} defaultName={links.length ? "" : student.guardianName} defaultPhone={links.length ? "" : student.guardianPhone} />
+      <AddGuardianDialog open={open} onOpenChange={setOpen} studentId={student.id} studentFirstName={student.firstName} defaultName={guardians.length ? "" : student.guardianName} defaultPhone={guardians.length ? "" : student.guardianPhone} />
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}
@@ -86,9 +84,9 @@ export function GuardianCard({ studentId }: { studentId: ID }) {
         confirmLabel="Unlink"
         destructive
         onConfirm={() => {
-          if (removing) removeGuardianLink(removing);
+          const linkId = removing;
           setRemoving(null);
-          toast.success("Parent unlinked");
+          if (linkId) void run(async () => (await remove(linkId), toast.success("Parent unlinked")));
         }}
       />
     </Card>
@@ -101,16 +99,25 @@ function AddGuardianDialog({ open, onOpenChange, studentId, studentFirstName, de
   const [phone, setPhone] = useState(defaultPhone);
   const [relationship, setRelationship] = useState<GuardianRelationship>("guardian");
   const [error, setError] = useState<string | null>(null);
+  const { add } = useGuardianActions(studentId);
+  const [busy, run] = useRun();
 
-  const submit = () => {
+  const submit = async () => {
     if (name.trim().length < 3) return setError("Enter the parent's full name");
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email — the parent signs in with it");
-    const res = addGuardian(studentId, { name, email, phone, relationship });
-    if (!res.ok) return setError(res.error);
-    toast.success(res.invited ? "Parent invited" : "Parent linked", { description: res.invited ? `${name.trim()} will receive an email to set a password and follow ${studentFirstName}.` : `${name.trim()} can now follow ${studentFirstName} with their existing sign-in.` });
-    setEmail("");
-    setError(null);
-    onOpenChange(false);
+    await run(async () => {
+      try {
+        const { invited } = await add({ name, email, phone, relationship });
+        toast.success(invited ? "Parent invited" : "Parent linked", { description: invited ? `${name.trim()} will receive an email to set a password and follow ${studentFirstName}.` : `${name.trim()} can now follow ${studentFirstName} with their existing sign-in.` });
+      } catch (e) {
+        // The reason belongs in the dialog, beside what was typed.
+        if (!(e instanceof ApiError || e instanceof Refused)) throw e;
+        return setError(refusalText(e));
+      }
+      setEmail("");
+      setError(null);
+      onOpenChange(false);
+    });
   };
 
   return (
@@ -139,7 +146,7 @@ function AddGuardianDialog({ open, onOpenChange, studentId, studentFirstName, de
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={submit}>
+          <Button disabled={busy} onClick={() => void submit()}>
             <Plus /> Add parent
           </Button>
         </DialogFooter>

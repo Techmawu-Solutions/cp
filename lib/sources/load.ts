@@ -12,6 +12,9 @@ export interface LoadState {
 /** The demo's records are already in the browser. */
 export const READY: LoadState = { pending: false, error: null, retry: () => {} };
 
+/** A change the demo turns down, with the reason to show. The server's refusals are ApiErrors. */
+export class Refused extends Error {}
+
 interface Query {
   isPending: boolean;
   data: unknown;

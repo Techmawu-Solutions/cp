@@ -8,8 +8,9 @@ import { LinkButton } from "@/components/common/link-button";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
 import { generateSchoolUsernames } from "@/lib/actions";
-import { countryOf } from "@/lib/data/geography";
 import { isValidWaec, needsSchoolUsername } from "@/lib/usernames";
+import { useUsernamesSource } from "@/lib/sources/students";
+import { useRun } from "@/lib/use-run";
 import { plural } from "@/lib/helpers";
 import type { ID } from "@/lib/types";
 
@@ -21,18 +22,17 @@ import type { ID } from "@/lib/types";
  */
 export function SchoolUsernameBanner({ schoolId }: { schoolId: ID }) {
   const me = useCurrentUser();
-  const school = useStore((s) => s.schools.find((x) => x.id === schoolId));
-  const pending = useStore((s) => s.students.filter((st) => st.schoolId === schoolId && needsSchoolUsername(st, school)).length);
-  const total = useStore((s) => s.students.filter((st) => st.schoolId === schoolId).length);
-  if (!school || school.kind === "vacation" || total === 0 || !countryOf(school).waec) return null;
+  const usernames = useUsernamesSource(schoolId);
+  const [busy, run] = useRun();
+  if (!usernames) return null;
 
-  if (!isValidWaec(school.waecCode))
+  if (usernames.kind === "no-code")
     return (
       <Alert className="mb-4">
         <AtSign />
         <AlertTitle>Students are signing in with platform usernames</AlertTitle>
         <AlertDescription>
-          School usernames start with your WAEC code (e.g. 0010712-0001-26 — WAEC code, number, admission year). Add {school.name}&apos;s WAEC code and you can generate them for all students.
+          School usernames start with your WAEC code (e.g. 0010712-0001-26 — WAEC code, number, admission year). Add {usernames.schoolName}&apos;s WAEC code and you can generate them for all students.
           {me?.can("academic_sessions.update") && (
             <LinkButton href="/school/settings" size="sm" variant="outline" className="mt-2">
               Add WAEC code
@@ -42,21 +42,24 @@ export function SchoolUsernameBanner({ schoolId }: { schoolId: ID }) {
       </Alert>
     );
 
-  if (pending === 0) return null;
+  const { count, waec, generate } = usernames;
   return (
     <Alert className="mb-4 border-amber-500/40 bg-amber-500/5">
       <KeyRound className="text-amber-600" />
-      <AlertTitle>{plural(pending, "student")} without a school username</AlertTitle>
+      <AlertTitle>{plural(count, "student")} without a school username</AlertTitle>
       <AlertDescription>
-        Your WAEC code {school.waecCode} is set. Generate usernames like {school.waecCode}-0001-{String(new Date().getFullYear()).slice(-2)} for these students — their platform usernames keep working.
+        Your WAEC code {waec} is set. Generate usernames like {waec}-0001-{String(new Date().getFullYear()).slice(-2)} for these students — their platform usernames keep working.
         {me?.can("students.update") && (
           <Button
             size="sm"
             className="mt-2"
-            onClick={() => {
-              const n = generateSchoolUsernames(schoolId);
-              toast.success(`${plural(n, "school username")} generated`, { description: "Students were notified of their new username." });
-            }}
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                const { issued, notified } = await generate();
+                toast.success(`${plural(issued, "school username")} generated`, { description: notified ? "Students were notified of their new username." : undefined });
+              })
+            }
           >
             <KeyRound /> Generate usernames
           </Button>

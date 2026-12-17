@@ -33,7 +33,8 @@ export function ExportButton({
 }: {
   filename: string;
   header: string[];
-  rows: () => Cell[][];
+  /** The server answers with them when they're asked for. */
+  rows: () => Cell[][] | Promise<Cell[][]>;
   onExported?: (format: "excel" | "csv") => void;
   print?: boolean;
   label?: string;
@@ -48,7 +49,7 @@ export function ExportButton({
         <DropdownMenuItem
           onClick={async () => {
             try {
-              await exportExcel(filename, header, rows());
+              await exportExcel(filename, header, await rows());
               onExported?.("excel");
               toast.success("Excel file downloaded");
             } catch (e) {
@@ -60,10 +61,15 @@ export function ExportButton({
           <FileSpreadsheet /> Export Excel
         </DropdownMenuItem>
         <DropdownMenuItem
-          onClick={() => {
-            exportCsv(filename, header, rows());
-            onExported?.("csv");
-            toast.success("CSV file downloaded");
+          onClick={async () => {
+            try {
+              exportCsv(filename, header, await rows());
+              onExported?.("csv");
+              toast.success("CSV file downloaded");
+            } catch (e) {
+              console.error(e);
+              toast.error("The export didn't work. Try again.");
+            }
           }}
         >
           <FileText /> Export CSV

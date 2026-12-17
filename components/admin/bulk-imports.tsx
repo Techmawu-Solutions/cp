@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, KeyRound } from "lucide-react";
 import { toast } from "sonner";
@@ -9,13 +9,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "@/components/common/status-badge";
 import { ImportWizard, type ImportIssue } from "@/components/tables/import-wizard";
-import { createStudents, createTeachers, importCatalogueProgrammes, importCatalogueSubjects } from "@/lib/actions";
+import { createTeachers, importCatalogueProgrammes, importCatalogueSubjects } from "@/lib/actions";
 import { downloadBlob, toCsv } from "@/lib/helpers";
 import { useStore } from "@/lib/store";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import { useCurrentUser } from "@/lib/session";
-import { studentRules, type StudentRules } from "@/lib/students";
-import { STUDENT_ALIASES, checkStudentRows, jhsOf, parseBirthDate, requiredStudentColumns, rowIndex, studentColumns, type StudentRow } from "@/lib/student-import";
+import { useStudentImport, type StudentImportResult } from "@/lib/sources/student-import";
+import type { StudentRules } from "@/lib/students";
+import { useRun } from "@/lib/use-run";
+import { STUDENT_ALIASES, requiredStudentColumns, rowIndex, studentColumns, type StudentRow } from "@/lib/student-import";
 import { inCatalogueOf } from "@/lib/data/geography";
 import type { ID, SchoolClass, Teacher } from "@/lib/types";
 
@@ -89,43 +91,24 @@ export function studentImportHelp(rules: StudentRules): string {
 /** Students for one school, placed into that session's classes by class name. The columns and checks follow the school's level. */
 export function StudentImport({ schoolId, sessionId, classes, viewHref }: { schoolId: ID; sessionId: ID | null; classes: SchoolClass[]; viewHref?: string }) {
   const [autoEnroll, setAutoEnroll] = useState(true);
-  const [done, setDone] = useState<{ count: number; noEmail: ID[] } | null>(null);
+  const [done, setDone] = useState<StudentImportResult | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [slips, setSlips] = useState(false);
   const me = useCurrentUser();
-  const allStudents = useStore((s) => s.students);
-  const schools = useStore((s) => s.schools);
-  const users = useStore((s) => s.users);
-  const school = schools.find((x) => x.id === schoolId)!;
-  const rules = studentRules(school);
-  const classByName = useMemo(() => new Map(classes.map((c) => [key(c.name), c])), [classes]);
-  const rulesFor = useCallback((className: string) => studentRules(school, classByName.get(key(className))?.level), [school, classByName]);
-
-  const validate = useCallback(
-    (rows: StudentRow[]) =>
-      checkStudentRows(rows, {
-        rules,
-        rulesFor,
-        schoolId,
-        students: allStudents,
-        schools,
-        emails: new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))),
-        isClass: (name) => classByName.has(key(name)),
-        hasClasses: classes.length > 0,
-      }),
-    [allStudents, schools, users, classes, classByName, rules, rulesFor, schoolId],
-  );
+  const [, run] = useRun();
+  const { rules, rulesFor, validate, check, start } = useStudentImport(schoolId, sessionId, classes);
 
   if (done !== null) {
-    const invited = done.count - done.noEmail.length;
-    const waiting = done.noEmail.length;
+    const { invited, waiting, skipped } = done;
     return (
       <>
         <Done
-          count={done.count}
+          count={done.created}
           label="students created"
           note={[
             ...(invited ? [invited === 1 ? "1 student was invited by email." : `${invited} students were invited by email.`] : []),
             ...(waiting ? [waiting === 1 ? "1 student has no email and needs a sign-in slip to sign in." : `${waiting} students have no email and need a sign-in slip to sign in.`] : []),
+            ...(skipped ? [skipped === 1 ? "1 record was left out: the student was already registered." : `${skipped} records were left out: the students were already registered.`] : []),
           ]}
           action={
             waiting > 0 &&
@@ -139,7 +122,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
           viewLabel="View students"
           onAgain={() => setDone(null)}
         />
-        <SignInSlipsDialog open={slips} onOpenChange={setSlips} schoolId={schoolId} studentIds={done.noEmail} />
+        <SignInSlipsDialog open={slips} onOpenChange={setSlips} schoolId={schoolId} target={done.slips} />
       </>
     );
   }
@@ -150,6 +133,8 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
       aliases={STUDENT_ALIASES}
       prepare={(r) => ({ ...r, index_number: rowIndex(r, rulesFor(r.class ?? "")) })}
       validate={validate}
+      check={check}
+      progress={progress}
       entityLabel="students"
       previewColumns={[
         ...(rules.ownNumber !== "none" ? [{ key: "student_number", label: "Student number" }] : []),
@@ -168,27 +153,14 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
           <Checkbox checked={autoEnroll} onCheckedChange={(c) => setAutoEnroll(!!c)} /> Register imported students for all subjects taught in their class
         </label>
       }
-      onConfirm={(rows) => {
-        const created = createStudents(
-          schoolId,
-          sessionId,
-          rows.map((r) => ({
-            studentNumber: rulesFor(r.class ?? "").ownNumber !== "none" ? r.student_number : undefined,
-            jhsIndexNumber: (rulesFor(r.class ?? "").jhsIndex !== "none" && jhsOf(r)) || undefined,
-            admissionYear: Number(r.admission_year) || new Date().getFullYear(),
-            firstName: r.first_name.trim(),
-            lastName: r.last_name.trim(),
-            gender: /^f/i.test(r.gender ?? "") ? "F" : "M",
-            dateOfBirth: parseBirthDate(r.date_of_birth) ?? "",
-            guardianName: r.guardian_name ?? "",
-            guardianPhone: r.guardian_phone ?? "",
-            email: r.email,
-            classId: r.class ? classByName.get(key(r.class))?.id : undefined,
-          })),
-          { autoEnroll, source: "import" },
-        );
-        toast.success(`${created.length} students imported`);
-        setDone({ count: created.length, noEmail: created.filter((_, i) => !rows[i]!.email?.trim()).map((s) => s.id) });
+      onConfirm={async (rows, approved) => {
+        const ok = await run(async () => {
+          const result = await start(rows, { approved, registerSubjects: autoEnroll, onProgress: (n, total) => setProgress({ done: n, total }) });
+          toast.success(`${result.created} students imported`);
+          setDone(result);
+        });
+        setProgress(null);
+        return ok;
       }}
     />
   );

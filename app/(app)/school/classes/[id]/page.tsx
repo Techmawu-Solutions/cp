@@ -195,7 +195,7 @@ function ClassDetail() {
         </TabsContent>
       </Tabs>
 
-      {d.schoolId && <SignInSlipsDialog open={slipsFor.length > 0} onOpenChange={(o) => !o && setSlipsFor([])} schoolId={d.schoolId} studentIds={slipsFor} signedIn={roster.filter((s) => slipsFor.includes(s.id) && !s.needsSlip).length} />}
+      {d.schoolId && <SignInSlipsDialog open={slipsFor.length > 0} onOpenChange={(o) => !o && setSlipsFor([])} schoolId={d.schoolId} target={{ ids: slipsFor }} signedIn={roster.filter((s) => slipsFor.includes(s.id) && !s.needsSlip).length} />}
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-xl">

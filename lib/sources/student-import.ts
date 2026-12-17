@@ -1,0 +1,121 @@
+"use client";
+
+import { useCallback, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { createStudents } from "@/lib/actions";
+import { api, unwrap } from "@/lib/api/client";
+import { usesApi } from "@/lib/api/mode";
+import { followTask, refreshSchool, scope } from "@/lib/api/workspace";
+import type { SlipTarget } from "@/lib/sources/slips";
+import { useTenant } from "@/lib/session";
+import { useStore } from "@/lib/store";
+import { checkStudentRows, jhsOf, parseBirthDate, type StudentColumn, type StudentRow } from "@/lib/student-import";
+import { studentRules, type StudentRules } from "@/lib/students";
+import type { ID, SchoolClass } from "@/lib/types";
+import type { ImportIssue } from "@/components/tables/import-wizard";
+
+export interface StudentImportResult {
+  created: number;
+  /** Left out because they were added by someone else in the meantime. */
+  skipped: number;
+  invited: number;
+  /** Those with no email, who start with a printed slip. */
+  waiting: number;
+  slips: SlipTarget;
+}
+
+/** A file of students (spec section 23.2): checked and written in the browser, or by the server in the background. */
+export interface StudentImportSource {
+  rules: StudentRules;
+  /** The rules for a row, by the class named in it. */
+  rulesFor: (className: string) => StudentRules;
+  validate?: (rows: StudentRow[]) => ImportIssue[][];
+  check?: (rows: StudentRow[]) => Promise<ImportIssue[][]>;
+  start: (rows: StudentRow[], opts: { approved: ReadonlySet<StudentRow>; registerSubjects: boolean; onProgress: (done: number, total: number) => void }) => Promise<StudentImportResult>;
+}
+
+export const useStudentImport: (schoolId: ID, sessionId: ID | null, classes: SchoolClass[]) => StudentImportSource = usesApi("school") ? useApiSource : useDemoSource;
+
+const key = (s: string | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+function useDemoSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[]): StudentImportSource {
+  const allStudents = useStore((s) => s.students);
+  const schools = useStore((s) => s.schools);
+  const users = useStore((s) => s.users);
+  const school = schools.find((x) => x.id === schoolId)!;
+  const rules = useMemo(() => studentRules(school), [school]);
+  const classByName = useMemo(() => new Map(classes.map((c) => [key(c.name), c])), [classes]);
+  const rulesFor = useCallback((className: string) => studentRules(school, classByName.get(key(className))?.level), [school, classByName]);
+  const validate = useCallback(
+    (rows: StudentRow[]) =>
+      checkStudentRows(rows, {
+        rules,
+        rulesFor,
+        schoolId,
+        students: allStudents,
+        schools,
+        emails: new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))),
+        isClass: (name) => classByName.has(key(name)),
+        hasClasses: classes.length > 0,
+      }),
+    [allStudents, schools, users, classes, classByName, rules, rulesFor, schoolId],
+  );
+  return {
+    rules,
+    rulesFor,
+    validate,
+    start: async (rows, { registerSubjects }) => {
+      const created = createStudents(
+        schoolId,
+        sessionId,
+        rows.map((r) => ({
+          studentNumber: rulesFor(r.class ?? "").ownNumber !== "none" ? r.student_number : undefined,
+          jhsIndexNumber: (rulesFor(r.class ?? "").jhsIndex !== "none" && jhsOf(r)) || undefined,
+          admissionYear: Number(r.admission_year) || new Date().getFullYear(),
+          firstName: r.first_name.trim(),
+          lastName: r.last_name.trim(),
+          gender: /^f/i.test(r.gender ?? "") ? "F" : "M",
+          dateOfBirth: parseBirthDate(r.date_of_birth) ?? "",
+          guardianName: r.guardian_name ?? "",
+          guardianPhone: r.guardian_phone ?? "",
+          email: r.email,
+          classId: r.class ? classByName.get(key(r.class))?.id : undefined,
+        })),
+        { autoEnroll: registerSubjects, source: "import" },
+      );
+      const noEmail = created.filter((_, i) => !rows[i]!.email?.trim()).map((s) => s.id);
+      return { created: created.length, skipped: 0, invited: created.length - noEmail.length, waiting: noEmail.length, slips: { ids: noEmail } };
+    },
+  };
+}
+
+const COLUMNS: StudentColumn[] = ["student_number", "first_name", "last_name", "gender", "date_of_birth", "admission_year", "jhs_index_number", "class", "guardian_name", "guardian_phone", "email"];
+
+/** Only the columns the server reads, and those with something in them. */
+export function importRows(rows: Partial<StudentRow>[], approved?: ReadonlySet<Partial<StudentRow>>): Record<string, string>[] {
+  return rows.map((r) => ({ ...Object.fromEntries(COLUMNS.flatMap((c) => (r[c] ? [[c, r[c]]] : []))), ...(approved?.has(r) ? { different_person: "1" } : {}) }));
+}
+
+function useApiSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[]): StudentImportSource {
+  const { school } = useTenant();
+  const client = useQueryClient();
+  const headers = scope(schoolId, sessionId);
+  const rulesFor = (className: string) => studentRules(school!, classes.find((c) => key(c.name) === key(className))?.level);
+  return {
+    rules: studentRules(school!),
+    rulesFor,
+    check: async (rows) => {
+      const { data } = await unwrap(api.POST("/v1/students/import/check", { headers, body: { rows: importRows(rows) } }));
+      const found = new Map(data.issues.map((i) => [i.row, i.issues]));
+      return rows.map((_, i) => found.get(i) ?? []);
+    },
+    start: async (rows, { approved, registerSubjects, onProgress }) => {
+      onProgress(0, rows.length);
+      const { data } = await unwrap(api.POST("/v1/students/import", { headers, body: { rows: importRows(rows, approved), register_subjects: registerSubjects } }));
+      const done = await followTask(schoolId, data.task_id, (t) => onProgress(t.done, t.total));
+      await refreshSchool(client, schoolId);
+      const waiting = done.no_email ?? 0;
+      return { created: done.created ?? 0, skipped: done.skipped ?? 0, invited: done.invited ?? 0, waiting, slips: { taskId: data.task_id, count: waiting } };
+    },
+  };
+}

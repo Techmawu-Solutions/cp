@@ -13,8 +13,9 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { RELATIONSHIP_LABEL } from "@/lib/actions";
 import { fmtAgo } from "@/lib/helpers";
-import { studentName, useTenant } from "@/lib/session";
-import { useStore } from "@/lib/store";
+import { PageLoading } from "@/components/api/load-state";
+import { useTenant } from "@/lib/session";
+import { useParentsSource } from "@/lib/sources/guardians";
 
 /** School administrator: every parent account and the students it follows (spec section 22.3). */
 export default function ParentsPage() {
@@ -27,24 +28,17 @@ export default function ParentsPage() {
 
 function Parents() {
   const { school } = useTenant();
-  const links = useStore((s) => s.guardianLinks);
-  const users = useStore((s) => s.users);
-  const students = useStore((s) => s.students);
+  const { state, rows: all } = useParentsSource();
   const [q, setQ] = useState("");
 
   const rows = useMemo(() => {
-    const mine = links.filter((l) => l.schoolId === school?.id);
-    const byParent = new Map<string, typeof mine>();
-    mine.forEach((l) => byParent.set(l.guardianUserId, [...(byParent.get(l.guardianUserId) ?? []), l]));
-    return [...byParent.entries()]
-      .map(([userId, ls]) => ({ user: users.find((u) => u.id === userId)!, links: ls.map((l) => ({ link: l, student: students.find((s) => s.id === l.studentId)! })).filter((x) => x.student) }))
-      .filter((r) => r.user)
-      .filter((r) => !q.trim() || [r.user.name, r.user.email ?? "", ...r.links.map((x) => studentName(x.student))].some((t) => t.toLowerCase().includes(q.trim().toLowerCase())))
-      .sort((a, b) => a.user.name.localeCompare(b.user.name));
-  }, [links, users, students, school, q]);
+    const word = q.trim().toLowerCase();
+    return word ? all.filter((r) => [r.name, r.email ?? "", ...r.children.map((c) => c.name)].some((t) => t.toLowerCase().includes(word))) : all;
+  }, [all, q]);
 
   if (!school?.parentAccess)
     return <EmptyState icon={UsersRound} title="Parent access is off" description="The platform administrator turns parent access on per school. Ask them if parents at your school should follow their children." className="mt-10" />;
+  if (state.pending || state.error) return <PageLoading state={state} />;
 
   return (
     <>
@@ -58,7 +52,7 @@ function Parents() {
             <>
             {/* Phones: one row per parent; the four-column table needs more width than a phone has. */}
             <ul className="divide-y sm:hidden">
-              {rows.map(({ user, links: ls }) => (
+              {rows.map((user) => (
                 <li key={user.id} className="flex items-start gap-3 py-3">
                   <UserAvatar name={user.name} color={user.avatarColor} size="sm" className="shrink-0" />
                   <div className="min-w-0 flex-1 space-y-1">
@@ -70,12 +64,12 @@ function Parents() {
                       {user.email}
                       {user.phone && ` · ${user.phone}`}
                     </p>
-                    {ls.map(({ link, student }) => (
-                      <p key={link.id} className="text-sm">
-                        <Link href={`/school/students/${student.id}`} className="text-primary hover:underline">
-                          {studentName(student)}
+                    {user.children.map((c) => (
+                      <p key={c.linkId} className="text-sm">
+                        <Link href={`/school/students/${c.studentId}`} className="text-primary hover:underline">
+                          {c.name}
                         </Link>{" "}
-                        <span className="text-xs text-muted-foreground">· {RELATIONSHIP_LABEL[link.relationship]}</span>
+                        <span className="text-xs text-muted-foreground">· {RELATIONSHIP_LABEL[c.relationship]}</span>
                       </p>
                     ))}
                     <p className="text-xs text-muted-foreground">Last active: {user.lastActive ? fmtAgo(user.lastActive) : "Never signed in"}</p>
@@ -93,7 +87,7 @@ function Parents() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map(({ user, links: ls }) => (
+                {rows.map((user) => (
                   <TableRow key={user.id}>
                     <TableCell>
                       <div className="flex items-center gap-2">
@@ -105,12 +99,12 @@ function Parents() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {ls.map(({ link, student }) => (
-                        <p key={link.id}>
-                          <Link href={`/school/students/${student.id}`} className="text-primary hover:underline">
-                            {studentName(student)}
+                      {user.children.map((c) => (
+                        <p key={c.linkId}>
+                          <Link href={`/school/students/${c.studentId}`} className="text-primary hover:underline">
+                            {c.name}
                           </Link>{" "}
-                          <span className="text-xs text-muted-foreground">· {RELATIONSHIP_LABEL[link.relationship]}</span>
+                          <span className="text-xs text-muted-foreground">· {RELATIONSHIP_LABEL[c.relationship]}</span>
                         </p>
                       ))}
                     </TableCell>

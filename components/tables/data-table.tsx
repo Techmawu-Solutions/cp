@@ -27,6 +27,23 @@ export interface Filter<T> {
   predicate: (row: T, value: string) => boolean;
 }
 
+/** What the reader has asked the table for. */
+export interface TableQuery {
+  search: string;
+  filters: Record<string, string>;
+  sort: { key: string; dir: "asc" | "desc" } | null;
+  page: number;
+}
+
+/** Rows that come from the server a page at a time: it does the searching, filtering and sorting. */
+export interface RemoteRows {
+  total: number;
+  query: TableQuery;
+  onQuery: (q: TableQuery) => void;
+  /** Column keys the server can sort by. */
+  sortable: string[];
+}
+
 export function DataTable<T extends { id: string }>({
   rows,
   columns,
@@ -44,6 +61,7 @@ export function DataTable<T extends { id: string }>({
   onSelectedChange,
   initialSort,
   dense,
+  remote,
 }: {
   rows: T[];
   columns: Column<T>[];
@@ -61,13 +79,15 @@ export function DataTable<T extends { id: string }>({
   onSelectedChange?: (ids: Set<string>) => void;
   initialSort?: { key: string; dir: "asc" | "desc" };
   dense?: boolean;
+  remote?: RemoteRows;
 }) {
-  const [query, setQuery] = useState("");
-  const [filterValues, setFilterValues] = useState<Record<string, string>>({});
-  const [sort, setSort] = useState(initialSort ?? null);
-  const [page, setPage] = useState(0);
+  const [own, setOwn] = useState<TableQuery>({ search: "", filters: {}, sort: initialSort ?? null, page: 0 });
+  const { search: query, filters: filterValues, sort, page } = remote?.query ?? own;
+  const change = (patch: Partial<TableQuery>) => (remote ? remote.onQuery({ ...remote.query, ...patch }) : setOwn((q) => ({ ...q, ...patch })));
+  const isRemote = !!remote;
 
   const filtered = useMemo(() => {
+    if (isRemote) return rows;
     const q = query.trim().toLowerCase();
     let out = rows.filter((r) => (!q || !search ? true : search(r).toLowerCase().includes(q)));
     for (const f of filters) {
@@ -87,11 +107,12 @@ export function DataTable<T extends { id: string }>({
       }
     }
     return out;
-  }, [rows, query, search, filters, filterValues, sort, columns]);
+  }, [isRemote, rows, query, search, filters, filterValues, sort, columns]);
 
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const total = remote?.total ?? filtered.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(page, pages - 1);
-  const visible = filtered.slice(current * pageSize, current * pageSize + pageSize);
+  const visible = isRemote ? rows : filtered.slice(current * pageSize, current * pageSize + pageSize);
   const allVisibleSelected = selectable && visible.length > 0 && visible.every((r) => selected?.has(r.id));
 
   const toggleAll = () => {
@@ -110,10 +131,7 @@ export function DataTable<T extends { id: string }>({
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(0);
-                }}
+                onChange={(e) => change({ search: e.target.value, page: 0 })}
                 placeholder={searchPlaceholder}
                 className="pl-8"
                 aria-label="Search"
@@ -128,10 +146,7 @@ export function DataTable<T extends { id: string }>({
                   aria-label={f.label}
                   className="w-auto min-w-36"
                   value={filterValues[f.key] ?? "__all"}
-                  onChange={(v) => {
-                    setFilterValues((s) => ({ ...s, [f.key]: v }));
-                    setPage(0);
-                  }}
+                  onChange={(v) => change({ filters: { ...filterValues, [f.key]: v }, page: 0 })}
                   options={[{ value: "__all", label: `All ${f.label.toLowerCase()}` }, ...f.options]}
                 />
               ))}
@@ -155,11 +170,11 @@ export function DataTable<T extends { id: string }>({
                 )}
                 {columns.map((c) => (
                   <TableHead key={c.key} className={cn("text-xs font-medium tracking-wide text-muted-foreground uppercase", c.headClassName)}>
-                    {c.sort ? (
+                    {c.sort && (!remote || remote.sortable.includes(c.key)) ? (
                       <button
                         type="button"
                         className="inline-flex items-center gap-1 uppercase hover:text-foreground"
-                        onClick={() => setSort((s) => (s?.key === c.key ? { key: c.key, dir: s.dir === "asc" ? "desc" : "asc" } : { key: c.key, dir: "asc" }))}
+                        onClick={() => change({ sort: { key: c.key, dir: sort?.key === c.key && sort.dir === "asc" ? "desc" : "asc" }, ...(remote ? { page: 0 } : {}) })}
                       >
                         {c.header}
                         {sort?.key === c.key && (sort.dir === "asc" ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />)}
@@ -200,26 +215,26 @@ export function DataTable<T extends { id: string }>({
         </div>
       )}
 
-      {filtered.length > pageSize && (
+      {total > pageSize && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>
-            {current * pageSize + 1}–{Math.min(filtered.length, (current + 1) * pageSize)} of {filtered.length}
+            {current * pageSize + 1}–{Math.min(total, (current + 1) * pageSize)} of {total}
             {selectable && selected && selected.size > 0 && <> · {selected.size} selected</>}
           </span>
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="icon-sm" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label="Previous page">
+            <Button variant="outline" size="icon-sm" disabled={current === 0} onClick={() => change({ page: current - 1 })} aria-label="Previous page">
               <ChevronLeft />
             </Button>
             <span className="px-2 tabular-nums">
               {current + 1} / {pages}
             </span>
-            <Button variant="outline" size="icon-sm" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label="Next page">
+            <Button variant="outline" size="icon-sm" disabled={current >= pages - 1} onClick={() => change({ page: current + 1 })} aria-label="Next page">
               <ChevronRight />
             </Button>
           </div>
         </div>
       )}
-      {filtered.length <= pageSize && selectable && selected && selected.size > 0 && <p className="text-sm text-muted-foreground">{selected.size} selected</p>}
+      {total <= pageSize && selectable && selected && selected.size > 0 && <p className="text-sm text-muted-foreground">{selected.size} selected</p>}
     </div>
   );
 }

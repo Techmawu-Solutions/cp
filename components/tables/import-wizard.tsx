@@ -8,8 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
+import { ApiError } from "@/lib/api/client";
 
 export interface ImportIssue {
   field: string;
@@ -17,6 +19,12 @@ export interface ImportIssue {
   /** "warning" is shown but doesn't block the row from importing. "review" blocks it until someone chooses to import it anyway. */
   kind?: "error" | "duplicate" | "review" | "warning";
 }
+
+/** The progress sits under a long preview: bring it into sight once, when it appears. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+
+/** Rows shown on screen. Past this, those needing attention come first. */
+const SHOWN = 200;
 
 const STEPS = ["Upload file", "Validate & preview", "Confirm import"];
 
@@ -54,6 +62,8 @@ export function ImportWizard<T extends Record<string, string>>({
   columns,
   requiredColumns,
   validate,
+  check,
+  progress,
   previewColumns,
   onConfirm,
   entityLabel,
@@ -64,9 +74,15 @@ export function ImportWizard<T extends Record<string, string>>({
 }: {
   columns: string[];
   requiredColumns: string[];
-  validate: (rows: T[]) => ImportIssue[][];
+  /** The checks, in the browser. */
+  validate?: (rows: T[]) => ImportIssue[][];
+  /** The checks, on the server: asked when the file is chosen and again when a row is removed. */
+  check?: (rows: T[]) => Promise<ImportIssue[][]>;
+  /** How many records have been written, while the server imports them. */
+  progress?: { done: number; total: number } | null;
   previewColumns: { key: string; label: string }[];
-  onConfirm: (rows: T[]) => void;
+  /** `approved`: the rows someone said are a different person. */
+  onConfirm: (rows: T[], approved: ReadonlySet<T>) => unknown;
   entityLabel: string;
   renderStatus: (issues: ImportIssue[]) => React.ReactNode;
   extraOptions?: React.ReactNode;
@@ -86,7 +102,17 @@ export function ImportWizard<T extends Record<string, string>>({
   const [approved, setApproved] = useState<Set<T>>(new Set());
   const input = useRef<HTMLInputElement>(null);
 
-  const issues = useMemo(() => validate(rows), [rows, validate]);
+  // By row, so a row removed takes its own answer with it while the rest are checked again.
+  const [answers, setAnswers] = useState<Map<T, ImportIssue[]>>(new Map());
+  const asked = useRef(0);
+  const ask = async (list: T[]) => {
+    if (!check) return;
+    const turn = ++asked.current;
+    const found = await check(list);
+    if (turn === asked.current) setAnswers(new Map(list.map((r, i) => [r, found[i] ?? []])));
+  };
+
+  const issues = useMemo(() => (validate ? validate(rows) : rows.map((r) => answers.get(r) ?? [])), [rows, validate, answers]);
   const blocking = (list: ImportIssue[]) => list.some((i) => i.kind !== "warning");
   const reviewOnly = (list: ImportIssue[]) => blocking(list) && list.every((i) => i.kind === "review" || i.kind === "warning");
   const stopped = (i: number) => blocking(issues[i]!) && !(reviewOnly(issues[i]!) && approved.has(rows[i]!));
@@ -94,9 +120,14 @@ export function ImportWizard<T extends Record<string, string>>({
   const warningCount = issues.filter((l) => !blocking(l) && l.length > 0).length;
   const validRows = rows.filter((_, i) => !stopped(i));
   const summary = useMemo(() => {
-    const counts = new Map<string, number>();
-    issues.forEach((list, i) => !approved.has(rows[i]!) && list.filter((i) => i.kind !== "warning").forEach((i) => counts.set(i.message, (counts.get(i.message) ?? 0) + 1)));
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    // "Already registered: Ama Mensah" counts with the others already registered; a reason found once keeps its details.
+    const kinds = new Map<string, { n: number; text: string }>();
+    issues.forEach((list, i) => !approved.has(rows[i]!) && list.filter((i) => i.kind !== "warning").forEach(({ message }) => {
+      const kind = message.split(": ")[0]!;
+      const seen = kinds.get(kind);
+      kinds.set(kind, { n: (seen?.n ?? 0) + 1, text: !seen || seen.text === message ? message : kind });
+    }));
+    return [...kinds.values()].sort((a, b) => b.n - a.n);
   }, [issues, approved, rows]);
 
   const handleFile = async (f: File) => {
@@ -115,6 +146,7 @@ export function ImportWizard<T extends Record<string, string>>({
       const headers = Object.keys(parsed[0]!);
       const missing = requiredColumns.filter((c) => !headers.includes(c));
       if (missing.length) throw new Error(`Missing required column${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}. Download the template to see the expected format.`);
+      await ask(parsed as T[]);
       setFile(f);
       setRows(parsed as T[]);
       setApproved(new Set());
@@ -124,6 +156,28 @@ export function ImportWizard<T extends Record<string, string>>({
     } finally {
       setBusy(false);
     }
+  };
+
+  const removeRow = async (i: number) => {
+    const left = rows.filter((_, j) => j !== i);
+    setRows(left);
+    setError(null);
+    try {
+      await ask(left);
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e;
+      setError(e.message);
+    }
+  };
+  const order = rows.map((_, i) => i);
+  if (rows.length > SHOWN) order.sort((a, b) => Number(stopped(b)) - Number(stopped(a)) || a - b);
+  const importing = async () => {
+    setStep(2);
+    setBusy(true);
+    const ok = await onConfirm(validRows, approved);
+    setBusy(false);
+    // Refused: back to the file, with the reason already shown.
+    if (ok === false) setStep(1);
   };
 
   return (
@@ -191,9 +245,9 @@ export function ImportWizard<T extends Record<string, string>>({
                   <AlertTitle>{invalidCount} records require attention</AlertTitle>
                   <AlertDescription>
                     <ul className="mt-1 space-y-0.5">
-                      {summary.map(([msg, n]) => (
-                        <li key={msg}>
-                          {n} × {msg}
+                      {summary.map(({ n, text }) => (
+                        <li key={text}>
+                          {n} × {text}
                         </li>
                       ))}
                     </ul>
@@ -219,7 +273,8 @@ export function ImportWizard<T extends Record<string, string>>({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((r, i) => {
+                    {order.slice(0, SHOWN).map((i) => {
+                      const r = rows[i]!;
                       const rowIssues = issues[i]!;
                       return (
                         <TableRow key={i} className={cn(stopped(i) && "bg-red-500/5")}>
@@ -249,7 +304,7 @@ export function ImportWizard<T extends Record<string, string>>({
                             )}
                           </TableCell>
                           <TableCell>
-                            <Button variant="ghost" size="icon-xs" aria-label="Remove row" onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+                            <Button variant="ghost" size="icon-xs" aria-label="Remove row" disabled={busy} onClick={() => void removeRow(i)}>
                               <X />
                             </Button>
                           </TableCell>
@@ -259,6 +314,13 @@ export function ImportWizard<T extends Record<string, string>>({
                   </TableBody>
                 </Table>
               </div>
+              {rows.length > SHOWN && <p className="text-xs text-muted-foreground">{`Showing ${SHOWN} of ${rows.length} records, those needing attention first.`}</p>}
+              {error && (
+                <Alert variant="destructive">
+                  <AlertTriangle />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
               {extraOptions}
               {invalidCount > 0 && (
                 <label className="flex items-center justify-between gap-4 rounded-lg border p-3 text-sm">
@@ -271,9 +333,17 @@ export function ImportWizard<T extends Record<string, string>>({
               )}
             </CardContent>
           </Card>
+          {progress && (
+            <div ref={intoView} className="space-y-1.5 rounded-lg border p-3" role="status">
+              <p className="text-sm">{progress.done > 0 ? `${progress.done} of ${progress.total} records imported` : "Waiting to start…"}</p>
+              <Progress value={progress.total ? (progress.done / progress.total) * 100 : 0} />
+              <p className="text-xs text-muted-foreground">You can leave this page. The import carries on.</p>
+            </div>
+          )}
           <div className="flex justify-between">
             <Button
               variant="outline"
+              disabled={busy}
               onClick={() => {
                 setStep(0);
                 setFile(null);
@@ -282,7 +352,8 @@ export function ImportWizard<T extends Record<string, string>>({
             >
               Upload a different file
             </Button>
-            <Button disabled={validRows.length === 0 || (invalidCount > 0 && !skipInvalid)} onClick={() => (setStep(2), onConfirm(validRows))}>
+            <Button disabled={busy || validRows.length === 0 || (invalidCount > 0 && !skipInvalid)} onClick={() => void importing()}>
+              {busy && <Loader2 className="animate-spin" />}
               Import {validRows.length} {entityLabel}
             </Button>
           </div>

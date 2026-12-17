@@ -3,9 +3,10 @@
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api/client";
+import { Refused } from "@/lib/sources/load";
 
 /** What a refusal says: the reason for the first field when there is one, otherwise the general message. */
-export const refusalText = (e: ApiError) => Object.values(e.fieldErrors())[0] ?? e.message;
+export const refusalText = (e: ApiError | Refused) => (e instanceof ApiError && Object.values(e.fieldErrors())[0]) || e.message;
 
 /**
  * Runs a change one at a time. On the demo data it finishes at once; on the
@@ -23,7 +24,7 @@ export function useRun(): [busy: boolean, run: (work: () => unknown) => Promise<
       await work();
       return true;
     } catch (e) {
-      if (!(e instanceof ApiError)) throw e;
+      if (!(e instanceof ApiError || e instanceof Refused)) throw e;
       toast.error(refusalText(e));
       return false;
     } finally {

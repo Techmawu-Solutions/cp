@@ -3,7 +3,7 @@
 import { SignInNames } from "@/components/common/sign-in-names";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { BookOpen, ClipboardCheck, Clock, FileText, Pencil, Video, MessageSquare } from "lucide-react";
+import { BookOpen, ClipboardCheck, Clock, FileText, KeyRound, Pencil, Video, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,11 +16,13 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { TeacherForm } from "@/components/forms/people-forms";
 import { RequirePermission } from "@/components/layout/app-shell";
-import { useSchoolData } from "@/lib/queries";
-import { useCurrentUser } from "@/lib/session";
+import { PageLoading } from "@/components/api/load-state";
+import { useCurrentUser, useScope } from "@/lib/session";
+import { useTeacherSource } from "@/lib/sources/teachers";
 import { useStore } from "@/lib/store";
+import { useRun } from "@/lib/use-run";
 import { openConversation } from "@/lib/communication";
-import { fmtAgo, sum } from "@/lib/helpers";
+import { fmtAgo } from "@/lib/helpers";
 
 export default function TeacherDetailPage() {
   return (
@@ -33,22 +35,16 @@ export default function TeacherDetailPage() {
 /** Teacher profile with activity analytics (spec section 49). */
 function TeacherDetail() {
   const { id } = useParams<{ id: string }>();
-  const d = useSchoolData();
+  const { session } = useScope();
+  const { state, teacher, takenEmails, courses, studentCount, activity, everyoneDownloads, update, setDownloads, signInEmail } = useTeacherSource(id);
+  const [busy, run] = useRun();
   const me = useCurrentUser();
-  const db = useStore();
+  // Messages are still on the demo's own data: on the server there's nobody to find here.
+  const user = useStore((s) => s.users.find((u) => u.id === teacher?.userId));
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
-  const teacher = d.byId.teacher.get(id);
+  if (state.pending || state.error) return <PageLoading state={state} />;
   if (!teacher) return <EmptyState title="Teacher not found" action={<Button onClick={() => router.push("/school/teachers")}>Back to teachers</Button>} />;
-  const user = db.users.find((u) => u.id === teacher.userId);
-  const courses = d.courses.filter((c) => c.teacherId === teacher.id);
-  const live = d.liveSessions.filter((l) => l.teacherId === teacher.id);
-  const ended = live.filter((l) => l.status === "ended");
-  const hours = sum(ended, (l) => (l.endedAt && l.startedAt ? (Date.parse(l.endedAt) - Date.parse(l.startedAt)) / 3_600_000 : 0));
-  const content = d.contents.filter((c) => courses.some((k) => k.id === c.courseId));
-  const assessments = d.assessments.filter((a) => a.teacherId === teacher.id);
-  const graded = d.submissions.filter((s) => s.score != null && assessments.some((a) => a.id === s.assessmentId)).length;
-  const students = new Set(d.enrollments.filter((e) => courses.some((c) => c.classId === e.classId && c.subjectId === e.subjectId)).map((e) => e.studentId)).size;
 
   return (
     <>
@@ -56,7 +52,7 @@ function TeacherDetail() {
         breadcrumbs={[{ label: "Teachers", href: "/school/teachers" }, { label: `${teacher.title} ${teacher.lastName}` }]}
         title={
           <span className="flex items-center gap-3">
-            <UserAvatar name={`${teacher.firstName} ${teacher.lastName}`} color={user?.avatarColor} size="lg" />
+            <UserAvatar name={`${teacher.firstName} ${teacher.lastName}`} color={teacher.avatarColor} size="lg" />
             <span>
               {teacher.title} {teacher.firstName} {teacher.lastName}
               <span className="mt-1 flex flex-wrap items-center gap-2 text-sm font-normal text-muted-foreground">
@@ -70,6 +66,11 @@ function TeacherDetail() {
             {user && me && user.id !== me.user.id && (
               <Button variant="outline" onClick={() => router.push(`/messages?c=${openConversation(me.user, user)}`)}>
                 <MessageSquare /> Message
+              </Button>
+            )}
+            {signInEmail && me?.can("users.update") && (
+              <Button variant="outline" disabled={busy} onClick={() => run(async () => toast.success(await signInEmail.send(), { description: teacher.email }))}>
+                <KeyRound /> {signInEmail.label}
               </Button>
             )}
             {me?.can("teachers.update") && (
@@ -87,36 +88,36 @@ function TeacherDetail() {
             <span>
               <span className="block text-sm font-medium">Allow downloading class recordings</span>
               <span className="text-xs text-muted-foreground">
-                {d.school?.contentProtection?.teacherRecordingDownloads ? "Every teacher can already download recordings (school setting in Settings → Content protection)." : teacher.canDownloadRecordings ? `On: ${teacher.title} ${teacher.lastName} can download recordings of their classes.` : `Off: ${teacher.title} ${teacher.lastName} can watch recordings of their classes on the platform but not download them.`}
+                {everyoneDownloads ? "Every teacher can already download recordings (school setting in Settings → Content protection)." : teacher.canDownloadRecordings ? `On: ${teacher.title} ${teacher.lastName} can download recordings of their classes.` : `Off: ${teacher.title} ${teacher.lastName} can watch recordings of their classes on the platform but not download them.`}
               </span>
             </span>
             <Switch
-              checked={!!teacher.canDownloadRecordings || !!d.school?.contentProtection?.teacherRecordingDownloads}
-              disabled={!!d.school?.contentProtection?.teacherRecordingDownloads}
+              checked={!!teacher.canDownloadRecordings || everyoneDownloads}
+              disabled={everyoneDownloads || busy}
               aria-label="Allow downloading class recordings"
-              onCheckedChange={(v) => {
-                const st = useStore.getState();
-                st.update("teachers", teacher.id, { canDownloadRecordings: v });
-                st.audit({ schoolId: teacher.schoolId, action: v ? "Recording downloads allowed" : "Recording downloads removed", target: `${teacher.title} ${teacher.firstName} ${teacher.lastName}`, category: "user" });
-                toast.success(v ? `${teacher.title} ${teacher.lastName} can now download class recordings` : `${teacher.title} ${teacher.lastName}'s recordings are watch-only`);
-              }}
+              onCheckedChange={(v) =>
+                run(async () => {
+                  await setDownloads(v);
+                  toast.success(v ? `${teacher.title} ${teacher.lastName} can now download class recordings` : `${teacher.title} ${teacher.lastName}'s recordings are watch-only`);
+                })
+              }
             />
           </CardContent>
         </Card>
       )}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <StatCard label="Classes conducted" value={ended.length} icon={Video} tone="rose" />
-        <StatCard label="Live teaching hours" value={hours.toFixed(1)} icon={Clock} tone="amber" />
-        <StatCard label="Content created" value={content.length} icon={FileText} tone="blue" />
-        <StatCard label="Assessments created" value={assessments.length} icon={ClipboardCheck} tone="violet" />
-        <StatCard label="Grades entered" value={graded} icon={BookOpen} tone="green" />
-        <StatCard label="Last login" value={<span className="text-base">{user?.lastActive ? fmtAgo(user.lastActive) : "Never"}</span>} tone="teal" />
-      </div>
+      {activity && <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <StatCard label="Classes conducted" value={activity.conducted} icon={Video} tone="rose" />
+        <StatCard label="Live teaching hours" value={activity.hours.toFixed(1)} icon={Clock} tone="amber" />
+        <StatCard label="Content created" value={activity.content} icon={FileText} tone="blue" />
+        <StatCard label="Assessments created" value={activity.assessments} icon={ClipboardCheck} tone="violet" />
+        <StatCard label="Grades entered" value={activity.graded} icon={BookOpen} tone="green" />
+        <StatCard label="Last login" value={<span className="text-base">{teacher.lastActive ? fmtAgo(teacher.lastActive) : "Never"}</span>} tone="teal" />
+      </div>}
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_360px]">
       <Card>
         <CardHeader>
-          <CardTitle>Teaching load — {d.session.label}</CardTitle>
-          <CardDescription>{students} students across {courses.length} courses</CardDescription>
+          <CardTitle>Teaching load — {session.label}</CardTitle>
+          {studentCount !== null && <CardDescription>{studentCount} students across {courses.length} courses</CardDescription>}
         </CardHeader>
         <CardContent>
           {courses.length === 0 ? (
@@ -126,16 +127,14 @@ function TeacherDetail() {
               {courses.map((c) => (
                 <div key={c.id} className="rounded-lg border p-3">
                   <p className="font-medium">{c.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {d.enrollments.filter((e) => e.classId === c.classId && e.subjectId === c.subjectId).length} students · {d.contents.filter((x) => x.courseId === c.id).length} items · {d.assessments.filter((a) => a.courseId === c.id).length} assessments
-                  </p>
+                  {c.details && <p className="text-xs text-muted-foreground">{c.details}</p>}
                 </div>
               ))}
             </div>
           )}
         </CardContent>
       </Card>
-        <SignInNames userId={teacher.userId} />
+        <SignInNames userId={teacher.userId} person={{ username: teacher.username, email: teacher.email, staffNumber: teacher.staffNumber }} />
       </div>
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-2xl">
@@ -143,18 +142,16 @@ function TeacherDetail() {
             <DialogTitle>Edit teacher</DialogTitle>
           </DialogHeader>
           <TeacherForm
-            initial={{ ...teacher, email: user?.email }}
-            takenEmails={db.users.flatMap((u) => (u.id !== teacher.userId && u.email ? [u.email.toLowerCase()] : []))}
+            initial={teacher}
+            takenEmails={takenEmails}
             onCancel={() => setEditOpen(false)}
-            onSubmit={(v) => {
-              const st = useStore.getState();
-              const { email, ...rest } = v;
-              st.update("teachers", teacher.id, rest);
-              st.update("users", teacher.userId, { name: `${v.title} ${v.firstName} ${v.lastName}`, email, phone: v.phone });
-              st.audit({ schoolId: d.schoolId, action: "Teacher updated", target: `${v.title} ${v.lastName}`, category: "user" });
-              toast.success("Teacher updated");
-              setEditOpen(false);
-            }}
+            onSubmit={(v) =>
+              run(async () => {
+                await update(v);
+                toast.success("Teacher updated");
+                setEditOpen(false);
+              })
+            }
           />
         </DialogContent>
       </Dialog>

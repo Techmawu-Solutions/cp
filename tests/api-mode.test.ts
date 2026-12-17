@@ -6,6 +6,10 @@ import { currentUserFrom, type Me } from "@/lib/api/identity";
 import { ApiError, toApiError } from "@/lib/api/client";
 import { scope, sessionsOf } from "@/lib/api/workspace";
 import { loadState } from "@/lib/sources/load";
+import { importRows } from "@/lib/sources/student-import";
+import { studentRecord } from "@/lib/sources/student";
+import { studentQuery } from "@/lib/sources/students";
+import type { StudentRow } from "@/lib/student-import";
 
 describe("where the data comes from (NEXT_PUBLIC_DATA_SOURCE)", () => {
   test("nothing set means the in-browser demo, exactly as before", () => {
@@ -37,7 +41,7 @@ describe("which pages run on the server", () => {
 
   test("a school's own pages, once they have moved", () => {
     const school = parseDataSource("api:school");
-    for (const path of ["/school/academic-sessions", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ"]) {
+    for (const path of ["/school/academic-sessions", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ", "/school/teachers", "/school/teachers/VGVhY2hlcjox", "/school/students", "/school/students/import", "/school/students/U3R1ZGVudDox", "/school/parents", "/school/settings"]) {
       assert.ok(pageOnServer(path, school), path);
       assert.ok(!pageOnServer(path, schools), path);
     }
@@ -205,5 +209,39 @@ describe("the school being worked in", () => {
     const broken = new Error("no");
     assert.equal(loadState(true, { isPending: false, data: undefined, error: broken, refetch }).error, broken);
     assert.equal(loadState(true, { isPending: false, data: [], error: broken, refetch }).error, null);
+  });
+});
+
+describe("a school's students, asked of the server", () => {
+  const table = { search: "", filters: {}, sort: null, page: 0 };
+
+  test("the table's search, filters and order in the server's words", () => {
+    assert.deepEqual(studentQuery(table), {});
+    assert.deepEqual(studentQuery({ ...table, search: "  Mensah ", filters: { class: "__none", status: "active", gender: "__all", signin: "slip" }, sort: { key: "num", dir: "desc" } }), { q: "Mensah", class_id: "none", status: "active", sign_in: "slip", sort: "-student_number" });
+    assert.deepEqual(studentQuery({ ...table, filters: { class: "U2Nob29sQ2xhc3M6MQ" }, sort: { key: "name", dir: "asc" } }), { class_id: "U2Nob29sQ2xhc3M6MQ", sort: "name" });
+    assert.deepEqual(studentQuery({ ...table, sort: { key: "gender", dir: "asc" } }), {}, "a column the server can't sort by");
+  });
+
+  test("an import sends only the filled columns the server reads, and who is a different person", () => {
+    const ama = { first_name: "Ama", last_name: "Mensah", class: "1A", email: "", index_number: "001234567826" } as StudentRow;
+    const kofi = { first_name: "Kofi", last_name: "Asare", class: "1A" } as StudentRow;
+    assert.deepEqual(importRows([ama, kofi], new Set([kofi])), [
+      { first_name: "Ama", last_name: "Mensah", class: "1A" },
+      { first_name: "Kofi", last_name: "Asare", class: "1A", different_person: "1" },
+    ]);
+  });
+
+  test("class moves and subjects read as they do in the demo", () => {
+    assert.deepEqual(studentRecord({}), { history: [], subjects: [] });
+    const { history, subjects } = studentRecord({
+      class_history: [{ session_id: "s1", session: "2026/27 · Semester 1", class: "2A2", moves: [{ from: "2A1", to: "2A2", moved_on: "2026-11-12" }] }],
+      subjects: [
+        { id: "x1", name: "Physics", class: "2A2", teacher: "Mr. Kofi Asante", from: null, until: null },
+        { id: "x1", name: "Physics", class: "2A1", teacher: null, from: null, until: "2026-11-12" },
+      ],
+    } as unknown as Parameters<typeof studentRecord>[0]);
+    assert.equal(history[0]!.value, "2A1, then 2A2 from 12 Nov 2026");
+    assert.equal(subjects[0]!.note, "Mr. Kofi Asante");
+    assert.equal(subjects[1]!.note, "Unassigned · 2A1, until 12 Nov 2026");
   });
 });

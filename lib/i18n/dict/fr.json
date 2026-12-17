@@ -4671,5 +4671,17 @@
 "This page couldn't be loaded":"Impossible de charger cette page",
 "The platform team reviews requests. An approved one is added to your school automatically, and the outcome shows on this page.":"L'équipe de la plateforme examine les demandes. Une demande approuvée est ajoutée automatiquement à votre école, et le résultat s'affiche sur cette page.",
 "The outcome will show on this page.":"Le résultat s'affichera sur cette page.",
-"This is taking longer than usual. It carries on in the background; look again in a few minutes.":"Cela prend plus de temps que d'habitude. L'opération continue en arrière-plan ; revenez dans quelques minutes."
+"This is taking longer than usual. It carries on in the background; look again in a few minutes.":"Cela prend plus de temps que d'habitude. L'opération continue en arrière-plan ; revenez dans quelques minutes.",
+"Is this a different person?":"S'agit-il d'une autre personne ?",
+"Yes, add them":"Oui, ajouter",
+"The export didn't work. Try again.":"L'exportation n'a pas fonctionné. Réessayez.",
+"Waiting to start…":"En attente de démarrage…",
+"You can leave this page. The import carries on.":"Vous pouvez quitter cette page. L'importation continue.",
+"Your school's profile and class levels.":"Le profil et les niveaux de classe de votre établissement.",
+"{0} of {1} records imported":"{0} enregistrements importés sur {1}",
+"1 record was left out: the student was already registered.":"1 enregistrement a été laissé de côté : l'élève était déjà inscrit.",
+"{0} records were left out: the students were already registered.":"{0} enregistrements ont été laissés de côté : les élèves étaient déjà inscrits.",
+"Showing {0} of {1} records, those needing attention first.":"{0} enregistrements affichés sur {1}, ceux à vérifier en premier.",
+"{0} students · {1} items · {2} assessments":"{0} élèves · {1} éléments · {2} évaluations",
+"Showing the first {0}. All {1} are printed.":"Les {0} premiers sont affichés. Les {1} seront imprimés."
 }

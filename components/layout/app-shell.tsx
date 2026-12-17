@@ -9,6 +9,7 @@ import { MessageBell } from "@/components/layout/message-bell";
 import { useUi } from "@/lib/ui-store";
 import { missingProfileFields } from "@/lib/school-profile";
 import { ProfileGate } from "@/components/school/profile-gate";
+import { useProfileIncomplete } from "@/lib/sources/school-profile";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -58,6 +59,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const navigatingTo = useUi((s) => s.navigatingTo);
   const setNavigatingTo = useUi((s) => s.setNavigatingTo);
+  const profileIncomplete = useProfileIncomplete();
   useEffect(() => {
     if (hydrated && !me) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [hydrated, me, pathname, router]);
@@ -94,9 +96,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const notOnServer = API_MODE && !denied && !pageOnServer(pathname);
   const navPortal: Portal = canEnterSchool ? "school" : me.portal;
   // School admins must complete a partially imported profile before anything else (spec section 5.2).
-  // On the server, the workspace doesn't carry the profile, so there is nothing to judge here.
+  // The list is for the Super Administrator's note, which isn't on the server yet; there the workspace only says that something is missing.
   const missing = school && !API_MODE && navPortal === "school" ? missingProfileFields(school) : [];
-  const mustCompleteProfile = missing.length > 0 && me.roles.some((r) => r.key === "school_admin") && pathPortal !== null;
+  const mustCompleteProfile = profileIncomplete && navPortal === "school" && me.roles.some((r) => r.key === "school_admin") && pathPortal !== null;
 
   return (
     <div className="flex min-h-screen">
@@ -169,7 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               This school&apos;s profile is incomplete ({missing.map((m) => m.label).join(", ")}). Its administrator will be asked to complete it on sign-in.
             </p>
           )}
-          {notOnServer ? <NotOnServer name={me.user.name} home={pageOnServer(PORTAL_HOME[me.portal]) ? PORTAL_HOME[me.portal] : undefined} /> : denied ? <AccessDenied home={PORTAL_HOME[me.portal]} superAdminOnSchool={me.portal === "super-admin" && pathPortal === "school" && !me.countryScope} /> : lacksPermission ? <AccessDenied home={PORTAL_HOME[me.portal]} message={NO_PERMISSION} /> : otherCountry ? <AccessDenied home={PORTAL_HOME[me.portal]} message={OUTSIDE_COUNTRY} /> : mustCompleteProfile && school ? <ProfileGate school={school} /> : children}
+          {notOnServer && !mustCompleteProfile ? <NotOnServer name={me.user.name} home={pageOnServer(PORTAL_HOME[me.portal]) ? PORTAL_HOME[me.portal] : undefined} /> : denied ? <AccessDenied home={PORTAL_HOME[me.portal]} superAdminOnSchool={me.portal === "super-admin" && pathPortal === "school" && !me.countryScope} /> : lacksPermission ? <AccessDenied home={PORTAL_HOME[me.portal]} message={NO_PERMISSION} /> : otherCountry ? <AccessDenied home={PORTAL_HOME[me.portal]} message={OUTSIDE_COUNTRY} /> : mustCompleteProfile && school ? <ProfileGate /> : children}
         </main>
       </div>
     </div>

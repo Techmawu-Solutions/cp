@@ -18,12 +18,13 @@ import { AppSelect } from "@/components/common/app-select";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Field } from "@/components/forms/field";
-import { changeClass } from "@/lib/actions";
 import { fmtDate, plural } from "@/lib/helpers";
 import { countryIdOf, districtById } from "@/lib/data/geography";
 import { cn } from "@/lib/utils";
 import { useSchoolData } from "@/lib/queries";
-import { studentName, useCurrentUser } from "@/lib/session";
+import { studentName, useCurrentUser, useScope } from "@/lib/session";
+import { useClassChange, type StudentSource } from "@/lib/sources/student";
+import { useRun } from "@/lib/use-run";
 import { useStore } from "@/lib/store";
 import { acceptTransfer, cancelTransfer, findTransfer, reissueTransferCode, transferOf, transferOut, TRANSFER_DAYS, TRANSFER_TRIES } from "@/lib/transfers";
 import type { Student, StudentTransfer, TranscriptSession } from "@/lib/types";
@@ -38,30 +39,25 @@ const OTHER = "__other";
 
 // ------------------------------------------------------------------ change class (spec section 22.5)
 
-export function ChangeClassDialog({ student, open, onOpenChange }: { student: Student; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function ChangeClassDialog({ student, cls, open, onOpenChange }: { student: Student; cls: StudentSource["cls"]; open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>{open && <ChangeClass student={student} onClose={() => onOpenChange(false)} />}</DialogContent>
+      <DialogContent>{open && <ChangeClass student={student} current={cls} onClose={() => onOpenChange(false)} />}</DialogContent>
     </Dialog>
   );
 }
 
-function ChangeClass({ student, onClose }: { student: Student; onClose: () => void }) {
-  const d = useSchoolData();
-  const current = d.byId.class.get(d.classOf.get(student.id) ?? "");
-  const session = d.session.current;
+function ChangeClass({ student, current, onClose }: { student: Student; current: StudentSource["cls"]; onClose: () => void }) {
+  const { options, change } = useClassChange(student, current);
+  const [busy, run] = useRun();
+  const session = useScope().session.current;
   const started = !!session && today() > session.startDate;
   const [to, setTo] = useState("");
   // A session that has ended but isn't closed yet takes moves up to its last day.
   const lastDay = session && session.endDate < today() ? session.endDate : today();
   const [movedOn, setMovedOn] = useState(lastDay);
   const [reason, setReason] = useState("");
-  const target = d.byId.class.get(to);
-  const count = (classId: string) => d.placements.filter((p) => p.classId === classId).length;
-  const options = d.classes
-    .filter((c) => c.id !== current?.id)
-    .sort((a, b) => (a.level === current?.level ? 0 : 1) - (b.level === current?.level ? 0 : 1) || a.name.localeCompare(b.name))
-    .map((c) => ({ value: c.id, label: `${c.name} · ${c.level} (${count(c.id)}/${c.capacity})` }));
+  const target = options.find((c) => c.id === to);
 
   return (
     <>
@@ -71,7 +67,7 @@ function ChangeClass({ student, onClose }: { student: Student; onClose: () => vo
       </DialogHeader>
       <div className="space-y-4">
         <Field label="New class" required>
-          <AppSelect value={to} onChange={setTo} options={options} placeholder="Choose a class" />
+          <AppSelect value={to} onChange={setTo} options={options.map((c) => ({ value: c.id, label: `${c.name} · ${c.level} (${c.studentCount}/${c.capacity})` }))} placeholder="Choose a class" />
         </Field>
         {started && (
           <Field label="First day in the new class" required hint="Work due before this day stays with the old class.">
@@ -106,13 +102,14 @@ function ChangeClass({ student, onClose }: { student: Student; onClose: () => vo
           Cancel
         </Button>
         <Button
-          disabled={!to || (started && !movedOn)}
-          onClick={() => {
-            const res = changeClass(student.id, d.sessionId!, to, { movedOn: started ? movedOn : undefined, reason });
-            if (!res.ok) return void toast.error(res.error);
-            toast.success(`${studentName(student)} moved to ${target?.name}`);
-            onClose();
-          }}
+          disabled={!to || (started && !movedOn) || busy}
+          onClick={() =>
+            run(async () => {
+              await change(to, { movedOn: started ? movedOn : undefined, reason });
+              toast.success(`${studentName(student)} moved to ${target?.name}`);
+              onClose();
+            })
+          }
         >
           <ArrowRightLeft /> Change class
         </Button>

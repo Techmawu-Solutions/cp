@@ -41,7 +41,7 @@ export const usesApi = (area: ApiArea) => AREAS.has(area);
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
 
 /** A school's own pages that have moved to the server. */
-const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|classes(\/[^/]+)?)$/;
+const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|parents|settings|(classes|teachers|students)(\/[^/]+)?)$/;
 
 /**
  * The pages that already run on the server. In API mode every other page

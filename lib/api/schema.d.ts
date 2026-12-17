@@ -1707,6 +1707,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspace/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET workspace/profile: the school's details as its own administrator sees them */
+        get: operations["workspace.profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH workspace/profile: the contact details, and whatever official details are still missing. Official details already there are kept, whatever is sent */
+        patch: operations["workspace.updateProfile"];
+        trace?: never;
+    };
+    "/v1/users/{user}/sign-in-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST users/{user}/sign-in-email: the invitation again, or a link to choose a new password */
+        post: operations["workspace.signInEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/class-levels": {
         parameters: {
             query?: never;
@@ -2093,6 +2128,26 @@ export interface components {
             }[];
             active_index: number;
             activate: boolean;
+        };
+        /**
+         * OwnProfileRequest
+         * @description PATCH workspace/profile (cp spec sections 5.2 and 5.3).
+         */
+        OwnProfileRequest: {
+            /** @description Only while the school has none. */
+            region_id?: string | null;
+            /** @description Only while the school has none. */
+            district_id?: string | null;
+            address: string;
+            phone: string;
+            /** Format: email */
+            email: string;
+            /** Format: uri */
+            website?: string | null;
+            /** @description The country's school codes by scheme code. Only those the school doesn't have yet are read. */
+            codes?: {
+                [key: string]: string | null;
+            };
         };
         /**
          * PasswordConfirmRequest
@@ -2524,6 +2579,8 @@ export interface components {
             ai_tutor: boolean;
             /** @description Lowest first; the last is the final year. */
             levels: string[];
+            /** @description what its administrator must fill in before going on (cp spec section 5.2), as PATCH workspace/profile names it */
+            missing_profile: string[];
             active_session: components["schemas"]["AcademicSessionResource"] | null;
             viewing_session: components["schemas"]["AcademicSessionResource"] | null;
         };
@@ -3569,12 +3626,24 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 201;
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            email: string | null;
+                            phone: string | null;
+                            /** @enum {string} */
+                            relationship: "mother" | "father" | "guardian" | "other";
+                            /** @enum {string} */
+                            account_status: "active" | "invited" | "disabled";
+                            last_active_at: string | null;
+                        };
+                    };
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
@@ -4404,12 +4473,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 201;
+                    "application/json": {
+                        data: {
+                            created: number;
+                        };
+                    };
                 };
             };
         };
@@ -4524,12 +4597,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 201;
+                    "application/json": {
+                        data: {
+                            created: number;
+                        };
+                    };
                 };
             };
         };
@@ -5099,12 +5176,24 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 201;
+                    "application/json": {
+                        data: {
+                            created: number;
+                            administrators: number;
+                            incomplete: number;
+                            breakdown: {
+                                /** @enum {string} */
+                                ownership: "public" | "private";
+                                categories: string[];
+                                count: number;
+                            }[];
+                        };
+                    };
                 };
             };
         };
@@ -5547,9 +5636,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            total: number;
                             unplaced: number;
                             needs_slip: number;
                             needs_username: number;
+                            uses_waec: boolean;
+                            waec_code: string | null;
                         };
                     };
                 };
@@ -5595,7 +5687,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    rows: string[];
+                    rows: {
+                        [key: string]: string;
+                    }[];
                 };
             };
         };
@@ -5633,7 +5727,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    rows: string[];
+                    rows: {
+                        [key: string]: string;
+                    }[];
                     register_subjects: boolean;
                 };
             };
@@ -6171,7 +6267,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    rows: string[];
+                    rows: {
+                        [key: string]: string;
+                    }[];
                 };
             };
         };
@@ -6209,7 +6307,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    rows: string[];
+                    rows: {
+                        [key: string]: string;
+                    }[];
                 };
             };
         };
@@ -6337,6 +6437,97 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["WorkspaceResource"];
+                    };
+                };
+            };
+        };
+    };
+    "workspace.profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SchoolResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SchoolResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "workspace.updateProfile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description `SchoolResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SchoolResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "workspace.signInEmail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            sent: "invitation" | "reset";
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };

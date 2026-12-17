@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { SignInSlip } from "@/lib/actions";
 import { ACTIVATION_DAYS } from "@/lib/activation";
-import { useSlipsSource, type IssuedSlips } from "@/lib/sources/slips";
+import { useSlipsSource, type IssuedSlips, type SlipTarget } from "@/lib/sources/slips";
 import { useRun } from "@/lib/use-run";
 import { fmtDate, plural } from "@/lib/helpers";
 import { useStore } from "@/lib/store";
@@ -21,16 +21,16 @@ import type { ID } from "@/lib/types";
  * Sign-in slips (spec section 10.1): one-time codes for students who can't be
  * invited by email, printed for the class and optionally texted to guardians.
  */
-export function SignInSlipsDialog({ open, onOpenChange, schoolId, studentIds, signedIn = 0 }: { open: boolean; onOpenChange: (open: boolean) => void; schoolId: ID; studentIds: ID[]; /** How many of them can sign in already, where the page knows; the demo works it out. */ signedIn?: number }) {
+export function SignInSlipsDialog({ open, onOpenChange, schoolId, target, signedIn = 0 }: { open: boolean; onOpenChange: (open: boolean) => void; schoolId: ID; target: SlipTarget; /** How many of them can sign in already, where the page knows; the demo works it out. */ signedIn?: number }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">{open && <Slips schoolId={schoolId} studentIds={studentIds} signedIn={signedIn} onClose={() => onOpenChange(false)} />}</DialogContent>
+      <DialogContent className="sm:max-w-2xl">{open && <Slips schoolId={schoolId} target={target} signedIn={signedIn} onClose={() => onOpenChange(false)} />}</DialogContent>
     </Dialog>
   );
 }
 
-function Slips({ schoolId, studentIds, signedIn, onClose }: { schoolId: ID; studentIds: ID[]; signedIn: number; onClose: () => void }) {
-  const { schoolName, count, already, left, canText, issue } = useSlipsSource(schoolId, studentIds, signedIn);
+function Slips({ schoolId, target, signedIn, onClose }: { schoolId: ID; target: SlipTarget; signedIn: number; onClose: () => void }) {
+  const { schoolName, count, already, left, canText, issue } = useSlipsSource(schoolId, target, signedIn);
   const [busy, run] = useRun();
   const [sms, setSms] = useState(false);
   const [issued, setIssued] = useState<IssuedSlips | null>(null);
@@ -49,10 +49,11 @@ function Slips({ schoolId, studentIds, signedIn, onClose }: { schoolId: ID; stud
         </Alert>
         {issued.texted > 0 && <p className="text-sm text-muted-foreground">{issued.texted === 1 ? "The code was also texted to 1 guardian." : `Codes were also texted to ${issued.texted} guardians.`}</p>}
         <div className="grid max-h-[50vh] gap-3 overflow-y-auto sm:grid-cols-2">
-          {issued.slips.map((s) => (
+          {issued.slips.slice(0, SHOWN).map((s) => (
             <Slip key={s.studentId} slip={s} schoolName={schoolName} expiresAt={issued.expiresAt} />
           ))}
         </div>
+        {issued.slips.length > SHOWN && <p className="text-xs text-muted-foreground">{`Showing the first ${SHOWN}. All ${issued.slips.length} are printed.`}</p>}
         {createPortal(
           <div className="print-root">
             <div className="grid grid-cols-2 gap-3">
@@ -116,6 +117,9 @@ function Slips({ schoolId, studentIds, signedIn, onClose }: { schoolId: ID; stud
     </>
   );
 }
+
+/** Slips shown on screen; drawing a whole school's twice takes a browser too long. */
+const SHOWN = 20;
 
 const activateUrl = () => `${window.location.origin}/activate`;
 
