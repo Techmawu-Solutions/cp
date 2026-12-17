@@ -21,14 +21,27 @@ npm test           # logic tests (Node's built-in runner)
 
 ## Deploy
 
-One codebase, deployed to two places from `main`. **Every push to `main` updates both**, so every change reaches the demo and the working version alike:
+One codebase, deployed to two places from `main`, through two GitHub repositories that hold the **same code**:
 
-| | Vercel (public demo) | VPS (working version) |
+| | Vercel (the demo) | VPS (working version) |
 |---|---|---|
+| Repository | **cp** (public) | **cp-classroom** (private) |
 | Address | the Vercel URL | https://classroom.techmawu.com |
-| Built by | Vercel, on every push | GitHub Actions (`.github/workflows/ci.yml`), after the checks pass |
+| Built by | Vercel, on every push to cp | GitHub Actions in cp-classroom (`.github/workflows/ci.yml`), after the checks pass |
 | Runs as | Vercel's own hosting | Next.js "standalone" Node server under pm2, behind the domain's nginx |
 | Settings | Vercel's environment variables (none needed today) | the `VPS_BUILD_ENV` repository variable |
+
+**Every push goes to both repositories at once.** The local checkout's `origin` has two push addresses, so one `git push` updates the demo and the working version alike:
+
+```bash
+git remote set-url --add --push origin https://github.com/Techmawu-Solutions/cp.git
+git remote set-url --add --push origin https://github.com/Techmawu-Solutions/cp-classroom.git
+git remote get-url --push --all origin    # lists both
+```
+
+On a new machine, run the two `set-url` lines once after cloning. To drop one deployment later, remove its address with `git remote set-url --delete --push origin <url>`. Don't edit files on GitHub's website: a change made there reaches only one repository.
+
+The VPS deploy job runs only where the `VPS_DEPLOY_PATH` variable is set, which is cp-classroom alone. In public cp the job is skipped, so the server's SSH key is never given to a public repository.
 
 Settings that differ between the two, such as `NEXT_PUBLIC_*` addresses, are fixed when each one is built. The code stays the same. `next.config.ts` turns on the standalone server only when `NEXT_OUTPUT=standalone`, which only the VPS build sets, so Vercel builds exactly as before.
 
@@ -41,7 +54,7 @@ CI runs the type check, ESLint and `npm test` on every push and pull request. On
 
 Nothing is built on the server.
 
-**Repository variables** (GitHub, cp, Settings, Secrets and variables, Actions, Variables). The deploy is skipped with a warning until `VPS_DEPLOY_PATH` is set:
+**Repository variables** (GitHub, **cp-classroom**, Settings, Secrets and variables, Actions, Variables). Without `VPS_DEPLOY_PATH` the deploy job is skipped:
 
 | Variable | Value |
 |---|---|
@@ -50,7 +63,7 @@ Nothing is built on the server.
 | `VPS_APP_PORT` | optional; the local port, default `3100` |
 | `VPS_BUILD_ENV` | optional; `KEY=value` lines for the VPS build only, such as `NEXT_PUBLIC_DEMO_SYNC_URL=…` once the shared data exists |
 
-It uses the organisation secrets `VPS_HOST`, `VPS_PORT`, `VPS_SSH_KEY` and `VPS_USER`, which cpback uses too. If organisation secrets are limited to selected repositories, add cp to them.
+It uses the organisation secrets `VPS_HOST`, `VPS_PORT`, `VPS_SSH_KEY` and `VPS_USER`, which cpback uses too. Give **cp-classroom** access to them (organisation Settings, Secrets and variables, Actions, each secret, Repository access). **Don't give public cp access.**
 
 **One time, on the server:**
 1. The web domain `classroom.techmawu.com` exists in Hestia with Let's Encrypt. Its `public_html` stays unused.

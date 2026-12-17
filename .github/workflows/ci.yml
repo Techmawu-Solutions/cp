@@ -1,8 +1,9 @@
 name: CI
 
 # One codebase, two deployments (README, "Deploy"):
-# - Vercel builds every push itself (the public demo); this workflow doesn't touch it.
-# - The working version on the VPS is built here and deployed after the checks pass.
+# - Vercel builds every push to the public cp repository itself (the demo); this workflow doesn't touch it.
+# - The private repository, which receives the same pushes, builds the working version and
+#   deploys it to the VPS after the checks pass.
 
 on:
   push:
@@ -28,7 +29,10 @@ jobs:
   deploy-vps:
     name: Deploy the working version (VPS)
     needs: quality
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # Runs only in the private repository that has VPS_DEPLOY_PATH set. The
+    # public cp repository (the Vercel demo) holds the same code and skips it,
+    # so the server's SSH key is never given to a public repository.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.VPS_DEPLOY_PATH != ''
     runs-on: ubuntu-latest
     # Two pushes in a row deploy one after the other, never at the same time.
     concurrency:
@@ -42,7 +46,7 @@ jobs:
           HAS_KEY: ${{ secrets.VPS_SSH_KEY != '' && secrets.VPS_HOST != '' }}
         run: |
           if [ -z "$DEPLOY_PATH" ] || [ "$HAS_KEY" != "true" ]; then
-            echo "::warning::VPS deploy skipped: set the VPS_DEPLOY_PATH repository variable, and give this repository access to the organisation's VPS_* secrets (README, Deploy)."
+            echo "::warning::VPS deploy skipped: give this repository access to the organisation's VPS_* secrets (README, Deploy)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
