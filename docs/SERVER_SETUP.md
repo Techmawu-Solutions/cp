@@ -20,7 +20,7 @@ Secret values (the server's address, SSH port, SSH key) are deliberately not wri
 
 The VPS also hosts other apps, including cpback (`classapi.techmawu.com`). Moving the working version does not move them.
 
-**There is no server-side data to move today.** The prototype keeps its data in each visitor's browser (IndexedDB), which belongs to the web address. Keeping the address `classroom.techmawu.com` on the new server keeps everyone's data. A new address starts everyone empty. When the working version is connected to cpback (`cpback/CP_CONNECTION_PLAN.md`, the `work` space), its data lives in cpback's database, not on this server.
+**There is no server-side data to move today.** Like the Vercel demo, the working version is still the prototype: it keeps its data in each visitor's browser (IndexedDB), seeded with the demo data, and nothing is saved on the server. That browser data belongs to the web address: keeping `classroom.techmawu.com` on the new server keeps it, and a new address starts everyone from the demo data again. It is also thrown away whenever a release raises `DB_VERSION` (`lib/data/seed.ts`), so it is not a place for real records. When the working version is connected to cpback (`cpback/CP_CONNECTION_PLAN.md`, the `work` space), its data lives in cpback's database, not on this server.
 
 ## 2. The settings, by place
 
