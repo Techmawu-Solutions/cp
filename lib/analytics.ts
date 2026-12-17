@@ -86,18 +86,21 @@ export function byCountry(db: DB) {
   return COUNTRIES.map((c) => ({ country: c, ...aggregate(db, db.schools.filter((s) => countryIdOf(s) === c.id)) }));
 }
 
+/** Every place in a country is listed, but only those with a school are compared. */
+const hasSchools = (row: { schools: number }) => row.schools > 0;
+
 export function byRegion(db: DB, countryId?: ID) {
   return REGIONS.filter((r) => !countryId || r.countryId === countryId).map((r) => {
     const schools = db.schools.filter((s) => s.regionId === r.id);
     return { region: r, ...aggregate(db, schools) };
-  });
+  }).filter(hasSchools);
 }
 
 export function byDistrict(db: DB, regionId?: ID, countryId?: ID) {
   return DISTRICTS.filter((d) => (!regionId || d.regionId === regionId) && (!countryId || regionById(d.regionId)?.countryId === countryId)).map((d) => {
     const schools = db.schools.filter((s) => s.districtId === d.id);
     return { district: d, ...aggregate(db, schools) };
-  });
+  }).filter(hasSchools);
 }
 
 /**

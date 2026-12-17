@@ -159,7 +159,52 @@ export interface DB {
   tutorProfiles: TutorProfile[];
 }
 
-export const DB_VERSION = 55;
+/**
+ * The districts with sample schools: every Mozambican one, and these elsewhere.
+ * Their order decides what the generator gives each school, so add new ones last.
+ */
+const SAMPLED: Record<string, Record<string, string[]>> = {
+  gh: {
+    gar: ["Accra Metro", "Tema Metro", "La Dade-Kotopon", "Ga East", "Adentan", "Ledzokuku"],
+    ash: ["Kumasi Metro", "Obuasi Municipal", "Ejisu Municipal", "Asokore Mampong", "Mampong Municipal"],
+    cen: ["Cape Coast Metro", "KEEA Municipal", "Mfantseman", "Awutu Senya East"],
+    eas: ["New Juaben South", "Akuapem North", "Birim Central", "Kwahu West"],
+    wes: ["Sekondi-Takoradi Metro", "Tarkwa-Nsuaem", "Ahanta West"],
+    wno: ["Sefwi Wiawso", "Bibiani-Anhwiaso-Bekwai"],
+    vol: ["Ho Municipal", "Keta Municipal", "Hohoe Municipal", "Ketu South"],
+    oti: ["Krachi East", "Nkwanta South", "Jasikan"],
+    nor: ["Tamale Metro", "Yendi Municipal", "Savelugu Municipal"],
+    sav: ["West Gonja", "East Gonja", "Bole"],
+    nea: ["East Mamprusi", "West Mamprusi"],
+    uea: ["Bolgatanga Municipal", "Bawku Municipal", "Kassena-Nankana"],
+    uwe: ["Wa Municipal", "Lawra Municipal", "Jirapa Municipal"],
+    bon: ["Sunyani Municipal", "Berekum Municipal", "Dormaa Central"],
+    boe: ["Techiman Municipal", "Kintampo North", "Atebubu-Amantin"],
+    aha: ["Asunafo North", "Asutifi North", "Tano South"],
+  },
+  ng: {
+    "ng-la": ["Ikeja", "Eti-Osa", "Surulere", "Alimosho"],
+    "ng-fc": ["Abuja Municipal", "Bwari", "Gwagwalada"],
+    "ng-kn": ["Kano Municipal", "Nassarawa", "Fagge"],
+    "ng-ri": ["Port Harcourt", "Obio/Akpor", "Eleme"],
+    "ng-oy": ["Ibadan North", "Ibadan South West", "Ogbomosho North"],
+  },
+  ci: {
+    "ci-ab": ["Cocody", "Yopougon", "Plateau", "Abobo"],
+    "ci-ya": ["Yamoussoukro", "Attiégouakro"],
+    "ci-gk": ["Bouaké"],
+    "ci-hb": ["Katiola"],
+    "ci-sp": ["San-Pédro"],
+    "ci-nw": ["Soubré"],
+    "ci-gl": ["Sassandra"],
+  },
+};
+const sampled = (countryId: string) =>
+  SAMPLED[countryId]
+    ? Object.entries(SAMPLED[countryId]).flatMap(([regionId, names]) => names.map((name) => DISTRICTS.find((d) => d.regionId === regionId && d.name === name)!))
+    : DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === countryId);
+
+export const DB_VERSION = 56;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -358,7 +403,7 @@ export function createSeed(now = new Date()): DB {
   const SUFFIXES = ["Senior High School", "Senior High School", "Senior High Technical School", "Secondary School", "Community SHS"];
   let seq = 0;
   // Ghana first, unchanged; other countries are generated after it (spec section 4.1).
-  for (const district of DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === "gh")) {
+  for (const district of sampled("gh")) {
     const towns = DISTRICT_TOWNS[district.name] ?? [district.name];
     const count = gen.int(3, 6);
     for (let i = 0; i < count; i++) {
@@ -424,11 +469,11 @@ export function createSeed(now = new Date()): DB {
     mz: { phone: "+258 84", tld: "edu.mz", secondary: ["Escola Secundária"], junior: ["Escola Básica"], primary: ["Escola Primária"] },
     ci: { phone: "+225 070", tld: "edu.ci", secondary: ["Lycée Moderne", "Lycée Classique", "Collège Moderne"], junior: ["Collège"], primary: ["École Primaire Publique", "Groupe Scolaire"] },
   };
-  for (const district of DISTRICTS) {
+  for (const district of [...sampled("mz"), ...sampled("ng"), ...sampled("ci")]) {
     const countryId = regionById(district.regionId)?.countryId ?? "gh";
     const style = COUNTRY_STYLE[countryId];
     if (!style) continue;
-    // Every Mozambican district is listed, so each has only a few schools; the other countries list a sample of theirs.
+    // Every Mozambican district has a few schools; the other countries have more in a sample of theirs.
     const count = countryId === "mz" ? abroad.int(1, 2) : abroad.int(3, 6);
     for (let i = 0; i < count; i++) {
       seq++;

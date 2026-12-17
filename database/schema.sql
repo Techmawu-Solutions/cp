@@ -2177,11 +2177,16 @@ INSERT INTO sequences (name, last_value) VALUES ('platform_username', 1000000);
 -- that starts usernames: its students sign in with the platform username.
 INSERT INTO countries (id, code, name, currency, default_locale, default_timezone, region_label, district_label, subregion, dial_code, calendar_year, vacation_classes) VALUES
   (1, 'GH', 'Ghana',      'GHS', 'en', 'Africa/Accra',  'Region',   'District', 'West Africa',     '+233', FALSE, TRUE),
-  (2, 'MZ', 'Mozambique', 'MZN', 'pt', 'Africa/Maputo', 'Province', 'District', 'Southern Africa', '+258', TRUE,  FALSE);
+  (2, 'MZ', 'Mozambique', 'MZN', 'pt', 'Africa/Maputo', 'Province', 'District', 'Southern Africa', '+258', TRUE,  FALSE),
+  (3, 'NG', 'Nigeria',    'NGN', 'en', 'Africa/Lagos',  'State',    'LGA',      'West Africa',     '+234', FALSE, FALSE),
+  (4, 'CI', 'Côte d''Ivoire', 'XOF', 'fr', 'Africa/Abidjan', 'Region', 'Department', 'West Africa', '+225', FALSE, FALSE);
 INSERT INTO school_identifier_schemes (country_id, code, name, pattern, sign_in, prefixes_usernames, required_for) VALUES
   (1, 'waec',     'WAEC code',        '^[0-9]{7}$', TRUE, TRUE,  'SHS,JHS'),
   (1, 'ges_emis', 'GES EMIS code',    '^[0-9]{6,10}$', TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University'),
-  (2, 'ministry', 'Código da Escola', NULL,         TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University');
+  (2, 'ministry', 'Código da Escola', NULL,         TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University'),
+  (3, 'waec',     'WAEC code',        '^[0-9]{7}$', TRUE, TRUE,  'SHS'),
+  (3, 'ministry', 'NEMIS school code', NULL,        TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University'),
+  (4, 'ministry', 'Code établissement', NULL,       TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University');
 
 INSERT INTO roles (`key`, name, description, is_system, scope) VALUES
   ('super_admin',  'Super Administrator',  'Runs the platform: schools, catalogue, national analytics.', TRUE, 'platform'),
