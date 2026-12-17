@@ -1,6 +1,6 @@
 # Database schema
 
-[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 106 tables and 292 foreign keys (MariaDB 10.11).
+[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 107 tables and 296 foreign keys (MariaDB 10.11).
 
 ```bash
 mysql -u root -e "CREATE DATABASE classroom_lms CHARACTER SET utf8mb4"
@@ -19,6 +19,8 @@ The schema, the spec and `lib/types.ts` describe the same data. When a change ad
 4. the spec, including its Change Log row.
 
 Then reload `schema.sql` into an empty database to check it still runs.
+
+The shared live demo (spec section 65.1) keeps its data in cpback's own `demo_*` tables: the seed's date plus the records people have changed, as JSON. Those tables hold demo copies, not the product's data model, so they are deliberately not in `schema.sql`, and cpback's `schema:compare` skips them.
 
 ## How tenancy works
 
@@ -112,6 +114,8 @@ erDiagram
   flip_charts ||--o{ flip_chart_pages : has
   vacation_bundles ||--o{ vacation_registrations : "bought as"
   vacation_registrations ||--o{ payments : "paid by"
+  vacation_bulk_orders ||--o{ vacation_registrations : "groups"
+  vacation_bulk_orders ||--o{ payments : "paid at once by"
 ```
 
 ## Table groups
@@ -130,7 +134,7 @@ erDiagram
 | Live classroom | `live_sessions`, `live_session_pauses`, `live_session_breakouts`, `live_session_removals`, `recordings`, `flip_charts`, `flip_chart_pages` |
 | Attendance | `attendance_records`, `attendance_segments` |
 | Communication | `notifications`, `notification_reads`, `email_outbox`, `sms_outbox`, `conversations`, `conversation_participants`, `messages`, `message_reads`, `message_attachments`, `message_reactions`, `chat_meetings`, `meeting_hours`, `meeting_hour_windows`, `forum_threads`, `forum_posts`, `forum_thread_reads`, `announcements`, `school_events` |
-| Vacation Classes | `vacation_prices`, `vacation_price_classes`, `vacation_bundles`, `vacation_bundle_classes`, `vacation_bundle_subjects`, `vacation_registrations`, `vacation_registration_subjects`, `payments` |
+| Vacation Classes | `vacation_prices`, `vacation_price_classes`, `vacation_bundles`, `vacation_bundle_classes`, `vacation_bundle_subjects`, `vacation_bulk_orders`, `vacation_registrations`, `vacation_registration_subjects`, `payments` |
 | Audit | `audit_logs` |
 
 ## From the prototype's store to tables
@@ -210,6 +214,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `vacationPrices[].classIds` | `vacation_price_classes` |
 | `vacationBundles` (`classIds`, `subjectIds`) | `vacation_bundle_classes`, `vacation_bundle_subjects` |
 | `vacationRegistrations` (`subjectIds`, `payment`) | `vacation_registration_subjects`, `payments` |
+| `vacationBulkOrders` (`registrationIds`, `payment`) | `vacation_bulk_orders`, `vacation_registrations.bulk_order_id`, `payments.bulk_order_id` (spec section 49.1.4.1) |
 | `settings.vacationCountries` | `countries.vacation_classes` (spec section 49.1.0) |
 | Uploaded files (data URLs and IndexedDB in the prototype) | `files`, referenced by `file_id` columns |
 

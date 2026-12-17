@@ -3018,6 +3018,55 @@ New students give their **current school level** (required): **Basic School (Pri
 
 Existing students **must still pay**; their details are reused so they don't fill forms again. Registrations stay "Awaiting payment" until paid and only paid students are enrolled.
 
+## 49.1.4.1 Bulk registration
+
+Many students can be registered together: someone uploads a list, the platform **works out the amount automatically**, and the whole group is **paid at once** with one payment.
+
+```text
+Register a group (upload a list)
+        ↓
+Choose the vacation batch → download its template
+        ↓
+Upload the filled list (.xlsx or .csv, up to 500 students)
+        ↓
+Review: one line per student with class, bundle or subjects and amount; rows with problems listed with the reason
+        ↓
+Total for the group (the batch's currency) and number of students
+        ↓
+Payer details → pay once (the country's mobile money, or card; section 49.1.0)
+        ↓
+Payment confirmed → every student in the group registered and enrolled
+        ↓
+One receipt for the group + sign-in slips for the new students
+```
+
+- **Who can do it:**
+  - a **school administrator**, for their own school's students, from their portal ("Register students for Vacation Classes");
+  - **anyone on the public register page** ("Register a group"), such as a parent with several children, a sponsor or an organisation.
+- **The template** is made for the chosen batch. Its second sheet lists the batch's classes, bundles and subject codes. Each row is one student:
+  - an existing student by **username** (their details are reused, as in section 49.1.4), **or** a new student with the same details as the single form (name, gender, date of birth, email, phone, current school level and school, guardian), but **no password**;
+  - the vacation **class**;
+  - a **bundle** or a list of **subject codes**.
+- **Every row is checked:**
+  - the class exists in the batch;
+  - the bundle or subjects are offered to that class;
+  - the username is known;
+  - a new student's details are complete and their email unused;
+  - no student appears twice;
+  - the student isn't already registered for the batch;
+  - Vacation Classes is running in the batch's country.
+- Rows with problems are shown with the reason and **left out of the group**. They can be downloaded, corrected and uploaded again.
+- **Amount:** each student is priced exactly as in the single registration (the bundle price, or the sum of the subjects' fees, with bundle savings shown). The group's total is the sum of its students.
+- **One payment** covers the whole group, with one reference. Once it is confirmed, every student is placed in their class and enrolled in their subjects.
+  - Each student gets their own "you're enrolled" message.
+  - The vacation coordinators get **one** message for the group (for example, "Group of 34 paid GHS 10,200"), not one per student.
+- **New students sign in with sign-in slips** (one-time codes, section 10.1). After payment the payer downloads the group's slips (PDF and spreadsheet) and the **receipt** that lists every student and amount.
+- **Pay later:** a group can be saved unpaid. It stays "Awaiting payment" and can be paid later from its receipt page or the registrations list, or cancelled, which cancels its unpaid registrations.
+- **Coordinators** see a **Group** column and filter on the registrations list, and a group's details (payer, students, payment, receipt). Exports include the group.
+- **To confirm with the product owner:**
+  - whether a group discount applies (none for now);
+  - whether a file with problems may be paid for at all, or must be corrected first (for now: pay for the valid rows).
+
 ## 49.1.5 Vacation teachers and matching
 
 - Vacation teachers can be new teachers, or existing teachers from any school linked into the vacation workspace.
@@ -3612,6 +3661,7 @@ CatalogueRequest
 VacationBundle
 VacationPrice
 VacationRegistration
+VacationBulkOrder
 Payment
 AuditLog
 ```
@@ -4030,6 +4080,19 @@ Session appears in selector
 
 This allows the entire product experience to be demonstrated before the backend is connected.
 
+## 65.1 Shared live demo
+
+The public demo can run as **one shared demo** instead of one private copy per browser. Everyone using it sees the same schools and each other's actions: a teacher on one phone and a student on another see the same messages, submissions, marks and attendance within a few seconds.
+
+- **Where the data is kept:** on the platform's API server (cpback). The server keeps only the date the demo was started from and the records people have changed; every browser rebuilds the same starting schools itself. The screens and rules are unchanged.
+- **It resets every day at 02:00 Ghana time**, restoring the original demo schools for everyone. Anyone signed in to an account created that day is signed out and told the demo was reset.
+- **The Super Administrator can reset it at any time** from Settings ("Reset the shared demo"). The confirmation says it clears everyone's changes and shows the last and next automatic reset. In the shared demo, only the Super Administrator sees a reset; other users don't.
+- **It is public:** on the first visit a notice says that everyone using the demo sees what is entered, so no real personal information or real passwords should be used, and that it resets daily.
+- **Status:** the user menu shows "Live demo" while connected. If the server can't be reached, the demo carries on in the browser alone ("Offline. Your changes stay on this device") and reconnects by itself.
+- **A new version of the demo** (a changed starting data set) starts a fresh shared demo. Tabs still on the old version are asked to reload.
+- **Uploaded files** (submissions, documents) are kept with the shared demo too, so another user can open them. They are removed at each reset.
+- Without the shared demo turned on, the demo works as before, privately in each browser, with "Reset demo data" in the user menu.
+
 ---
 
 # 66. Future Production Architecture
@@ -4438,3 +4501,5 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Country Administrators**: the platform administrator adds one or more per country; each sets up and looks after that country's schools (adds and imports them with their first administrator, edits official details, activates and suspends them, follows the country's analytics) from their own dashboard, and is refused other countries and platform-wide pages by menu and address | 9.2, 8, 58.1 |
 | Dec 2026 | **Katon AI Tutor gets to know the student first**: before tutoring a subject it asks how they like things explained and what they want help with (once), and how they feel about the subject and what they find hard (per subject); it also shows what it will use from the platform (class, lessons finished, marks, questions missed, work due soon). It then opens the chat itself with where they stand and a first step, explains in their chosen style, and starts practice with what they got wrong. **About me** changes the answers; Start over keeps them | 30.3.1, 58.1 |
 | Dec 2026 | **Vacation Classes run per country**: the Super Admin turns them on or off per country under Vacation Classes; each country gets its own workspace (batches, prices in its currency, coordinators, teachers), its own mobile money at payment, and a place on the public page with a country choice. Off hides it and stops new registrations; paid batches run on and nothing is deleted | 49.1.0, 49.1.4, 58.1 |
+| Dec 2026 | **Shared live demo** (planned): one demo shared by everyone, kept on the API server, so people on different devices see each other's actions; it resets every day at 02:00 Ghana time, and the Super Administrator can reset it at any time | 65.1 |
+| Dec 2026 | **Vacation Classes bulk registration** (planned): upload a list of students, see the amount worked out per student and in total, and pay for the whole group at once; one receipt, sign-in slips for new students, and groups shown to coordinators | 49.1.4.1, 58, 58.1 |

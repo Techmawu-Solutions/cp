@@ -1976,6 +1976,30 @@ CREATE TABLE vacation_bundle_subjects (
   CONSTRAINT vbs_subject FOREIGN KEY (subject_id) REFERENCES subjects (id)         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Bulk registration (spec section 49.1.4.1): one uploaded list of students,
+-- priced row by row and paid with one payment. The payer is a school
+-- administrator (payer_user_id set) or a member of the public (parent,
+-- sponsor, organisation), whose contact details are kept as given.
+CREATE TABLE vacation_bulk_orders (
+  id                 BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  session_id         BIGINT UNSIGNED NOT NULL,
+  payer_user_id      BIGINT UNSIGNED NULL,
+  payer_name         VARCHAR(190) NOT NULL,
+  payer_phone        VARCHAR(20) NOT NULL,
+  payer_email        VARCHAR(190) NULL,
+  payer_organisation VARCHAR(190) NULL,
+  file_name          VARCHAR(255) NOT NULL,
+  student_count      INT UNSIGNED NOT NULL,
+  amount_minor       BIGINT UNSIGNED NOT NULL,   -- sum of its registrations, in minor units
+  currency           CHAR(3) NOT NULL,
+  status             ENUM('awaiting_payment','paid','cancelled') NOT NULL DEFAULT 'awaiting_payment',
+  created_at         DATETIME NOT NULL,
+  updated_at         DATETIME NULL,
+  KEY vacation_bulk_orders_status_idx (session_id, status),
+  CONSTRAINT vbo_session FOREIGN KEY (session_id)    REFERENCES academic_sessions (id),
+  CONSTRAINT vbo_payer   FOREIGN KEY (payer_user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE vacation_registrations (
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   session_id       BIGINT UNSIGNED NOT NULL,
@@ -1994,16 +2018,20 @@ CREATE TABLE vacation_registrations (
   home_school_id   BIGINT UNSIGNED NULL,
   home_school_name VARCHAR(190) NULL,
   home_school_type ENUM('SHS','JHS','Primary','TVET','College','University') NULL,
+  -- Set when the registration came from a bulk upload (spec section 49.1.4.1).
+  bulk_order_id    BIGINT UNSIGNED NULL,
   created_at       DATETIME NOT NULL,
   updated_at       DATETIME NULL,
   UNIQUE KEY vacation_registrations_student (session_id, student_id),
   KEY vacation_registrations_status_idx (session_id, status),
+  KEY vacation_registrations_bulk_idx (bulk_order_id),
   CONSTRAINT vr_session FOREIGN KEY (session_id)     REFERENCES academic_sessions (id),
   CONSTRAINT vr_user    FOREIGN KEY (user_id)        REFERENCES users (id),
   CONSTRAINT vr_student FOREIGN KEY (student_id)     REFERENCES students (id),
   CONSTRAINT vr_class   FOREIGN KEY (class_id)       REFERENCES classes (id),
   CONSTRAINT vr_bundle  FOREIGN KEY (bundle_id)      REFERENCES vacation_bundles (id) ON DELETE SET NULL,
-  CONSTRAINT vr_home    FOREIGN KEY (home_school_id) REFERENCES schools (id)          ON DELETE SET NULL
+  CONSTRAINT vr_home    FOREIGN KEY (home_school_id) REFERENCES schools (id)          ON DELETE SET NULL,
+  CONSTRAINT vr_bulk    FOREIGN KEY (bulk_order_id)  REFERENCES vacation_bulk_orders (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE vacation_registration_subjects (
@@ -2015,10 +2043,12 @@ CREATE TABLE vacation_registration_subjects (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Mobile money or card payments. A registration can have failed attempts
--- before the one that succeeds.
+-- before the one that succeeds. A payment is for one registration or for a
+-- whole bulk order (spec section 49.1.4.1), never both.
 CREATE TABLE payments (
   id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  registration_id BIGINT UNSIGNED NOT NULL,
+  registration_id BIGINT UNSIGNED NULL,
+  bulk_order_id   BIGINT UNSIGNED NULL,
   -- Mobile money by country (spec section 49.1.0): MTN, Telecel, AirtelTigo in Ghana; M-Pesa, e-Mola, mKesh in Mozambique.
   method          ENUM('momo_mtn','momo_telecel','momo_airteltigo','mpesa','emola','mkesh','card','cash') NOT NULL,
   amount_minor    BIGINT UNSIGNED NOT NULL,   -- in minor units of currency
@@ -2030,7 +2060,10 @@ CREATE TABLE payments (
   paid_at         DATETIME NULL,
   created_at      DATETIME NOT NULL,
   KEY payments_registration_idx (registration_id),
-  CONSTRAINT payments_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id)
+  KEY payments_bulk_order_idx (bulk_order_id),
+  CONSTRAINT payments_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id),
+  CONSTRAINT payments_bulk_order   FOREIGN KEY (bulk_order_id)   REFERENCES vacation_bulk_orders (id),
+  CONSTRAINT payments_one_target CHECK ((registration_id IS NULL) <> (bulk_order_id IS NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
