@@ -208,7 +208,10 @@ function useDemoCourseContentSource(course: Course): CourseContentSource {
 const visibilityBody = (v: Visibility) => ({ published: v.published, available_from: v.published ? (v.availableFrom ?? null) : null });
 
 function useApiCourseContentSource(course: Course): CourseContentSource {
-  const { schoolId, sessionId } = useScope();
+  // The course's own school: the Super Administrator adds SCORM packages from outside it (spec section 26.2).
+  const here = useScope();
+  const schoolId = course.schoolId || here.schoolId;
+  const sessionId = here.schoolId === schoolId ? here.sessionId : course.sessionId;
   const client = useQueryClient();
   const q = useApiCourse(schoolId, sessionId, course.id);
   const key = courseKey(schoolId, sessionId, course.id);
@@ -231,6 +234,28 @@ function useApiCourseContentSource(course: Course): CourseContentSource {
   const optimistic = (change: (c: ApiCourse) => ApiCourse) => {
     void client.cancelQueries({ queryKey: key });
     client.setQueryData<ApiCourse>(key, (c) => (c ? change(c) : c));
+  };
+
+  /** A SCORM package: uploaded, then read and checked by the server, which unpacks it for the player. */
+  const saveScorm = async (existing: ContentItem | undefined, v: ItemValues, progress?: (share: number) => void) => {
+    const lesson = { learning_outcomes: v.outcomes, learning_indicators: v.indicators };
+    if (existing) {
+      if (v.file) throw new Refused("A package can't be replaced. Add the new package as another item, then delete this one.");
+      const body = { title: v.title.trim(), description: v.description.trim() || null, ...visibilityBody(v.visibility), ...lesson, counts_in_gradebook: v.graded };
+      return write(() => unwrap(api.PATCH("/v1/content-items/{item}", { params: { path: { item: existing.id } }, headers, body })));
+    }
+    if (!v.file) throw new Refused("Choose the package's .zip file.");
+    const fileId = await uploadFile(schoolId!, sessionId, v.file, progress, "scorm");
+    const body = {
+      file_id: fileId,
+      ...(v.sectionId === NEW_SECTION ? {} : { section_id: v.sectionId }),
+      title: v.title.trim(),
+      description: v.description.trim() || null,
+      ...visibilityBody(v.visibility),
+      counts_in_gradebook: v.graded,
+      ...lesson,
+    };
+    await write(() => unwrap(api.POST("/v1/courses/{course}/scorm", { params: { path: { course: course.id } }, headers, body })));
   };
 
   return {
@@ -271,6 +296,7 @@ function useApiCourseContentSource(course: Course): CourseContentSource {
     removeSection: (m) => write(() => unwrap(api.DELETE("/v1/sections/{section}", { params: { path: { section: m.id } }, headers }))),
     removeItem: (it) => write(() => unwrap(api.DELETE("/v1/content-items/{item}", { params: { path: { item: it.id } }, headers }))),
     saveItem: async (existing, v, progress) => {
+      if (v.type === "scorm") return saveScorm(existing, v, progress);
       if (v.type !== "text" && v.type !== "video" && v.type !== "document" && v.type !== "link") throw new Refused("That kind of content can't be added here yet.");
       // The file goes first; the item points at it once it has arrived.
       const fileId = v.file ? await uploadFile(schoolId!, sessionId, v.file, progress) : undefined;

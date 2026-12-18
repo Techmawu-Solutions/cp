@@ -9,10 +9,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useStore } from "@/lib/store";
 import { exportCourseAsScorm, type ExportVersion } from "@/lib/scorm/export";
 import { downloadBlob } from "@/lib/helpers";
+import { usesApi } from "@/lib/api/mode";
 import type { Course } from "@/lib/types";
 
 /** Downloads a course as a SCORM 1.2 or SCORM 2004 package (spec section 26.2). Needs the scorm.export permission (Super Administrator by default). */
-export function ScormExportButton({ course, size }: { course: Course; size?: "sm" | "xs" }) {
+/** Export builds the package from the demo data in this browser; on the server it comes with the export job (BACKEND_PLAN.md section 11). */
+export const ScormExportButton: (p: { course: Course; size?: "sm" | "xs" }) => React.ReactNode = usesApi("school") ? () => null : DemoScormExportButton;
+
+function DemoScormExportButton({ course, size }: { course: Course; size?: "sm" | "xs" }) {
   const [open, setOpen] = useState(false);
   const [version, setVersion] = useState<ExportVersion>("1.2");
   const [busy, setBusy] = useState(false);

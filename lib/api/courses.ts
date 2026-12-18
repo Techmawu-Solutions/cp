@@ -60,6 +60,8 @@ export const toItem = (i: ApiItem, order: number): ContentItem => ({
   learningOutcomes: i.learning_outcomes?.length ? i.learning_outcomes : undefined,
   learningIndicators: i.learning_indicators?.length ? i.learning_indicators : undefined,
   outcomesUpdatedAt: i.outcomes_updated_at ?? undefined,
+  // A package's lessons come with the player (lib/sources/scorm.ts).
+  scorm: i.scorm ? { version: i.scorm.version, versionLabel: i.scorm.version_label, identifier: "", scos: [], countsInGradebook: i.scorm.counts_in_gradebook, lessons: i.scorm.lessons } : undefined,
   createdAt: i.created_at ?? "",
 });
 
@@ -126,9 +128,9 @@ export function useApiTeacherOutcomes(schoolId: ID | null, sessionId: ID | null,
  * says where to put it, the browser sends the bytes there, and the server
  * checks what arrived. Answers with the file's id.
  */
-export async function uploadFile(schoolId: ID, sessionId: ID | null, file: File, onProgress?: (share: number) => void): Promise<ID> {
+export async function uploadFile(schoolId: ID, sessionId: ID | null, file: File, onProgress?: (share: number) => void, purpose: "document" | "scorm" = "document"): Promise<ID> {
   const headers = scope(schoolId, sessionId);
-  const { data } = await unwrap(api.POST("/v1/files", { headers, body: { name: file.name, size_bytes: file.size } }));
+  const { data } = await unwrap(api.POST("/v1/files", { headers, body: { name: file.name, size_bytes: file.size, purpose } }));
   await sendBytes(data.upload.url, data.upload.headers, file, onProgress);
   await unwrap(api.POST("/v1/files/{file}/complete", { params: { path: { file: data.id } }, headers }));
   return data.id;

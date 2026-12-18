@@ -52,8 +52,8 @@ describe("which pages run on the server", () => {
     for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/dashboard", "/teacher/assessments", "/student", "/student/dashboard", "/student/tutor", "/student/live", "/learn", "/learn/x/y/z"]) assert.ok(!pageOnServer(path, school), path);
   });
 
-  test("importing people, the catalogue, the class library and class materials need both the schools and their records", () => {
-    for (const path of ["/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/class-materials"]) {
+  test("importing people, the catalogue, the class library, class materials and content need both the schools and their records", () => {
+    for (const path of ["/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/class-materials", "/super-admin/content"]) {
       assert.ok(pageOnServer(path, parseDataSource("api")), path);
       assert.ok(!pageOnServer(path, parseDataSource("api:school")), path);
     }
@@ -295,7 +295,7 @@ describe("courses on the server", () => {
             title: "Notes",
             description: null,
             url: null,
-            file: { id: "f1", name: "notes.pdf", mime_type: "application/pdf", size_bytes: 2048, status: "ready" },
+            file: { id: "f1", name: "notes.pdf", mime_type: "application/pdf", size_bytes: 2048, status: "ready" }, scorm: null,
             duration_minutes: null,
             published: true,
             available_from: "2027-01-10T08:00:00Z",

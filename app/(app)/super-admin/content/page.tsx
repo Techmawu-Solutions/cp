@@ -1,7 +1,17 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { ExternalLink, PackagePlus } from "lucide-react";
+import { Suspense, useMemo, useState } from "react";
+import { Check, ChevronsUpDown, ExternalLink, PackagePlus } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { EmptyState } from "@/components/common/empty-state";
+import { PageLoading } from "@/components/api/load-state";
+import { toCourse, useApiCourses } from "@/lib/api/courses";
+import { usesApi } from "@/lib/api/mode";
+import { useApiSchools } from "@/lib/api/schools";
+import { useApiWorkspace } from "@/lib/api/workspace";
+import { loadState } from "@/lib/sources/load";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ContentDialog } from "@/components/course/module-list";
 import { PageHeader } from "@/components/common/page-header";
@@ -21,11 +31,14 @@ export default function PlatformContentPage() {
     <RequirePermission perm="courses.view">
       <PageHeader title="Content" description="Courses and learning content across all schools." breadcrumbs={[{ label: "Content" }]} />
       <Suspense>
-        <Body />
+        <Content />
       </Suspense>
     </RequirePermission>
   );
 }
+
+/** On the server, one school's courses at a time; the demo lists every school's. */
+const Content = usesApi("school") ? ServerBody : Body;
 
 function Body() {
   const db = useStore();
@@ -62,7 +75,7 @@ function Body() {
                       key: "scorm",
                       header: "SCORM",
                       cell: (c: Course) => (
-                        <span className="flex justify-end gap-1.5">
+                        <span className="flex gap-1.5">
                           {canAddScorm && (
                             <Button size="xs" variant="outline" onClick={(e) => (e.stopPropagation(), setScormFor(c))}>
                               <PackagePlus /> Add SCORM
@@ -71,7 +84,6 @@ function Body() {
                           {me?.can("scorm.export") && <ScormExportButton course={c} size="xs" />}
                         </span>
                       ),
-                      className: "text-right",
                     },
                   ]
                 : []),
@@ -110,5 +122,101 @@ function Body() {
       }
     </UrlTabs>
     </>
+  );
+}
+
+/**
+ * The Super Administrator's courses on the server (spec section 26.2): choose a
+ * school, then add a SCORM package to any of its courses in its active session.
+ */
+function ServerBody() {
+  const me = useCurrentUser();
+  const schools = useApiSchools();
+  const [schoolId, setSchoolId] = useState<string | null>(null);
+  const ws = useApiWorkspace(schoolId);
+  const sessionId = ws.data?.active_session?.id ?? null;
+  const courses = useApiCourses(schoolId, sessionId);
+  const [scormFor, setScormFor] = useState<Course | null>(null);
+  const canAddScorm = !!me?.can(["scorm.upload"]) && !!me?.can("content.create");
+  const rows = (courses.data ?? []).map((c) => ({ id: c.id, api: c, course: toCourse({ schoolId: schoolId!, sessionId: sessionId! }, c) }));
+  const state = loadState(true, ws.isFetched && !sessionId ? ws : courses);
+
+  return (
+    <div className="space-y-4">
+      {scormFor && <ContentDialog course={scormFor} value={{ moduleId: "" }} onClose={() => setScormFor(null)} types={["scorm"]} pickSection title="Add SCORM package" />}
+      <div className="max-w-md">
+        <ServerSchoolPicker schools={(schools.data ?? []).filter((s) => s.kind !== "vacation").map((s) => ({ id: s.id, name: s.name }))} value={schoolId} onChange={setSchoolId} />
+      </div>
+      {!schoolId ? (
+        <EmptyState title="Choose a school" description="Its courses in the active session are listed here, where you can add SCORM packages to them." />
+      ) : state.pending || state.error ? (
+        <PageLoading state={state} />
+      ) : !sessionId ? (
+        <EmptyState title="No active session" description="This school has no active academic session, so it has no courses to add to yet." />
+      ) : (
+        <DataTable
+          rows={rows}
+          search={(r) => `${r.api.title} ${r.api.teacher.name}`}
+          columns={[
+            { key: "title", header: "Course", sort: (r) => r.api.title, cell: (r) => <span className="font-medium">{r.api.title}</span> },
+            { key: "teacher", header: "Teacher", cell: (r) => r.api.teacher.name },
+            { key: "modules", header: "Sections", sort: (r) => r.api.counts.sections, cell: (r) => r.api.counts.sections, className: "tabular-nums" },
+            { key: "items", header: "Items", sort: (r) => r.api.counts.items, cell: (r) => r.api.counts.items, className: "tabular-nums" },
+            ...(canAddScorm
+              ? [
+                  {
+                    key: "scorm",
+                    header: "SCORM",
+                    cell: (r: (typeof rows)[number]) => (
+                      <Button size="xs" variant="outline" onClick={(e) => (e.stopPropagation(), setScormFor(r.course))}>
+                        <PackagePlus /> Add SCORM
+                      </Button>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
+/** A searchable list of the platform's schools. */
+function ServerSchoolPicker({ schools, value, onChange }: { schools: { id: string; name: string }[]; value: string | null; onChange: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const sorted = useMemo(() => [...schools].sort((a, b) => a.name.localeCompare(b.name)), [schools]);
+  const selected = sorted.find((s) => s.id === value);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            aria-label="School"
+            className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-left text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
+          />
+        }
+      >
+        <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.name ?? "Choose a school"}</span>
+        <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
+      </PopoverTrigger>
+      <PopoverContent className="w-(--anchor-width) p-0" align="start">
+        <Command>
+          <CommandInput placeholder="Search schools…" />
+          <CommandList>
+            <CommandEmpty>No school matches.</CommandEmpty>
+            <CommandGroup>
+              {sorted.map((s) => (
+                <CommandItem key={s.id} value={`${s.name} ${s.id}`} onSelect={() => (onChange(s.id), setOpen(false))}>
+                  <Check className={cn("size-4", s.id === value ? "opacity-100" : "opacity-0")} />
+                  {s.name}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -4743,5 +4743,14 @@
 "Your school":"Su escuela",
 "{0} schools · {1} classes":"{0} escuelas · {1} clases",
 "{0}PDF, Word, Excel, an image or a text file.{1}":"{0}PDF, Word, Excel, una imagen o un archivo de texto.{1}",
-"· Select all":"· Seleccionar todo"
+"· Select all":"· Seleccionar todo",
+"A package can't be replaced: to use another one, add it as a new item, then delete this one.":"Un paquete no se puede reemplazar: para usar otro, añádalo como un elemento nuevo y luego elimine este.",
+"A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside.":"Un paquete SCORM 1.2 o SCORM 2004 exportado de Articulate, iSpring, Adobe Captivate, H5P u otra herramienta de autor, con imsmanifest.xml dentro.",
+"Up to {0} MB. A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside.":"Hasta {0} MB. Un paquete SCORM 1.2 o SCORM 2004 exportado de Articulate, iSpring, Adobe Captivate, H5P u otra herramienta de autor, con imsmanifest.xml dentro.",
+"Its courses in the active session are listed here, where you can add SCORM packages to them.":"Sus cursos de la sesión activa aparecen aquí, donde puede añadirles paquetes SCORM.",
+"No school matches.":"Ninguna escuela coincide.",
+"Search schools…":"Buscar escuelas…",
+"Sections":"Secciones",
+"This school has no active academic session, so it has no courses to add to yet.":"Esta escuela no tiene una sesión académica activa, así que aún no tiene cursos a los que añadir.",
+"Your progress in this lesson couldn't be saved. Check your connection, then reload the lesson.":"No se pudo guardar su progreso en esta lección. Compruebe su conexión y vuelva a cargar la lección."
 }

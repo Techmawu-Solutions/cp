@@ -591,7 +591,7 @@ export interface paths {
         delete: operations["content.destroyItem"];
         options?: never;
         head?: never;
-        /** PATCH content-items/{item}: a document keeps its file when `file_id` is left out */
+        /** PATCH content-items/{item}: a document keeps its file when `file_id` is left out. A SCORM package keeps its package; `counts_in_gradebook` needs `scorm.upload` */
         patch: operations["content.updateItem"];
         trace?: never;
     };
@@ -758,7 +758,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** POST files: announces a file. Send its bytes with PUT to `upload.url`, with `upload.headers`, then call `complete` */
+        /** POST files: announces a file. Send its bytes with PUT to `upload.url`, with `upload.headers`, then call `complete`. `purpose` is "document" (the default) or "scorm", a SCORM package (.zip) for someone with `scorm.upload` */
         post: operations["file.store"];
         delete?: never;
         options?: never;
@@ -2135,6 +2135,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/courses/{course}/scorm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST courses/{course}/scorm: adds a package uploaded first (POST files, purpose "scorm"). Needs `scorm.upload` */
+        post: operations["scorm.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/content-items/{item}/scorm/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET content-items/{item}/scorm/results: Learner results, every student registered for the course */
+        get: operations["scorm.results"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/items/{item}/scorm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET learn/items/{item}/scorm: what the player needs. `base` is a path on the
+         *     player's own origin, which forwards it to this API; it works for a few hours.
+         *     Students get their saved data per lesson; staff browse, and nothing is recorded
+         */
+        get: operations["scorm.player"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/items/{item}/scorm/{scormSco}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT learn/items/{item}/scorm/{scormSco}: a student's Commit or Terminate. The results come from
+         *     the data on the server; `item_completed` says whether the whole package is now complete
+         */
+        put: operations["scorm.commit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/status": {
         parameters: {
             query?: never;
@@ -2867,6 +2942,8 @@ export interface components {
             available_from?: string | null;
             learning_outcomes: string[];
             learning_indicators: string[];
+            /** @description SCORM packages only (cp spec section 26.2). */
+            counts_in_gradebook?: boolean;
         };
         /** ContentItemResource */
         ContentItemResource: {
@@ -2888,6 +2965,14 @@ export interface components {
                 outcomes: number;
                 indicators: number;
             };
+            /** @description A SCORM package's edition and lessons; the player loads the rest (cp spec section 26.2). */
+            scorm: {
+                /** @enum {string} */
+                version: "1.2" | "2004";
+                version_label: string;
+                counts_in_gradebook: boolean;
+                lessons: number;
+            } | null;
             outcomes_updated_at: string | null;
             body?: string | null;
             learning_outcomes?: string[];
@@ -3126,6 +3211,14 @@ export interface components {
             } | null;
             duration_minutes: number | null;
             created_at: string | null;
+            /** @description A SCORM package's edition and lessons; the player loads the rest (cp spec section 26.2). */
+            scorm: {
+                /** @enum {string} */
+                version: "1.2" | "2004";
+                version_label: string;
+                counts_in_gradebook: boolean;
+                lessons: number;
+            } | null;
             /** @description Questions in the video: it completes through them, not by hand (spec section 26.3). */
             interactive: boolean;
         };
@@ -3517,6 +3610,34 @@ export interface components {
                 last_active_at: string | null;
             }[];
         };
+        /** ScormAttemptResource */
+        ScormAttemptResource: {
+            sco_id: string;
+            cmi: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            completion: "not attempted" | "incomplete" | "completed" | "unknown";
+            /** @enum {string} */
+            success: "passed" | "failed" | "unknown";
+            score_percent: number | null;
+            total_seconds: number;
+            sessions: number;
+            completed_at: string | null;
+            updated_at: string;
+        };
+        /**
+         * ScormCommitRequest
+         * @description PUT learn/items/{item}/scorm/{scormSco}: a SCO's Commit, or its Terminate with `finished`.
+         */
+        ScormCommitRequest: {
+            /** @description CMI element => value, exactly as the SCO set it ("cmi.core.lesson_status" => "incomplete"). */
+            cmi: {
+                [key: string]: string;
+            };
+            /** @description The SCO terminated (LMSFinish or Terminate): this session's time is in the total. */
+            finished: boolean;
+        };
         /**
          * SectionRequest
          * @description POST courses/{course}/sections and PATCH sections/{section}.
@@ -3581,6 +3702,8 @@ export interface components {
             available_from?: string | null;
             learning_outcomes: string[];
             learning_indicators: string[];
+            /** @description SCORM packages only (cp spec section 26.2). */
+            counts_in_gradebook?: boolean;
         };
         /**
          * StoreLibraryMaterialRequest
@@ -3625,6 +3748,23 @@ export interface components {
             file_id?: string | null;
             catalogue_subject_id?: string | null;
             class_ids: string[];
+        };
+        /**
+         * StoreScormRequest
+         * @description POST courses/{course}/scorm: a package uploaded first with POST files, purpose "scorm".
+         */
+        StoreScormRequest: {
+            file_id: string;
+            /** @description Left out only for a course with no sections: one called "Interactive lessons" is made. */
+            section_id?: string | null;
+            title: string;
+            description?: string | null;
+            published: boolean;
+            /** Format: date-time */
+            available_from?: string | null;
+            counts_in_gradebook: boolean;
+            learning_outcomes?: string[];
+            learning_indicators?: string[];
         };
         /**
          * StudentRequest
@@ -5593,6 +5733,8 @@ export interface operations {
                 "application/json": {
                     name: string;
                     size_bytes: number;
+                    /** @enum {string} */
+                    purpose?: "document" | "scorm";
                 };
             };
         };
@@ -8698,6 +8840,181 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "scorm.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreScormRequest"];
+            };
+        };
+        responses: {
+            /** @description `ContentItemResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentItemResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "scorm.results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            student: {
+                                id: string;
+                                name: string;
+                                username: string;
+                            };
+                            /** @enum {string} */
+                            status: "Not started" | "In progress" | "Completed" | "Passed" | "Failed";
+                            score_percent: number | null;
+                            total_seconds: number;
+                            last_activity: string | null;
+                            completed_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "scorm.player": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            state: "ready" | "preparing" | "refused";
+                            /** @enum {string} */
+                            mode: "normal" | "review" | "browse";
+                            base: string | null;
+                            /** @enum {string} */
+                            version: "1.2" | "2004";
+                            version_label: string;
+                            learner: {
+                                id: string;
+                                name: string;
+                            };
+                            scos: {
+                                id: string;
+                                identifier: string;
+                                title: string;
+                                href: string;
+                                is_asset: boolean;
+                                mastery_score: number | null;
+                                scaled_passing_score: number | null;
+                                completion_threshold: number | null;
+                                launch_data: string | null;
+                            }[];
+                            attempts: components["schemas"]["ScormAttemptResource"][];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "scorm.commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: string;
+                /** @description The scorm sco ID */
+                scormSco: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScormCommitRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ScormAttemptResource"];
+                        item_completed: boolean;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.status": {

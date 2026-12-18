@@ -7,9 +7,15 @@ import type { NextConfig } from "next";
  * without node_modules. NEXT_DIST_DIR lets a local check build somewhere
  * other than .next, so it doesn't disturb a running dev server.
  */
+const api = process.env.NEXT_PUBLIC_DATA_SOURCE === "api" ? (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "") : undefined;
+
 const nextConfig: NextConfig = {
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
+  // On the API only (cp spec section 26.2): a SCORM package finds its run-time
+  // through window.parent, so its files must load from this origin. The API
+  // serves them behind a signed path; the demo serves them from the browser.
+  ...(api ? { rewrites: async () => [{ source: "/scorm-files/:path*", destination: `${api}/api/scorm-files/:path*` }] } : {}),
 };
 
 export default nextConfig;

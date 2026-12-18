@@ -767,6 +767,9 @@ export interface ScormPackageInfo {
   versionLabel: string;
   identifier: string;
   scos: { id: string; title: string; href: string; isAsset?: boolean; masteryScore?: number; scaledPassingScore?: number; completionThreshold?: number; launchData?: string }[];
+  /** On the server: the gradebook switch, and how many lessons (the lessons themselves come with the player). */
+  countsInGradebook?: boolean;
+  lessons?: number;
 }
 
 /**

@@ -500,7 +500,7 @@ export function ContentDialog({
     setDuration(it?.durationMinutes ? String(it.durationMinutes) : "");
     setFile(null);
     setVisibility(it ? { published: it.published, availableFrom: it.availableFrom } : { published: true });
-    setGraded(it ? !!it.refId : true);
+    setGraded(it ? (it.scorm?.countsInGradebook ?? !!it.refId) : true);
     setOutcomes(toLines(it?.learningOutcomes));
     setIndicators(toLines(it?.learningIndicators));
     setErr(null);
@@ -584,12 +584,16 @@ export function ContentDialog({
               <Input id="cu" value={url} onChange={(e) => (setUrl(e.target.value), setErr(null))} placeholder="https://" />
             </Field>
           )}
-          {needsFile && (
+          {type === "scorm" && value?.item ? (
+            <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">A package can&apos;t be replaced: to use another one, add it as a new item, then delete this one.</p>
+          ) : needsFile && (
             <Field
               label={type === "scorm" ? "SCORM package (.zip)" : "File"}
               hint={
                 type === "scorm"
-                  ? `Up to ${maxMb} MB. A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside.${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`
+                  ? maxMb
+                    ? `Up to ${maxMb} MB. A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside.`
+                    : "A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside."
                   : maxMb === null
                     ? `Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), images and text. Save PowerPoint slides as a PDF first.${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`
                     : `Up to ${maxMb} MB. Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), images and text. The platform labels it from the file (PDF, Slides, Word document…). PowerPoint files are turned into PDF when uploaded; in this demo, save slides as PDF first.${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`

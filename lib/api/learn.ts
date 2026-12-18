@@ -31,6 +31,8 @@ export const toLearnItem = (courseId: ID, i: ApiLearnItem | ApiLearnMaterial, or
   durationMinutes: i.duration_minutes ?? undefined,
   order,
   published: true,
+  // A package's lessons come with the player (lib/sources/scorm.ts).
+  scorm: "scorm" in i && i.scorm ? { version: i.scorm.version, versionLabel: i.scorm.version_label, identifier: "", scos: [], lessons: i.scorm.lessons } : undefined,
   createdAt: i.created_at ?? "",
 });
 
@@ -97,6 +99,11 @@ export async function completeOnServer(client: QueryClient, schoolId: ID, sessio
   const headers = scope(schoolId, sessionId);
   if (library) await unwrap(api.PUT("/v1/learn/courses/{course}/library/{libraryMaterial}/complete", { params: { path: { course: courseId, libraryMaterial: itemId } }, headers }));
   else await unwrap(api.PUT("/v1/learn/items/{item}/complete", { params: { path: { item: itemId } }, headers }));
+  showCompleted(client, schoolId, sessionId, courseId, itemId);
+}
+
+/** Shows an item the server has recorded as complete, in the course and the subject list. */
+export function showCompleted(client: QueryClient, schoolId: ID, sessionId: ID | null, courseId: ID, itemId: ID): void {
   client.setQueryData<ApiLearnCourse>(learnKey(schoolId, sessionId, courseId), (c) => (c && !c.done.includes(itemId) ? { ...c, done: [...c.done, itemId] } : c));
   void client.invalidateQueries({ queryKey: learnKey(schoolId, sessionId), exact: true });
 }
