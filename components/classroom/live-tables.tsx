@@ -91,7 +91,7 @@ export function LiveSessionsTable({ rows, showSchool, joinable, reports, onResch
       emptyTitle="No live classes"
       columns={[
         { key: "when", header: "When", sort: (l) => l.scheduledAt, cell: (l) => <span className="whitespace-nowrap tabular-nums">{fmtDateTime(l.scheduledAt)}</span> },
-        { key: "title", header: "Class", sort: (l) => l.title, cell: (l) => (<div><p className="font-medium">{l.title}</p><p className="text-xs text-muted-foreground">{L.subject(l.subjectId)} — {L.cls(l.classId)}</p>{l.description && <p className="line-clamp-1 max-w-md text-xs text-muted-foreground">{l.description}</p>}</div>) },
+        { key: "title", header: "Class", sort: (l) => l.title, cell: (l) => (<div><p className="font-medium">{l.title}</p><p className="text-xs text-muted-foreground">{L.subject(l.subjectId)} — {L.cls(l.classId)}</p>{l.description && <p className="line-clamp-1 max-w-md text-xs whitespace-normal text-muted-foreground">{l.description}</p>}</div>) },
         { key: "teacher", header: "Teacher", cell: (l) => L.teacher(l.teacherId) },
         ...(showSchool ? [{ key: "school", header: "School", cell: (l: LiveSession) => L.school(l.schoolId) }] : []),
         { key: "dur", header: "Duration", cell: (l) => `${l.durationMinutes} min` },

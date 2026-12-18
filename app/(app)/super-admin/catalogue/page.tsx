@@ -75,7 +75,7 @@ function ProgrammesTab({ catalogue }: { catalogue: PlatformCatalogue }) {
           </Button>
         }
         columns={[
-          { key: "name", header: "Programme", sort: (p) => p.name, cell: (p) => (<div><p className="font-medium">{p.name}</p><p className="text-xs text-muted-foreground">{p.description}</p></div>) },
+          { key: "name", header: "Programme", sort: (p) => p.name, cell: (p) => (<div><p className="font-medium">{p.name}</p><p className="max-w-md min-w-56 text-xs whitespace-normal text-muted-foreground">{p.description}</p></div>) },
           { key: "code", header: "Code", cell: (p) => <code className="text-xs">{p.code}</code> },
           { key: "usage", header: "Schools offering", sort: (p) => p.schools, cell: (p) => p.schools, className: "tabular-nums" },
           { key: "active", header: "Status", cell: (p) => <StatusBadge status={p.active ? "active" : "inactive"} /> },
@@ -217,9 +217,9 @@ function RequestsTab({ source }: { source: RequestsSource }) {
         ]}
         emptyTitle="No requests yet"
         columns={[
-          { key: "name", header: "Requested", cell: (r) => (<div><p className="font-medium">{r.name} <Badge variant="outline" className="ml-1">{r.code}</Badge></p><p className="text-xs text-muted-foreground">{r.kind === "programme" ? "Programme" : "Subject"} · {r.description}</p></div>) },
+          { key: "name", header: "Requested", cell: (r) => (<div><p className="font-medium">{r.name} <Badge variant="outline" className="ml-1">{r.code}</Badge></p><p className="max-w-md min-w-56 text-xs whitespace-normal text-muted-foreground">{r.kind === "programme" ? "Programme" : "Subject"} · {r.description}</p></div>) },
           { key: "school", header: "School", cell: (r) => (<div><p>{r.schoolName}</p><p className="text-xs text-muted-foreground">{r.requesterName} · {fmtAgo(r.createdAt)}</p></div>) },
-          { key: "reason", header: "Reason", cell: (r) => <p className="max-w-64 text-sm text-muted-foreground">{r.reason}</p> },
+          { key: "reason", header: "Reason", cell: (r) => <p className="max-w-64 min-w-48 text-sm whitespace-normal text-muted-foreground">{r.reason}</p> },
           { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status === "approved" ? "active" : r.status === "declined" ? "cancelled" : "pending"}>{r.status[0]!.toUpperCase() + r.status.slice(1)}</StatusBadge> },
           {
             key: "act",
@@ -236,7 +236,7 @@ function RequestsTab({ source }: { source: RequestsSource }) {
                   </Button>
                 </div>
               ) : (
-                <span className="text-xs text-muted-foreground">{r.note}</span>
+                <span className="inline-block max-w-64 text-xs whitespace-normal text-muted-foreground">{r.note}</span>
               ),
           },
         ]}

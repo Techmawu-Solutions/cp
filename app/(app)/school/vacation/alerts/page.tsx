@@ -107,7 +107,7 @@ function Alerts() {
                 { key: "class", header: "Live class", cell: (m) => live(m.liveSessionId)?.title ?? "—" },
                 { key: "kind", header: "Why", cell: (m) => <Badge variant={m.kind === "live_absent" ? "secondary" : "outline"}>{KIND_LABEL[m.kind]}</Badge> },
                 { key: "to", header: "To", cell: (m) => <span className="whitespace-nowrap tabular-nums">{m.to}</span> },
-                { key: "body", header: "Message", cell: (m) => <span className="line-clamp-2 max-w-md text-xs text-muted-foreground">{m.body}</span> },
+                { key: "body", header: "Message", cell: (m) => <span className="line-clamp-2 max-w-md min-w-48 text-xs whitespace-normal text-muted-foreground">{m.body}</span> },
               ]}
             />
           </CardContent>
