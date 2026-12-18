@@ -60,7 +60,7 @@ export interface CourseContentSource {
   questionsOn: (itemId: ID) => number;
   /** Students hear when something becomes visible. The server doesn't send notifications yet. */
   notifies: boolean;
-  /** Can a video lesson get questions here? Interactive video isn't on the server's pages yet. */
+  /** Can a video lesson get questions here (spec section 26.3)? */
   videoQuestions: boolean;
   /** The largest upload in MB, when the page knows it; the server checks it either way. */
   maxUploadMb: number | null;
@@ -239,7 +239,7 @@ function useApiCourseContentSource(course: Course): CourseContentSource {
     items,
     questionsOn: (itemId) => counts.get(itemId) ?? 0,
     notifies: false,
-    videoQuestions: false,
+    videoQuestions: true,
     maxUploadMb: null,
     setLabel: (label) => write(() => unwrap(api.PATCH("/v1/courses/{course}", { params: { path: { course: course.id } }, headers, body: { section_label: label } }))),
     saveSection: (section, v) => {

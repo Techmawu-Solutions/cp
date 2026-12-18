@@ -41,9 +41,9 @@ export const usesApi = (area: ApiArea) => AREAS.has(area);
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
 
 /** A school's own pages that have moved to the server. */
-const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|parents|settings|learning-outcomes|(classes|teachers|students)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+)?)?)$/;
+const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|parents|settings|learning-outcomes|(classes|teachers|students)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
 /** A teacher's pages that have: their courses and what's in them. */
-const TEACHER_PAGES = /^\/teacher\/(subjects|content|courses\/[^/]+(\/items\/[^/]+)?)$/;
+const TEACHER_PAGES = /^\/teacher\/(subjects|content|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
 /** A student's subjects, and the learning area (students learn there; staff preview it). */
 const LEARN_PAGES = /^\/(student\/(subjects|learning)|learn\/[^/]+(\/[^/]+)?)$/;
 

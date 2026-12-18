@@ -1043,8 +1043,33 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GET lessons/{lesson}/interactive-video */
+        /**
+         * GET lessons/{lesson}/interactive-video: the published questions (`set`)
+         *     and, for a student, their own answers and progress; for staff, the
+         *     draft being edited. `null` when the video has no questions at all
+         */
         get: operations["lessonVideo.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lessons/{lesson}/interactive-video/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET lessons/{lesson}/interactive-video/results: one version's results
+         *     for the course's staff (the published one, or `version`), with the
+         *     versions to choose from, the class, every answer and everyone's progress
+         */
+        get: operations["lessonVideo.results"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3065,6 +3090,7 @@ export interface components {
         /** ProgressResource */
         ProgressResource: {
             set_id: string;
+            student_id: string;
             status: string;
             last_position: number;
             furthest_position: number;
@@ -5707,7 +5733,7 @@ export interface operations {
                             average_score_percent: number | null;
                             pending_review: number;
                             interactions: {
-                                id: number;
+                                id: string;
                                 timestamp: number;
                                 /** @enum {string} */
                                 type: "mcq" | "true_false" | "multi_select" | "poll" | "short_answer";
@@ -5719,19 +5745,19 @@ export interface operations {
                                 average_attempts: number;
                                 difficult: boolean;
                                 options: {
-                                    id: number;
+                                    id: string;
                                     text: string;
                                     is_correct: boolean;
                                     count: string;
                                     percent: number;
                                 }[];
                                 most_selected_wrong: {
-                                    id: number | string;
+                                    id: string;
                                     text: string;
                                     percent: number | string;
                                 } | null;
                                 struggling: {
-                                    id: number;
+                                    id: string;
                                     name: string;
                                 }[];
                                 pending_review: string | 0;
@@ -6007,8 +6033,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            set: components["schemas"]["InteractionSetResource"];
+                            set: components["schemas"]["InteractionSetResource"] | null;
+                            draft: components["schemas"]["InteractionSetResource"] | null;
                             progress: components["schemas"]["ProgressResource"] | null;
+                            attempts: components["schemas"]["AttemptResource"][] | string;
                         };
                     } | {
                         data: null;
@@ -6016,6 +6044,54 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "lessonVideo.results": {
+        parameters: {
+            query?: {
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description The lesson ID */
+                lesson: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            versions: {
+                                id: string;
+                                version: number;
+                                status: string;
+                                published_at: string | null;
+                            }[];
+                            draft: {
+                                id: string;
+                                version: number;
+                            } | null;
+                            set: components["schemas"]["InteractionSetResource"] | null;
+                            students: {
+                                id: string;
+                                first_name: string;
+                                last_name: string;
+                                student_number: string;
+                            }[];
+                            attempts: components["schemas"]["AttemptResource"][];
+                            progress: components["schemas"]["ProgressResource"][];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "lessonVideo.draft": {

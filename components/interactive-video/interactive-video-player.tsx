@@ -9,13 +9,54 @@ import { InteractionCard, type SubmitResult } from "@/components/interactive-vid
 import { VideoSurface, useMinWidth } from "@/components/interactive-video/video-surface";
 import { VideoTimeline, type TimelineMarker } from "@/components/interactive-video/video-timeline";
 import { canAttempt, conceptsToReview, fmtTime, interactionStatus, responseProblem, scoreResponse, sortInteractions, summarize, type InteractionState } from "@/lib/interactive-video/engine";
-import { InteractionController, type PlayerEngine } from "@/lib/interactive-video/player";
+import { InteractionController, type PlayerEngine, type ProgressSample } from "@/lib/interactive-video/player";
 import { markEncountered, saveVideoProgress, skipInteraction, submitAttempt } from "@/lib/interactive-video/actions";
 import { useStore } from "@/lib/store";
-import type { ID, VideoAsset, VideoInteraction, VideoInteractionAttempt, VideoInteractionSet } from "@/lib/types";
+import type { ID, VideoAsset, VideoInteraction, VideoInteractionAttempt, VideoInteractionResponse, VideoInteractionSet, VideoProgress } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const MARKER_STATE: Record<InteractionState, TimelineMarker["state"]> = { open: "open", skipped: "skipped", retry: "incorrect", correct: "correct", incorrect: "incorrect", answered: "answered" };
+
+/**
+ * Where a student's answers and progress go: the demo store, or the server.
+ * The platform scores every answer; the player only shows what comes back.
+ */
+export interface VideoBook {
+  /** This student's answers to this version. */
+  attempts: VideoInteractionAttempt[];
+  progress: Pick<VideoProgress, "status" | "lastPosition" | "watchedRanges" | "completionPercent" | "encountered" | "skipped"> | null;
+  /** Concepts worth going over again. */
+  review: string[];
+  submit(i: VideoInteraction, response: VideoInteractionResponse, clientAttemptId: string, at: { videoSeconds?: number; startedAt?: string }): Promise<{ ok: true; attempt: VideoInteractionAttempt; mine: VideoInteractionAttempt[] } | { ok: false; error: string; retryable?: boolean }>;
+  /** An optional question skipped; the error when it can't be. */
+  skip(i: VideoInteraction): Promise<string | null>;
+  shown(i: VideoInteraction): void;
+  save(sample: ProgressSample): void;
+}
+
+/** The demo store as a student's record (lib/interactive-video/actions applies the server's rules). */
+export function useDemoVideoBook(setId: ID, studentId?: ID): VideoBook | undefined {
+  const storeAttempts = useStore((s) => s.videoAttempts);
+  const storeProgress = useStore((s) => s.videoProgress);
+  const events = useStore((s) => s.learningEvents);
+  if (!studentId) return undefined;
+  return {
+    attempts: storeAttempts.filter((a) => a.setId === setId && a.studentId === studentId),
+    progress: storeProgress.find((p) => p.setId === setId && p.studentId === studentId) ?? null,
+    review: conceptsToReview(events, studentId).map((r) => r.concept),
+    submit: async (i, response, clientAttemptId, at) => {
+      const r = submitAttempt({ interactionId: i.id, studentId, response, clientAttemptId, videoSeconds: at.videoSeconds, startedAt: at.startedAt });
+      if (!r.ok) return r;
+      return { ok: true, attempt: r.value, mine: useStore.getState().videoAttempts.filter((a) => a.interactionId === i.id && a.studentId === studentId) };
+    },
+    skip: async (i) => {
+      const r = skipInteraction(i.id, studentId);
+      return r.ok ? null : r.error;
+    },
+    shown: (i) => markEncountered(i.id, studentId),
+    save: (sample) => void saveVideoProgress(setId, studentId, sample),
+  };
+}
 
 /** The published questions for a lesson, if it has any. */
 export function usePublishedInteractiveVideo(contentId: ID) {
@@ -31,14 +72,14 @@ export function usePublishedInteractiveVideo(contentId: ID) {
 /**
  * Interactive video player (spec section 26.3). Plays the lesson's video and
  * stops at each question; required ones must be answered before the student
- * can go past them. With a `studentId` answers and progress are recorded
- * (scored by the platform); without one it's a preview that records nothing.
+ * can go past them. With a `book` answers and progress are recorded (scored
+ * by the platform); without one it's a preview that records nothing.
  */
 export function InteractiveVideoPlayer({
   asset,
   set,
   interactions,
-  studentId,
+  book,
   protect,
   watermark,
   onDuration,
@@ -47,21 +88,18 @@ export function InteractiveVideoPlayer({
   asset: VideoAsset;
   set: Pick<VideoInteractionSet, "id" | "preventSkipping" | "completionPercent">;
   interactions: VideoInteraction[];
-  studentId?: ID;
+  book?: VideoBook;
   protect?: boolean;
   watermark?: string;
   onDuration?: (seconds: number) => void;
   className?: string;
 }) {
-  const record = !!studentId;
-  const storeAttempts = useStore((s) => s.videoAttempts);
-  const storeProgress = useStore((s) => s.videoProgress);
-  const events = useStore((s) => s.learningEvents);
+  const record = !!book;
   const [previewAttempts, setPreviewAttempts] = useState<VideoInteractionAttempt[]>([]);
   const [previewSkipped, setPreviewSkipped] = useState<ID[]>([]);
-  const attempts = record ? storeAttempts.filter((a) => a.setId === set.id && a.studentId === studentId) : previewAttempts;
-  const progress = record ? (storeProgress.find((p) => p.setId === set.id && p.studentId === studentId) ?? null) : null;
-  const skipped = record ? (progress?.skipped ?? []) : previewSkipped;
+  const attempts = book ? book.attempts : previewAttempts;
+  const progress = book?.progress ?? null;
+  const skipped = book ? (progress?.skipped ?? []) : previewSkipped;
   const sorted = sortInteractions(interactions);
 
   const [startAt] = useState(() => (progress && progress.status !== "completed" && progress.lastPosition > 3 && progress.lastPosition < asset.durationSeconds - 3 ? progress.lastPosition : 0));
@@ -86,11 +124,9 @@ export function InteractiveVideoPlayer({
   const isResolved = useEffectEvent((id: ID) => attempts.some((a) => a.interactionId === id));
   const onShow = useEffectEvent((i: VideoInteraction) => {
     setActive(i);
-    if (studentId) markEncountered(i.id, studentId);
+    book?.shown(i);
   });
-  const persist = useEffectEvent((sample: Parameters<typeof saveVideoProgress>[2]) => {
-    if (studentId) saveVideoProgress(set.id, studentId, sample);
-  });
+  const persist = useEffectEvent((sample: ProgressSample) => book?.save(sample));
   const settings = useEffectEvent(() => ({ list: sorted, preventSkipping: set.preventSkipping }));
   const reportDuration = useEffectEvent((d: number) => onDuration?.(d));
 
@@ -165,11 +201,11 @@ export function InteractiveVideoPlayer({
     if (typeof navigator !== "undefined" && navigator.onLine === false) return { ok: false, error: "You're offline, so your answer wasn't saved. Check your connection and send it again.", retryable: true };
     let attempt: VideoInteractionAttempt;
     let mine: VideoInteractionAttempt[];
-    if (record) {
-      const r = submitAttempt({ interactionId: i.id, studentId: studentId!, response, clientAttemptId, videoSeconds: engine?.currentTime(), startedAt: shownAt.current ?? undefined });
-      if (!r.ok) return { ok: false, error: r.error };
-      attempt = r.value;
-      mine = useStore.getState().videoAttempts.filter((a) => a.interactionId === i.id && a.studentId === studentId);
+    if (book) {
+      const r = await book.submit(i, response, clientAttemptId, { videoSeconds: engine?.currentTime(), startedAt: shownAt.current ?? undefined });
+      if (!r.ok) return r;
+      attempt = r.attempt;
+      mine = r.mine;
     } else {
       // Preview: the same rules, kept in memory.
       const prior = previewAttempts.filter((a) => a.interactionId === i.id);
@@ -195,28 +231,30 @@ export function InteractiveVideoPlayer({
     setActive(ctrl.current?.active ?? null);
     if (!ctrl.current?.active) setTimeout(() => playBtn.current?.focus());
   };
-  const skip = (i: VideoInteraction) => {
-    if (record) {
-      const r = skipInteraction(i.id, studentId!);
-      if (!r.ok) return void toast.error(r.error);
+  const skip = async (i: VideoInteraction) => {
+    if (book) {
+      const error = await book.skip(i);
+      if (error) return void toast.error(error);
     } else setPreviewSkipped((s) => [...s, i.id]);
     close();
   };
 
   const markers: TimelineMarker[] = sorted.map((i, n) => ({ id: i.id, time: i.timestamp, label: `Question ${n + 1}`, required: i.required, state: MARKER_STATE[statusOf(i).state] }));
   const summary = summarize(sorted, attempts, record ? progress : { encountered: [], skipped, completionPercent: 0 });
-  const review = record ? conceptsToReview(events, studentId!) : [];
-  const card = active && (
+  const review = book?.review ?? [];
+  // The question as it is now: on the server the right answer arrives once it has been answered.
+  const current = active && (sorted.find((x) => x.id === active.id) ?? active);
+  const card = current && (
     <InteractionCard
-      key={active.id}
-      interaction={active}
-      status={statusOf(active)}
-      index={sorted.findIndex((x) => x.id === active.id)}
+      key={current.id}
+      interaction={current}
+      status={statusOf(current)}
+      index={sorted.findIndex((x) => x.id === current.id)}
       total={sorted.length}
       preview={!record}
-      onSubmit={(r, id) => submit(active, r, id)}
+      onSubmit={(r, id) => submit(current, r, id)}
       onContinue={() => close()}
-      onSkip={active.required ? undefined : () => skip(active)}
+      onSkip={current.required ? undefined : () => void skip(current)}
     />
   );
   const position = active?.displayPosition ?? "center";
@@ -371,7 +409,7 @@ export function InteractiveVideoPlayer({
               <p className="mt-1 flex items-start gap-1.5 text-muted-foreground">
                 <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-500" />
                 <span>
-                  Worth reviewing: <span data-no-translate>{review.map((r) => r.concept).join(", ")}</span>
+                  Worth reviewing: <span data-no-translate>{review.join(", ")}</span>
                 </span>
               </p>
             )}

@@ -4703,5 +4703,6 @@
 "{0} unpublished with all its content":"{0} dépublié avec tout son contenu",
 "Saving…":"Enregistrement…",
 "Uploading… {0}%":"Envoi… {0} %",
-"{0}Opens in the platform's viewer.{1}":"{0}S'ouvre dans la visionneuse de la plateforme.{1}"
+"{0}Opens in the platform's viewer.{1}":"{0}S'ouvre dans la visionneuse de la plateforme.{1}",
+"Loading the video":"Chargement de la vidéo"
 }

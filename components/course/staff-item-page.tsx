@@ -17,7 +17,7 @@ import { useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { useSchoolData } from "@/lib/queries";
 
-/** A lesson as staff see it, with its outcomes and, in the demo, its results. */
+/** A lesson as staff see it, with its outcomes and, for a video, its questions' results. */
 export const StaffItemPage: (props: { base: "/teacher" | "/school" }) => React.ReactNode = usesApi("school") ? ApiStaffItemPage : DemoStaffItemPage;
 
 function DemoStaffItemPage({ base }: { base: "/teacher" | "/school" }) {
@@ -74,6 +74,11 @@ function ApiStaffItemPage({ base }: { base: "/teacher" | "/school" }) {
         hrefFor={href}
         serverFile={item.type === "document" ? { url: file.data?.url, canDownload: file.data?.can_download ?? false, problem: file.error?.message } : undefined}
       />
+      {item.type === "video" && item.url && parseVideoUrl(item.url) && (
+        <div className="mx-auto mt-6 max-w-4xl">
+          <InteractiveVideoResults item={item} editHref={`${href(item)}/interactive`} />
+        </div>
+      )}
       {isLesson(item) && <LessonOutcomes item={item} />}
     </>
   );

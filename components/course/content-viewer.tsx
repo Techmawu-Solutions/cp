@@ -13,7 +13,8 @@ import { LinkButton } from "@/components/common/link-button";
 import { VideoPlayer } from "@/components/media/video-player";
 import { ResourceViewer } from "@/components/course/resource-viewer";
 import { contentMeta } from "@/components/course/content-meta";
-import { InteractiveVideoPlayer, usePublishedInteractiveVideo } from "@/components/interactive-video/interactive-video-player";
+import { InteractiveVideoPlayer } from "@/components/interactive-video/interactive-video-player";
+import { useLessonVideo } from "@/components/interactive-video/use-lesson-video";
 import { useUploadUrl } from "@/lib/file-registry";
 import { fmtBytes, fmtDate } from "@/lib/helpers";
 import type { ContentItem, ID } from "@/lib/types";
@@ -72,7 +73,7 @@ export function ContentViewer({
   const canDownloadVideo = isRecording ? canDownloadRec : !protect || !!rules?.recordingDownloads;
   const watermark = (protect || !canDownloadVideo) && me ? `${me.user.name} · ${me.user.username ?? me.user.email}` : undefined;
   // A video with published questions plays in the interactive player (spec section 26.3).
-  const interactive = usePublishedInteractiveVideo(item.id);
+  const { video: interactive, pending: videoPending } = useLessonVideo(item, learnerId);
   const answersCount = !!interactive || !!questions;
 
   return (
@@ -99,9 +100,12 @@ export function ContentViewer({
         </Card>
       )}
 
-      {interactive && <InteractiveVideoPlayer key={interactive.set.id} asset={interactive.asset} set={interactive.set} interactions={interactive.interactions} studentId={learnerId} protect={!canDownloadVideo} watermark={watermark} />}
+      {interactive && <InteractiveVideoPlayer key={interactive.set.id} asset={interactive.asset} set={interactive.set} interactions={interactive.interactions} book={interactive.book} protect={!canDownloadVideo} watermark={watermark} />}
+
+      {videoPending && <div className="aspect-video w-full animate-pulse rounded-xl bg-muted" aria-label="Loading the video" />}
 
       {!interactive &&
+        !videoPending &&
         (item.type === "video" || item.type === "recording") &&
         item.url &&
         (isMp4 ? (

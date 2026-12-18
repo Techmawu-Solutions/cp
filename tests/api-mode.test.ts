@@ -45,11 +45,11 @@ describe("which pages run on the server", () => {
 
   test("a school's own pages, once they have moved", () => {
     const school = parseDataSource("api:school");
-    for (const path of ["/school/academic-sessions", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ", "/school/teachers", "/school/teachers/VGVhY2hlcjox", "/school/students", "/school/students/import", "/school/students/U3R1ZGVudDox", "/school/parents", "/school/settings", "/school/courses", "/school/courses/Q291cnNlOjE", "/school/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/school/learning-outcomes", "/teacher/subjects", "/teacher/content", "/teacher/courses/Q291cnNlOjE", "/teacher/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/student/subjects", "/student/learning", "/learn/Q291cnNlOjE", "/learn/Q291cnNlOjE/Q29udGVudEl0ZW06MQ"]) {
+    for (const path of ["/school/academic-sessions", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ", "/school/teachers", "/school/teachers/VGVhY2hlcjox", "/school/students", "/school/students/import", "/school/students/U3R1ZGVudDox", "/school/parents", "/school/settings", "/school/courses", "/school/courses/Q291cnNlOjE", "/school/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/school/learning-outcomes", "/teacher/subjects", "/teacher/content", "/teacher/courses/Q291cnNlOjE", "/teacher/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/teacher/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ/interactive", "/school/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ/interactive", "/student/subjects", "/student/learning", "/learn/Q291cnNlOjE", "/learn/Q291cnNlOjE/Q29udGVudEl0ZW06MQ"]) {
       assert.ok(pageOnServer(path, school), path);
       assert.ok(!pageOnServer(path, schools), path);
     }
-    for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes", "/school/courses/x/items/y/interactive", "/teacher/courses", "/teacher/courses/x/items/y/interactive", "/teacher/dashboard", "/teacher/assessments", "/student", "/student/dashboard", "/student/tutor", "/student/live", "/learn", "/learn/x/y/z"]) assert.ok(!pageOnServer(path, school), path);
+    for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/dashboard", "/teacher/assessments", "/student", "/student/dashboard", "/student/tutor", "/student/live", "/learn", "/learn/x/y/z"]) assert.ok(!pageOnServer(path, school), path);
   });
 
   test("importing people, the catalogue and the class library need both the schools and their records", () => {

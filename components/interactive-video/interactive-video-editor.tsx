@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, CheckCircle2, Clapperboard, Eye, ListVideo, Loader2, Pause, Play, Plus, Save, Sparkles, Undo2, Upload, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +17,8 @@ import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
 import { PageHeader } from "@/components/common/page-header";
 import { StatusBadge } from "@/components/common/status-badge";
-import { useRecordSessionOpen } from "@/components/academic/session-banner";
+import { useRecordSessionOpen, useSessionEditable } from "@/components/academic/session-banner";
+import { PageLoading } from "@/components/api/load-state";
 import { InteractionForm } from "@/components/interactive-video/interaction-form";
 import { InteractiveVideoPlayer } from "@/components/interactive-video/interactive-video-player";
 import { VideoSurface } from "@/components/interactive-video/video-surface";
@@ -24,8 +26,14 @@ import { VideoTimeline } from "@/components/interactive-video/video-timeline";
 import { canManageCourseVideo, decideSuggestions, discardDraft, interactionsOf, openDraft, publishDraft, publishedSetOf, requestSuggestions, saveDraft, setVideoDuration, unpublishSet } from "@/lib/interactive-video/actions";
 import { INTERACTION_TYPES, blankInteraction, fmtTime, interactionLabel, interactionProblems, moveInteraction, parseTime, parseVideoUrl, renumber, sortInteractions } from "@/lib/interactive-video/engine";
 import type { PlayerEngine } from "@/lib/interactive-video/player";
+import { ApiError } from "@/lib/api/client";
+import { toCourse, toItem, useApiCourse } from "@/lib/api/courses";
+import { lessonVideoKey, toVideoAsset, toVideoInteraction, toVideoSet, useApiLessonVideo, videoCalls, type ApiLessonVideo, type ApiVideoSet } from "@/lib/api/interactive-video";
+import { usesApi } from "@/lib/api/mode";
+import { scope } from "@/lib/api/workspace";
 import { uid } from "@/lib/helpers";
-import { useCurrentUser } from "@/lib/session";
+import { loadState } from "@/lib/sources/load";
+import { useCurrentUser, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { ContentItem, ID, VideoAiSuggestion, VideoAsset, VideoInteraction, VideoInteractionSet, VideoInteractionType } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -35,27 +43,219 @@ import { cn } from "@/lib/utils";
  * video, pauses where a question belongs, adds it at that moment, and drags
  * markers to fine-tune. Changes stay in a draft until published.
  */
-export function InteractiveVideoEditor({ base }: { base: "/teacher" | "/school" }) {
+export const InteractiveVideoEditor: (props: { base: "/teacher" | "/school" }) => React.ReactNode = usesApi("school") ? ServerVideoEditor : DemoVideoEditor;
+
+type Settings = Pick<VideoInteractionSet, "preventSkipping" | "completionPercent">;
+type Decision = { id: ID; status: "accepted" | "dismissed"; acceptedAsId?: ID };
+
+/** What the draft editor does with the teacher's work: the demo store or the server. */
+interface DraftOps {
+  /** The draft's saved questions. */
+  initial: VideoInteraction[];
+  suggestions: VideoAiSuggestion[];
+  /** The player measured the video: questions are checked against its real length. */
+  setDuration(seconds: number): void;
+  save(list: VideoInteraction[], settings: Settings, decisions: Decision[]): Promise<{ ok: true; list: VideoInteraction[] } | { ok: false; error: string }>;
+  /** Each returns the reason it failed, or null. */
+  publish(): Promise<string | null>;
+  discard(): Promise<string | null>;
+  unpublish(): Promise<string | null>;
+  suggest(list: VideoInteraction[]): Promise<{ ok: true; count: number } | { ok: false; error: string }>;
+}
+
+function DemoVideoEditor({ base }: { base: "/teacher" | "/school" }) {
   const { id, itemId } = useParams<{ id: string; itemId: string }>();
   const course = useStore((s) => s.courses.find((c) => c.id === id));
   const item = useStore((s) => s.contents.find((c) => c.id === itemId && c.courseId === id));
   const sets = useStore((s) => s.videoInteractionSets);
   const assets = useStore((s) => s.videoAssets);
+  const allSuggestions = useStore((s) => s.videoAiSuggestions);
   const me = useCurrentUser();
   const open = useRecordSessionOpen(course?.sessionId);
-  const store = useStore.getState;
   if (!course || !item) return <EmptyState title="Content not found" />;
-  const back = `${base}/courses/${id}/items/${itemId}`;
+  const allowed = canManageCourseVideo(useStore.getState(), me?.user.id ?? null, course) && open;
+  const draft = sets.find((s) => s.contentId === item.id && s.status === "draft") ?? null;
+  const published = sets.find((s) => s.contentId === item.id && s.status === "published") ?? null;
+  const asset = assets.find((v) => v.id === (draft ?? published)?.videoId) ?? null;
+  const ops: DraftOps | null = draft && {
+    initial: interactionsOf(useStore.getState(), draft.id),
+    suggestions: allSuggestions.filter((x) => x.setId === draft.id && x.status === "pending"),
+    setDuration: (seconds) => setVideoDuration(draft.videoId, seconds),
+    save: async (list, settings, decisions) => {
+      const r = saveDraft(draft.id, list, settings);
+      if (!r.ok) return r;
+      decideSuggestions(decisions);
+      return { ok: true, list: interactionsOf(useStore.getState(), draft.id) };
+    },
+    publish: async () => {
+      const r = publishDraft(draft.id);
+      return r.ok ? null : r.error;
+    },
+    discard: async () => {
+      const r = discardDraft(draft.id);
+      return r.ok ? null : r.error;
+    },
+    unpublish: async () => {
+      const live = publishedSetOf(useStore.getState(), item.id);
+      const r = live ? unpublishSet(live.id) : null;
+      return r && !r.ok ? r.error : null;
+    },
+    suggest: async (list) => {
+      const r = await requestSuggestions(draft.id, list);
+      return r.ok ? { ok: true, count: r.value.length } : r;
+    },
+  };
+  return (
+    <EditorScreen
+      base={base}
+      courseTitle={course.title}
+      courseHref={`${base}/courses/${id}?tab=content`}
+      item={item}
+      allowed={allowed}
+      open={open}
+      draft={draft}
+      published={published}
+      asset={asset}
+      ops={ops}
+      start={async () => {
+        const r = openDraft(item);
+        return r.ok ? null : r.error;
+      }}
+    />
+  );
+}
+
+/** The editor on the server (BACKEND_PLAN.md section 8.2): the draft is saved whole, and the server checks every question. */
+function ServerVideoEditor({ base }: { base: "/teacher" | "/school" }) {
+  const { id, itemId } = useParams<{ id: string; itemId: string }>();
+  const { schoolId, sessionId } = useScope();
+  const client = useQueryClient();
+  const me = useCurrentUser();
+  const editableSession = useSessionEditable();
+  const q = useApiCourse(schoolId, sessionId, id);
+  const items = (q.data?.sections ?? []).flatMap((s) => (s.items ?? []).map((it, i) => toItem(it, i)));
+  const item = items.find((c) => c.id === itemId);
+  const v = useApiLessonVideo(schoolId, sessionId, itemId, item?.type === "video");
+  const state = loadState(!!sessionId, q);
+  if (state.pending || state.error) return <PageLoading state={state} />;
+  if (!q.data || !item || !schoolId) return <EmptyState title="Content not found" />;
+  if (item.type === "video" && v.isPending) return <PageLoading state={loadState(true, v)} />;
+  const course = toCourse({ schoolId, sessionId: sessionId! }, q.data);
+  const headers = scope(schoolId, sessionId);
+  const key = lessonVideoKey(schoolId, item.id);
+  const toSet = (s: ApiVideoSet | null | undefined) => (s ? toVideoSet(schoolId, course.id, s) : null);
+  const draftData = v.data?.draft ?? null;
+  const draft = toSet(draftData);
+  const published = toSet(v.data?.set);
+  const asset = draftData ? toVideoAsset(schoolId, draftData.video) : v.data?.set ? toVideoAsset(schoolId, v.data.set.video) : null;
+  const allowed = editableSession && !!me?.can("content.update");
+  const keep = (d: ApiVideoSet | null) => client.setQueryData<ApiLessonVideo | null>(key, (old) => ({ set: old?.set ?? null, draft: d, progress: null, attempts: [] }));
+  const reason = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
+  const after = () => void client.invalidateQueries({ queryKey: key });
+  const ops: DraftOps | null = draftData && {
+    initial: draftData.interactions.map((i) => toVideoInteraction(draftData.id, i)),
+    suggestions: [],
+    setDuration: (seconds) => {
+      if (allowed && Math.abs(draftData.video.duration_seconds - seconds) >= 0.5) void videoCalls.openDraft(headers, item.id, seconds).then(keep).catch(() => {});
+    },
+    save: async (list, settings) => {
+      try {
+        const saved = await videoCalls.saveDraft(headers, draftData.id, settings, list);
+        keep(saved);
+        return { ok: true, list: saved.interactions.map((i) => toVideoInteraction(saved.id, i)) };
+      } catch (e) {
+        return { ok: false, error: reason(e, "The draft wasn't saved. Try again.") };
+      }
+    },
+    publish: async () => {
+      try {
+        await videoCalls.publish(headers, draftData.id);
+        after();
+        return null;
+      } catch (e) {
+        return reason(e, "The questions weren't published. Try again.");
+      }
+    },
+    discard: async () => {
+      try {
+        await videoCalls.discard(headers, draftData.id);
+        after();
+        return null;
+      } catch (e) {
+        return reason(e, "The draft wasn't discarded. Try again.");
+      }
+    },
+    unpublish: async () => {
+      const live = v.data?.set;
+      if (!live) return null;
+      try {
+        await videoCalls.withdraw(headers, live.id);
+        after();
+        return null;
+      } catch (e) {
+        return reason(e, "The questions are still showing. Try again.");
+      }
+    },
+    // Suggestions read a video's transcript, which videos on the platform don't have yet.
+    suggest: async () => ({ ok: false, error: "This video has no transcript yet, so there is nothing to suggest questions from." }),
+  };
+  return (
+    <EditorScreen
+      base={base}
+      courseTitle={course.title}
+      courseHref={`${base}/courses/${id}`}
+      item={item}
+      allowed={allowed}
+      open={editableSession}
+      draft={draft}
+      published={published}
+      asset={asset}
+      ops={ops}
+      start={async () => {
+        try {
+          keep(await videoCalls.openDraft(headers, item.id));
+          return null;
+        } catch (e) {
+          return reason(e, "The editor couldn't open. Try again.");
+        }
+      }}
+    />
+  );
+}
+
+function EditorScreen({
+  base,
+  courseTitle,
+  courseHref,
+  item,
+  allowed,
+  open,
+  draft,
+  published,
+  asset,
+  ops,
+  start,
+}: {
+  base: "/teacher" | "/school";
+  courseTitle: string;
+  courseHref: string;
+  item: ContentItem;
+  allowed: boolean;
+  open: boolean;
+  draft: VideoInteractionSet | null;
+  published: VideoInteractionSet | null;
+  asset: VideoAsset | null;
+  ops: DraftOps | null;
+  start: () => Promise<string | null>;
+}) {
+  const [starting, setStarting] = useState(false);
+  const back = `${base}/courses/${item.courseId}/items/${item.id}`;
   if (item.type !== "video" || !item.url || !parseVideoUrl(item.url))
     return <EmptyState icon={Clapperboard} title="This video can't have questions" description="Interactive questions work with uploaded video files and with YouTube and Vimeo videos. Edit the lesson to use one of those." action={<LinkButton href={back}>Back to the lesson</LinkButton>} className="mt-8" />;
-  const allowed = canManageCourseVideo(store(), me?.user.id ?? null, course) && open;
-  const draft = sets.find((s) => s.contentId === item.id && s.status === "draft");
-  const published = sets.find((s) => s.contentId === item.id && s.status === "published");
-  const asset = assets.find((v) => v.id === (draft ?? published)?.videoId);
 
   const header = (
     <PageHeader
-      breadcrumbs={[{ label: course.title, href: `${base}/courses/${id}?tab=content` }, { label: item.title, href: back }, { label: "Interactive video" }]}
+      breadcrumbs={[{ label: courseTitle, href: courseHref }, { label: item.title, href: back }, { label: "Interactive video" }]}
       title="Interactive video editor"
       description={
         <span className="flex flex-wrap items-center gap-2">
@@ -68,7 +268,7 @@ export function InteractiveVideoEditor({ base }: { base: "/teacher" | "/school" 
     />
   );
 
-  if (!draft || !asset)
+  if (!draft || !asset || !ops)
     return (
       <>
         {header}
@@ -87,13 +287,15 @@ export function InteractiveVideoEditor({ base }: { base: "/teacher" | "/school" 
                 Back to the lesson
               </LinkButton>
               <Button
-                disabled={!allowed}
-                onClick={() => {
-                  const r = openDraft(item);
-                  if (!r.ok) toast.error(r.error);
+                disabled={!allowed || starting}
+                onClick={async () => {
+                  setStarting(true);
+                  const error = await start();
+                  setStarting(false);
+                  if (error) toast.error(error);
                 }}
               >
-                <Plus /> {published ? "Edit questions" : "Start adding questions"}
+                {starting ? <Loader2 className="animate-spin" /> : <Plus />} {published ? "Edit questions" : "Start adding questions"}
               </Button>
             </div>
           </CardContent>
@@ -104,16 +306,15 @@ export function InteractiveVideoEditor({ base }: { base: "/teacher" | "/school" 
   return (
     <>
       {header}
-      <DraftEditor key={draft.id} item={item} set={draft} published={published ?? null} asset={asset} readOnly={!allowed} back={back} />
+      <DraftEditor key={draft.id} set={draft} published={published} asset={asset} readOnly={!allowed} back={back} ops={ops} />
     </>
   );
 }
 
-type Settings = Pick<VideoInteractionSet, "preventSkipping" | "completionPercent">;
-
-function DraftEditor({ item, set, published, asset, readOnly, back }: { item: ContentItem; set: VideoInteractionSet; published: VideoInteractionSet | null; asset: VideoAsset; readOnly: boolean; back: string }) {
+function DraftEditor({ set, published, asset, readOnly, back, ops }: { set: VideoInteractionSet; published: VideoInteractionSet | null; asset: VideoAsset; readOnly: boolean; back: string; ops: DraftOps }) {
   const router = useRouter();
-  const [saved, setSaved] = useState(() => interactionsOf(useStore.getState(), set.id));
+  const [saved, setSaved] = useState(() => ops.initial);
+  const [busy, setBusy] = useState(false);
   const [list, setList] = useState<VideoInteraction[]>(saved);
   const [settings, setSettings] = useState<Settings>({ preventSkipping: set.preventSkipping, completionPercent: set.completionPercent });
   const [selected, setSelected] = useState<ID | null>(null);
@@ -125,10 +326,11 @@ function DraftEditor({ item, set, published, asset, readOnly, back }: { item: Co
   const [confirm, setConfirm] = useState<null | "delete" | "cancel" | "publish" | "discard" | "unpublish">(null);
   const [preview, setPreview] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
-  const suggestions = useStore((s) => s.videoAiSuggestions).filter((x) => x.setId === set.id && x.status === "pending");
+  const suggestions = ops.suggestions;
   const [accepted, setAccepted] = useState<{ id: ID; as: ID }[]>([]);
   const [dismissed, setDismissed] = useState<ID[]>([]);
   const onEngine = useCallback((e: PlayerEngine | null) => setEngine(e), []);
+  const measured = useEffectEvent((seconds: number) => ops.setDuration(seconds));
 
   const sorted = sortInteractions(list);
   const dirty = JSON.stringify(sortInteractions(saved)) !== JSON.stringify(sorted) || settings.preventSkipping !== set.preventSkipping || settings.completionPercent !== set.completionPercent || accepted.length > 0 || dismissed.length > 0;
@@ -145,10 +347,10 @@ function DraftEditor({ item, set, published, asset, readOnly, back }: { item: Co
       else if (e.type === "ready" && e.duration > 0) {
         setDuration(e.duration);
         // The real length from the player replaces the estimate, so timestamps are checked against it.
-        setVideoDuration(asset.id, e.duration);
+        measured(e.duration);
       } else if (e.type === "error") toast.error(e.message);
     });
-  }, [engine, asset.id]);
+  }, [engine]);
 
   // Unsaved changes: warn before the tab closes.
   useEffect(() => {
@@ -177,34 +379,39 @@ function DraftEditor({ item, set, published, asset, readOnly, back }: { item: Co
     setList((l) => [...l, copy]);
     setSelected(copy.id);
   };
-  const save = (quiet = false) => {
-    const r = saveDraft(set.id, list, settings);
+  const save = async (quiet = false) => {
+    // On the server saved questions get new ids: keep the same question open.
+    const at = sorted.findIndex((i) => i.id === selected);
+    setBusy(true);
+    const r = await ops.save(list, settings, [...accepted.map((a) => ({ id: a.id, status: "accepted" as const, acceptedAsId: list.some((i) => i.id === a.as) ? a.as : undefined })), ...dismissed.map((id) => ({ id, status: "dismissed" as const }))]);
+    setBusy(false);
     if (!r.ok) {
       toast.error(r.error);
       return false;
     }
-    decideSuggestions([...accepted.map((a) => ({ id: a.id, status: "accepted" as const, acceptedAsId: list.some((i) => i.id === a.as) ? a.as : undefined })), ...dismissed.map((id) => ({ id, status: "dismissed" as const }))]);
     setAccepted([]);
     setDismissed([]);
-    const fresh = interactionsOf(useStore.getState(), set.id);
-    setSaved(fresh);
-    setList(fresh);
+    setSaved(r.list);
+    setList(r.list);
+    if (at >= 0) setSelected(sortInteractions(r.list)[at]?.id ?? null);
     if (!quiet) toast.success("Draft saved");
     return true;
   };
-  const publish = () => {
-    if (!save(true)) return;
-    const r = publishDraft(set.id);
-    if (!r.ok) return void toast.error(r.error);
+  const publish = async () => {
+    if (!(await save(true))) return;
+    setBusy(true);
+    const error = await ops.publish();
+    setBusy(false);
+    if (error) return void toast.error(error);
     toast.success(`Published — students see these ${list.length} questions next time they open the lesson`);
     router.push(back);
   };
   const suggest = async () => {
     setSuggesting(true);
-    const r = await requestSuggestions(set.id, list);
+    const r = await ops.suggest(list);
     setSuggesting(false);
     if (!r.ok) return void toast.error(r.error);
-    if (r.value.length === 0) toast.info("No new suggestions: every part of the transcript already has a question nearby.");
+    if (r.count === 0) toast.info("No new suggestions: every part of the transcript already has a question nearby.");
   };
   const accept = (s: VideoAiSuggestion) => {
     const i: VideoInteraction = { ...s.suggestion, id: uid("vit"), setId: set.id, order: 0, source: "ai", options: s.suggestion.options.map((o) => ({ ...o, id: uid("vio") })) };
@@ -232,10 +439,10 @@ function DraftEditor({ item, set, published, asset, readOnly, back }: { item: Co
             <Button variant="ghost" size="sm" onClick={() => (dirty ? setConfirm("cancel") : router.push(back))}>
               <Undo2 /> {dirty ? "Cancel changes" : "Done"}
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => save()} disabled={!dirty}>
-              <Save /> Save draft
+            <Button variant="secondary" size="sm" onClick={() => void save()} disabled={!dirty || busy}>
+              {busy ? <Loader2 className="animate-spin" /> : <Save />} Save draft
             </Button>
-            <Button size="sm" onClick={() => setConfirm("publish")} disabled={sorted.length === 0 || badCount > 0}>
+            <Button size="sm" onClick={() => setConfirm("publish")} disabled={sorted.length === 0 || badCount > 0 || busy}>
               <Upload /> Publish
             </Button>
           </>
@@ -500,7 +707,7 @@ function DraftEditor({ item, set, published, asset, readOnly, back }: { item: Co
         confirmLabel="Publish"
         onConfirm={() => {
           setConfirm(null);
-          publish();
+          void publish();
         }}
       />
       <ConfirmDialog
@@ -510,9 +717,9 @@ function DraftEditor({ item, set, published, asset, readOnly, back }: { item: Co
         description={`Students keep version ${published?.version}. Your draft changes are lost.`}
         confirmLabel="Discard"
         destructive
-        onConfirm={() => {
-          const r = discardDraft(set.id);
-          if (!r.ok) toast.error(r.error);
+        onConfirm={async () => {
+          const error = await ops.discard();
+          if (error) toast.error(error);
           else router.push(back);
         }}
       />
@@ -523,12 +730,9 @@ function DraftEditor({ item, set, published, asset, readOnly, back }: { item: Co
         description="Students see the plain video again. Their answers so far stay in Results, and you can publish questions again later."
         confirmLabel="Stop showing"
         destructive
-        onConfirm={() => {
-          const live = publishedSetOf(useStore.getState(), item.id);
-          if (live) {
-            const r = unpublishSet(live.id);
-            if (!r.ok) return void toast.error(r.error);
-          }
+        onConfirm={async () => {
+          const error = await ops.unpublish();
+          if (error) return void toast.error(error);
           setConfirm(null);
           toast.success("Questions hidden from students");
         }}

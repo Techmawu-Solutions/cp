@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, BarChart3, Check, CheckCircle2, Clock, ListVideo, MessageSquareText, Pencil, Users } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,12 +15,18 @@ import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
 import { StatusBadge } from "@/components/common/status-badge";
 import { StudentName } from "@/components/common/student-name";
+import { PageLoading } from "@/components/api/load-state";
+import { ApiError } from "@/lib/api/client";
+import { lessonVideoKey, type ApiVideoProgress, toVideoAttempt, toVideoInteraction, toVideoProgress, toVideoSet, useApiVideoResults, videoCalls } from "@/lib/api/interactive-video";
+import { usesApi } from "@/lib/api/mode";
+import { scope } from "@/lib/api/workspace";
+import { loadState } from "@/lib/sources/load";
 import { canManageCourseVideo, interactionsOf, reviewShortAnswer } from "@/lib/interactive-video/actions";
 import { fmtTime, interactionLabel, interactionStats, isScored, setAnalytics, summarize, type InteractionStats } from "@/lib/interactive-video/engine";
 import { fmtAgo } from "@/lib/helpers";
-import { studentName, useCurrentUser } from "@/lib/session";
+import { studentName, useCurrentUser, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
-import type { ContentItem, ID, Student, VideoInteraction, VideoInteractionAttempt } from "@/lib/types";
+import type { ContentItem, ID, InteractionSetStatus, Student, VideoInteraction, VideoInteractionAttempt, VideoInteractionSet, VideoProgress } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** Below this share right, a question is flagged as difficult. */
@@ -30,7 +37,24 @@ const DIFFICULT = 60;
  * did on each question, the wrong answer most often picked, who is struggling,
  * short answers to review, and each student's progress.
  */
-export function InteractiveVideoResults({ item, editHref }: { item: ContentItem; editHref: string }) {
+export const InteractiveVideoResults: (props: { item: ContentItem; editHref: string }) => React.ReactNode = usesApi("school") ? ServerVideoResults : DemoVideoResults;
+
+/** One version's results, wherever they come from. The card works out the class numbers itself. */
+interface ResultsData {
+  /** Published and archived versions, newest first. */
+  versions: Pick<VideoInteractionSet, "id" | "version" | "status">[];
+  set: Pick<VideoInteractionSet, "id" | "version" | "status"> | null;
+  draft: { version: number } | null;
+  interactions: VideoInteraction[];
+  roster: Student[];
+  attempts: VideoInteractionAttempt[];
+  progresses: VideoProgress[];
+  canEdit: boolean;
+  /** Marks a short answer; the reason when it fails. */
+  review: (attemptId: ID, points: number, feedback: string) => Promise<string | null>;
+}
+
+function DemoVideoResults({ item, editHref }: { item: ContentItem; editHref: string }) {
   const sets = useStore((s) => s.videoInteractionSets).filter((s) => s.contentId === item.id && s.status !== "draft").sort((a, b) => b.version - a.version);
   const draft = useStore((s) => s.videoInteractionSets.find((x) => x.contentId === item.id && x.status === "draft"));
   const allInteractions = useStore((s) => s.videoInteractions);
@@ -41,11 +65,62 @@ export function InteractiveVideoResults({ item, editHref }: { item: ContentItem;
   const students = useStore((s) => s.students);
   const me = useCurrentUser();
   const [version, setVersion] = useState<string | null>(null);
-  const [open, setOpen] = useState<ID | null>(null);
-  const canEdit = !!course && canManageCourseVideo(useStore.getState(), me?.user.id ?? null, course);
-
   if (!course) return null;
-  const set = sets.find((s) => s.id === version) ?? sets.find((s) => s.status === "published") ?? sets[0];
+  const set = sets.find((s) => s.id === version) ?? sets.find((s) => s.status === "published") ?? sets[0] ?? null;
+  const data: ResultsData = {
+    versions: sets,
+    set,
+    draft: draft ?? null,
+    interactions: set ? interactionsOf({ videoInteractions: allInteractions }, set.id) : [],
+    roster: students.filter((st) => enrollments.some((e) => e.studentId === st.id && e.subjectId === course.subjectId && e.classId === course.classId && e.sessionId === course.sessionId)),
+    attempts: set ? allAttempts.filter((a) => a.setId === set.id) : [],
+    progresses: set ? allProgress.filter((p) => p.setId === set.id) : [],
+    canEdit: canManageCourseVideo(useStore.getState(), me?.user.id ?? null, course),
+    review: async (attemptId, points, feedback) => {
+      const r = reviewShortAnswer(attemptId, points, feedback);
+      return r.ok ? null : r.error;
+    },
+  };
+  return <ResultsCard data={data} editHref={editHref} onVersion={setVersion} />;
+}
+
+/** Results on the server: one load per version (BACKEND_PLAN.md section 8.2). */
+function ServerVideoResults({ item, editHref }: { item: ContentItem; editHref: string }) {
+  const { schoolId, sessionId } = useScope();
+  const me = useCurrentUser();
+  const client = useQueryClient();
+  const [version, setVersion] = useState<string | null>(null);
+  const q = useApiVideoResults(schoolId, sessionId, item.id, version);
+  const state = loadState(!!sessionId, q);
+  if (state.pending || state.error || !q.data || !schoolId) return <PageLoading state={state} />;
+  const d = q.data;
+  const set = d.set ? toVideoSet(schoolId, item.courseId, d.set) : null;
+  const data: ResultsData = {
+    versions: d.versions.map((x) => ({ id: x.id, version: x.version, status: x.status as InteractionSetStatus })),
+    set,
+    draft: d.draft,
+    interactions: d.set ? d.set.interactions.map((i) => toVideoInteraction(d.set!.id, i)) : [],
+    // Results need only the name and number; the rest isn't sent.
+    roster: d.students.map((s): Student => ({ id: s.id, userId: "", schoolId, studentNumber: s.student_number, firstName: s.first_name, lastName: s.last_name, gender: "M", dateOfBirth: "", guardianName: "", guardianPhone: "", status: "active" }) as Student),
+    attempts: set ? d.attempts.map((a) => toVideoAttempt(set.id, a)) : [],
+    progresses: d.progress.map((p) => toVideoProgress(item.id, p as ApiVideoProgress)),
+    canEdit: !!me?.can("content.update"),
+    review: async (attemptId, points, feedback) => {
+      try {
+        await videoCalls.review(scope(schoolId, sessionId), attemptId, points, feedback);
+        void client.invalidateQueries({ queryKey: lessonVideoKey(schoolId, item.id, "results") });
+        return null;
+      } catch (e) {
+        return e instanceof ApiError ? e.message : "The review wasn't saved. Try again.";
+      }
+    },
+  };
+  return <ResultsCard data={data} editHref={editHref} onVersion={setVersion} />;
+}
+
+function ResultsCard({ data, editHref, onVersion }: { data: ResultsData; editHref: string; onVersion: (id: string) => void }) {
+  const { versions: sets, set, draft, interactions, roster, attempts, progresses, canEdit } = data;
+  const [open, setOpen] = useState<ID | null>(null);
   if (!set)
     return (
       <Card>
@@ -65,11 +140,7 @@ export function InteractiveVideoResults({ item, editHref }: { item: ContentItem;
       </Card>
     );
 
-  const interactions = interactionsOf({ videoInteractions: allInteractions }, set.id);
-  const roster = students.filter((st) => enrollments.some((e) => e.studentId === st.id && e.subjectId === course.subjectId && e.classId === course.classId && e.sessionId === course.sessionId));
   const ids = roster.map((s) => s.id);
-  const attempts = allAttempts.filter((a) => a.setId === set.id);
-  const progresses = allProgress.filter((p) => p.setId === set.id);
   const a = setAnalytics(interactions, attempts, progresses, ids);
   const toReview = attempts.filter((x) => x.review === "pending").length;
   const opened = interactions.find((i) => i.id === open);
@@ -86,7 +157,7 @@ export function InteractiveVideoResults({ item, editHref }: { item: ContentItem;
           {draft && ` · draft version ${draft.version} not published yet`}
         </CardDescription>
         <CardAction className="flex flex-wrap justify-end gap-2">
-          {sets.length > 1 && <AppSelect size="sm" value={set.id} onChange={setVersion} options={sets.map((s) => ({ value: s.id, label: s.status === "published" ? `Version ${s.version} (current)` : `Version ${s.version}` }))} aria-label="Version" className="w-44" />}
+          {sets.length > 1 && <AppSelect size="sm" value={set.id} onChange={onVersion} options={sets.map((s) => ({ value: s.id, label: s.status === "published" ? `Version ${s.version} (current)` : `Version ${s.version}` }))} aria-label="Version" className="w-44" />}
           {canEdit && (
             <LinkButton href={editHref} size="sm" variant="outline">
               <Pencil /> Edit questions
@@ -156,7 +227,7 @@ export function InteractiveVideoResults({ item, editHref }: { item: ContentItem;
 
       <Dialog open={!!opened} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          {opened && <QuestionDetail i={opened} n={interactions.indexOf(opened) + 1} stats={interactionStats(opened, attempts.filter((x) => ids.includes(x.studentId)))} attempts={attempts.filter((x) => x.interactionId === opened.id)} students={roster} canReview={canEdit} />}
+          {opened && <QuestionDetail i={opened} n={interactions.indexOf(opened) + 1} stats={interactionStats(opened, attempts.filter((x) => ids.includes(x.studentId)))} attempts={attempts.filter((x) => x.interactionId === opened.id)} students={roster} canReview={canEdit} review={data.review} />}
         </DialogContent>
       </Dialog>
     </Card>
@@ -174,7 +245,7 @@ function Stat({ label, value, icon: Icon }: { label: string; value: React.ReactN
   );
 }
 
-function QuestionDetail({ i, n, stats, attempts, students, canReview }: { i: VideoInteraction; n: number; stats: InteractionStats; attempts: VideoInteractionAttempt[]; students: Student[]; canReview: boolean }) {
+function QuestionDetail({ i, n, stats, attempts, students, canReview, review }: { i: VideoInteraction; n: number; stats: InteractionStats; attempts: VideoInteractionAttempt[]; students: Student[]; canReview: boolean; review: ResultsData["review"] }) {
   const byId = new Map(students.map((s) => [s.id, s]));
   const struggling = stats.struggling.map((id) => byId.get(id)).filter((s): s is Student => !!s);
   const answers = [...attempts].sort((a, b) => (a.review === "pending" ? -1 : 0) - (b.review === "pending" ? -1 : 0) || b.submittedAt.localeCompare(a.submittedAt));
@@ -246,7 +317,7 @@ function QuestionDetail({ i, n, stats, attempts, students, canReview }: { i: Vid
             )}
             {answers.length === 0 && <EmptyState title="No answers yet" className="py-6" />}
             {answers.map((x) => (
-              <ReviewRow key={x.id} attempt={x} student={byId.get(x.studentId)} canReview={canReview} />
+              <ReviewRow key={x.id} attempt={x} student={byId.get(x.studentId)} canReview={canReview} review={review} />
             ))}
           </div>
         )}
@@ -255,7 +326,8 @@ function QuestionDetail({ i, n, stats, attempts, students, canReview }: { i: Vid
   );
 }
 
-function ReviewRow({ attempt, student, canReview }: { attempt: VideoInteractionAttempt; student?: Student; canReview: boolean }) {
+function ReviewRow({ attempt, student, canReview, review }: { attempt: VideoInteractionAttempt; student?: Student; canReview: boolean; review: ResultsData["review"] }) {
+  const [saving, setSaving] = useState(false);
   const [points, setPoints] = useState(String(attempt.pointsEarned ?? attempt.pointsPossible));
   const [feedback, setFeedback] = useState(attempt.reviewFeedback ?? "");
   const [editing, setEditing] = useState(attempt.review === "pending");
@@ -273,10 +345,12 @@ function ReviewRow({ attempt, student, canReview }: { attempt: VideoInteractionA
         (editing ? (
           <form
             className="mt-2 flex flex-wrap items-end gap-2"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              const r = reviewShortAnswer(attempt.id, Number(points), feedback);
-              if (!r.ok) return void toast.error(r.error);
+              setSaving(true);
+              const error = await review(attempt.id, Number(points), feedback);
+              setSaving(false);
+              if (error) return void toast.error(error);
               toast.success("Reviewed — the student has been told");
               setEditing(false);
             }}
@@ -289,7 +363,7 @@ function ReviewRow({ attempt, student, canReview }: { attempt: VideoInteractionA
               <span className="mb-1 block text-muted-foreground">Feedback for the student</span>
               <Textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={1} className="min-h-8" />
             </label>
-            <Button size="sm" type="submit">
+            <Button size="sm" type="submit" disabled={saving}>
               <Check /> Save
             </Button>
           </form>
@@ -302,7 +376,7 @@ function ReviewRow({ attempt, student, canReview }: { attempt: VideoInteractionA
   );
 }
 
-function StudentProgress({ roster, interactions, attempts, progresses }: { roster: Student[]; interactions: VideoInteraction[]; attempts: VideoInteractionAttempt[]; progresses: ReturnType<typeof useStore.getState>["videoProgress"] }) {
+function StudentProgress({ roster, interactions, attempts, progresses }: { roster: Student[]; interactions: VideoInteraction[]; attempts: VideoInteractionAttempt[]; progresses: VideoProgress[] }) {
   const [showAll, setShowAll] = useState(false);
   const rows = roster
     .map((s) => {
