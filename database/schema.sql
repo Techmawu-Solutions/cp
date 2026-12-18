@@ -1029,6 +1029,50 @@ CREATE TABLE library_progress (
   CONSTRAINT library_progress_material FOREIGN KEY (material_id) REFERENCES library_materials (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Class materials (spec section 25.4): videos, documents and links for chosen
+-- classes. A school administrator adds them for their school's classes; a
+-- country administrator for classes in many of the country's schools at once.
+-- owner_school_id is the school that added it, or NULL when the country did:
+-- only the owner changes it, and a country administrator deletes only the
+-- country's. A school removes a country material from its classes by deleting
+-- its own rows in class_material_classes. Videos are links, not uploads.
+CREATE TABLE class_materials (
+  id                   BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  country_id           BIGINT UNSIGNED NOT NULL,
+  owner_school_id      BIGINT UNSIGNED NULL,
+  -- Optional: the material also shows in this subject's course for its classes.
+  catalogue_subject_id BIGINT UNSIGNED NULL,
+  type                 ENUM('video','document','link') NOT NULL,
+  title                VARCHAR(190) NOT NULL,
+  description          TEXT NULL,
+  url                  VARCHAR(1000) NULL,
+  file_id              BIGINT UNSIGNED NULL,
+  created_by           BIGINT UNSIGNED NULL,
+  created_at           DATETIME NULL,
+  updated_at           DATETIME NULL,
+  KEY class_materials_country_idx (country_id, owner_school_id),
+  KEY class_materials_school_idx (owner_school_id),
+  CONSTRAINT class_materials_country FOREIGN KEY (country_id)           REFERENCES countries (id),
+  CONSTRAINT class_materials_school  FOREIGN KEY (owner_school_id)      REFERENCES schools (id),
+  CONSTRAINT class_materials_subject FOREIGN KEY (catalogue_subject_id) REFERENCES catalogue_subjects (id) ON DELETE SET NULL,
+  CONSTRAINT class_materials_file    FOREIGN KEY (file_id)              REFERENCES files (id)              ON DELETE SET NULL,
+  CONSTRAINT class_materials_creator FOREIGN KEY (created_by)           REFERENCES users (id)              ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The classes a class material is for. school_id is the class's school, so each
+-- school reads and removes only its own rows.
+CREATE TABLE class_material_classes (
+  material_id BIGINT UNSIGNED NOT NULL,
+  class_id    BIGINT UNSIGNED NOT NULL,
+  school_id   BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (material_id, class_id),
+  KEY class_material_classes_school_idx (school_id, class_id),
+  KEY class_material_classes_class_idx (class_id),
+  CONSTRAINT cmc_material FOREIGN KEY (material_id) REFERENCES class_materials (id) ON DELETE CASCADE,
+  CONSTRAINT cmc_class    FOREIGN KEY (class_id)    REFERENCES classes (id)         ON DELETE CASCADE,
+  CONSTRAINT cmc_school   FOREIGN KEY (school_id)   REFERENCES schools (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- A student marked a lesson complete.
 CREATE TABLE lesson_progress (
   student_id   BIGINT UNSIGNED NOT NULL,
@@ -2255,6 +2299,7 @@ INSERT INTO permissions (`key`, group_key, label) VALUES
   ('content.delete', 'content', 'Delete content'),
   ('content.publish', 'content', 'Publish content'),
   ('library.manage', 'library', 'Manage the shared learning materials library'),
+  ('class_materials.manage', 'class_materials', 'Add and delete class materials'),
   ('scorm.upload', 'scorm', 'Add SCORM packages to courses'),
   ('scorm.export', 'scorm', 'Export courses as SCORM packages'),
   ('live_classes.view', 'live_classes', 'View live classes'),
@@ -2278,13 +2323,13 @@ INSERT INTO permissions (`key`, group_key, label) VALUES
 
 -- Each built-in role's default permissions (lib/permissions.ts DEFAULT_ROLE_PERMISSIONS).
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.delete', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'users.delete', 'users.import', 'students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'library.manage', 'scorm.upload', 'scorm.export', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'analytics.school', 'analytics.district', 'analytics.region', 'analytics.national', 'analytics.global')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.delete', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'users.delete', 'users.import', 'students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'library.manage', 'class_materials.manage', 'scorm.upload', 'scorm.export', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'analytics.school', 'analytics.district', 'analytics.region', 'analytics.national', 'analytics.global')
   WHERE r.`key` = 'super_admin';
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school', 'class_materials.manage')
   WHERE r.`key` = 'school_admin';
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'analytics.national', 'analytics.region', 'analytics.district', 'analytics.school')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'analytics.national', 'analytics.region', 'analytics.district', 'analytics.school', 'class_materials.manage')
   WHERE r.`key` = 'country_admin';
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'classes.view', 'subjects.view', 'courses.view', 'courses.update', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export')

@@ -34,7 +34,8 @@ import {
   MessagesSquare,
   Sun,
   Target,
-  Compass
+  Compass,
+  FolderOpen,
 } from "lucide-react";
 import type { Portal } from "@/lib/session";
 
@@ -105,13 +106,16 @@ export const NAV: Record<Portal, NavItem[]> = {
       label: "Content",
       href: "/super-admin/content",
       icon: Library,
-      perm: ["courses.view"],
+      // Country administrators see only Class Materials here: the rest is platform-wide (lib/country-scope).
+      perm: ["courses.view", "class_materials.manage"],
       children: [
-        { label: "Courses", href: "/super-admin/content?tab=courses" },
-        { label: "Resources", href: "/super-admin/content?tab=resources" },
-        { label: "Content Library", href: "/super-admin/content?tab=library" },
-        { label: "Learning Materials", href: "/super-admin/materials" },
-        { label: "Learning Outcomes", href: "/super-admin/learning-outcomes" },
+        { label: "Courses", href: "/super-admin/content?tab=courses", perm: ["courses.view"] },
+        { label: "Resources", href: "/super-admin/content?tab=resources", perm: ["courses.view"] },
+        { label: "Content Library", href: "/super-admin/content?tab=library", perm: ["courses.view"] },
+        { label: "Learning Materials", href: "/super-admin/materials", perm: ["library.manage"] },
+        // A country's videos, documents and links for chosen classes in many schools (spec section 25.4).
+        { label: "Class Materials", href: "/super-admin/class-materials", perm: ["class_materials.manage"] },
+        { label: "Learning Outcomes", href: "/super-admin/learning-outcomes", perm: ["courses.view"] },
       ],
     },
     {
@@ -236,6 +240,7 @@ export const NAV: Record<Portal, NavItem[]> = {
     },
     { label: "Teachers", href: "/school/teachers", icon: UserCog, perm: ["teachers.view"] },
     { label: "Courses", href: "/school/courses", icon: BookOpen, perm: ["courses.view"] },
+    { label: "Class Materials", href: "/school/class-materials", icon: FolderOpen, perm: ["class_materials.manage", "classes.view"] },
     { label: "Learning Outcomes", href: "/school/learning-outcomes", icon: Target, perm: ["courses.view"] },
     { label: "Live Classes", href: "/school/live-classes", icon: Video, perm: ["live_classes.view"], live: true },
     { label: "Assessments", href: "/school/assessments", icon: ClipboardCheck, perm: ["assessments.view"] },
@@ -253,6 +258,7 @@ export const NAV: Record<Portal, NavItem[]> = {
     { label: "My Classes", href: "/teacher/classes", icon: Presentation },
     { label: "My Subjects", href: "/teacher/subjects", icon: BookMarked },
     { label: "Content", href: "/teacher/content", icon: FolderKanban },
+    { label: "Class Materials", href: "/teacher/class-materials", icon: FolderOpen },
     { label: "Live Classes", href: "/teacher/live", icon: Video, live: true },
     {
       label: "Assessments",
@@ -277,6 +283,7 @@ export const NAV: Record<Portal, NavItem[]> = {
     { label: "My Classes", href: "/student/classes", icon: Presentation },
     { label: "My Subjects", href: "/student/subjects", icon: BookMarked },
     { label: "Learning", href: "/student/learning", icon: Layers },
+    { label: "Class Materials", href: "/student/class-materials", icon: FolderOpen },
     { label: "Live Classes", href: "/student/live", icon: PlayCircle, live: true },
     {
       label: "Assessments",

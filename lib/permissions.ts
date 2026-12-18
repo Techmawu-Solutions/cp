@@ -96,6 +96,8 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   ]),
   // The shared learning materials library (spec section 25.3) is managed by the platform, not schools.
   group("library", "Learning materials library", [["manage", "Manage the shared learning materials library"]]),
+  // Videos, documents and links for chosen classes, from a school or a country (spec section 25.4).
+  group("class_materials", "Class materials", [["manage", "Add and delete class materials"]]),
   // Kept out of the "content" group so school roles don't pick it up by default:
   // exporting takes a whole course (with quiz answer keys) off the platform.
   // Adding packages is also kept here: SCORM is managed by the Super Administrator, not teachers.
@@ -151,6 +153,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "analytics.region",
     "analytics.district",
     "analytics.school",
+    "class_materials.manage",
   ],
   school_admin: [
     ...pick(
@@ -172,6 +175,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "users.update",
     "users.import",
     "analytics.school",
+    "class_materials.manage",
   ],
   teacher: [
     "students.view",

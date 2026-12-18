@@ -29,7 +29,7 @@ describe("who is limited to a country", () => {
 
   test("the role sets up schools but can't delete them or see every country", () => {
     const perms = DEFAULT_ROLE_PERMISSIONS.country_admin!;
-    for (const p of ["schools.create", "schools.update", "schools.suspend", "users.create", "analytics.national"]) assert.ok(perms.includes(p), p);
+    for (const p of ["schools.create", "schools.update", "schools.suspend", "users.create", "analytics.national", "class_materials.manage"]) assert.ok(perms.includes(p), p);
     for (const p of ["schools.delete", "users.delete", "analytics.global", "library.manage", "students.view"]) assert.ok(!perms.includes(p), p);
   });
 });
@@ -79,8 +79,10 @@ describe("a country administrator's menu", () => {
   const menu = filterNav(NAV["super-admin"], can(DEFAULT_ROLE_PERMISSIONS.country_admin!), { countryId: "gh", fixedOrder: FIXED_ORDER.has("super-admin") });
   const section = (label: string) => menu.find((i) => i.label === label);
 
-  test("has schools, national analytics and the audit trail, and nothing platform-wide", () => {
-    assert.deepEqual(menu.map((i) => i.label), ["Dashboard", "Schools", "Analytics", "System"]);
+  test("has schools, class materials, national analytics and the audit trail, and nothing platform-wide", () => {
+    assert.deepEqual(menu.map((i) => i.label), ["Dashboard", "Schools", "Content", "Analytics", "System"]);
+    // Content holds only their class materials (spec section 25.4); the rest is platform-wide.
+    assert.deepEqual(section("Content")!.children!.map((c) => c.href), ["/super-admin/class-materials"]);
     assert.deepEqual(section("Schools")!.children!.map((c) => c.label), ["Add School", "All Schools", "Import Schools", "School Administrators"]);
     assert.deepEqual(section("System")!.children!.map((c) => c.label), ["Audit Logs", "Messages", "Notifications"]);
     const national = section("Analytics")!.children!.find((c) => c.label === "National");
@@ -90,7 +92,8 @@ describe("a country administrator's menu", () => {
 
   test("stays limited even if the role were given every permission", () => {
     const wide = filterNav(NAV["super-admin"], () => true, { countryId: "gh", fixedOrder: true });
-    assert.ok(!wide.some((i) => ["Access Control", "Users", "Vacation Classes", "Content", "Academic", "Import Data"].includes(i.label)), wide.map((i) => i.label).join());
+    assert.ok(!wide.some((i) => ["Access Control", "Users", "Vacation Classes", "Academic", "Import Data"].includes(i.label)), wide.map((i) => i.label).join());
+    assert.deepEqual(wide.find((i) => i.label === "Content")!.children!.map((c) => c.href), ["/super-admin/class-materials"]);
   });
 
   test("the platform administrator's menu has no National link but does list country administrators", () => {

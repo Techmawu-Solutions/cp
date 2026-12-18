@@ -651,7 +651,8 @@ A **Country Administrator** sets up and looks after the schools in **one country
 - adds schools one at a time or by import, with each school's first administrator (the country is fixed to theirs);
 - edits schools' official details (section 5.3), adds school administrators, and activates or suspends schools;
 - sees the country's schools, school administrators and audit trail, and its national, regional, district and school analytics;
-- has their own dashboard: the country's figures, and the schools that need them (waiting to be activated, or with official details missing).
+- has their own dashboard: the country's figures, and the schools that need them (waiting to be activated, or with official details missing);
+- adds **class materials** (videos, documents and links) to classes in many of the country's schools at once, and deletes only the ones they added (section 25.4).
 
 **What stays with the platform administrator:**
 
@@ -662,7 +663,7 @@ A **Country Administrator** sets up and looks after the schools in **one country
 
 The limit is by country, not by permission: even if the role were given more permissions, platform-wide pages stay closed to it. The role can't be given in **Role Assignments**, which has no country to choose; it is given where country administrators are added. A user who leaves the role loses the country limit with it.
 
-The top bar shows the country's name. Default permissions: `schools.view`, `schools.create`, `schools.update`, `schools.suspend`, `users.view`, `users.create`, `users.update`, `analytics.national`, `analytics.region`, `analytics.district`, `analytics.school`.
+The top bar shows the country's name. Default permissions: `schools.view`, `schools.create`, `schools.update`, `schools.suspend`, `users.view`, `users.create`, `users.update`, `analytics.national`, `analytics.region`, `analytics.district`, `analytics.school`, `class_materials.manage`.
 
 ---
 
@@ -792,6 +793,14 @@ library.manage
 ```
 
 `library.manage` lets a role add, edit, show, hide and delete the class library's shared materials (section 25.3). Only the Super Administrator has it by default, because the library reaches every school.
+
+## Class Materials Permissions
+
+```text
+class_materials.manage
+```
+
+`class_materials.manage` lets a role add class materials to chosen classes and delete them (section 25.4). School Administrators, Country Administrators and the Super Administrator have it by default.
 
 ## SCORM Permissions
 
@@ -1660,7 +1669,7 @@ The Super Administrator publishes **learning materials once, for a subject at a 
 **What the Super Administrator does** (Content → **Learning Materials**)
 
 - Choose a **subject and level**. The page shows who it reaches: the number of schools, classes and students in active sessions.
-- A **country** list comes first when the Super Administrator works in more than one country, because each country has its own catalogue. A country administrator manages only their own country's subjects.
+- A **country** list comes first when the Super Administrator works in more than one country, because each country has its own catalogue. Country administrators don't keep the library (section 9.2); they add class materials to chosen classes instead (section 25.4).
 - Documents upload with their progress shown and are checked like teachers' documents (section 26) before any class can open them.
 - **Add, edit, reorder and delete topics and materials**, and **show or hide** either. A hidden topic or material disappears from every class at once.
 - A list shows what's already in the library for each subject and level, and selecting one opens it.
@@ -1671,6 +1680,36 @@ The Super Administrator publishes **learning materials once, for a subject at a 
 
 - In the course workspace's **Content** tab, a **Class library from Katon360 Classroom** note lists the topics and the number of materials, with **Preview as a student**.
 - The library complements the teacher's own sections; it doesn't replace them. Teachers can't edit it.
+
+## 25.4 Class Materials: videos, documents and links for chosen classes
+
+School administrators, and country administrators for many schools at once, give **chosen classes** materials to watch, read or open: a video, a document (a PDF, Word or Excel file, an image or a text file) or a link. Unlike the class library (section 25.3), which reaches every class at a level, class materials go to the classes picked.
+
+**Adding a material**
+
+- **Type:** a **video** is a link (YouTube, Vimeo or a video file's address), because video files are too large to upload; a **document** is uploaded, with its progress shown, and is checked like teachers' documents (section 26) before anyone can open it; a **link** is any web address.
+- **Title** (required) and a short **description**.
+- **Classes:** one or more, ticked from a list grouped by level, with **Select all** for a level. Only classes in the active session are listed.
+- **Subject** (optional): a subject from the country's catalogue (section 17.1). A material with a subject also shows inside that subject's course for the classes chosen.
+- A school administrator adds materials under **Class Materials** in their menu, for their own school's classes.
+- A country administrator adds them under **Class Materials** in theirs: first the **schools** (one, several or every school in the country, with a search), then the **classes** in those schools, grouped by school, with **Select all** for a level across every chosen school (for example, every SHS 1 class). The Super Administrator does the same, choosing the country first.
+
+**Who sees them**
+
+- **Students** see the materials of the class they're in, on a **Class Materials** page in their menu, newest first, with a search and a filter by type. Each opens in the platform's viewer (section 27): videos play in the page, documents open in the document viewer and follow the school's document download setting (section 5.3), links open in the external resource viewer.
+- **Teachers** see the materials of the classes they teach or are class teacher of, on the same page, with each material's classes shown.
+- When a material has a subject, students and teachers also find it in that subject's course, under a **Class materials** heading after the course's own sections. Class materials don't count towards course progress.
+- **School administrators** see every material for their school's classes: their own and the country's.
+- Each material shows who added it: **Your school** or **From the country office** (with the country's name).
+
+**Changing and deleting**
+
+- Whoever added a material changes it: a school administrator changes their school's materials, a country administrator their country's. A school can't change a country material's title, file or address.
+- A **country administrator deletes only the materials the country added**. Deleting one takes it out of every school's classes. They can't delete or change a school's own materials, and don't see them.
+- A **school administrator deletes their school's materials**, and can also **delete a country material from their school**: it leaves all their school's classes, while other schools keep it. The country administrator sees how many schools and classes still have it.
+- Taking a class off a material works the same way: a school administrator can take any of their classes off a country material.
+- Every change is recorded in the audit log, with who did it.
+- Adding and deleting class materials needs the **class_materials.manage** permission (section 10). Teachers and students only view them.
 
 ---
 
@@ -4566,5 +4605,6 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Courses and their content on real data**: the school's course list, a course's sections and content (adding, editing, ordering, moving, publishing, scheduling and deleting, and what sections are called), uploading documents with progress, lesson pages with their learning outcomes, the Learning Outcomes report, and a teacher's My Subjects and Content pages. A course page shows its content alone until assessments, grades, live classes and analytics move across; students' learning pages come next. The public demo is unchanged | 25, 25.2, 26, 29, 65.2.1 |
 | Dec 2026 | **Students' learning pages and progress on real data**: My Subjects and Learning with each subject's progress, the learning area's course page and content pages, and lesson progress. Reading a document or opening a link completes it; text lessons and videos complete with Mark as complete (or when a video ends); a video with questions completes only through its questions. Teachers and school staff open the same pages as a preview that records nothing, and a closed session records nothing. The course page shows its content alone until assessments, recordings, grades and announcements move across; the class library and interactive videos follow in later steps. The public demo is unchanged | 6.5, 25, 26.3, 57 |
 | Dec 2026 | **Formal typefaces**: Source Serif 4 headings and Source Sans 3 text replace Poppins, here and in Katon360 Classroom Open | 2.1 |
-| Dec 2026 | **The class library on real data**: the Super Administrator's Learning Materials page (topics and materials by subject and level, with who it reaches, ordering, show or hide, document uploads with progress, and what's in the library), the library after the teacher's sections in students' courses, counting towards progress, and the note in the course workspace's Content tab with Preview as a student. Country administrators manage their own country's subjects. The public demo is unchanged | 10, 25.3 |
+| Dec 2026 | **The class library on real data**: the Super Administrator's Learning Materials page (topics and materials by subject and level, with who it reaches, ordering, show or hide, document uploads with progress, and what's in the library), the library after the teacher's sections in students' courses, counting towards progress, and the note in the course workspace's Content tab with Preview as a student. The public demo is unchanged | 10, 25.3 |
 | Dec 2026 | **Interactive video on real data**: the player (questions at their moments, no skipping past required ones, answers scored by the platform, progress saved as students watch, and the lesson completing once enough is watched and the required questions are answered), the teacher's editor (drafts, versions, publishing, discarding and withdrawing), and Results with short answers to review. On real data the editor keeps the video's real length once it loads. Suggested questions need a video transcript, which videos on real data don't have yet, so the button stays off there. The public demo is unchanged | 26.3 |
+| Dec 2026 | **Class Materials**: school administrators give chosen classes videos, documents and links; country administrators do the same for classes in many of the country's schools at once. Students and teachers see them on a Class Materials page, and in the subject's course when a subject is chosen. A country administrator deletes only what the country added; a school deletes its own and can remove a country material from its classes. New permission `class_materials.manage`. Corrects section 25.3: country administrators don't keep the class library | 9.2, 10, 25.3, 25.4 |

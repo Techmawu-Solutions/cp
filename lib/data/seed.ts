@@ -1,4 +1,5 @@
 import { seedLibrary } from "@/lib/data/seed-library";
+import { seedClassMaterials } from "@/lib/data/seed-class-materials";
 import { isLesson, sampleOutcomes } from "@/lib/outcomes";
 import { assignSchoolUsernames, withIdentities } from "@/lib/usernames";
 import type {
@@ -58,6 +59,7 @@ import type {
   VacationRegistration,
   SmsMessage,
   LibraryMaterial,
+  ClassMaterial,
   LibraryTopic,
   GuardianLink,
   LearningEvent,
@@ -123,6 +125,8 @@ export interface DB {
   /** The Katon360 Classroom library: shared materials by subject and level (spec section 25.3). */
   libraryTopics: LibraryTopic[];
   libraryMaterials: LibraryMaterial[];
+  /** Class materials for chosen classes, from schools and country offices (spec section 25.4). */
+  classMaterials: ClassMaterial[];
   conversations: Conversation[];
   messages: Message[];
   /** Meetings arranged in conversations, and when staff take them (spec section 41.2.2). */
@@ -204,7 +208,7 @@ const sampled = (countryId: string) =>
     ? Object.entries(SAMPLED[countryId]).flatMap(([regionId, names]) => names.map((name) => DISTRICTS.find((d) => d.regionId === regionId && d.name === name)!))
     : DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === countryId);
 
-export const DB_VERSION = 56;
+export const DB_VERSION = 57;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -351,6 +355,7 @@ export function createSeed(now = new Date()): DB {
     scormAttempts: [],
     libraryTopics: [],
     libraryMaterials: [],
+    classMaterials: [],
     conversations: [],
     messages: [],
     chatMeetings: [],
@@ -690,6 +695,7 @@ export function createSeed(now = new Date()): DB {
   const library = seedLibrary(at, superAdmin.id);
   db.libraryTopics = library.topics;
   db.libraryMaterials = library.materials;
+  db.classMaterials = seedClassMaterials(db, at);
 
   // Sign-in identities (spec section 10.1): platform usernames for everyone, and
   // WAEC-prefixed school usernames for students of schools that have a WAEC code.

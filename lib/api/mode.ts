@@ -41,11 +41,11 @@ export const usesApi = (area: ApiArea) => AREAS.has(area);
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
 
 /** A school's own pages that have moved to the server. */
-const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|parents|settings|learning-outcomes|(classes|teachers|students)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
+const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|(classes|teachers|students)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
 /** A teacher's pages that have: their courses and what's in them. */
-const TEACHER_PAGES = /^\/teacher\/(subjects|content|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
+const TEACHER_PAGES = /^\/teacher\/(subjects|content|class-materials|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
 /** A student's subjects, and the learning area (students learn there; staff preview it). */
-const LEARN_PAGES = /^\/(student\/(subjects|learning)|learn\/[^/]+(\/[^/]+)?)$/;
+const LEARN_PAGES = /^\/(student\/(subjects|learning|class-materials)|learn\/[^/]+(\/[^/]+)?)$/;
 
 /**
  * The pages that already run on the server. In API mode every other page
@@ -61,6 +61,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
     if (areas.has("school") && (path === "/super-admin/import" || path === "/super-admin/catalogue")) return true;
     // The class library reaches into schools' courses (spec section 25.3).
     if (areas.has("school") && path === "/super-admin/materials") return true;
+    // Class materials reach classes in many schools (spec section 25.4).
+    if (areas.has("school") && path === "/super-admin/class-materials") return true;
   }
   return areas.has("school") && (SCHOOL_PAGES.test(path) || TEACHER_PAGES.test(path) || LEARN_PAGES.test(path));
 }

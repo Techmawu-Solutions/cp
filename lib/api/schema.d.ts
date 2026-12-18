@@ -434,6 +434,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/class-materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET class-materials: what the viewer sees, newest first. A manager also
+         *     gets the session's classes and the country's subjects to choose from
+         */
+        get: operations["classMaterial.index"];
+        put?: never;
+        /** POST class-materials: a school material for some of its classes in the session */
+        post: operations["classMaterial.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/class-materials/{classMaterial}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE class-materials/{material}: deletes the school's own; takes a country material off all the school's classes */
+        delete: operations["classMaterial.destroy"];
+        options?: never;
+        head?: never;
+        /** PATCH class-materials/{material}: the school's own material, its details and classes */
+        patch: operations["classMaterial.update"];
+        trace?: never;
+    };
+    "/v1/class-materials/{classMaterial}/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT class-materials/{material}/classes: which of the school's classes have it. A country material can only lose classes */
+        put: operations["classMaterial.classes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/class-materials/{classMaterial}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET class-materials/{material}/file: a short-lived link to its document, following the school's download rule */
+        get: operations["classMaterial.file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sections/{section}": {
         parameters: {
             query?: never;
@@ -1380,6 +1453,130 @@ export interface paths {
         put?: never;
         /** POST platform/catalogue/requests/{request}/decline: with the reason the school sees */
         post: operations["platformCatalogue.decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/class-materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET platform/class-materials?country_id=: the country's own materials,
+         *     newest first, with every class they reach, and the country's subjects
+         */
+        get: operations["platformClassMaterial.index"];
+        put?: never;
+        /** POST platform/class-materials: a country material for classes in its schools */
+        post: operations["platformClassMaterial.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/class-materials/schools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/class-materials/schools?country_id=: the schools to choose from */
+        get: operations["platformClassMaterial.schools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/class-materials/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/class-materials/classes?country_id=&school_ids[]=: the chosen schools' classes in each one's active session */
+        get: operations["platformClassMaterial.classes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/class-materials/{classMaterial}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE platform/class-materials/{material}: takes it out of every school */
+        delete: operations["platformClassMaterial.destroy"];
+        options?: never;
+        head?: never;
+        /** PATCH platform/class-materials/{material}: the country's material, its details and classes */
+        patch: operations["platformClassMaterial.update"];
+        trace?: never;
+    };
+    "/v1/platform/class-materials/{classMaterial}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/class-materials/{material}/file: a short-lived link to its document */
+        get: operations["platformClassMaterial.file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/class-materials/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/class-materials/files: announces a document. Send its bytes with PUT to `upload.url`, with `upload.headers`, then call `complete` */
+        post: operations["platformClassMaterial.storeFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/class-materials/files/{file}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/class-materials/files/{file}/complete: the bytes were sent */
+        post: operations["platformClassMaterial.completeFile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2553,6 +2750,61 @@ export interface components {
             recovery_code?: string | null;
         };
         /**
+         * ClassMaterialRequest
+         * @description PATCH class-materials/{material} and platform/class-materials/{material}, and the shared part of adding one.
+         */
+        ClassMaterialRequest: {
+            title: string;
+            description?: string | null;
+            /** Format: uri */
+            url?: string | null;
+            file_id?: string | null;
+            catalogue_subject_id?: string | null;
+            class_ids: string[];
+        };
+        /** ClassMaterialResource */
+        ClassMaterialResource: {
+            id: string;
+            /** @enum {string} */
+            type: "video" | "document" | "link";
+            title: string;
+            description: string | null;
+            url: string | null;
+            file: {
+                id: string;
+                name: string;
+                mime_type: string;
+                size_bytes: number;
+                status: string;
+            } | null;
+            subject: {
+                id: string;
+                name: string;
+            } | null;
+            /**
+             * @description Who added it: the school, or the country office.
+             * @enum {string}
+             */
+            from: "country" | "school";
+            country: {
+                id: string;
+                name: string;
+            };
+            added_by: string | null;
+            classes: {
+                id: string;
+                name: string;
+                level: string;
+                school_id: string;
+                school_name: string;
+            }[];
+            /** @description The viewer may change its details and classes. */
+            can_change: boolean;
+            /** @description The viewer may delete it, or take it off their school's classes. */
+            can_remove: boolean;
+            created_at: string | null;
+        };
+        /**
          * ClassRequest
          * @description POST classes and PATCH classes/{class} (cp spec section 18).
          */
@@ -2837,6 +3089,23 @@ export interface components {
                 title: string;
                 description: string | null;
                 items: components["schemas"]["LearnMaterialResource"][];
+            }[];
+            /** @description Class materials with the course's subject for its class (spec section 25.4), newest first. They don't count in progress. */
+            class_materials: {
+                id: string;
+                /** @enum {string} */
+                type: "video" | "document" | "link";
+                title: string;
+                description: string | null;
+                url: string | null;
+                file: {
+                    name: string;
+                    size_bytes: number;
+                } | null;
+                /** @enum {string} */
+                from: "school" | "country";
+                country_name: string;
+                created_at: string | null;
             }[];
             /** @description Completed items and library materials. */
             done: string[];
@@ -3279,6 +3548,21 @@ export interface components {
             with_content: boolean;
         };
         /**
+         * StoreClassMaterialRequest
+         * @description POST class-materials and platform/class-materials.
+         */
+        StoreClassMaterialRequest: {
+            /** @enum {string} */
+            type: "video" | "document" | "link";
+            title: string;
+            description?: string | null;
+            /** Format: uri */
+            url?: string | null;
+            file_id?: string | null;
+            catalogue_subject_id?: string | null;
+            class_ids: string[];
+        };
+        /**
          * StoreContentItemRequest
          * @description POST sections/{section}/items.
          */
@@ -3325,6 +3609,22 @@ export interface components {
             title: string;
             description?: string | null;
             published: boolean;
+        };
+        /**
+         * StorePlatformClassMaterialRequest
+         * @description POST platform/class-materials: a country's material, for classes in its schools.
+         */
+        StorePlatformClassMaterialRequest: {
+            country_id: string;
+            /** @enum {string} */
+            type: "video" | "document" | "link";
+            title: string;
+            description?: string | null;
+            /** Format: uri */
+            url?: string | null;
+            file_id?: string | null;
+            catalogue_subject_id?: string | null;
+            class_ids: string[];
         };
         /**
          * StudentRequest
@@ -4567,6 +4867,179 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "classMaterial.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassMaterialResource"][];
+                        manager: boolean;
+                        classes: {
+                            id: string;
+                            name: string;
+                            level: string;
+                        }[];
+                        subjects: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "classMaterial.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreClassMaterialRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassMaterialResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassMaterialResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "classMaterial.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class material ID */
+                classMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "classMaterial.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class material ID */
+                classMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassMaterialRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassMaterialResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassMaterialResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "classMaterial.classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class material ID */
+                classMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    class_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "classMaterial.file": {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The class material ID */
+                classMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            url: string;
+                            name: string;
+                            size_bytes: number;
+                            can_download: boolean;
+                            expires_in: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "content.destroySection": {
@@ -6700,6 +7173,294 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformClassMaterial.index": {
+        parameters: {
+            query: {
+                country_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassMaterialResource"][];
+                        subjects: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformClassMaterial.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePlatformClassMaterialRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassMaterialResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassMaterialResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformClassMaterial.schools": {
+        parameters: {
+            query: {
+                country_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            district: string | null;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformClassMaterial.classes": {
+        parameters: {
+            query: {
+                country_id: string;
+                "school_ids[]"?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            level: string;
+                            school_id: string;
+                            school_name: string;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformClassMaterial.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class material ID */
+                classMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "platformClassMaterial.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class material ID */
+                classMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassMaterialRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassMaterialResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassMaterialResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformClassMaterial.file": {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The class material ID */
+                classMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            url: string;
+                            name: string;
+                            size_bytes: number;
+                            can_download: boolean;
+                            expires_in: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "platformClassMaterial.storeFile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    country_id: string;
+                    name: string;
+                    size_bytes: number;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            upload: {
+                                url: string;
+                                headers: {
+                                    [key: string]: string;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "platformClassMaterial.completeFile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The file ID */
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `FileResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "platformLibrary.index": {

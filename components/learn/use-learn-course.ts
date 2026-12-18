@@ -14,6 +14,7 @@ import { isSessionClosed } from "@/lib/session-lock";
 import { usesApi } from "@/lib/api/mode";
 import { completeOnServer, toLearnItem, useApiLearnCourse } from "@/lib/api/learn";
 import { loadState, READY, type LoadState } from "@/lib/sources/load";
+import { courseMaterialsFromApi, demoCourseMaterials, type ClassMaterialView } from "@/lib/sources/class-materials";
 
 type SchoolData = ReturnType<typeof useStudentData>["d"];
 
@@ -48,6 +49,8 @@ export interface LearnCourse {
   ownSectionCount: number;
   itemsBySection: Map<string, ContentItem[]>;
   items: ContentItem[];
+  /** Class materials with the course's subject for its class (spec section 25.4). They don't count in progress. */
+  classMaterials: ClassMaterialView[];
   done: ReadonlySet<ID>;
   progress: { done: number; total: number; percent: number; next?: ContentItem };
   assessments: Assessment[];
@@ -73,6 +76,7 @@ function useDemoLearnCourse(courseId: string): LearnCourse | null {
   const contents = useStore((st) => st.contents);
   const libraryTopics = useStore((st) => st.libraryTopics);
   const libraryMaterials = useStore((st) => st.libraryMaterials);
+  const classMaterials = useStore((st) => st.classMaterials);
   const sessions = useStore((st) => st.academicSessions);
   const { d } = s;
   const now = useNow();
@@ -115,6 +119,7 @@ function useDemoLearnCourse(courseId: string): LearnCourse | null {
       ownSectionCount: own.length,
       itemsBySection,
       items,
+      classMaterials: demoCourseMaterials(classMaterials, d.byId.subject.get(course.subjectId), course.classId),
       done,
       progress: progressOf(items, done),
       assessments: s.assessments.filter((a) => a.courseId === course.id),
@@ -123,7 +128,7 @@ function useDemoLearnCourse(courseId: string): LearnCourse | null {
       liveSessions: d.liveSessions.filter((l) => l.courseId === course.id && isUpcomingOrLive(l, now)).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)),
       d,
     };
-  }, [courseId, isStudent, s, d, me, myTeacher, modules, contents, libraryTopics, libraryMaterials, sessions, now]);
+  }, [courseId, isStudent, s, d, me, myTeacher, modules, contents, libraryTopics, libraryMaterials, classMaterials, sessions, now]);
 }
 
 function useApiLearnCourseView(courseId: string): LearnCourse | null {
@@ -181,6 +186,7 @@ function useApiLearnCourseView(courseId: string): LearnCourse | null {
       ownSectionCount: own.length,
       itemsBySection,
       items,
+      classMaterials: courseMaterialsFromApi(data.class_materials),
       done,
       progress: progressOf(items, done),
       assessments: [],

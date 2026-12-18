@@ -18,6 +18,7 @@ import { contentMeta } from "@/components/course/content-meta";
 import { useLearnCourse, type LearnCourse } from "@/components/learn/use-learn-course";
 import { fmtAgo, fmtBytes, fmtDay, fmtTime, sectionPrefix, sectionTerm } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
+import { CourseClassMaterials } from "@/components/class-materials/class-materials";
 
 /** Course home in the learning area: sections with their content, Moodle-style, plus the course's work and grades. */
 export default function LearnCoursePage() {
@@ -131,7 +132,13 @@ export default function LearnCoursePage() {
 function Sections({ c }: { c: LearnCourse }) {
   const term = sectionTerm(c.course);
   const [closed, setClosed] = useState<Record<string, boolean>>({});
-  if (c.sections.length === 0) return <EmptyState title="No content yet" description={`Your teacher hasn't shown any ${term.lower}s yet. Check back soon.`} />;
+  if (c.sections.length === 0)
+    return (
+      <div className="space-y-6">
+        <EmptyState title="No content yet" description={`Your teacher hasn't shown any ${term.lower}s yet. Check back soon.`} />
+        <CourseClassMaterials materials={c.classMaterials} />
+      </div>
+    );
   return (
     <div className="space-y-4">
       {c.sections.map((m, mi) => {
@@ -204,6 +211,8 @@ function Sections({ c }: { c: LearnCourse }) {
           </Fragment>
         );
       })}
+      {/* Class materials for this subject and class follow (spec section 25.4); they don't count in progress. */}
+      <CourseClassMaterials materials={c.classMaterials} />
     </div>
   );
 }

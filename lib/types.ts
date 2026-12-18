@@ -735,6 +735,32 @@ export interface LibraryMaterial {
   createdBy?: ID;
 }
 
+export type ClassMaterialType = "video" | "document" | "link";
+
+/**
+ * A video, document or link for chosen classes (spec section 25.4). A school
+ * administrator adds one for their school's classes; a country administrator
+ * for classes in many of the country's schools (`ownerSchoolId` null).
+ */
+export interface ClassMaterial {
+  id: ID;
+  countryId: ID;
+  /** The school that added it; null when the country office did. */
+  ownerSchoolId: ID | null;
+  /** Catalogue subject code: the material also shows in that subject's course. */
+  subjectCode?: string;
+  type: ClassMaterialType;
+  title: string;
+  description: string;
+  url?: string;
+  fileName?: string;
+  fileSize?: number;
+  /** Classes in any of the schools; a school taking it off its classes removes its own. */
+  classIds: ID[];
+  createdAt: string;
+  createdBy?: ID;
+}
+
 /** A SCORM 1.2 / 2004 package as read from its imsmanifest.xml (spec section 26.2). */
 export interface ScormPackageInfo {
   version: "1.2" | "2004";
