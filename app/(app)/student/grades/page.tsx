@@ -4,14 +4,104 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/common/empty-state";
 import { SessionBanner } from "@/components/academic/session-banner";
-import { GradePill, PerformanceBreakdown } from "@/components/assessment/gradebook";
+import { PageLoading } from "@/components/api/load-state";
+import { GradePill, PerformanceBars, PerformanceBreakdown } from "@/components/assessment/gradebook";
 import { useStudentData } from "@/lib/student";
 import { countsInWindow, studentPerformance, gradeLetter } from "@/lib/queries";
-import { teacherName } from "@/lib/session";
+import { teacherName, useScope } from "@/lib/session";
 import { fmtDate } from "@/lib/helpers";
+import { usesApi } from "@/lib/api/mode";
+import { gradeAssessment, gradeSubmission, useApiGrades, windowOf } from "@/lib/api/gradebook";
+import { loadState } from "@/lib/sources/load";
 
 /** Student grades (spec section 64 screen 40). */
 export default function StudentGradesPage() {
+  return usesApi("school") ? <ServerGrades /> : <DemoGrades />;
+}
+
+/** The average of the subjects that have graded work, with its grade. */
+function OverallCard({ overall }: { overall: number }) {
+  return (
+    <Card className="mb-4">
+      <CardContent className="flex flex-wrap items-center gap-4">
+        <div className="flex-1">
+          <p className="text-sm text-muted-foreground">Overall average</p>
+          <p className="text-3xl font-semibold tabular-nums">{overall.toFixed(1)}%</p>
+        </div>
+        <div className="text-right">
+          <GradePill percent={overall} />
+          <p className="mt-1 text-xs text-muted-foreground">{gradeLetter(overall).remark}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+const average = (values: (number | null)[]) => {
+  const graded = values.filter((v): v is number => v != null);
+  return graded.length ? graded.reduce((a, v) => a + v, 0) / graded.length : null;
+};
+
+/** The same page on the server: the courses, the work that counts in each and the scores come from GET learn/grades. */
+function ServerGrades() {
+  const { schoolId, sessionId, session } = useScope();
+  const q = useApiGrades(schoolId, sessionId);
+  const state = loadState(true, q);
+  if (state.pending || state.error || !q.data) return <PageLoading state={state} />;
+  const me = "me";
+  const rows = q.data.map((r) => {
+    const window = windowOf(r);
+    const assessments = r.assessments.map((a) => gradeAssessment(schoolId!, sessionId!, r.course.id, a));
+    // Every score here is the signed-in student's own.
+    const submissions = r.scores.map((x) => ({ ...gradeSubmission(x), studentId: me }));
+    const items = assessments
+      .filter((a) => countsInWindow(a.dueDate, window))
+      .map((a) => ({ a, sub: submissions.find((x) => x.assessmentId === a.id) }))
+      .sort((x, y) => x.a.dueDate.localeCompare(y.a.dueDate));
+    return { r, window, items, perf: studentPerformance(me, assessments, submissions, window) };
+  });
+  const overall = average(rows.map((x) => x.perf.overall));
+
+  return (
+    <>
+      <PageHeader title="Grades" description={session.label} />
+      <SessionBanner />
+      {overall != null && <OverallCard overall={overall} />}
+      {rows.length === 0 && <EmptyState title="No subjects this session" />}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {rows.map(({ r, window, items, perf }) => (
+          <Card key={`${r.course.id}:${r.until ?? ""}`}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <span className="size-2.5 rounded-full" style={{ background: r.course.subject_color }} />
+                {r.course.subject_name}
+                {perf.overall != null && <span className="ml-auto flex items-center gap-2 text-base tabular-nums">{perf.overall.toFixed(0)}% <GradePill percent={perf.overall} /></span>}
+              </CardTitle>
+              <CardDescription>
+                {r.course.teacher_name}
+                {window?.until ? ` · ${r.course.class_name}, until ${fmtDate(window.until)}` : window?.from ? ` · from ${fmtDate(window.from)}` : ""}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <PerformanceBars perf={perf} />
+              <ul className="divide-y border-t text-sm">
+                {items.map(({ a, sub }) => (
+                  <li key={a.id} className="flex items-center gap-2 py-1.5">
+                    <span className="min-w-0 flex-1 truncate">{a.title}</span>
+                    <span className="text-xs text-muted-foreground">{fmtDate(a.dueDate)}</span>
+                    <span className="w-14 text-right tabular-nums">{sub?.score != null ? `${sub.score}/${a.totalMarks}` : sub ? "…" : "—"}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function DemoGrades() {
   const s = useStudentData();
   const { d } = s;
   if (!s.student) return null;
@@ -20,27 +110,13 @@ export default function StudentGradesPage() {
     // A class the student moved out of this session: its marks from before the move (spec section 22.5).
     ...s.pastCourses.map((p) => ({ c: p.course, window: p.window })),
   ].map(({ c, window }) => ({ c, window, perf: studentPerformance(s.student!.id, d.assessments.filter((a) => a.courseId === c.id), d.submissions, window) }));
-  const graded = rows.filter((r) => r.perf.overall != null);
-  const overall = graded.length ? graded.reduce((a, r) => a + r.perf.overall!, 0) / graded.length : null;
+  const overall = average(rows.map((r) => r.perf.overall));
 
   return (
     <>
       <PageHeader title="Grades" description={d.session.label} />
       <SessionBanner />
-      {overall != null && (
-        <Card className="mb-4">
-          <CardContent className="flex flex-wrap items-center gap-4">
-            <div className="flex-1">
-              <p className="text-sm text-muted-foreground">Overall average</p>
-              <p className="text-3xl font-semibold tabular-nums">{overall.toFixed(1)}%</p>
-            </div>
-            <div className="text-right">
-              <GradePill percent={overall} />
-              <p className="mt-1 text-xs text-muted-foreground">{gradeLetter(overall).remark}</p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {overall != null && <OverallCard overall={overall} />}
       {rows.length === 0 && <EmptyState title="No subjects this session" />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {rows.map(({ c, window, perf }) => {

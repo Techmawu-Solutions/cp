@@ -4767,5 +4767,9 @@
 "Your marks couldn't be saved. Try again.":"Não foi possível guardar as suas marcas. Tente novamente.",
 "This work couldn't be opened.":"Não foi possível abrir este trabalho.",
 "Opening the work…":"A abrir o trabalho…",
-"The file is still being checked. Try again in a moment.":"O ficheiro ainda está a ser verificado. Tente novamente daqui a pouco."
+"The file is still being checked. Try again in a moment.":"O ficheiro ainda está a ser verificado. Tente novamente daqui a pouco.",
+"The score couldn't be saved. Try again.":"Não foi possível guardar a nota. Tente novamente.",
+"Tests":"Testes",
+"Projects":"Projetos",
+"Exams":"Exames"
 }

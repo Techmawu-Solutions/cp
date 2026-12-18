@@ -4767,5 +4767,9 @@
 "Your marks couldn't be saved. Try again.":"Vos annotations n'ont pas pu être enregistrées. Réessayez.",
 "This work couldn't be opened.":"Ce travail n'a pas pu être ouvert.",
 "Opening the work…":"Ouverture du travail…",
-"The file is still being checked. Try again in a moment.":"Le fichier est encore en cours de vérification. Réessayez dans un instant."
+"The file is still being checked. Try again in a moment.":"Le fichier est encore en cours de vérification. Réessayez dans un instant.",
+"The score couldn't be saved. Try again.":"Le score n'a pas pu être enregistré. Réessayez.",
+"Tests":"Contrôles",
+"Projects":"Projets",
+"Exams":"Examens"
 }

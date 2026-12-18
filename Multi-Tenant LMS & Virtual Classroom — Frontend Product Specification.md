@@ -2642,6 +2642,14 @@ Actions:
 [Print]
 ```
 
+## 38.1 On real data
+
+- The gradebook is on the teacher's **Gradebook** page, the school's **Grades** page (class, then subject) and a course's **Grades** tab. The server sends each published or closed assessment, the students of the class (with when they joined or left it) and their scores; the sums are the same as in the demo.
+- A teacher or administrator with *Grade assessments* can **type a score** into a cell (0 to the assessment's total) while the session is open. A typed score is saved as a graded mark and recorded in the audit log ("Grade updated"). Clearing a cell removes a typed score; where the student handed work in, it goes back to waiting for marking ("Grade removed" when nothing was handed in).
+- A student who **moved to another class** this session stays in the old class's gradebook, read-only, with their marks from before the move; work due after the move doesn't count for them there. Scores can only be typed for students currently in the class.
+- **Exports** (Excel and CSV) are built in the browser and recorded in the audit log as "Grade exported" with the course and format.
+- Students see their own **Grades** page (section 39) from the server: each subject this session, any class they left part-way through with its marks up to the move, the performance bars and the overall average.
+
 ---
 
 # 39. Student Performance
@@ -4635,3 +4643,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Assessments on real data, staff side**: teachers build, save, publish and close assignments, quizzes and assessments, with pictures kept on the server; the Assessments pages for teachers and administrators, the assessment's page (submissions, not submitted, questions, results export) and the course's Assessments tab run on the server. An assessment can't be edited once work is handed in. Students taking assessments, grading and the gradebook follow; until then students on real data don't see assessments. The public demo is unchanged | 35, 36.2 |
 | Dec 2026 | **Students take assessments on real data**: the Assignments and Quizzes pages, the course's Assessments tab in the learning area, and taking an assessment run on the server. Each student's copy comes without its answers; the platform keeps the timed quiz clock, marks objective questions when the work arrives and takes files (PDF, .docx, PNG or JPEG). Correct answers are shown once the work is graded and the assessment is over, in the demo too. Teachers marking written work and files on real data comes next | 36.3, 37 |
 | Dec 2026 | **Teachers mark work on real data**: from the assessment's Submissions tab a teacher opens a student's answers, typed work and file, marks on the PDF or picture (saved a moment after each change), and saves the score and feedback; every grade is in the audit log. The student sees the score, feedback and marks on their work once it's graded | 37.2 |
+| Dec 2026 | **Gradebook on real data**: the teacher's Gradebook, the school's Grades page, a course's Grades tab and the student's Grades page run on the server. Scores typed into the gradebook are saved and audited; clearing a typed score removes it; students who moved class keep their earlier marks, read-only; Excel and CSV exports are recorded in the audit log. | 38.1, 39 |

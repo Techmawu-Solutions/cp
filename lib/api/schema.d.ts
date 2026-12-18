@@ -903,6 +903,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/courses/{course}/gradebook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET courses/{course}/gradebook: the course's published assessments, everyone registered for it this session
+         *     (those who moved to another class part-way through after them, with `until` and `moved_to`), and their scores
+         */
+        get: operations["gradebook.course"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses/{course}/gradebook/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST courses/{course}/gradebook/exports: records that the gradebook was exported (`format` excel or csv) in the audit log. The file itself is made in the browser */
+        post: operations["gradebook.exported"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessments/{assessment}/scores/{student}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT assessments/{assessment}/scores/{student}: a score typed into the gradebook (0 to the total), or null to clear it */
+        put: operations["gradebook.score"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET learn/grades: the signed-in student's courses this session (and any class they moved out of part-way through),
+         *     each with the work that counts there and their scores
+         */
+        get: operations["gradebook.student"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/students/{student}/guardians": {
         parameters: {
             query?: never;
@@ -6566,6 +6640,195 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "gradebook.course": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            assessments: {
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                type: "quiz" | "assignment" | "test" | "project" | "examination";
+                                total_marks: number;
+                                due_at: string;
+                                /** @enum {string} */
+                                status: "published" | "closed";
+                            }[];
+                            students: {
+                                id: string;
+                                first_name: string;
+                                last_name: string;
+                                name: string;
+                                student_number: string;
+                                username: string;
+                                status: string;
+                                from: string | null;
+                                until: string | null;
+                                moved_to: string | null;
+                            }[];
+                            scores: {
+                                assessment_id: string;
+                                student_id: string;
+                                submission_id: string;
+                                score: number | null;
+                                /** @enum {string} */
+                                status: "submitted" | "graded" | "late";
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "gradebook.exported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    format: "excel" | "csv";
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "gradebook.score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assessment ID */
+                assessment: string;
+                /** @description The student ID */
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    score: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            assessment_id: string;
+                            student_id: string;
+                            submission_id: string;
+                            score: number | null;
+                            /** @enum {string} */
+                            status: "submitted" | "graded" | "late";
+                        } | null;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "gradebook.student": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            course: {
+                                id: string;
+                                title: string;
+                                subject_name: string;
+                                subject_color: string;
+                                class_name: string;
+                                teacher_name: string;
+                            };
+                            from: string | null;
+                            until: string | null;
+                            assessments: {
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                type: "quiz" | "assignment" | "test" | "project" | "examination";
+                                total_marks: number;
+                                due_at: string;
+                                /** @enum {string} */
+                                status: "published" | "closed";
+                            }[];
+                            scores: {
+                                assessment_id: string;
+                                student_id: string;
+                                submission_id: string;
+                                score: number | null;
+                                /** @enum {string} */
+                                status: "submitted" | "graded" | "late";
+                            }[];
+                        }[];
+                    };
+                };
+            };
         };
     };
     "guardian.store": {

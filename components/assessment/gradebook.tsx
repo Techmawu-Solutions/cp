@@ -1,6 +1,6 @@
 "use client";
 
-import { StudentName, useStudentUsername } from "@/components/common/student-name";
+import { StudentName } from "@/components/common/student-name";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,31 +10,77 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ExportButton } from "@/components/tables/export-button";
 import { useCurrentUser } from "@/lib/session";
 import { UsageChart } from "@/components/dashboard/charts";
-import { classWindow, gradebook, gradeLetter, studentPerformance, type SchoolData } from "@/lib/queries";
+import { classWindow, gradebook, gradeLetter, studentPerformance, type ClassWindow, type SchoolData } from "@/lib/queries";
 import { studentName } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { setScore } from "@/lib/actions";
 import { avg, fmtDate } from "@/lib/helpers";
-import type { Course, Student } from "@/lib/types";
+import type { Assessment, Course, Submission } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const TYPE_LABEL: Record<string, string> = { assignment: "Assignment", quiz: "Quiz", test: "Test", project: "Project", examination: "Exam" };
+const TYPE_PLURAL: Record<string, string> = { assignment: "Assignments", quiz: "Quizzes", test: "Tests", project: "Projects", examination: "Exams" };
 
-/** Gradebook (spec section 38) with class performance (spec section 39). */
+/** One student's line in a gradebook, worked out from the demo store or the server. */
+export interface GradebookRow {
+  id: string;
+  /** The name as the table shows it, with the username under it. */
+  cell: React.ReactNode;
+  name: string;
+  studentNumber: string;
+  transferred: boolean;
+  window?: ClassWindow;
+  /** The class they moved to part-way through, by name. */
+  movedTo?: string;
+  cells: ({ score: number | null; status: Submission["status"] } | null)[];
+  counts: boolean[];
+  earned: number;
+  possible: number;
+  percent: number | null;
+}
+
+/** Gradebook (spec section 38) with class performance (spec section 39), from the demo store. */
 export function Gradebook({ course, data, editable }: { course: Course; data: Pick<SchoolData, "assessments" | "submissions" | "placements" | "byId"> & Partial<Pick<SchoolData, "enrollments" | "pastEnrollments" | "classMoves">>; editable: boolean }) {
-  const me = useCurrentUser();
   const gb = useMemo(() => gradebook(course, data), [course, data]);
-  const [perfFor, setPerfFor] = useState<Student | null>(null);
-  const perfUsername = useStudentUsername(perfFor ?? undefined);
-  const percents = gb.rows.map((r) => r.percent).filter((p): p is number => p != null);
+  const rows: GradebookRow[] = gb.rows.map((r) => ({
+    id: r.student.id,
+    cell: <StudentName student={r.student} />,
+    name: studentName(r.student),
+    studentNumber: r.student.studentNumber,
+    transferred: r.student.status === "transferred",
+    window: r.window,
+    movedTo: r.movedTo ? data.byId.class.get(r.movedTo)?.name : undefined,
+    cells: r.cells,
+    counts: r.counts,
+    earned: r.earned,
+    possible: r.possible,
+    percent: r.percent,
+  }));
+  return (
+    <GradebookTable
+      title={course.title}
+      assessments={gb.assessments}
+      rows={rows}
+      editable={editable}
+      onScore={(a, studentId, v) => setScore(a, studentId, v)}
+      performance={(studentId) => <PerformanceBreakdown studentId={studentId} course={course} data={data} />}
+      onExported={(f) => useStore.getState().audit({ schoolId: course.schoolId, action: "Grade exported", target: `${course.title} gradebook (${f === "excel" ? "Excel" : "CSV"})`, category: "assessment" })}
+    />
+  );
+}
+
+/** The gradebook's figures, table, grade bands and each student's performance, whichever store the rows came from. */
+export function GradebookTable({ title, assessments, rows, editable, onScore, performance, onExported }: { title: string; assessments: Assessment[]; rows: GradebookRow[]; editable: boolean; onScore: (a: Assessment, studentId: string, v: number | null) => void; performance: (studentId: string) => React.ReactNode; onExported?: (format: "excel" | "csv") => void }) {
+  const me = useCurrentUser();
+  const [perfFor, setPerfFor] = useState<GradebookRow | null>(null);
+  const percents = rows.map((r) => r.percent).filter((p): p is number => p != null);
   const stats = { average: avg(percents), highest: percents.length ? Math.max(...percents) : 0, lowest: percents.length ? Math.min(...percents) : 0, pass: percents.length ? (percents.filter((p) => p >= 50).length / percents.length) * 100 : 0 };
   const distribution = ["A1", "B2", "B3", "C4", "C5", "C6", "D7", "E8", "F9"].map((g) => ({ label: g, students: percents.filter((p) => gradeLetter(p).letter === g).length }));
 
-  if (gb.rows.length === 0) return <EmptyState title="No students in this class" />;
-  if (gb.assessments.length === 0) return <EmptyState title="No assessments yet" description="Grades appear here once you create and grade assessments." />;
+  if (rows.length === 0) return <EmptyState title="No students in this class" />;
+  if (assessments.length === 0) return <EmptyState title="No assessments yet" description="Grades appear here once you create and grade assessments." />;
 
-  const exportRows = () => gb.rows.map((r) => [r.student.studentNumber, studentName(r.student), ...r.cells.map((c, i) => (r.counts[i] ? (c?.score ?? "") : "n/a")), r.earned, r.possible, r.percent != null ? Number(r.percent.toFixed(1)) : "", r.percent != null ? gradeLetter(r.percent).letter : ""]);
-  const className = (id?: string) => (id ? data.byId.class.get(id)?.name : undefined);
+  const exportRows = () => rows.map((r) => [r.studentNumber, r.name, ...r.cells.map((c, i) => (r.counts[i] ? (c?.score ?? "") : "n/a")), r.earned, r.possible, r.percent != null ? Number(r.percent.toFixed(1)) : "", r.percent != null ? gradeLetter(r.percent).letter : ""]);
 
   return (
     <div className="space-y-4">
@@ -57,10 +103,10 @@ export function Gradebook({ course, data, editable }: { course: Course; data: Pi
           <p className="flex-1 text-sm text-muted-foreground">{editable ? "Click a score to edit it. Totals and grades update instantly." : "Scores are read-only."}</p>
           {me?.can("assessments.export") && <ExportButton
             print
-            filename={`gradebook-${course.title.replace(/\W+/g, "-")}`}
-            header={["Student ID", "Student", ...gb.assessments.map((a) => `${a.title} (/${a.totalMarks})`), "Total", "Out of", "%", "Grade"]}
+            filename={`gradebook-${title.replace(/\W+/g, "-")}`}
+            header={["Student ID", "Student", ...assessments.map((a) => `${a.title} (/${a.totalMarks})`), "Total", "Out of", "%", "Grade"]}
             rows={exportRows}
-            onExported={(f) => useStore.getState().audit({ schoolId: course.schoolId, action: "Grade exported", target: `${course.title} gradebook (${f === "excel" ? "Excel" : "CSV"})`, category: "assessment" })}
+            onExported={onExported}
           />}
         </div>
         <div className="overflow-x-auto">
@@ -68,7 +114,7 @@ export function Gradebook({ course, data, editable }: { course: Course; data: Pi
             <thead className="bg-muted/40 text-xs text-muted-foreground">
               <tr>
                 <th className="sticky left-0 z-10 min-w-44 bg-muted/40 px-3 py-2 text-left font-medium uppercase">Student</th>
-                {gb.assessments.map((a) => (
+                {assessments.map((a) => (
                   <th key={a.id} className="min-w-24 px-2 py-2 text-right font-medium" title={a.title}>
                     <span className="block text-[10px] tracking-wide uppercase">{TYPE_LABEL[a.type]}</span>
                     <span className="block max-w-28 truncate normal-case">{a.title.replace(/^(Assignment|Quiz) \d+ — /, "")}</span>
@@ -81,25 +127,25 @@ export function Gradebook({ course, data, editable }: { course: Course; data: Pi
               </tr>
             </thead>
             <tbody>
-              {gb.rows.map((r) => (
-                <tr key={r.student.id} className="border-t hover:bg-muted/30">
+              {rows.map((r) => (
+                <tr key={r.id} className="border-t hover:bg-muted/30">
                   <td className="sticky left-0 bg-card px-3 py-1.5">
-                    <button className="text-left hover:underline" onClick={() => setPerfFor(r.student)}>
-                      <StudentName student={r.student} />
+                    <button className="text-left hover:underline" onClick={() => setPerfFor(r)}>
+                      {r.cell}
                     </button>
                     {/* Joined or left part-way through the session (spec section 22.5). */}
                     {r.window?.until ? (
-                      <p className="text-[11px] text-muted-foreground">{r.student.status === "transferred" && !r.movedTo ? `Transferred to another school on ${fmtDate(r.window.until)}` : `Moved to ${className(r.movedTo) ?? "another class"} on ${fmtDate(r.window.until)}`}</p>
+                      <p className="text-[11px] text-muted-foreground">{r.transferred && !r.movedTo ? `Transferred to another school on ${fmtDate(r.window.until)}` : `Moved to ${r.movedTo ?? "another class"} on ${fmtDate(r.window.until)}`}</p>
                     ) : r.window?.from ? (
                       <p className="text-[11px] text-muted-foreground">In this class from {fmtDate(r.window.from)}</p>
                     ) : null}
                   </td>
-                  {gb.assessments.map((a, i) => (
+                  {assessments.map((a, i) => (
                     <td key={a.id} className="px-2 py-1 text-right">
                       {r.counts[i] ? (
-                        <ScoreCell value={r.cells[i]?.score ?? null} max={a.totalMarks} editable={editable && !r.window?.until} pending={r.cells[i]?.status === "submitted" || r.cells[i]?.status === "late"} onChange={(v) => setScore(a, r.student.id, v)} />
+                        <ScoreCell value={r.cells[i]?.score ?? null} max={a.totalMarks} editable={editable && !r.window?.until} pending={r.cells[i]?.status === "submitted" || r.cells[i]?.status === "late"} onChange={(v) => onScore(a, r.id, v)} />
                       ) : (
-                        <span className="block px-1.5 py-1 text-xs text-muted-foreground" title={r.window?.until ? (r.student.status === "transferred" && !r.movedTo ? "Due after the student transferred to another school, so it doesn't count" : "Due after the student moved to another class, so it doesn't count here") : "Due before the student joined this class, so it doesn't count for them"}>
+                        <span className="block px-1.5 py-1 text-xs text-muted-foreground" title={r.window?.until ? (r.transferred && !r.movedTo ? "Due after the student transferred to another school, so it doesn't count" : "Due after the student moved to another class, so it doesn't count here") : "Due before the student joined this class, so it doesn't count for them"}>
                           n/a
                         </span>
                       )}
@@ -133,20 +179,24 @@ export function Gradebook({ course, data, editable }: { course: Course; data: Pi
           <DialogHeader>
             <DialogTitle>Student Performance</DialogTitle>
             <DialogDescription>
-              {studentName(perfFor)}
-              {perfUsername && <span className="font-mono text-xs"> ({perfUsername})</span>} · {course.title}
+              {perfFor?.name} · {title}
             </DialogDescription>
           </DialogHeader>
-          {perfFor && <PerformanceBreakdown studentId={perfFor.id} course={course} data={data} />}
+          {perfFor && performance(perfFor.id)}
         </DialogContent>
       </Dialog>
     </div>
   );
 }
 
+
 export function PerformanceBreakdown({ studentId, course, data }: { studentId: string; course: Course; data: Pick<SchoolData, "assessments" | "submissions"> & Partial<Pick<SchoolData, "enrollments" | "pastEnrollments">> }) {
   const window = data.enrollments ? classWindow(course, studentId, { enrollments: data.enrollments, pastEnrollments: data.pastEnrollments }) : undefined;
-  const perf = studentPerformance(studentId, data.assessments.filter((a) => a.courseId === course.id), data.submissions, window);
+  return <PerformanceBars perf={studentPerformance(studentId, data.assessments.filter((a) => a.courseId === course.id), data.submissions, window)} />;
+}
+
+/** Percentages by kind of work, and overall (spec section 39). */
+export function PerformanceBars({ perf }: { perf: { byType: Record<string, number>; overall: number | null } }) {
   const rows = Object.entries(perf.byType);
   if (!rows.length) return <p className="text-sm text-muted-foreground">No graded work yet.</p>;
   return (
@@ -154,7 +204,7 @@ export function PerformanceBreakdown({ studentId, course, data }: { studentId: s
       {rows.map(([type, pct]) => (
         <div key={type}>
           <div className="mb-1 flex justify-between text-sm">
-            <span>{TYPE_LABEL[type]}s</span>
+            <span>{TYPE_PLURAL[type] ?? type}</span>
             <span className="font-medium tabular-nums">{pct.toFixed(0)}%</span>
           </div>
           <Progress value={pct} />

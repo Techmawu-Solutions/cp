@@ -11,6 +11,7 @@ import { SessionBanner, useSessionEditable } from "@/components/academic/session
 import { ModuleList } from "@/components/course/module-list";
 import { UrlTabs } from "@/components/common/url-tabs";
 import { AssessmentsTable } from "@/components/assessment/assessments-table";
+import { ApiGradebook } from "@/components/assessment/api-gradebook";
 import { ApiError } from "@/lib/api/client";
 import { useApiLearnCourse } from "@/lib/api/learn";
 import { useApiCourseSource } from "@/lib/sources/courses";
@@ -19,7 +20,7 @@ import { useCurrentUser, useScope } from "@/lib/session";
 
 /**
  * A course on the server (spec section 29): its sections and content, and
- * its assessments. The other tabs (grades, live classes, analytics) come as
+ * its assessments and gradebook. The other tabs (live classes, analytics) come as
  * their parts of the platform move to the server.
  */
 export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base: "/teacher" | "/school" }) {
@@ -37,6 +38,7 @@ export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base:
   // Every action checks the user's role permissions, teachers included (spec section 10).
   const canEdit = editableSession && !!me?.can(["modules.create", "modules.update", "modules.delete", "content.create", "content.update", "content.delete", "content.publish"]);
   const canCreateAssessment = editableSession && !!me?.can("assessments.create");
+  const canGrade = editableSession && !!me?.can("assessments.grade");
   const todo = lessons.total - lessons.complete;
 
   return (
@@ -65,10 +67,13 @@ export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base:
           tabs={[
             { value: "content", label: "Content" },
             { value: "assessments", label: assessments.state.pending ? "Assessments" : `Assessments (${assessments.rows.length})` },
+            ...(me?.can("assessments.view") ? [{ value: "grades", label: "Grades" }] : []),
           ]}
         >
           {(tab) =>
-            tab === "assessments" ? (
+            tab === "grades" && me?.can("assessments.view") ? (
+              <ApiGradebook courseId={course.id} title={course.title} editable={canGrade} />
+            ) : tab === "assessments" ? (
               <CourseAssessments courseId={course.id} base={base} canCreate={canCreateAssessment} source={assessments} />
             ) : (
               <div className="space-y-3">
