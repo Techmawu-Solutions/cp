@@ -5,7 +5,7 @@ import type { components } from "@/lib/api/schema";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
 import { retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
-import type { Assessment, ID, Question } from "@/lib/types";
+import type { Assessment, DocumentMark, ID, Question, Submission } from "@/lib/types";
 
 /** Assessments on the server (spec sections 35 to 38): the staff side. */
 
@@ -129,4 +129,77 @@ export function useApiAssessmentResults(schoolId: ID | null, sessionId: ID | nul
 export function useRefreshAssessments() {
   const qc = useQueryClient();
   return (schoolId: ID | null) => qc.invalidateQueries({ queryKey: schoolKey(schoolId, "assessments") });
+}
+
+/** One student's work as staff grade it (spec section 37.2). */
+export type ApiSubmission = components["schemas"]["SubmissionResource"];
+type ApiMark = ApiSubmission["document_marks"][number];
+
+export const toDocumentMarks = (marks: ApiMark[]): DocumentMark[] =>
+  marks.map((m) => ({ id: m.id, page: m.page, x: m.x, y: m.y, ...(m.w != null ? { w: m.w } : {}), ...(m.h != null ? { h: m.h } : {}), kind: m.kind, ...(m.text != null ? { text: m.text } : {}), createdAt: m.created_at }));
+
+/** The work in the shape cp's grading screens read. */
+export const toSubmission = (s: ApiSubmission): Submission => ({
+  id: s.id,
+  assessmentId: s.assessment_id,
+  studentId: s.student.id,
+  submittedAt: s.submitted_at,
+  answers: Object.fromEntries(Object.entries(s.answers).filter((e): e is [string, string] => e[1] != null)),
+  ...(s.file ? { fileName: s.file.name } : {}),
+  ...(s.text ? { text: s.text } : {}),
+  score: s.score,
+  ...(s.feedback ? { feedback: s.feedback } : {}),
+  marks: toDocumentMarks(s.document_marks),
+  ...(s.graded_at ? { gradedAt: s.graded_at } : {}),
+  status: s.status,
+});
+
+export function useApiSubmission(schoolId: ID | null, sessionId: ID | null, id: ID | null) {
+  return useQuery({
+    queryKey: [...assessmentsKey(schoolId, sessionId), "submission", id],
+    queryFn: async () => (await unwrap(api.GET("/v1/submissions/{submission}", { params: { path: { submission: id! } }, headers: scope(schoolId!, sessionId) }))).data,
+    enabled: usesApi("school") && !!schoolId && !!id,
+    // Marks being made stay on the page; reading them again mid-way would undo the newest.
+    refetchOnWindowFocus: false,
+    retry: retryUnlessRefused,
+  });
+}
+
+export async function gradeOnServer(schoolId: ID, sessionId: ID | null, id: ID, score: number, feedback: string) {
+  return (await unwrap(api.PUT("/v1/submissions/{submission}/grade", { params: { path: { submission: id } }, headers: scope(schoolId, sessionId), body: { score, feedback: feedback || null } }))).data;
+}
+
+/**
+ * Saves the marks on a document a moment after the last change, one save at a
+ * time, always the newest list. `flush` sends what's waiting at once.
+ */
+export function markSaver(schoolId: ID, sessionId: ID | null, id: ID, onError: (e: unknown) => void) {
+  let waiting: DocumentMark[] | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let running: Promise<void> = Promise.resolve();
+  const send = () => {
+    timer = null;
+    const marks = waiting;
+    waiting = null;
+    if (!marks) return running;
+    running = running.then(async () => {
+      try {
+        await unwrap(api.PUT("/v1/submissions/{submission}/document-marks", { params: { path: { submission: id } }, headers: scope(schoolId, sessionId), body: { marks: marks.map((m) => ({ page: m.page, x: m.x, y: m.y, w: m.w ?? null, h: m.h ?? null, kind: m.kind, text: m.text ?? null, created_at: m.createdAt })) } }));
+      } catch (e) {
+        onError(e);
+      }
+    });
+    return running;
+  };
+  return {
+    save(marks: DocumentMark[]) {
+      waiting = marks;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(send, 700);
+    },
+    flush() {
+      if (timer) clearTimeout(timer);
+      return send();
+    },
+  };
 }

@@ -2619,6 +2619,8 @@ When a student hands in a **PDF or a picture** (a photo of written work, for exa
 - Word, slides and other files can't be marked on the document. They open in the viewer, and the teacher uses the feedback box.
 - Documents are marked on their first 40 pages.
 - In a closed session the marks can be seen but not changed (section 6.5).
+- Grading needs `assessments.grade`, in a course the teacher teaches. Staff who may only view assessments open the work read only.
+- A file handed in opens once its checks have finished; until then the buttons wait and say so.
 
 ---
 
@@ -4632,3 +4634,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **SCORM export on real data**: Export SCORM is back on the course page and in Super Admin → Content → Courses. The server builds the SCORM 1.2 or 2004 package in the background (sections as groups, lessons as pages, documents and uploaded videos inside the package, imported packages carried over, interactive video questions as self-marking quizzes) and the page downloads it when it's ready; every export is in the audit log. Quizzes and assessments join the export once assessments run on real data | 26.2 |
 | Dec 2026 | **Assessments on real data, staff side**: teachers build, save, publish and close assignments, quizzes and assessments, with pictures kept on the server; the Assessments pages for teachers and administrators, the assessment's page (submissions, not submitted, questions, results export) and the course's Assessments tab run on the server. An assessment can't be edited once work is handed in. Students taking assessments, grading and the gradebook follow; until then students on real data don't see assessments. The public demo is unchanged | 35, 36.2 |
 | Dec 2026 | **Students take assessments on real data**: the Assignments and Quizzes pages, the course's Assessments tab in the learning area, and taking an assessment run on the server. Each student's copy comes without its answers; the platform keeps the timed quiz clock, marks objective questions when the work arrives and takes files (PDF, .docx, PNG or JPEG). Correct answers are shown once the work is graded and the assessment is over, in the demo too. Teachers marking written work and files on real data comes next | 36.3, 37 |
+| Dec 2026 | **Teachers mark work on real data**: from the assessment's Submissions tab a teacher opens a student's answers, typed work and file, marks on the PDF or picture (saved a moment after each change), and saves the score and feedback; every grade is in the audit log. The student sees the score, feedback and marks on their work once it's graded | 37.2 |

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlarmClock, CheckCircle2, Package, PlayCircle, Send } from "lucide-react";
+import { AlarmClock, CheckCircle2, Package, PenLine, PlayCircle, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,8 @@ import { useSessionEditable } from "@/components/academic/session-banner";
 import { GradePill } from "@/components/assessment/gradebook";
 import { AnswerReview } from "@/components/assessment/answer-review";
 import { FilePicker, QuestionInput } from "@/components/assessment/question-input";
+import { DocumentMarker } from "@/components/assessment/document-marker";
+import { toDocumentMarks } from "@/lib/api/assessments";
 import { ApiError } from "@/lib/api/client";
 import { uploadFile } from "@/lib/api/courses";
 import { paperQuestions, useApiStudentPaper, useStartPaper, useSubmitPaper, workAssessment, type ApiStudentPaper } from "@/lib/api/student-work";
@@ -26,7 +28,7 @@ import { loadState } from "@/lib/sources/load";
 import { useScope } from "@/lib/session";
 import { correctText, isAnswered } from "@/lib/questions";
 import { fmtAgo, fmtDateTime } from "@/lib/helpers";
-import type { Assessment, Question } from "@/lib/types";
+import type { Assessment, Question, Submission } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
@@ -82,10 +84,22 @@ function Take({ p, a }: { p: ApiStudentPaper; a: Assessment }) {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [viewing, setViewing] = useState(false);
+  const [marksOpen, setMarksOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const submitted = useRef(false);
   const sessionOpen = useSessionEditable();
   const sub = p.submission;
+  const fileUrl = sub?.file?.url ?? null;
+  const fileName = sub?.file?.name ?? "";
+  const loadFile = useCallback(async () => {
+    if (!fileUrl) throw new Error("not ready");
+    return { url: fileUrl, name: fileName };
+  }, [fileUrl, fileName]);
+  // The teacher's marks on the document, read only, once the work is graded.
+  const marked = useMemo<Submission | null>(
+    () => (sub && sub.document_marks.length ? { id: sub.id, assessmentId: p.id, studentId: "", submittedAt: sub.submitted_at, answers: {}, fileName, score: sub.score, status: sub.status, marks: toDocumentMarks(sub.document_marks) } : null),
+    [sub, p.id, fileName],
+  );
   const canSubmit = sessionOpen && (p.state === "todo" || p.state === "overdue") && p.status === "published" && !p.time_up;
   const hasQuestions = a.questions.length > 0;
   const deadline = p.ends_at ? Date.parse(p.ends_at) : null;
@@ -181,6 +195,16 @@ function Take({ p, a }: { p: ApiStudentPaper; a: Assessment }) {
                 </div>
               )}
             </CardContent>
+            {pct != null && marked && (
+              <CardContent className="flex flex-wrap items-center gap-3 border-t pt-3">
+                <PenLine className="size-5 text-amber-600" />
+                <p className="flex-1 text-sm">Your teacher marked your work on the document.</p>
+                <Button size="sm" variant="outline" disabled={!fileUrl} onClick={() => setMarksOpen(true)}>
+                  See the marks
+                </Button>
+                <DocumentMarker submission={marked} editable={false} open={marksOpen} onOpenChange={setMarksOpen} file={loadFile} />
+              </CardContent>
+            )}
             {sub.feedback && (
               <CardContent className="border-t pt-3">
                 <p className="text-xs text-muted-foreground">Teacher feedback</p>

@@ -2698,6 +2698,60 @@ export interface paths {
         patch: operations["subject.update"];
         trace?: never;
     };
+    "/v1/submissions/{submission}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET submissions/{submission}: the answers, file, text, grade and marks on the document */
+        get: operations["submission.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/submissions/{submission}/grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT submissions/{submission}/grade: the score (0 to the assessment's total) and feedback. Grading again replaces them */
+        put: operations["submission.grade"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/submissions/{submission}/document-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT submissions/{submission}/document-marks: every mark on the handed-in document, replacing those there.
+         *     Places are fractions of the page (0 to 1); `w` and `h` make a comment cover an area
+         */
+        put: operations["submission.marks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/interaction-sets/{set}/suggestions": {
         parameters: {
             query?: never;
@@ -4150,6 +4204,18 @@ export interface components {
                     url: string | null;
                 } | null;
                 marks_count: number;
+                document_marks: {
+                    id: string;
+                    page: number;
+                    x: number;
+                    y: number;
+                    w: number | null;
+                    h: number | null;
+                    /** @enum {string} */
+                    kind: "comment" | "tick" | "cross";
+                    text: string | null;
+                    created_at: string;
+                }[];
                 answers: {
                     [key: string]: string | null;
                 };
@@ -4305,6 +4371,46 @@ export interface components {
                     id: string;
                     name: string;
                 };
+            }[];
+        };
+        /** SubmissionResource */
+        SubmissionResource: {
+            id: string;
+            assessment_id: string;
+            student: {
+                id: string;
+                name: string;
+                student_number: string;
+                username: string;
+            };
+            submitted_at: string;
+            /** @enum {string} */
+            status: "submitted" | "graded" | "late";
+            score: number | null;
+            feedback: string | null;
+            graded_at: string | null;
+            text: string | null;
+            file: {
+                name: string;
+                url: string | null;
+            } | null;
+            answers: {
+                [key: string]: string | null;
+            };
+            marks_awarded: {
+                [key: string]: number | null;
+            };
+            document_marks: {
+                id: string;
+                page: number;
+                x: number;
+                y: number;
+                w: number | null;
+                h: number | null;
+                /** @enum {string} */
+                kind: "comment" | "tick" | "cross";
+                text: string | null;
+                created_at: string;
             }[];
         };
         /** SuggestionResource */
@@ -10464,6 +10570,121 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "submission.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubmissionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "submission.grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    score: number;
+                    feedback?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `SubmissionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "submission.marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    marks: {
+                        page: number;
+                        x: number;
+                        y: number;
+                        w?: number | null;
+                        h?: number | null;
+                        /** @enum {string} */
+                        kind: "comment" | "tick" | "cross";
+                        text?: string | null;
+                        created_at?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description `SubmissionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "suggestion.store": {

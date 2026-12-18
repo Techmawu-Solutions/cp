@@ -24,19 +24,20 @@ type Drag = { page: number; x0: number; y0: number; x1: number; y1: number };
 /**
  * The student's PDF or picture with the teacher's marks on it: comments on a spot
  * or an area, ticks and crosses. Teachers mark; students read the marks once the
- * work is graded (spec section 37.2).
+ * work is graded (spec section 37.2). On the server the page gives the file's
+ * address (`file`) and where the marks go (`onSave`); the demo keeps both in the browser.
  */
-export function DocumentMarker({ submission, editable, open, onOpenChange }: { submission: Submission; editable: boolean; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function DocumentMarker({ submission, editable, open, onOpenChange, file, onSave }: { submission: Submission; editable: boolean; open: boolean; onOpenChange: (open: boolean) => void; file?: () => Promise<{ url: string; name: string }>; onSave?: (marks: DocumentMark[]) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="flex h-[94dvh] w-[calc(100vw-1rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(1200px,calc(100vw-2rem))]">
-        {open && <Marker submission={submission} editable={editable} onClose={() => onOpenChange(false)} />}
+        {open && <Marker submission={submission} editable={editable} onClose={() => onOpenChange(false)} file={file} onSave={onSave} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function Marker({ submission, editable, onClose }: { submission: Submission; editable: boolean; onClose: () => void }) {
+function Marker({ submission, editable, onClose, file: load, onSave }: { submission: Submission; editable: boolean; onClose: () => void; file?: () => Promise<{ url: string; name: string }>; onSave?: (marks: DocumentMark[]) => void }) {
   const [pages, setPages] = useState<PageBackground[] | null>(null);
   const [name, setName] = useState(submission.fileName ?? "");
   const [failed, setFailed] = useState<string | null>(null);
@@ -51,7 +52,7 @@ function Marker({ submission, editable, onClose }: { submission: Submission; edi
     let stop = false;
     void (async () => {
       try {
-        const file = await submissionFile(submission);
+        const file = await (load ?? (() => submissionFile(submission)))();
         if (stop) return;
         setName(file.name);
         const kind = markableKind(file.name);
@@ -74,11 +75,11 @@ function Marker({ submission, editable, onClose }: { submission: Submission; edi
     return () => {
       stop = true;
     };
-  }, [submission]);
+  }, [submission, load]);
 
   const commit = (next: DocumentMark[]) => {
     setMarks(next);
-    if (editable) saveDocumentMarks(submission, next);
+    if (editable) (onSave ?? ((m: DocumentMark[]) => saveDocumentMarks(submission, m)))(next);
   };
   const numbers = numberMarks(marks);
   const comments = marks.filter((m) => m.kind === "comment").sort((a, b) => numbers.get(a.id)! - numbers.get(b.id)!);

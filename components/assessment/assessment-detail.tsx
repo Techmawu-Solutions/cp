@@ -19,11 +19,11 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { DataTable } from "@/components/tables/data-table";
 import { ExportButton } from "@/components/tables/export-button";
 import { DocumentMarker } from "@/components/assessment/document-marker";
+import { MarkCount } from "@/components/assessment/mark-count";
 import { QuestionPreview } from "@/components/assessment/question-preview";
 import { ApiAssessmentDetail } from "@/components/assessment/api-assessment-detail";
 import { usesApi } from "@/lib/api/mode";
 import { SubmissionFileButton } from "@/components/assessment/submission-file";
-import { writtenComments } from "@/lib/document-marks";
 import { AccessDenied } from "@/components/layout/app-shell";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { ASSESSMENT_TYPES } from "@/components/assessment/assessments-table";
@@ -288,21 +288,5 @@ function GradeDialog({ submission, onClose, readOnly = false }: { submission: Su
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** How much the teacher has marked on the document. */
-function MarkCount({ marks }: { marks: Submission["marks"] }) {
-  if (!marks?.length) return <span className="text-xs text-muted-foreground">No marks on the document yet.</span>;
-  const written = writtenComments(marks);
-  return (
-    <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-      <span>
-        Comments: <span className="font-medium text-foreground tabular-nums">{written}</span>
-      </span>
-      <span>
-        Ticks and crosses: <span className="font-medium text-foreground tabular-nums">{marks.filter((m) => m.kind !== "comment").length}</span>
-      </span>
-    </span>
   );
 }

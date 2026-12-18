@@ -20,6 +20,7 @@ import { AccessDenied } from "@/components/layout/app-shell";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { ASSESSMENT_TYPES } from "@/components/assessment/assessments-table";
 import { QuestionPreview } from "@/components/assessment/question-preview";
+import { ApiGradeDialog } from "@/components/assessment/api-grade-dialog";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { toAssessment, useApiAssessment, useApiAssessmentResults, useRefreshAssessments } from "@/lib/api/assessments";
 import { scope } from "@/lib/api/workspace";
@@ -44,6 +45,7 @@ export function ApiAssessmentDetail({ id, base }: { id: string; base: "/teacher"
   const refresh = useRefreshAssessments();
   const [closing, setClosing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [grading, setGrading] = useState<string | null>(null);
   const one = useApiAssessment(schoolId, sessionId, id);
   const results = useApiAssessmentResults(schoolId, sessionId, id);
   const state = loadState(true, one, results);
@@ -59,6 +61,8 @@ export function ApiAssessmentDetail({ id, base }: { id: string; base: "/teacher"
   const graded = subs.filter((r) => r.submission!.score != null);
   const avgPct = avg(graded.map((r) => (r.submission!.score! / a.totalMarks) * 100));
   const canUpdate = editable && !!me?.can("assessments.update");
+  const canGrade = editable && !!me?.can("assessments.grade");
+  const mayGrade = !!me?.can(["assessments.grade", "assessments.view"]);
   const canExport = !!me?.can("assessments.export");
 
   const change = async (to: "publish" | "close") => {
@@ -149,6 +153,7 @@ export function ApiAssessmentDetail({ id, base }: { id: string; base: "/teacher"
             rows={subs}
             search={(r) => `${r.student.name} ${r.student.username}`}
             initialSort={{ key: "status", dir: "desc" }}
+            onRowClick={mayGrade ? (r) => setGrading(r.submission!.id) : undefined}
             emptyTitle="No submissions yet"
             columns={[
               { key: "student", header: "Student", sort: (r) => r.student.name, cell: (r) => <NamedStudent name={r.student.name} username={r.student.username} /> },
@@ -156,6 +161,7 @@ export function ApiAssessmentDetail({ id, base }: { id: string; base: "/teacher"
               { key: "file", header: "Attachment", cell: (r) => (r.submission!.file_name ? <span className="flex items-center gap-1 text-xs"><FileText className="size-3.5" /> {r.submission!.file_name}</span> : "—") },
               { key: "score", header: "Score", sort: (r) => r.submission!.score ?? -1, cell: (r) => (r.submission!.score != null ? <span className="font-semibold tabular-nums">{r.submission!.score}/{a.totalMarks}</span> : "—") },
               { key: "status", header: "Status", sort: (r) => (r.submission!.status === "graded" ? 0 : 1), cell: (r) => <StatusBadge status={r.submission!.status} /> },
+              { key: "act", header: "", className: "text-right", cell: (r) => mayGrade && <Button size="sm" variant={r.submission!.status === "graded" || !canGrade ? "ghost" : "outline"}>{!canGrade ? "View" : r.submission!.status === "graded" ? "Review" : "Grade"}</Button> },
             ]}
           />
         </TabsContent>
@@ -185,6 +191,7 @@ export function ApiAssessmentDetail({ id, base }: { id: string; base: "/teacher"
           </div>
         </TabsContent>
       </Tabs>
+      <ApiGradeDialog assessment={a} submissionId={grading} readOnly={!canGrade} onClose={() => setGrading(null)} />
       <ConfirmDialog
         open={closing}
         onOpenChange={setClosing}

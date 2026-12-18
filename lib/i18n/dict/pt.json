@@ -4761,5 +4761,11 @@
 "The time for this quiz ended before your answers were handed in. Talk to your teacher if you think this is a mistake.":"O tempo deste questionário terminou antes de as suas respostas serem entregues. Fale com o seu professor se achar que se trata de um erro.",
 "The timer starts when you begin and keeps running if you leave the page. Your answers are submitted automatically when time runs out.":"O cronómetro começa quando inicia e continua a contar se sair da página. As suas respostas são entregues automaticamente quando o tempo acabar.",
 "Your work couldn't be handed in. Try again.":"Não foi possível entregar o seu trabalho. Tente novamente.",
-"The quiz couldn't be started. Try again.":"Não foi possível iniciar o questionário. Tente novamente."
+"The quiz couldn't be started. Try again.":"Não foi possível iniciar o questionário. Tente novamente.",
+"Grade saved":"Nota guardada",
+"The grade couldn't be saved. Try again.":"Não foi possível guardar a nota. Tente novamente.",
+"Your marks couldn't be saved. Try again.":"Não foi possível guardar as suas marcas. Tente novamente.",
+"This work couldn't be opened.":"Não foi possível abrir este trabalho.",
+"Opening the work…":"A abrir o trabalho…",
+"The file is still being checked. Try again in a moment.":"O ficheiro ainda está a ser verificado. Tente novamente daqui a pouco."
 }
