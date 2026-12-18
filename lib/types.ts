@@ -839,6 +839,8 @@ export interface Question {
   pairs?: { left: string; right: string }[];
   /** On the server: the stored picture behind `image`, sent back to keep it (a new picture is sent as a data URL). */
   imageFileId?: ID;
+  /** A student's copy on the server (drag_words): the word bank, already shuffled, in place of answers and distractors. */
+  bank?: string[];
 }
 
 export interface Assessment {

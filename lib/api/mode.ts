@@ -44,8 +44,8 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.tec
 const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
 /** A teacher's pages that have: their courses, what's in them, and their assessments. */
 const TEACHER_PAGES = /^\/teacher\/(subjects|content|class-materials|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
-/** A student's subjects, and the learning area (students learn there; staff preview it). */
-const LEARN_PAGES = /^\/(student\/(subjects|learning|class-materials)|learn\/[^/]+(\/[^/]+)?)$/;
+/** A student's subjects, their assignments and quizzes, and the learning area (students learn there; staff preview it). */
+const LEARN_PAGES = /^\/(student\/(subjects|learning|class-materials|assignments|quizzes|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
 
 /**
  * The pages that already run on the server. In API mode every other page

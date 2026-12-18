@@ -861,7 +861,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** POST files: announces a file. Send its bytes with PUT to `upload.url`, with `upload.headers`, then call `complete`. `purpose` is "document" (the default) or "scorm", a SCORM package (.zip) for someone with `scorm.upload` */
+        /** POST files: announces a file. Send its bytes with PUT to `upload.url`, with `upload.headers`, then call `complete`. `purpose` is "document" (the default), "scorm", a SCORM package (.zip) for someone with `scorm.upload`, or "submission", a student's work for an assessment (PDF, .docx, PNG or JPEG) */
         post: operations["file.store"];
         delete?: never;
         options?: never;
@@ -2575,6 +2575,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/learn/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET learn/assessments: the signed-in student's work this session, with where each piece stands */
+        get: operations["studentAssessment.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/assessments/{assessment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET learn/assessments/{assessment}: the student's copy, without answers until their work is graded and the assessment is over */
+        get: operations["studentAssessment.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/assessments/{assessment}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST learn/assessments/{assessment}/start: starts a timed quiz's clock. Starting again keeps the first start */
+        post: operations["studentAssessment.start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/assessments/{assessment}/submission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST learn/assessments/{assessment}/submission: hands the work in, once. `answers` are by question id, as the
+         *     student's copy shows them; `file_id` is an upload with purpose "submission"
+         */
+        post: operations["studentAssessment.submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/subjects": {
         parameters: {
             query?: never;
@@ -4019,6 +4090,74 @@ export interface components {
             learning_outcomes?: string[];
             learning_indicators?: string[];
         };
+        /** StudentPaperResource */
+        StudentPaperResource: {
+            id: string;
+            title: string;
+            description: string | null;
+            type: string;
+            course_id: string;
+            course_title: string;
+            subject_name: string;
+            subject_color: string;
+            total_marks: number;
+            duration_minutes: number | null;
+            due_at: string;
+            status: string;
+            scorm_content_id: string | null;
+            /** @enum {string} */
+            state: "todo" | "overdue" | "submitted" | "graded" | "missed";
+            timed: boolean;
+            started_at: string | null;
+            ends_at: string | null;
+            time_up: boolean;
+            answers_shown: boolean;
+            questions: {
+                id: string;
+                /** @enum {string} */
+                type: "mcq" | "multi_select" | "true_false" | "fill_blank" | "numeric" | "matching" | "ordering" | "drag_words" | "short_answer" | "long_answer" | "essay" | "file";
+                prompt: string;
+                marks: number;
+                image: {
+                    file_id: string;
+                    url: string | null;
+                } | null;
+                image_alt: string | null;
+                options: string[] | null;
+                option_images: ({
+                    file_id: string;
+                    url: string | null;
+                } | null)[] | null;
+                option_order: number[] | null;
+                pairs: {
+                    left: string;
+                    right: string;
+                }[] | null;
+                bank: string[] | null;
+            }[];
+            key: components["schemas"]["QuestionResource"][] | null;
+            submission: {
+                id: string;
+                submitted_at: string;
+                /** @enum {string} */
+                status: "submitted" | "graded" | "late";
+                score: number | null;
+                feedback: string | null;
+                graded_at: string | null;
+                text: string | null;
+                file: {
+                    name: string;
+                    url: string | null;
+                } | null;
+                marks_count: number;
+                answers: {
+                    [key: string]: string | null;
+                };
+                marks: {
+                    [key: string]: number | null;
+                };
+            } | null;
+        };
         /**
          * StudentRequest
          * @description POST students and PATCH students/{student} (cp StudentForm, spec section
@@ -4111,6 +4250,30 @@ export interface components {
                 account_status: string;
                 last_active_at: string | null;
             }[];
+        };
+        /** StudentWorkResource */
+        StudentWorkResource: {
+            id: string;
+            title: string;
+            description: string | null;
+            type: string;
+            course_id: string;
+            course_title: string;
+            subject_name: string;
+            subject_color: string;
+            total_marks: number;
+            duration_minutes: number | null;
+            due_at: string;
+            status: string;
+            scorm_content_id: string | null;
+            /** @enum {string} */
+            state: "todo" | "overdue" | "submitted" | "graded" | "missed";
+            submission: {
+                submitted_at: string;
+                /** @enum {string} */
+                status: "submitted" | "graded" | "late";
+                score: number | null;
+            } | null;
         };
         /**
          * SubjectRegistrationsRequest
@@ -6197,7 +6360,7 @@ export interface operations {
                     name: string;
                     size_bytes: number;
                     /** @enum {string} */
-                    purpose?: "document" | "scorm";
+                    purpose?: "document" | "scorm" | "submission";
                 };
             };
         };
@@ -10054,6 +10217,141 @@ export interface operations {
                         data: {
                             task_id: string;
                         };
+                    };
+                };
+            };
+        };
+    };
+    "studentAssessment.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `StudentWorkResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentWorkResource"][];
+                    };
+                };
+            };
+        };
+    };
+    "studentAssessment.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assessment ID */
+                assessment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `StudentPaperResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentPaperResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "studentAssessment.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assessment ID */
+                assessment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `StudentPaperResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentPaperResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "studentAssessment.submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assessment ID */
+                assessment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    answers: {
+                        [key: string]: string | null;
+                    };
+                    text?: string | null;
+                    file_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `StudentPaperResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentPaperResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };

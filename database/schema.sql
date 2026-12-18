@@ -1547,6 +1547,18 @@ CREATE TABLE submission_answers (
   CONSTRAINT sa_file       FOREIGN KEY (file_id)       REFERENCES files (id)                ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- When a student began a timed quiz (spec section 36.3). The server keeps the
+-- clock, so reloading the page doesn't restart it.
+CREATE TABLE assessment_starts (
+  assessment_id BIGINT UNSIGNED NOT NULL,
+  student_id    BIGINT UNSIGNED NOT NULL,
+  started_at    DATETIME NOT NULL,
+  PRIMARY KEY (assessment_id, student_id),
+  KEY assessment_starts_student_idx (student_id),
+  CONSTRAINT astart_assessment FOREIGN KEY (assessment_id) REFERENCES assessments (id) ON DELETE CASCADE,
+  CONSTRAINT astart_student    FOREIGN KEY (student_id)    REFERENCES students (id)    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- The teacher's marks on a submitted PDF or picture (spec section 37.2). Places
 -- are fractions of the page (0-1); an area comment also has a width and height.
 -- Students see them once the submission is graded.

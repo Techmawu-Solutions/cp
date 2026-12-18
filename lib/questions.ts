@@ -72,7 +72,7 @@ export function shuffled<T>(items: T[], seed: string): T[] {
 export const optionText = (q: Question, i: number) => q.options?.[i]?.trim() || (q.optionImages?.[i] ? "(picture)" : "");
 
 /** Word bank for drag_words: the correct words plus distractors, shuffled. */
-export const wordBank = (q: Question) => shuffled([...(q.answers ?? []), ...(q.distractors ?? [])], q.id);
+export const wordBank = (q: Question) => q.bank ?? shuffled([...(q.answers ?? []), ...(q.distractors ?? [])], q.id);
 
 /** Marks earned for one answer, or null when a teacher has to mark it. */
 export function markQuestion(q: Question, raw: string | undefined): number | null {

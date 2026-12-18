@@ -14,6 +14,7 @@ import { UrlTabs } from "@/components/common/url-tabs";
 import { RecordingsGrid } from "@/components/classroom/live-tables";
 import { PerformanceBreakdown } from "@/components/assessment/gradebook";
 import { StudentWorkList } from "@/components/assessment/student-work-list";
+import { useStudentWork } from "@/lib/sources/student-work";
 import { contentMeta } from "@/components/course/content-meta";
 import { useLearnCourse, type LearnCourse } from "@/components/learn/use-learn-course";
 import { fmtAgo, fmtBytes, fmtDay, fmtTime, sectionPrefix, sectionTerm } from "@/lib/helpers";
@@ -24,7 +25,9 @@ import { CourseClassMaterials } from "@/components/class-materials/class-materia
 export default function LearnCoursePage() {
   const { courseId } = useParams<{ courseId: string }>();
   const c = useLearnCourse(courseId);
+  const work = useStudentWork();
   if (!c) return null;
+  const mine = work.rows.filter((r) => r.a.courseId === c.course.id);
   const term = sectionTerm(c.course);
   const upcoming = c.liveSessions[0];
 
@@ -72,14 +75,27 @@ export default function LearnCoursePage() {
       )}
 
       {c.onServer ? (
-        // Work, recordings, grades and announcements haven't moved to the server yet.
-        <Sections c={c} />
+        // Recordings, grades and announcements haven't moved to the server yet.
+        c.preview ? (
+          <Sections c={c} />
+        ) : (
+          <Suspense>
+            <UrlTabs
+              tabs={[
+                { value: "course", label: "Course" },
+                { value: "work", label: work.state.pending ? "Assessments" : `Assessments (${mine.length})` },
+              ]}
+            >
+              {(tab) => (tab === "work" ? <StudentWorkList rows={mine} /> : <Sections c={c} />)}
+            </UrlTabs>
+          </Suspense>
+        )
       ) : (
       <Suspense>
         <UrlTabs
           tabs={[
             { value: "course", label: "Course" },
-            { value: "work", label: `Assessments (${c.assessments.length})` },
+            { value: "work", label: `Assessments (${mine.length})` },
             { value: "recordings", label: `Recordings (${c.recordings.length})` },
             ...(c.preview ? [] : [{ value: "grades", label: "Grades" }]),
             { value: "announcements", label: `Announcements (${c.announcements.length})` },
@@ -87,7 +103,7 @@ export default function LearnCoursePage() {
         >
           {(tab) =>
             tab === "work" ? (
-              <StudentWorkList assessments={c.assessments} />
+              <StudentWorkList rows={mine} />
             ) : tab === "recordings" ? (
               <RecordingsGrid rows={c.recordings} />
             ) : tab === "grades" ? (

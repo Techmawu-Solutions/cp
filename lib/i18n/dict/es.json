@@ -4756,5 +4756,10 @@
 "Building the package: {0} of {1} items.":"Creando el paquete: {0} de {1} elementos.",
 "That didn't work. Try again.":"No funcionó. Inténtalo de nuevo.",
 "The assessment couldn't be saved. Try again.":"No se pudo guardar la evaluación. Inténtalo de nuevo.",
-"You can only open assessments for courses you teach.":"Solo puedes abrir evaluaciones de los cursos que impartes."
+"You can only open assessments for courses you teach.":"Solo puedes abrir evaluaciones de los cursos que impartes.",
+"Time ran out":"Se acabó el tiempo",
+"The time for this quiz ended before your answers were handed in. Talk to your teacher if you think this is a mistake.":"El tiempo de este cuestionario terminó antes de que se entregaran tus respuestas. Habla con tu profesor si crees que es un error.",
+"The timer starts when you begin and keeps running if you leave the page. Your answers are submitted automatically when time runs out.":"El temporizador empieza cuando comienzas y sigue corriendo si sales de la página. Tus respuestas se entregan automáticamente cuando se acaba el tiempo.",
+"Your work couldn't be handed in. Try again.":"No se pudo entregar tu trabajo. Inténtalo de nuevo.",
+"The quiz couldn't be started. Try again.":"No se pudo iniciar el cuestionario. Inténtalo de nuevo."
 }
