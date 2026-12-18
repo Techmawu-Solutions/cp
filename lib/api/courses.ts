@@ -135,7 +135,7 @@ export async function uploadFile(schoolId: ID, sessionId: ID | null, file: File,
 }
 
 /** PUT with progress: fetch can't report how much of a body has gone. */
-function sendBytes(url: string, headers: Record<string, string>, file: File, onProgress?: (share: number) => void): Promise<void> {
+export function sendBytes(url: string, headers: Record<string, string>, file: File, onProgress?: (share: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);

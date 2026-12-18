@@ -1,6 +1,6 @@
 "use client";
 
-import { Target, Users } from "lucide-react";
+import { Library, Target, Users } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
@@ -8,6 +8,7 @@ import { PageLoading } from "@/components/api/load-state";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { ModuleList } from "@/components/course/module-list";
 import { ApiError } from "@/lib/api/client";
+import { useApiLearnCourse } from "@/lib/api/learn";
 import { useApiCourseSource } from "@/lib/sources/courses";
 import { useCurrentUser, useScope } from "@/lib/session";
 
@@ -63,7 +64,33 @@ export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base:
           </p>
         )}
         <ModuleList course={course} mode={canEdit ? "edit" : "view"} itemHref={(it) => `${base}/courses/${course.id}/items/${it.id}`} />
+        <ClassLibraryNote courseId={course.id} subjectName={course.subjectName} level={course.classLevel} />
       </div>
     </>
+  );
+}
+
+/**
+ * The class library for this course's subject and level (spec section 25.3),
+ * as the student preview shows it: students see it after the teacher's sections.
+ */
+function ClassLibraryNote({ courseId, subjectName, level }: { courseId: string; subjectName: string; level: string }) {
+  const { schoolId, sessionId } = useScope();
+  const topics = useApiLearnCourse(schoolId, sessionId, courseId).data?.library ?? [];
+  if (!topics.length) return null;
+  const count = topics.reduce((n, t) => n + t.items.length, 0);
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-4">
+      <Library className="size-5 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">Class library from Katon360 Classroom</p>
+        <p className="text-sm text-muted-foreground">
+          {topics.length} topic{topics.length === 1 ? "" : "s"} · {count} material{count === 1 ? "" : "s"} for {subjectName}, {level}: {topics.map((t) => t.title).join(", ")}. Students see them after your sections, and they count towards progress.
+        </p>
+      </div>
+      <LinkButton href={`/learn/${courseId}`} variant="outline" size="sm">
+        Preview as a student
+      </LinkButton>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Library, MoreHorizontal, Pencil, Plus, School, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -19,13 +19,14 @@ import { Field } from "@/components/forms/field";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { DOCUMENT_ACCEPT } from "@/lib/document-kind";
 import { CONTENT_META, contentMeta } from "@/components/course/content-meta";
-import { CATALOGUE_SUBJECTS } from "@/lib/data/catalogue";
-import { registerUpload } from "@/lib/file-registry";
-import { fmtBytes, uid } from "@/lib/helpers";
-import { LIBRARY_LEVELS, levelLabel, libraryKey } from "@/lib/library";
-import { useCurrentUser } from "@/lib/session";
-import { useStore } from "@/lib/store";
-import type { LibraryMaterial, LibraryMaterialType, LibraryTopic } from "@/lib/types";
+import { PageLoading } from "@/components/api/load-state";
+import { fmtBytes } from "@/lib/helpers";
+import { LIBRARY_LEVELS, levelLabel } from "@/lib/library";
+import { useCountryChoices } from "@/lib/sources/platform-catalogue";
+import { useLibrarySource, type MaterialDraft } from "@/lib/sources/library";
+import { useRun } from "@/lib/use-run";
+import { API_MODE } from "@/lib/api/mode";
+import type { ID, LibraryMaterial, LibraryMaterialType, LibraryTopic } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const TYPES: LibraryMaterialType[] = ["text", "video", "document", "link"];
@@ -45,59 +46,35 @@ export default function MaterialsPage() {
 }
 
 function Materials() {
-  const db = useStore();
-  const me = useCurrentUser();
-  const [subject, setSubject] = useState("MATH");
+  const countries = useCountryChoices();
+  const [countryId, setCountryId] = useState<ID>(countries[0]?.id ?? "gh");
+  // The demo names a subject by its catalogue code; the server by its own id, picked once the catalogue has loaded.
+  const [subject, setSubject] = useState(API_MODE ? "" : "MATH");
   const [level, setLevel] = useState("SHS1");
+  const src = useLibrarySource(countryId, subject, level);
+  if (src.subjects.length && !src.subjects.some((s) => s.id === subject)) setSubject((src.subjects.find((s) => s.name === "Core Mathematics") ?? src.subjects[0]!).id);
   const [topicDialog, setTopicDialog] = useState<LibraryTopic | "new" | null>(null);
   const [materialDialog, setMaterialDialog] = useState<{ topicId: string; material?: LibraryMaterial } | null>(null);
-  const [deleting, setDeleting] = useState<{ kind: "topic" | "material"; id: string; title: string } | null>(null);
+  const [deleting, setDeleting] = useState<{ kind: "topic"; topic: LibraryTopic } | { kind: "material"; material: LibraryMaterial } | null>(null);
+  const [busy, run] = useRun();
+  const [progress, setProgress] = useState<number | null>(null);
 
-  const topics = db.libraryTopics.filter((t) => t.subjectCode === subject && t.level === level).sort((a, b) => a.order - b.order);
-  const materialsOf = (topicId: string) => db.libraryMaterials.filter((m) => m.topicId === topicId).sort((a, b) => a.order - b.order);
-
-  // Who this reaches: classes in active sessions at this level with a course for this subject.
-  const reach = useMemo(() => {
-    const active = new Set(db.academicSessions.filter((s) => s.status === "active").map((s) => s.id));
-    const courses = db.courses.filter((c) => active.has(c.sessionId)).filter((c) => {
-      const key = libraryKey(db.subjects.find((s) => s.id === c.subjectId), db.classes.find((k) => k.id === c.classId));
-      return key?.subjectCode === subject && key.level === level;
-    });
-    const classIds = new Set(courses.map((c) => c.classId));
-    const students = new Set(db.enrollments.filter((e) => classIds.has(e.classId) && courses.some((c) => c.classId === e.classId && c.subjectId === e.subjectId)).map((e) => e.studentId));
-    return { classes: classIds.size, schools: new Set(courses.map((c) => c.schoolId)).size, students: students.size };
-  }, [db.academicSessions, db.courses, db.subjects, db.classes, db.enrollments, subject, level]);
-
-  // Coverage across the whole library, for the overview.
-  const coverage = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const t of db.libraryTopics) m.set(`${t.subjectCode}:${t.level}`, (m.get(`${t.subjectCode}:${t.level}`) ?? 0) + db.libraryMaterials.filter((x) => x.topicId === t.id).length);
-    return [...m.entries()].map(([k, n]) => ({ subjectCode: k.split(":")[0]!, level: k.split(":")[1]!, n })).sort((a, b) => a.subjectCode.localeCompare(b.subjectCode) || a.level.localeCompare(b.level));
-  }, [db.libraryTopics, db.libraryMaterials]);
-
-  const st = useStore.getState;
-  const subjectName = CATALOGUE_SUBJECTS.find((c) => c.code === subject)?.name ?? subject;
-  const moveTopic = (t: LibraryTopic, dir: -1 | 1) => {
-    const i = topics.findIndex((x) => x.id === t.id);
-    const other = topics[i + dir];
-    if (!other) return;
-    st().update("libraryTopics", t.id, { order: other.order });
-    st().update("libraryTopics", other.id, { order: t.order });
-  };
-  const moveMaterial = (list: LibraryMaterial[], m: LibraryMaterial, dir: -1 | 1) => {
-    const i = list.findIndex((x) => x.id === m.id);
-    const other = list[i + dir];
-    if (!other) return;
-    st().update("libraryMaterials", m.id, { order: other.order });
-    st().update("libraryMaterials", other.id, { order: m.order });
-  };
+  const { topics, materialsOf, reach, coverage } = src;
+  const subjectName = src.subjects.find((c) => c.id === subject)?.name ?? subject;
+  const moveTopic = (t: LibraryTopic, dir: -1 | 1) => void run(() => src.moveTopic(t, dir));
+  const moveMaterial = (topicId: ID, m: LibraryMaterial, dir: -1 | 1) => void run(() => src.moveMaterial(topicId, m, dir));
 
   return (
     <div className="space-y-5">
       <Card>
         <CardContent className="flex flex-wrap items-end gap-4">
+          {countries.length > 1 && (
+            <Field label="Country" htmlFor="ctry">
+              <AppSelect id="ctry" className="w-48" value={countryId} onChange={setCountryId} options={countries.map((c) => ({ value: c.id, label: c.name }))} />
+            </Field>
+          )}
           <Field label="Subject" htmlFor="subj">
-            <AppSelect id="subj" className="w-64" value={subject} onChange={setSubject} options={CATALOGUE_SUBJECTS.filter((c) => c.active).map((c) => ({ value: c.code, label: c.name }))} />
+            <AppSelect id="subj" className="w-64" value={subject} onChange={setSubject} options={src.subjects.map((c) => ({ value: c.id, label: c.name }))} />
           </Field>
           <Field label="Level" htmlFor="lvl">
             <AppSelect id="lvl" className="w-40" value={level} onChange={setLevel} options={LIBRARY_LEVELS.map((l) => ({ value: l.code, label: l.label }))} />
@@ -126,7 +103,8 @@ function Materials() {
               <Plus /> Add topic
             </Button>
           </div>
-          {topics.length === 0 && <EmptyState icon={Library} title="No materials for this subject and level yet" description={`Add a topic, then add lessons, videos, documents and links. They appear in every ${levelLabel(level)} ${subjectName} class.`} action={<Button onClick={() => setTopicDialog("new")}><Plus /> Add topic</Button>} />}
+          {(src.state.pending || src.state.error) && <PageLoading state={src.state} />}
+          {!src.state.pending && !src.state.error && topics.length === 0 && <EmptyState icon={Library} title="No materials for this subject and level yet" description={`Add a topic, then add lessons, videos, documents and links. They appear in every ${levelLabel(level)} ${subjectName} class.`} action={<Button onClick={() => setTopicDialog("new")}><Plus /> Add topic</Button>} />}
           {topics.map((t, ti) => {
             const list = materialsOf(t.id);
             return (
@@ -149,7 +127,7 @@ function Materials() {
                       <DropdownMenuItem onClick={() => setTopicDialog(t)}>
                         <Pencil /> Edit topic
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => (st().update("libraryTopics", t.id, { published: !t.published }), toast.success(t.published ? "Topic hidden from classes" : "Topic shown to classes"))}>
+                      <DropdownMenuItem onClick={() => void run(async () => (await src.showTopic(t, !t.published), toast.success(t.published ? "Topic hidden from classes" : "Topic shown to classes")))}>
                         {t.published ? <EyeOff /> : <Eye />} {t.published ? "Hide from classes" : "Show to classes"}
                       </DropdownMenuItem>
                       <DropdownMenuItem disabled={ti === 0} onClick={() => moveTopic(t, -1)}>
@@ -159,7 +137,7 @@ function Materials() {
                         <ArrowDown /> Move down
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem variant="destructive" onClick={() => setDeleting({ kind: "topic", id: t.id, title: t.title })}>
+                      <DropdownMenuItem variant="destructive" onClick={() => setDeleting({ kind: "topic", topic: t })}>
                         <Trash2 /> Delete topic
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -182,16 +160,16 @@ function Materials() {
                             {!m.published && " · hidden"}
                           </span>
                         </span>
-                        <Button variant="ghost" size="icon-xs" aria-label="Move up" disabled={mi === 0} onClick={() => moveMaterial(list, m, -1)}>
+                        <Button variant="ghost" size="icon-xs" aria-label="Move up" disabled={mi === 0} onClick={() => moveMaterial(t.id, m, -1)}>
                           <ArrowUp />
                         </Button>
-                        <Button variant="ghost" size="icon-xs" aria-label="Move down" disabled={mi === list.length - 1} onClick={() => moveMaterial(list, m, 1)}>
+                        <Button variant="ghost" size="icon-xs" aria-label="Move down" disabled={mi === list.length - 1} onClick={() => moveMaterial(t.id, m, 1)}>
                           <ArrowDown />
                         </Button>
                         <Button variant="ghost" size="icon-xs" aria-label={`Edit ${m.title}`} onClick={() => setMaterialDialog({ topicId: t.id, material: m })}>
                           <Pencil />
                         </Button>
-                        <Button variant="ghost" size="icon-xs" aria-label={`Delete ${m.title}`} onClick={() => setDeleting({ kind: "material", id: m.id, title: m.title })}>
+                        <Button variant="ghost" size="icon-xs" aria-label={`Delete ${m.title}`} onClick={() => setDeleting({ kind: "material", material: m })}>
                           <Trash2 />
                         </Button>
                       </li>
@@ -216,9 +194,9 @@ function Materials() {
           <CardContent className="space-y-1">
             {coverage.length === 0 && <p className="text-sm text-muted-foreground">Nothing yet.</p>}
             {coverage.map((c) => (
-              <button key={`${c.subjectCode}:${c.level}`} type="button" onClick={() => (setSubject(c.subjectCode), setLevel(c.level))} className={cn("flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted", c.subjectCode === subject && c.level === level && "bg-accent")}>
+              <button key={`${c.subjectId}:${c.level}`} type="button" onClick={() => (c.countryId && setCountryId(c.countryId), setSubject(c.subjectId), setLevel(c.level))} className={cn("flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted", c.subjectId === subject && c.level === level && "bg-accent")}>
                 <span>
-                  {CATALOGUE_SUBJECTS.find((x) => x.code === c.subjectCode)?.name ?? c.subjectCode} · {levelLabel(c.level)}
+                  {c.subjectName} · {levelLabel(c.level)}
                 </span>
                 <span className="text-xs text-muted-foreground tabular-nums">{c.n}</span>
               </button>
@@ -229,60 +207,56 @@ function Materials() {
 
       <TopicDialog
         value={topicDialog}
+        busy={busy}
         onClose={() => setTopicDialog(null)}
-        onSave={(v) => {
-          if (topicDialog === "new") {
-            st().insert("libraryTopics", { id: uid("libt"), subjectCode: subject, level, title: v.title, description: v.description, order: topics.length ? Math.max(...topics.map((t) => t.order)) + 1 : 0, published: v.published, createdAt: new Date().toISOString() });
-            st().audit({ schoolId: null, action: "Library topic added", target: `${v.title} (${subjectName} ${levelLabel(level)})`, category: "lms" });
-            toast.success(v.published ? `Topic added — ${reach.classes} class${reach.classes === 1 ? "" : "es"} will see it once it has materials` : "Topic added (hidden)");
-          } else if (topicDialog) {
-            st().update("libraryTopics", topicDialog.id, v);
-            toast.success("Topic updated");
-          }
-          setTopicDialog(null);
-        }}
+        onSave={(v) =>
+          void run(async () => {
+            const adding = topicDialog === "new";
+            await src.saveTopic(adding ? null : topicDialog, v);
+            toast.success(!adding ? "Topic updated" : v.published ? `Topic added — ${reach.classes} class${reach.classes === 1 ? "" : "es"} will see it once it has materials` : "Topic added (hidden)");
+            setTopicDialog(null);
+          })
+        }
       />
       <MaterialDialog
         value={materialDialog}
+        maxMb={src.maxUploadMb}
+        busy={busy}
+        progress={progress}
         onClose={() => setMaterialDialog(null)}
-        onSave={(v, file) => {
-          const id = materialDialog?.material?.id ?? uid("libm");
-          const url = file ? registerUpload(id, file) : v.url;
-          const patch = { ...v, url, fileName: file?.name ?? v.fileName, fileSize: file?.size ?? v.fileSize };
-          if (materialDialog?.material) {
-            st().update("libraryMaterials", id, patch);
-            toast.success("Material updated");
-          } else if (materialDialog) {
-            const siblings = materialsOf(materialDialog.topicId);
-            st().insert("libraryMaterials", { ...patch, id, topicId: materialDialog.topicId, order: siblings.length ? Math.max(...siblings.map((m) => m.order)) + 1 : 0, createdAt: new Date().toISOString(), createdBy: me?.user.id });
-            st().audit({ schoolId: null, action: "Library material added", target: `${v.title} (${subjectName} ${levelLabel(level)})`, category: "lms" });
-            toast.success(v.published ? `Added — now in ${reach.classes} ${levelLabel(level)} class${reach.classes === 1 ? "" : "es"}` : "Added (hidden)");
-          }
-          setMaterialDialog(null);
-        }}
+        onSave={(v, file) =>
+          void run(async () => {
+            if (!materialDialog) return;
+            try {
+              await src.saveMaterial(materialDialog.topicId, materialDialog.material, v, file, (share) => setProgress(Math.round(share * 100)));
+            } finally {
+              setProgress(null);
+            }
+            toast.success(materialDialog.material ? "Material updated" : v.published ? `Added — now in ${reach.classes} ${levelLabel(level)} class${reach.classes === 1 ? "" : "es"}` : "Added (hidden)");
+            setMaterialDialog(null);
+          })
+        }
       />
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete “${deleting?.title}”?`}
+        title={`Delete “${deleting?.kind === "topic" ? deleting.topic.title : deleting?.material.title}”?`}
         description={deleting?.kind === "topic" ? "The topic and all its materials are removed from every class." : "The material is removed from every class."}
         destructive
         confirmLabel="Delete"
         onConfirm={() => {
           if (!deleting) return;
-          if (deleting.kind === "topic") {
-            st().removeWhere("libraryMaterials", (m) => m.topicId === deleting.id);
-            st().remove("libraryTopics", deleting.id);
-          } else st().remove("libraryMaterials", deleting.id);
-          st().audit({ schoolId: null, action: deleting.kind === "topic" ? "Library topic deleted" : "Library material deleted", target: deleting.title, category: "lms" });
-          toast.success("Deleted");
+          void run(async () => {
+            await (deleting.kind === "topic" ? src.removeTopic(deleting.topic) : src.removeMaterial(deleting.material));
+            toast.success("Deleted");
+          });
         }}
       />
     </div>
   );
 }
 
-function TopicDialog({ value, onClose, onSave }: { value: LibraryTopic | "new" | null; onClose: () => void; onSave: (v: { title: string; description: string; published: boolean }) => void }) {
+function TopicDialog({ value, busy, onClose, onSave }: { value: LibraryTopic | "new" | null; busy: boolean; onClose: () => void; onSave: (v: { title: string; description: string; published: boolean }) => void }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [published, setPublished] = useState(true);
@@ -315,8 +289,8 @@ function TopicDialog({ value, onClose, onSave }: { value: LibraryTopic | "new" |
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button disabled={title.trim().length < 2} onClick={() => onSave({ title: title.trim(), description: description.trim(), published })}>
-            Save
+          <Button disabled={busy || title.trim().length < 2} onClick={() => onSave({ title: title.trim(), description: description.trim(), published })}>
+            {busy ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -324,10 +298,7 @@ function TopicDialog({ value, onClose, onSave }: { value: LibraryTopic | "new" |
   );
 }
 
-type MaterialDraft = Omit<LibraryMaterial, "id" | "topicId" | "order" | "createdAt" | "createdBy">;
-
-function MaterialDialog({ value, onClose, onSave }: { value: { topicId: string; material?: LibraryMaterial } | null; onClose: () => void; onSave: (v: MaterialDraft, file: File | null) => void }) {
-  const maxMb = useStore((s) => s.settings.maxUploadMb);
+function MaterialDialog({ value, maxMb, busy, progress, onClose, onSave }: { value: { topicId: string; material?: LibraryMaterial } | null; maxMb: number | null; busy: boolean; progress: number | null; onClose: () => void; onSave: (v: MaterialDraft, file: File | null) => void }) {
   const [d, setD] = useState<MaterialDraft>({ type: "text", title: "", description: "", published: true });
   const [file, setFile] = useState<File | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -347,8 +318,8 @@ function MaterialDialog({ value, onClose, onSave }: { value: { topicId: string; 
     if (d.title.trim().length < 2) return setErr("Enter a title");
     if (d.type === "text" && (d.body ?? "").trim().length < 10) return setErr("Write the lesson");
     if (needsUrl && !/^https?:\/\/\S+$/.test(d.url ?? "")) return setErr("Enter a full URL starting with https://");
-    if (needsFile && !file && !d.url) return setErr("Upload the file");
-    if (file && file.size > maxMb * 1024 * 1024) return setErr(`Files must be ${maxMb} MB or smaller`);
+    if (needsFile && !file && !d.url && !d.fileName) return setErr("Upload the file");
+    if (file && maxMb && file.size > maxMb * 1024 * 1024) return setErr(`Files must be ${maxMb} MB or smaller`);
     onSave({ ...d, title: d.title.trim(), description: d.description.trim(), body: d.type === "text" ? d.body : undefined }, file);
   };
   return (
@@ -389,7 +360,7 @@ function MaterialDialog({ value, onClose, onSave }: { value: { topicId: string; 
             </Field>
           )}
           {needsFile && (
-            <Field label="File" htmlFor="mf" required hint={`Up to ${maxMb} MB. Opens in the platform's viewer.${d.fileName ? ` Current: ${d.fileName}` : ""}`}>
+            <Field label="File" htmlFor="mf" required hint={`${maxMb ? `Up to ${maxMb} MB. ` : ""}Opens in the platform's viewer.${d.fileName ? ` Current: ${d.fileName}` : ""}`}>
               <Input id="mf" type="file" accept={DOCUMENT_ACCEPT} onChange={(e) => (setFile(e.target.files?.[0] ?? null), setErr(null))} />
             </Field>
           )}
@@ -408,7 +379,9 @@ function MaterialDialog({ value, onClose, onSave }: { value: { topicId: string; 
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>Save</Button>
+          <Button disabled={busy} onClick={save}>
+            {progress !== null ? `Uploading… ${progress}%` : busy ? "Saving…" : "Save"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

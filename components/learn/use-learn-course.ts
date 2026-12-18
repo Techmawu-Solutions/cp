@@ -9,7 +9,7 @@ import { isLive } from "@/lib/publishing";
 import type { Announcement, Assessment, ContentItem, Course, CourseModule, ID, LiveSession, Recording } from "@/lib/types";
 import { isUpcomingOrLive } from "@/lib/live-reports";
 import { useNow } from "@/lib/use-now";
-import { libraryKey, librarySectionsFor } from "@/lib/library";
+import { LIBRARY_SECTION_PREFIX, libraryKey, librarySectionsFor } from "@/lib/library";
 import { isSessionClosed } from "@/lib/session-lock";
 import { usesApi } from "@/lib/api/mode";
 import { completeOnServer, toLearnItem, useApiLearnCourse } from "@/lib/api/learn";
@@ -29,7 +29,7 @@ export interface LearnCourse {
   preview: boolean;
   /** The course's session has closed: progress is shown but no longer recorded. */
   closed: boolean;
-  /** Read from the server: assessments, recordings, announcements, live classes and the library aren't there yet. */
+  /** Read from the server: assessments, recordings, announcements and live classes aren't there yet. */
   onServer: boolean;
   /** The student whose progress this view records; null for previews and closed sessions. */
   recorder: ID | null;
@@ -37,6 +37,8 @@ export interface LearnCourse {
   complete: (itemId: ID) => Promise<void>;
   /** Videos with questions: they complete through the questions, never by hand (spec section 26.3). */
   interactive: ReadonlySet<ID>;
+  /** The class library's materials in this course (spec section 25.3): on the server they open and complete through the library's own addresses. */
+  library: ReadonlySet<ID>;
   student: { id: ID } | null;
   subject?: { name: string; color?: string };
   cls?: { name: string; level?: string };
@@ -104,6 +106,7 @@ function useDemoLearnCourse(courseId: string): LearnCourse | null {
       },
       // The demo's player finds a video's questions itself.
       interactive: NONE,
+      library: new Set(library.sections.flatMap((m) => itemsBySection.get(m.id)!.map((i) => i.id))),
       student: s.student,
       subject: d.byId.subject.get(course.subjectId),
       cls: d.byId.class.get(course.classId),
@@ -130,11 +133,12 @@ function useApiLearnCourseView(courseId: string): LearnCourse | null {
   const q = useApiLearnCourse(schoolId, sessionId, courseId);
   const data = q.data;
   const isStudent = me?.portal === "student";
+  const libraryIds = useMemo(() => new Set((data?.library ?? []).flatMap((t) => t.items.map((i) => i.id))), [data]);
   const complete = useCallback(
     async (itemId: ID) => {
-      if (schoolId) await completeOnServer(client, schoolId, sessionId, courseId, itemId);
+      if (schoolId) await completeOnServer(client, schoolId, sessionId, courseId, itemId, libraryIds.has(itemId));
     },
-    [client, schoolId, sessionId, courseId],
+    [client, schoolId, sessionId, courseId, libraryIds],
   );
 
   return useMemo(() => {
@@ -150,8 +154,12 @@ function useApiLearnCourseView(courseId: string): LearnCourse | null {
       description: "",
       sectionLabel: data.section_label,
     };
-    const sections: CourseModule[] = data.sections.map((s, order) => ({ id: s.id, courseId: data.id, title: s.title, description: s.description ?? "", order, published: true }));
+    const own: CourseModule[] = data.sections.map((s, order) => ({ id: s.id, courseId: data.id, title: s.title, description: s.description ?? "", order, published: true }));
     const itemsBySection = new Map(data.sections.map((s) => [s.id, s.items.map((i, order) => toLearnItem(data.id, i, order))]));
+    // The class library follows the teacher's sections (spec section 25.3).
+    const library: CourseModule[] = data.library.map((t, i) => ({ id: `${LIBRARY_SECTION_PREFIX}${t.id}`, courseId: data.id, title: t.title, description: t.description ?? "", order: 10_000 + i, published: true }));
+    data.library.forEach((t, i) => itemsBySection.set(library[i]!.id, t.items.map((m, order) => ({ ...toLearnItem(data.id, m, order), moduleId: library[i]!.id }))));
+    const sections = [...own, ...library];
     const items = sections.flatMap((m) => itemsBySection.get(m.id)!);
     const done: ReadonlySet<ID> = data.preview ? NONE : new Set(data.done);
     const myId = isStudent ? (me?.user.id ?? null) : null;
@@ -164,12 +172,13 @@ function useApiLearnCourseView(courseId: string): LearnCourse | null {
       recorder,
       complete,
       interactive: new Set(data.sections.flatMap((s) => s.items.filter((i) => i.interactive).map((i) => i.id))),
+      library: libraryIds,
       student: myId ? { id: myId } : null,
       subject: data.subject,
       cls: data.class,
       teacherName: data.teacher.name,
       sections,
-      ownSectionCount: sections.length,
+      ownSectionCount: own.length,
       itemsBySection,
       items,
       done,
@@ -180,7 +189,7 @@ function useApiLearnCourseView(courseId: string): LearnCourse | null {
       liveSessions: [],
       d: null,
     };
-  }, [data, schoolId, isStudent, me, complete]);
+  }, [data, schoolId, isStudent, me, complete, libraryIds]);
 }
 
 export const useLearnCourse: (courseId: string) => LearnCourse | null = usesApi("school") ? useApiLearnCourseView : useDemoLearnCourse;

@@ -59,6 +59,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
     if (/^\/super-admin\/schools(\/[^/]+)?$/.test(path)) return true;
     // Importing people and the catalogue reach into schools' own records.
     if (areas.has("school") && (path === "/super-admin/import" || path === "/super-admin/catalogue")) return true;
+    // The class library reaches into schools' courses (spec section 25.3).
+    if (areas.has("school") && path === "/super-admin/materials") return true;
   }
   return areas.has("school") && (SCHOOL_PAGES.test(path) || TEACHER_PAGES.test(path) || LEARN_PAGES.test(path));
 }

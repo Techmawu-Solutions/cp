@@ -8,7 +8,7 @@ import { LinkButton } from "@/components/common/link-button";
 import { ContentViewer } from "@/components/course/content-viewer";
 import { useLearnCourse } from "@/components/learn/use-learn-course";
 import { useApiItemFile } from "@/lib/api/courses";
-import { useApiLearnItem } from "@/lib/api/learn";
+import { useApiLearnItem, useApiLibraryFile, useApiLibraryItem } from "@/lib/api/learn";
 import { useScope } from "@/lib/session";
 import { useRun } from "@/lib/use-run";
 import { sectionPrefix, sectionTerm } from "@/lib/helpers";
@@ -23,10 +23,17 @@ export default function LearnItemPage() {
   const idx = c?.items.findIndex((i) => i.id === itemId) ?? -1;
   const listed = c?.items[idx];
   const onServer = !!c?.onServer;
+  const fromLibrary = !!c?.library.has(itemId);
   // On the server the course list leaves out a lesson's text and a document's address; they're read when the item opens.
-  const lesson = useApiLearnItem(schoolId, sessionId, itemId, onServer && listed?.type === "text");
-  const file = useApiItemFile(schoolId, sessionId, itemId, onServer && listed?.type === "document");
-  const body = lesson.data?.body;
+  const own = onServer && !fromLibrary;
+  const lesson = useApiLearnItem(schoolId, sessionId, itemId, own && listed?.type === "text");
+  const ownFile = useApiItemFile(schoolId, sessionId, itemId, own && listed?.type === "document");
+  // The class library's materials have addresses of their own, in this course (spec section 25.3).
+  const shared = onServer && fromLibrary;
+  const libraryLesson = useApiLibraryItem(schoolId, sessionId, courseId, itemId, shared && listed?.type === "text");
+  const libraryFile = useApiLibraryFile(schoolId, sessionId, courseId, itemId, shared && listed?.type === "document");
+  const file = fromLibrary ? libraryFile : ownFile;
+  const body = fromLibrary ? libraryLesson.data?.body : lesson.data?.body;
   const item = useMemo(() => (listed && body != null ? { ...listed, body } : listed), [listed, body]);
   // Previews and closed sessions record nothing (spec section 6.5).
   const recorder = c?.recorder ?? undefined;

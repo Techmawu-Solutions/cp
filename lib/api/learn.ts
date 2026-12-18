@@ -15,8 +15,9 @@ import type { ContentItem, ID } from "@/lib/types";
 
 export type ApiLearnCourse = components["schemas"]["LearnCourseResource"];
 export type ApiLearnItem = components["schemas"]["LearnItemResource"];
+export type ApiLearnMaterial = components["schemas"]["LearnMaterialResource"];
 
-export const toLearnItem = (courseId: ID, i: ApiLearnItem, order: number, body?: string | null): ContentItem => ({
+export const toLearnItem = (courseId: ID, i: ApiLearnItem | ApiLearnMaterial, order: number, body?: string | null): ContentItem => ({
   id: i.id,
   moduleId: i.section_id,
   courseId,
@@ -66,9 +67,36 @@ export function useApiLearnItem(schoolId: ID | null, sessionId: ID | null, itemI
   });
 }
 
-/** Records a completion, then shows it at once in the course and the subject list. */
-export async function completeOnServer(client: QueryClient, schoolId: ID, sessionId: ID | null, courseId: ID, itemId: ID): Promise<void> {
-  await unwrap(api.PUT("/v1/learn/items/{item}/complete", { params: { path: { item: itemId } }, headers: scope(schoolId, sessionId) }));
+/** A class library material in the course (spec section 25.3), with a text lesson's body. */
+export function useApiLibraryItem(schoolId: ID | null, sessionId: ID | null, courseId: ID, materialId: ID, wanted: boolean) {
+  return useQuery({
+    queryKey: learnKey(schoolId, sessionId, courseId, "library", materialId),
+    queryFn: async () => (await unwrap(api.GET("/v1/learn/courses/{course}/library/{libraryMaterial}", { params: { path: { course: courseId, libraryMaterial: materialId } }, headers: scope(schoolId!, sessionId) }))).data,
+    enabled: on(schoolId, sessionId) && wanted,
+    staleTime: 60_000,
+    retry: retryUnlessRefused,
+  });
+}
+
+/** Where a class library document opens from, following the school's download rule. */
+export function useApiLibraryFile(schoolId: ID | null, sessionId: ID | null, courseId: ID, materialId: ID, wanted: boolean) {
+  return useQuery({
+    queryKey: learnKey(schoolId, sessionId, courseId, "library-file", materialId),
+    queryFn: async () => (await unwrap(api.GET("/v1/learn/courses/{course}/library/{libraryMaterial}/file", { params: { path: { course: courseId, libraryMaterial: materialId } }, headers: scope(schoolId!, sessionId) }))).data,
+    enabled: on(schoolId, sessionId) && wanted,
+    // A new address would load the document again; this one lasts 15 minutes.
+    staleTime: 10 * 60_000,
+    gcTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+    retry: retryUnlessRefused,
+  });
+}
+
+/** Records a completion, then shows it at once in the course and the subject list. `library`: a class library material. */
+export async function completeOnServer(client: QueryClient, schoolId: ID, sessionId: ID | null, courseId: ID, itemId: ID, library = false): Promise<void> {
+  const headers = scope(schoolId, sessionId);
+  if (library) await unwrap(api.PUT("/v1/learn/courses/{course}/library/{libraryMaterial}/complete", { params: { path: { course: courseId, libraryMaterial: itemId } }, headers }));
+  else await unwrap(api.PUT("/v1/learn/items/{item}/complete", { params: { path: { item: itemId } }, headers }));
   client.setQueryData<ApiLearnCourse>(learnKey(schoolId, sessionId, courseId), (c) => (c && !c.done.includes(itemId) ? { ...c, done: [...c.done, itemId] } : c));
   void client.invalidateQueries({ queryKey: learnKey(schoolId, sessionId), exact: true });
 }

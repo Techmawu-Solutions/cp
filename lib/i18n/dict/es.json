@@ -4700,5 +4700,8 @@
 "{0} published with all its content":"{0} publicado con todo su contenido",
 "{0} published with all its content — students notified":"{0} publicado con todo su contenido: estudiantes avisados",
 "{0} unpublished":"{0} despublicado",
-"{0} unpublished with all its content":"{0} despublicado con todo su contenido"
+"{0} unpublished with all its content":"{0} despublicado con todo su contenido",
+"Saving…":"Guardando…",
+"Uploading… {0}%":"Subiendo… {0} %",
+"{0}Opens in the platform's viewer.{1}":"{0}Se abre en el visor de la plataforma.{1}"
 }

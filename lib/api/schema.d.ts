@@ -985,6 +985,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/learn/courses/{course}/library/{libraryMaterial}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET learn/courses/{course}/library/{material}: a class library material in the course, with a text lesson's body */
+        get: operations["learn.libraryItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/courses/{course}/library/{libraryMaterial}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET learn/courses/{course}/library/{material}/file: a short-lived link to a library document, following the school's download rule */
+        get: operations["learn.libraryFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/courses/{course}/library/{libraryMaterial}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT learn/courses/{course}/library/{material}/complete: the student completed it. Doing it again changes nothing */
+        put: operations["learn.libraryComplete"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/lessons/{lesson}/interactive-video": {
         parameters: {
             query?: never;
@@ -1304,6 +1355,229 @@ export interface paths {
         put?: never;
         /** POST platform/catalogue/requests/{request}/decline: with the reason the school sees */
         post: operations["platformCatalogue.decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/library: a subject and level's topics with every material, and who they reach */
+        get: operations["platformLibrary.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/library/coverage: what the library holds for each subject and level */
+        get: operations["platformLibrary.coverage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/library/topics */
+        post: operations["platformLibrary.storeTopic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library/topic-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT platform/library/topic-order: every topic of the subject and level, in the new order */
+        put: operations["platformLibrary.topicOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library/topics/{libraryTopic}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE platform/library/topics/{topic}: its materials, and students' completions of them, go too */
+        delete: operations["platformLibrary.destroyTopic"];
+        options?: never;
+        head?: never;
+        /** PATCH platform/library/topics/{topic} */
+        patch: operations["platformLibrary.updateTopic"];
+        trace?: never;
+    };
+    "/v1/platform/library/topics/{libraryTopic}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT platform/library/topics/{topic}/visibility: show or hide it in every class at once */
+        put: operations["platformLibrary.topicVisibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library/topics/{libraryTopic}/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/library/topics/{topic}/materials */
+        post: operations["platformLibrary.storeMaterial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library/topics/{libraryTopic}/material-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT platform/library/topics/{topic}/material-order: the topic's materials in the new order; others of the subject and level move here */
+        put: operations["platformLibrary.materialOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library/materials/{libraryMaterial}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE platform/library/materials/{material}: students' completions of it go too */
+        delete: operations["platformLibrary.destroyMaterial"];
+        options?: never;
+        head?: never;
+        /** PATCH platform/library/materials/{material} */
+        patch: operations["platformLibrary.updateMaterial"];
+        trace?: never;
+    };
+    "/v1/platform/library/materials/{libraryMaterial}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT platform/library/materials/{material}/visibility */
+        put: operations["platformLibrary.materialVisibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library/materials/{libraryMaterial}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/library/materials/{material}/file: a short-lived link to the document */
+        get: operations["platformLibrary.file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/library/files: announces a document for the library. Send its bytes with PUT to `upload.url`, with `upload.headers`, then call `complete` */
+        post: operations["platformLibrary.storeFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/library/files/{file}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/library/files/{file}/complete: the bytes were sent */
+        post: operations["platformLibrary.completeFile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2533,6 +2807,13 @@ export interface components {
                 description: string | null;
                 items: components["schemas"]["LearnItemResource"][];
             }[];
+            library: {
+                id: string;
+                title: string;
+                description: string | null;
+                items: components["schemas"]["LearnMaterialResource"][];
+            }[];
+            /** @description Completed items and library materials. */
             done: string[];
         };
         /** LearnItemResource */
@@ -2558,6 +2839,77 @@ export interface components {
         LearnLessonResource: {
             item: components["schemas"]["LearnItemResource"];
             body: string | null;
+        };
+        /** LearnMaterialResource */
+        LearnMaterialResource: {
+            id: string;
+            section_id: string;
+            /** @enum {string} */
+            type: "text" | "video" | "document" | "link";
+            title: string;
+            description: string | null;
+            url: string | null;
+            file: {
+                name: string;
+                mime_type: string;
+                size_bytes: number;
+            } | null;
+            duration_minutes: number | null;
+            created_at: string | null;
+        };
+        /**
+         * LibraryMaterialRequest
+         * @description PATCH platform/library/materials/{material}, and the shared part of adding one.
+         */
+        LibraryMaterialRequest: {
+            title: string;
+            description?: string | null;
+            body?: string | null;
+            /** Format: uri */
+            url?: string | null;
+            file_id?: string | null;
+            duration_minutes?: number | null;
+            published: boolean;
+        };
+        /** LibraryMaterialResource */
+        LibraryMaterialResource: {
+            id: string;
+            topic_id: string;
+            /** @enum {string} */
+            type: "text" | "video" | "document" | "link";
+            title: string;
+            description: string | null;
+            body: string | null;
+            url: string | null;
+            file: {
+                id: string;
+                name: string;
+                mime_type: string;
+                size_bytes: number;
+                status: string;
+            } | null;
+            duration_minutes: number | null;
+            published: boolean;
+            created_at: string | null;
+        };
+        /**
+         * LibraryTopicRequest
+         * @description PATCH platform/library/topics/{topic}, and the shared part of adding one.
+         */
+        LibraryTopicRequest: {
+            title: string;
+            description?: string | null;
+            published: boolean;
+        };
+        /** LibraryTopicResource */
+        LibraryTopicResource: {
+            id: string;
+            catalogue_subject_id: string;
+            level_code: string;
+            title: string;
+            description: string | null;
+            published: boolean;
+            materials: components["schemas"]["LibraryMaterialResource"][];
         };
         /**
          * LoginRequest
@@ -2919,6 +3271,34 @@ export interface components {
             available_from?: string | null;
             learning_outcomes: string[];
             learning_indicators: string[];
+        };
+        /**
+         * StoreLibraryMaterialRequest
+         * @description POST platform/library/topics/{topic}/materials.
+         */
+        StoreLibraryMaterialRequest: {
+            /** @enum {string} */
+            type: "text" | "video" | "document" | "link";
+            title: string;
+            description?: string | null;
+            body?: string | null;
+            /** Format: uri */
+            url?: string | null;
+            file_id?: string | null;
+            duration_minutes?: number | null;
+            published: boolean;
+        };
+        /**
+         * StoreLibraryTopicRequest
+         * @description POST platform/library/topics: a topic for a catalogue subject at a level.
+         */
+        StoreLibraryTopicRequest: {
+            catalogue_subject_id: string;
+            /** @enum {string} */
+            level_code: "BASIC1" | "BASIC2" | "BASIC3" | "BASIC4" | "BASIC5" | "BASIC6" | "JHS1" | "JHS2" | "JHS3" | "SHS1" | "SHS2" | "SHS3";
+            title: string;
+            description?: string | null;
+            published: boolean;
         };
         /**
          * StudentRequest
@@ -5507,6 +5887,107 @@ export interface operations {
             };
         };
     };
+    "learn.libraryItem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+                /** @description The library material ID */
+                libraryMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            item: components["schemas"]["LearnMaterialResource"];
+                            body: string | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "learn.libraryFile": {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+                /** @description The library material ID */
+                libraryMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            url: string;
+                            name: string;
+                            size_bytes: number;
+                            can_download: boolean;
+                            expires_in: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "learn.libraryComplete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+                /** @description The library material ID */
+                libraryMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "lessonVideo.show": {
         parameters: {
             query?: never;
@@ -6143,6 +6624,474 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLibrary.index": {
+        parameters: {
+            query: {
+                catalogue_subject_id: string;
+                level_code: "BASIC1" | "BASIC2" | "BASIC3" | "BASIC4" | "BASIC5" | "BASIC6" | "JHS1" | "JHS2" | "JHS3" | "SHS1" | "SHS2" | "SHS3";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LibraryTopicResource"][];
+                        reach: {
+                            schools: number;
+                            classes: number;
+                            students: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLibrary.coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            catalogue_subject: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                country_id: string;
+                            };
+                            level_code: string;
+                            topics: number;
+                            materials: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "platformLibrary.storeTopic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreLibraryTopicRequest"];
+            };
+        };
+        responses: {
+            /** @description `LibraryTopicResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LibraryTopicResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLibrary.topicOrder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    catalogue_subject_id: string;
+                    /** @enum {string} */
+                    level_code: "BASIC1" | "BASIC2" | "BASIC3" | "BASIC4" | "BASIC5" | "BASIC6" | "JHS1" | "JHS2" | "JHS3" | "SHS1" | "SHS2" | "SHS3";
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLibrary.destroyTopic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The library topic ID */
+                libraryTopic: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "platformLibrary.updateTopic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The library topic ID */
+                libraryTopic: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryTopicRequest"];
+            };
+        };
+        responses: {
+            /** @description `LibraryTopicResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LibraryTopicResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLibrary.topicVisibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The library topic ID */
+                libraryTopic: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    published: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `LibraryTopicResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LibraryTopicResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLibrary.storeMaterial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The library topic ID */
+                libraryTopic: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreLibraryMaterialRequest"];
+            };
+        };
+        responses: {
+            /** @description `LibraryMaterialResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LibraryMaterialResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLibrary.materialOrder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The library topic ID */
+                libraryTopic: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLibrary.destroyMaterial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The library material ID */
+                libraryMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "platformLibrary.updateMaterial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The library material ID */
+                libraryMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryMaterialRequest"];
+            };
+        };
+        responses: {
+            /** @description `LibraryMaterialResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LibraryMaterialResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLibrary.materialVisibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The library material ID */
+                libraryMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    published: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `LibraryMaterialResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LibraryMaterialResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLibrary.file": {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The library material ID */
+                libraryMaterial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            url: string;
+                            name: string;
+                            size_bytes: number;
+                            can_download: boolean;
+                            expires_in: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "platformLibrary.storeFile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    size_bytes: number;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            upload: {
+                                url: string;
+                                headers: {
+                                    [key: string]: string;
+                                };
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "platformLibrary.completeFile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The file ID */
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `FileResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FileResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "programme.index": {

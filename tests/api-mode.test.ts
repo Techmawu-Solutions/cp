@@ -52,15 +52,15 @@ describe("which pages run on the server", () => {
     for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes", "/school/courses/x/items/y/interactive", "/teacher/courses", "/teacher/courses/x/items/y/interactive", "/teacher/dashboard", "/teacher/assessments", "/student", "/student/dashboard", "/student/tutor", "/student/live", "/learn", "/learn/x/y/z"]) assert.ok(!pageOnServer(path, school), path);
   });
 
-  test("importing people and the catalogue need both the schools and their records", () => {
-    for (const path of ["/super-admin/import", "/super-admin/catalogue"]) {
+  test("importing people, the catalogue and the class library need both the schools and their records", () => {
+    for (const path of ["/super-admin/import", "/super-admin/catalogue", "/super-admin/materials"]) {
       assert.ok(pageOnServer(path, parseDataSource("api")), path);
       assert.ok(!pageOnServer(path, parseDataSource("api:school")), path);
     }
   });
 
   test("everything else shows the notice instead of demo data", () => {
-    for (const path of ["/super-admin/dashboard", "/super-admin/import", "/super-admin/catalogue", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/profile", "/"]) assert.ok(!pageOnServer(path, schools), path);
+    for (const path of ["/super-admin/dashboard", "/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/content", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/profile", "/"]) assert.ok(!pageOnServer(path, schools), path);
   });
 });
 

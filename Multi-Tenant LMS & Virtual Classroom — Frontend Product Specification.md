@@ -1655,10 +1655,13 @@ The Super Administrator publishes **learning materials once, for a subject at a 
 - Each topic appears like a course section, labelled **From Katon360 Classroom**. The library also shows in the course index, under its own heading.
 - Library items **count towards the student's course progress**, and are marked complete the same way as other items.
 - A course shows the library for its subject and its class's level only. A class whose level can't be recognised gets no library.
+- Library documents follow the school's document download setting (section 5.3), the same as the teacher's own documents. In a closed session the library can still be read but records no progress.
 
 **What the Super Administrator does** (Content → **Learning Materials**)
 
 - Choose a **subject and level**. The page shows who it reaches: the number of schools, classes and students in active sessions.
+- A **country** list comes first when the Super Administrator works in more than one country, because each country has its own catalogue. A country administrator manages only their own country's subjects.
+- Documents upload with their progress shown and are checked like teachers' documents (section 26) before any class can open them.
 - **Add, edit, reorder and delete topics and materials**, and **show or hide** either. A hidden topic or material disappears from every class at once.
 - A list shows what's already in the library for each subject and level, and selecting one opens it.
 - Changes are recorded in the audit log.
@@ -4563,3 +4566,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Courses and their content on real data**: the school's course list, a course's sections and content (adding, editing, ordering, moving, publishing, scheduling and deleting, and what sections are called), uploading documents with progress, lesson pages with their learning outcomes, the Learning Outcomes report, and a teacher's My Subjects and Content pages. A course page shows its content alone until assessments, grades, live classes and analytics move across; students' learning pages come next. The public demo is unchanged | 25, 25.2, 26, 29, 65.2.1 |
 | Dec 2026 | **Students' learning pages and progress on real data**: My Subjects and Learning with each subject's progress, the learning area's course page and content pages, and lesson progress. Reading a document or opening a link completes it; text lessons and videos complete with Mark as complete (or when a video ends); a video with questions completes only through its questions. Teachers and school staff open the same pages as a preview that records nothing, and a closed session records nothing. The course page shows its content alone until assessments, recordings, grades and announcements move across; the class library and interactive videos follow in later steps. The public demo is unchanged | 6.5, 25, 26.3, 57 |
 | Dec 2026 | **Formal typefaces**: Source Serif 4 headings and Source Sans 3 text replace Poppins, here and in Katon360 Classroom Open | 2.1 |
+| Dec 2026 | **The class library on real data**: the Super Administrator's Learning Materials page (topics and materials by subject and level, with who it reaches, ordering, show or hide, document uploads with progress, and what's in the library), the library after the teacher's sections in students' courses, counting towards progress, and the note in the course workspace's Content tab with Preview as a student. Country administrators manage their own country's subjects. The public demo is unchanged | 10, 25.3 |
