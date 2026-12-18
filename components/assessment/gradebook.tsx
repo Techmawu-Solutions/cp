@@ -10,7 +10,9 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ExportButton } from "@/components/tables/export-button";
 import { useCurrentUser } from "@/lib/session";
 import { UsageChart } from "@/components/dashboard/charts";
-import { classWindow, gradebook, gradeLetter, studentPerformance, type ClassWindow, type SchoolData } from "@/lib/queries";
+import { classWindow, gradebook, studentPerformance, type ClassWindow, type SchoolData } from "@/lib/queries";
+import { gradeLabels } from "@/lib/grading";
+import { useGrading } from "@/lib/sources/grading";
 import { studentName } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { setScore } from "@/lib/actions";
@@ -74,13 +76,14 @@ export function GradebookTable({ title, assessments, rows, editable, onScore, pe
   const me = useCurrentUser();
   const [perfFor, setPerfFor] = useState<GradebookRow | null>(null);
   const percents = rows.map((r) => r.percent).filter((p): p is number => p != null);
-  const stats = { average: avg(percents), highest: percents.length ? Math.max(...percents) : 0, lowest: percents.length ? Math.min(...percents) : 0, pass: percents.length ? (percents.filter((p) => p >= 50).length / percents.length) * 100 : 0 };
-  const distribution = ["A1", "B2", "B3", "C4", "C5", "C6", "D7", "E8", "F9"].map((g) => ({ label: g, students: percents.filter((p) => gradeLetter(p).letter === g).length }));
+  const { scheme, grade } = useGrading();
+  const stats = { average: avg(percents), highest: percents.length ? Math.max(...percents) : 0, lowest: percents.length ? Math.min(...percents) : 0, pass: percents.length ? (percents.filter((p) => grade(p).passing).length / percents.length) * 100 : 0 };
+  const distribution = gradeLabels(scheme).map((g) => ({ label: g, students: percents.filter((p) => grade(p).letter === g).length }));
 
   if (rows.length === 0) return <EmptyState title="No students in this class" />;
   if (assessments.length === 0) return <EmptyState title="No assessments yet" description="Grades appear here once you create and grade assessments." />;
 
-  const exportRows = () => rows.map((r) => [r.studentNumber, r.name, ...r.cells.map((c, i) => (r.counts[i] ? (c?.score ?? "") : "n/a")), r.earned, r.possible, r.percent != null ? Number(r.percent.toFixed(1)) : "", r.percent != null ? gradeLetter(r.percent).letter : ""]);
+  const exportRows = () => rows.map((r) => [r.studentNumber, r.name, ...r.cells.map((c, i) => (r.counts[i] ? (c?.score ?? "") : "n/a")), r.earned, r.possible, r.percent != null ? Number(r.percent.toFixed(1)) : "", r.percent != null ? grade(r.percent).letter : ""]);
 
   return (
     <div className="space-y-4">
@@ -222,9 +225,17 @@ export function PerformanceBars({ perf }: { perf: { byType: Record<string, numbe
   );
 }
 
-export function GradePill({ percent }: { percent: number }) {
-  const g = gradeLetter(percent);
-  const tone = percent >= 70 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : percent >= 50 ? "bg-blue-500/12 text-blue-700 dark:text-blue-300" : percent >= 40 ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-red-500/12 text-red-700 dark:text-red-300";
+const PILL_TONE = {
+  high: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  pass: "bg-blue-500/12 text-blue-700 dark:text-blue-300",
+  low: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+  fail: "bg-red-500/12 text-red-700 dark:text-red-300",
+};
+
+/** The percentage as a grade in the school's scheme; `schoolId` for a school other than the one on screen (a parent's child's). */
+export function GradePill({ percent, schoolId }: { percent: number; schoolId?: string }) {
+  const g = useGrading(schoolId).grade(percent);
+  const tone = PILL_TONE[!g.passing ? "fail" : percent >= 70 ? "high" : percent >= 50 ? "pass" : "low"];
   return <span className={cn("inline-block rounded px-1.5 py-0.5 text-xs font-semibold", tone)} title={g.remark}>{g.letter}</span>;
 }
 

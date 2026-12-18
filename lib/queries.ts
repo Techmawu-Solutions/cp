@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { useScope } from "@/lib/session";
 import { indexBy } from "@/lib/helpers";
 import { markQuestion } from "@/lib/questions";
+import { gradeWith, WAEC, type GradingScheme } from "@/lib/grading";
 import type { Assessment, Course, Enrollment, ID, PastEnrollment, Student, Submission } from "@/lib/types";
 
 /**
@@ -169,17 +170,10 @@ export function studentPerformance(studentId: ID, assessments: Assessment[], sub
   };
 }
 
-export function gradeLetter(percent: number): { letter: string; remark: string } {
-  // WAEC-style grading bands
-  if (percent >= 80) return { letter: "A1", remark: "Excellent" };
-  if (percent >= 70) return { letter: "B2", remark: "Very Good" };
-  if (percent >= 65) return { letter: "B3", remark: "Good" };
-  if (percent >= 60) return { letter: "C4", remark: "Credit" };
-  if (percent >= 55) return { letter: "C5", remark: "Credit" };
-  if (percent >= 50) return { letter: "C6", remark: "Credit" };
-  if (percent >= 45) return { letter: "D7", remark: "Pass" };
-  if (percent >= 40) return { letter: "E8", remark: "Pass" };
-  return { letter: "F9", remark: "Fail" };
+/** The grade in Ghana's WAEC bands, or in the scheme given. Pages show the school's own scheme with useGrading (lib/sources/grading.ts). */
+export function gradeLetter(percent: number, scheme: GradingScheme = WAEC): { letter: string; remark: string } {
+  const g = gradeWith(scheme, percent);
+  return { letter: g.letter, remark: g.remark };
 }
 
 export function autoMark(assessment: Assessment, answers: Record<string, string>): { score: number; needsManual: boolean } {

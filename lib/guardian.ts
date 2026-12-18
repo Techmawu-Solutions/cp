@@ -1,5 +1,6 @@
 import { isLive } from "@/lib/publishing";
 import { countsInWindow, gradeLetter } from "@/lib/queries";
+import { schemeOfSchool } from "@/lib/grading";
 import { accessEnded } from "@/lib/promotion";
 import type { DB } from "@/lib/data/seed";
 import type { Assessment, GuardianLink, ID, School, Student } from "@/lib/types";
@@ -39,6 +40,7 @@ export function wardReport(db: DB, studentId: ID, now = Date.now()) {
   if (!student) return null;
   const school = db.schools.find((s) => s.id === student.schoolId)!;
   const graduated = student.status === "graduated";
+  const scheme = schemeOfSchool(db, school.id);
   const session =
     (graduated ? db.academicSessions.filter((s) => db.placements.some((p) => p.studentId === studentId && p.sessionId === s.id)).sort((a, b) => b.startDate.localeCompare(a.startDate))[0] : undefined) ??
     db.academicSessions.find((s) => s.schoolId === school.id && s.status === "active") ??
@@ -81,7 +83,7 @@ export function wardReport(db: DB, studentId: ID, now = Date.now()) {
       const sub = submissionFor(a);
       const state: WardWork = sub?.score != null ? "graded" : sub ? "submitted" : a.status === "closed" ? "missed" : now > Date.parse(a.dueDate) ? "overdue" : "todo";
       const percent = sub?.score != null && a.totalMarks ? (sub.score / a.totalMarks) * 100 : null;
-      return { assessment: a, subject: subjectOf(a.courseId), submission: sub, state, percent, grade: percent != null ? gradeLetter(percent) : null };
+      return { assessment: a, subject: subjectOf(a.courseId), submission: sub, state, percent, grade: percent != null ? gradeLetter(percent, scheme) : null };
     })
     .sort((a, b) => b.assessment.dueDate.localeCompare(a.assessment.dueDate));
 

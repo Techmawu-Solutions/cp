@@ -18,7 +18,7 @@ import { StudentForm } from "@/components/forms/people-forms";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { PageLoading } from "@/components/api/load-state";
 import { usesApi } from "@/lib/api/mode";
-import { gradeLetter } from "@/lib/queries";
+import { useGrading } from "@/lib/sources/grading";
 import { studentName, useCurrentUser, useScope } from "@/lib/session";
 import { useStudentSource } from "@/lib/sources/student";
 import { useRun } from "@/lib/use-run";
@@ -52,6 +52,7 @@ function StudentDetail() {
   const [changing, setChanging] = useState(false);
   const [transferring, setTransferring] = useState(false);
   const editable = useSessionEditable();
+  const { grade } = useGrading();
   if (state.pending || state.error) return <PageLoading state={state} />;
   if (!student) return <EmptyState title="Student not found" description="Students are only visible within their own school." action={<Button onClick={() => router.push("/school/students")}>Back to students</Button>} />;
   const rules = form.rulesFor("");
@@ -157,7 +158,7 @@ function StudentDetail() {
               <CardDescription>{session.label}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Meter label="Overall score" value={avgOverall} suffix={avgOverall != null ? ` · ${gradeLetter(avgOverall).letter}` : ""} />
+              <Meter label="Overall score" value={avgOverall} suffix={avgOverall != null ? ` · ${grade(avgOverall).letter}` : ""} />
               <Meter label="School attendance" value={phys.length ? rate(phys) : null} />
               <Meter label="Live class attendance" value={live.length ? rate(live) : null} />
             </CardContent>
@@ -205,7 +206,7 @@ function StudentDetail() {
                         {s.overall != null ? (
                           <>
                             <p className="text-lg font-semibold tabular-nums">{s.overall.toFixed(0)}%</p>
-                            <p className="text-xs text-muted-foreground">{gradeLetter(s.overall).letter} · {gradeLetter(s.overall).remark}</p>
+                            <p className="text-xs text-muted-foreground">{grade(s.overall).letter} · {grade(s.overall).remark}</p>
                           </>
                         ) : (
                           <p className="text-xs text-muted-foreground">No grades yet</p>

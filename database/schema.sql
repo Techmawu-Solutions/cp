@@ -2327,6 +2327,7 @@ INSERT INTO permissions (`key`, group_key, label) VALUES
   ('assessments.delete', 'assessments', 'Delete assessments'),
   ('assessments.grade', 'assessments', 'Grade students'),
   ('assessments.export', 'assessments', 'Export grades'),
+  ('grading.manage', 'grading', 'Set grading bands'),
   ('analytics.school', 'analytics', 'School analytics'),
   ('analytics.district', 'analytics', 'District analytics'),
   ('analytics.region', 'analytics', 'Regional analytics'),
@@ -2335,13 +2336,13 @@ INSERT INTO permissions (`key`, group_key, label) VALUES
 
 -- Each built-in role's default permissions (lib/permissions.ts DEFAULT_ROLE_PERMISSIONS).
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.delete', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'users.delete', 'users.import', 'students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'library.manage', 'class_materials.manage', 'scorm.upload', 'scorm.export', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'analytics.school', 'analytics.district', 'analytics.region', 'analytics.national', 'analytics.global')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.delete', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'users.delete', 'users.import', 'students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'library.manage', 'class_materials.manage', 'scorm.upload', 'scorm.export', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'analytics.school', 'analytics.district', 'analytics.region', 'analytics.national', 'analytics.global')
   WHERE r.`key` = 'super_admin';
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school', 'class_materials.manage')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school', 'class_materials.manage')
   WHERE r.`key` = 'school_admin';
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'analytics.national', 'analytics.region', 'analytics.district', 'analytics.school', 'class_materials.manage')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'analytics.national', 'analytics.region', 'analytics.district', 'analytics.school', 'class_materials.manage', 'grading.manage')
   WHERE r.`key` = 'country_admin';
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'classes.view', 'subjects.view', 'courses.view', 'courses.update', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export')
@@ -2349,6 +2350,54 @@ INSERT INTO role_permissions (role_id, permission_id)
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('courses.view', 'subjects.view', 'classes.view', 'live_classes.view', 'live_classes.recordings', 'assessments.view')
   WHERE r.`key` = 'student';
+
+-- Grading schemes (spec section 38.2): how a percentage is shown as a grade.
+-- Each country has one, set by the Super Administrator or its country
+-- administrators; a school may use its own instead. Exactly one of country_id
+-- and school_id is set. A 'bands' scheme turns a percentage into the label of
+-- the highest band it reaches (Ghana's WAEC A1 to F9); a 'scale' scheme shows
+-- it as a mark out of scale_max, passing from scale_pass (Mozambique's 0 to 20).
+-- A country with no scheme uses Ghana's WAEC bands.
+CREATE TABLE grading_schemes (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  country_id  BIGINT UNSIGNED NULL UNIQUE,
+  school_id   BIGINT UNSIGNED NULL UNIQUE,
+  kind        ENUM('bands','scale') NOT NULL DEFAULT 'bands',
+  scale_max   SMALLINT UNSIGNED NULL,
+  scale_pass  DECIMAL(5,2) NULL,
+  updated_by  BIGINT UNSIGNED NULL,
+  created_at  DATETIME NULL,
+  updated_at  DATETIME NULL,
+  CONSTRAINT grading_schemes_country FOREIGN KEY (country_id) REFERENCES countries (id) ON DELETE CASCADE,
+  CONSTRAINT grading_schemes_school  FOREIGN KEY (school_id)  REFERENCES schools (id)   ON DELETE CASCADE,
+  CONSTRAINT grading_schemes_user    FOREIGN KEY (updated_by) REFERENCES users (id)     ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A 'bands' scheme's bands: from min_percent up to the next band.
+CREATE TABLE grading_bands (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  scheme_id   BIGINT UNSIGNED NOT NULL,
+  min_percent DECIMAL(5,2) NOT NULL,
+  label       VARCHAR(20) NOT NULL,
+  remark      VARCHAR(60) NOT NULL DEFAULT '',
+  passing     BOOLEAN NOT NULL DEFAULT TRUE,
+  UNIQUE KEY grading_bands_scheme_min (scheme_id, min_percent),
+  CONSTRAINT grading_bands_scheme FOREIGN KEY (scheme_id) REFERENCES grading_schemes (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO grading_schemes (id, country_id, kind, scale_max, scale_pass) VALUES
+  (1, 1, 'bands', NULL, NULL),
+  (2, 2, 'scale', 20, 10);
+INSERT INTO grading_bands (scheme_id, min_percent, label, remark, passing) VALUES
+  (1, 80, 'A1', 'Excellent', TRUE),
+  (1, 70, 'B2', 'Very Good', TRUE),
+  (1, 65, 'B3', 'Good', TRUE),
+  (1, 60, 'C4', 'Credit', TRUE),
+  (1, 55, 'C5', 'Credit', TRUE),
+  (1, 50, 'C6', 'Credit', TRUE),
+  (1, 45, 'D7', 'Pass', TRUE),
+  (1, 40, 'E8', 'Pass', TRUE),
+  (1, 0,  'F9', 'Fail', FALSE);
 
 -- Katon AI Tutor (spec section 30.3): one chat per student and course, private
 -- to the student. The tutor's knowledge is built from the course on each

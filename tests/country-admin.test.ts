@@ -79,8 +79,10 @@ describe("a country administrator's menu", () => {
   const menu = filterNav(NAV["super-admin"], can(DEFAULT_ROLE_PERMISSIONS.country_admin!), { countryId: "gh", fixedOrder: FIXED_ORDER.has("super-admin") });
   const section = (label: string) => menu.find((i) => i.label === label);
 
-  test("has schools, class materials, national analytics and the audit trail, and nothing platform-wide", () => {
-    assert.deepEqual(menu.map((i) => i.label), ["Dashboard", "Schools", "Content", "Analytics", "System"]);
+  test("has schools, grading, class materials, national analytics and the audit trail, and nothing platform-wide", () => {
+    assert.deepEqual(menu.map((i) => i.label), ["Dashboard", "Schools", "Academic", "Content", "Analytics", "System"]);
+    // Academic holds only their country's grading (spec section 38.2).
+    assert.deepEqual(section("Academic")!.children!.map((c) => c.href), ["/super-admin/grading"]);
     // Content holds only their class materials (spec section 25.4); the rest is platform-wide.
     assert.deepEqual(section("Content")!.children!.map((c) => c.href), ["/super-admin/class-materials"]);
     assert.deepEqual(section("Schools")!.children!.map((c) => c.label), ["Add School", "All Schools", "Import Schools", "School Administrators"]);
@@ -92,7 +94,8 @@ describe("a country administrator's menu", () => {
 
   test("stays limited even if the role were given every permission", () => {
     const wide = filterNav(NAV["super-admin"], () => true, { countryId: "gh", fixedOrder: true });
-    assert.ok(!wide.some((i) => ["Access Control", "Users", "Vacation Classes", "Academic", "Import Data"].includes(i.label)), wide.map((i) => i.label).join());
+    assert.ok(!wide.some((i) => ["Access Control", "Users", "Vacation Classes", "Import Data"].includes(i.label)), wide.map((i) => i.label).join());
+    assert.deepEqual(wide.find((i) => i.label === "Academic")!.children!.map((c) => c.href), ["/super-admin/grading"]);
     assert.deepEqual(wide.find((i) => i.label === "Content")!.children!.map((c) => c.href), ["/super-admin/class-materials"]);
   });
 

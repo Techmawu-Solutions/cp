@@ -2651,6 +2651,17 @@ Actions:
 - A SCORM package that counts in the gradebook has its own column, filled from the package (section 26.2).
 - Students see their own **Grades** page (section 39) from the server: each subject this session, any class they left part-way through with its marks up to the move, the performance bars and the overall average.
 
+## 38.2 Grading schemes
+
+A percentage is shown as a grade in the school's **grading scheme**: in the gradebook (its Grade column, grade distribution, pass rate and exports), on student and parent pages, in transcripts sent with a school transfer, and on assessment results.
+
+- **Two kinds.** *Grade bands*: each band starts at a lowest percentage and has a grade (up to 20 characters), a remark and whether it passes; a score gets the band of the highest lowest-percentage it reaches. From 2 to 20 bands, each with a different grade and lowest percentage, and one starting at 0% so every score has a grade. *Marks out of a top mark*: the percentage is shown as a whole mark out of the top mark (2 to 100), passing from the pass mark (above 0, no more than the top mark).
+- **Per country.** Each country has a scheme. **Ghana** uses the WAEC bands (A1 Excellent from 80%, B2 Very Good 70, B3 Good 65, C4 Credit 60, C5 Credit 55, C6 Credit 50, D7 Pass 45, E8 Pass 40, F9 Fail below 40). **Mozambique** uses marks out of 20, passing from 10. A country with no scheme of its own uses the WAEC bands.
+- **Who sets them.** The Super Administrator sets any country's scheme, and a country administrator their own country's, under **Academic → Grading Schemes** (permission *Set grading bands*, `grading.manage`). A school administrator with that permission can switch their school to its own scheme in **School Settings → Grading** ("Use our own grading"); switching it off puts the school back on its country's scheme.
+- **What changes.** Schemes change how grades are shown, never the scores or percentages kept. A change shows at once everywhere, including for work already marked.
+- **Audit.** Each change is recorded as "Grading scheme updated" with the country or school and the grades it now uses.
+- **Data.** `grading_schemes` (one per country or per school: kind, top mark, pass mark) and `grading_bands` (lowest percentage, grade, remark, passing), in `database/schema.sql`. On the server, `GET`/`PUT`/`DELETE grading` for the school on screen and `GET`/`PUT countries/{country}/grading` for platform staff.
+
 ---
 
 # 39. Student Performance
@@ -4646,3 +4657,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Teachers mark work on real data**: from the assessment's Submissions tab a teacher opens a student's answers, typed work and file, marks on the PDF or picture (saved a moment after each change), and saves the score and feedback; every grade is in the audit log. The student sees the score, feedback and marks on their work once it's graded | 37.2 |
 | Dec 2026 | **Gradebook on real data**: the teacher's Gradebook, the school's Grades page, a course's Grades tab and the student's Grades page run on the server. Scores typed into the gradebook are saved and audited; clearing a typed score removes it; students who moved class keep their earlier marks, read-only; Excel and CSV exports are recorded in the audit log. | 38.1, 39 |
 | Dec 2026 | **SCORM grades and quizzes in exports on real data**: a package that counts in the gradebook gets its grade item on the server, keeps each student's best package score there, and follows its lesson's name and visibility; switching it off or deleting the lesson removes the grade item. A course's published and closed assessments with questions now travel in its SCORM export as self-marking quizzes, pictures included, in a last "Assessments" group. | 26.2, 38.1 |
+| Dec 2026 | **Grading schemes**: grades are shown in each country's scheme (Ghana: WAEC A1 to F9; Mozambique: marks out of 20, passing from 10; others WAEC until set), set by the Super Administrator or the country administrator under Academic → Grading Schemes. A school administrator can give their school its own bands or scale in School Settings. New permission *Set grading bands*; new tables `grading_schemes` and `grading_bands`. | 38.2 |

@@ -80,7 +80,8 @@ export const NAV: Record<Portal, NavItem[]> = {
       label: "Academic",
       href: "/super-admin/academic",
       icon: GraduationCap,
-      perm: ["programmes.view", "classes.view", "subjects.view"],
+      // Country administrators see only Grading Schemes here: the rest is platform-wide (lib/country-scope).
+      perm: ["programmes.view", "classes.view", "subjects.view", "grading.manage"],
       children: [
         { label: "Academic Sessions", href: "/super-admin/academic?tab=sessions" },
         { label: "Programmes", href: "/super-admin/academic?tab=programmes" },
@@ -88,6 +89,8 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Subjects", href: "/super-admin/academic?tab=subjects" },
         { label: "Programme & Subject Catalogue", href: "/super-admin/catalogue?tab=programmes" },
         { label: "Catalogue Requests", href: "/super-admin/catalogue?tab=requests" },
+        // Each country's grade bands or mark scale (spec section 38.2).
+        { label: "Grading Schemes", href: "/super-admin/grading", perm: ["grading.manage"] },
       ],
     },
     {

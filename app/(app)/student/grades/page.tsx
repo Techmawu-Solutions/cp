@@ -7,7 +7,8 @@ import { SessionBanner } from "@/components/academic/session-banner";
 import { PageLoading } from "@/components/api/load-state";
 import { GradePill, PerformanceBars, PerformanceBreakdown } from "@/components/assessment/gradebook";
 import { useStudentData } from "@/lib/student";
-import { countsInWindow, studentPerformance, gradeLetter } from "@/lib/queries";
+import { countsInWindow, studentPerformance } from "@/lib/queries";
+import { useGrading } from "@/lib/sources/grading";
 import { teacherName, useScope } from "@/lib/session";
 import { fmtDate } from "@/lib/helpers";
 import { usesApi } from "@/lib/api/mode";
@@ -21,6 +22,7 @@ export default function StudentGradesPage() {
 
 /** The average of the subjects that have graded work, with its grade. */
 function OverallCard({ overall }: { overall: number }) {
+  const { grade } = useGrading();
   return (
     <Card className="mb-4">
       <CardContent className="flex flex-wrap items-center gap-4">
@@ -30,7 +32,7 @@ function OverallCard({ overall }: { overall: number }) {
         </div>
         <div className="text-right">
           <GradePill percent={overall} />
-          <p className="mt-1 text-xs text-muted-foreground">{gradeLetter(overall).remark}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{grade(overall).remark}</p>
         </div>
       </CardContent>
     </Card>

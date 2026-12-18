@@ -1,6 +1,6 @@
 # Database schema
 
-[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 107 tables and 296 foreign keys (MariaDB 10.11).
+[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 115 tables and 313 foreign keys (MariaDB 10.11).
 
 ```bash
 mysql -u root -e "CREATE DATABASE classroom_lms CHARACTER SET utf8mb4"
@@ -190,6 +190,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `videoAiSuggestions` | `video_interaction_suggestions` (the suggested question as JSON until accepted) |
 | `learningEvents` | `learning_events` |
 | `assessments[].questions` | `assessment_questions` |
+| `gradingSchemes` (`bands`) | `grading_schemes` (one per country, or a school's own), `grading_bands` |
 | `submissions[].answers` | `submission_answers` |
 | `submissions[].marks` | `submission_marks` (places as fractions of the page) |
 | `liveSessions` (`pauses`, `breakouts`, `removedUserIds`, `controls`) | `live_sessions`, `live_session_pauses`, `live_session_breakouts`, `live_session_removals` |

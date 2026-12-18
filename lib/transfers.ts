@@ -2,6 +2,7 @@ import { useStore } from "@/lib/store";
 import { hashString, uid } from "@/lib/helpers";
 import { makeActivationCode, normaliseCode } from "@/lib/activation";
 import { classWindow, gradeLetter, studentPerformance } from "@/lib/queries";
+import { schemeOfSchool } from "@/lib/grading";
 import { nextStudentNumbers, studentRules } from "@/lib/students";
 import { registerForClass, registeredCodes, userStatusAfterLeaving } from "@/lib/actions";
 import type { Enrollment, GuardianLink, ID, PastEnrollment, Student, StudentTransfer, TranscriptSession } from "@/lib/types";
@@ -30,6 +31,8 @@ export function buildTranscript(studentId: ID): TranscriptSession[] {
   const s = S();
   const student = s.students.find((x) => x.id === studentId);
   if (!student) return [];
+  // In the sending school's grades, as it shows them.
+  const scheme = schemeOfSchool(s, student.schoolId);
   const subjects = new Map(s.subjects.map((x) => [x.id, x]));
   const sessions = s.academicSessions
     .filter((x) => s.placements.some((p) => p.studentId === studentId && p.sessionId === x.id))
@@ -47,7 +50,7 @@ export function buildTranscript(studentId: ID): TranscriptSession[] {
       const window = course ? classWindow(course, studentId, { enrollments, pastEnrollments: past }) : undefined;
       const perf = course ? studentPerformance(studentId, s.assessments.filter((a) => a.courseId === course.id && a.status !== "draft"), s.submissions, window) : null;
       const percent = perf?.overall ?? null;
-      return [{ name: subject.name, percent: percent == null ? null : Math.round(percent), grade: percent == null ? undefined : gradeLetter(percent).letter }];
+      return [{ name: subject.name, percent: percent == null ? null : Math.round(percent), grade: percent == null ? undefined : gradeLetter(percent, scheme).letter }];
     });
     // A subject taken in two classes after a class change shows once, with the later class's result when it has one.
     const bySubject = new Map<string, TranscriptSession["subjects"][number]>();

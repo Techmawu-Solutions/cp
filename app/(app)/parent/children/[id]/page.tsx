@@ -102,7 +102,7 @@ export default function ParentChildPage() {
                             <span className="text-sm font-medium tabular-nums">
                               {g.submission?.score}/{g.assessment.totalMarks}
                             </span>
-                            <GradePill percent={g.percent!} />
+                            <GradePill percent={g.percent!} schoolId={ward.school.id} />
                           </div>
                         </li>
                       ))}
@@ -128,7 +128,7 @@ export default function ParentChildPage() {
                             {g.submission?.score}/{g.assessment.totalMarks}
                           </TableCell>
                           <TableCell>
-                            <GradePill percent={g.percent!} />
+                            <GradePill percent={g.percent!} schoolId={ward.school.id} />
                           </TableCell>
                         </TableRow>
                       ))}

@@ -49,6 +49,7 @@ import { subjectCode } from "@/lib/mooc";
 import { lockedForSchool } from "@/lib/school-profile";
 import { countryScopeOf, OutsideCountryError } from "@/lib/country-scope";
 import { parentAccessDefault } from "@/lib/school-meta";
+import { schemeProblem, tidyScheme, type GradingScheme } from "@/lib/grading";
 import { tutorEngine } from "@/lib/tutor";
 import type { TutorConfidence, TutorContext, TutorGoal, TutorStyle, TutorTurn } from "@/lib/tutor/types";
 
@@ -605,6 +606,30 @@ export function addProgrammesFromCatalogue(schoolId: ID, sessionId: ID, catalogu
   s.insertMany("programmes", rows);
   if (rows.length) s.audit({ schoolId, action: "Programmes added from catalogue", target: rows.map((r) => r.name).join(", "), category: "academic" });
   return rows;
+}
+
+/**
+ * Sets a country's grading scheme, or a school's own; null takes the school
+ * back to its country's (spec section 38.2, cpback SaveGradingScheme).
+ */
+export function saveGradingScheme(owner: { countryId: ID } | { schoolId: ID }, scheme: GradingScheme | null): { ok: true } | { ok: false; error: string } {
+  const s = S();
+  const problem = scheme ? schemeProblem(scheme) : null;
+  if (problem) return { ok: false, error: problem };
+  const existing = s.gradingSchemes.find((g) => ("countryId" in owner ? g.countryId === owner.countryId : g.schoolId === owner.schoolId));
+  const schoolId = "schoolId" in owner ? owner.schoolId : null;
+  const name = "countryId" in owner ? (countryById(owner.countryId)?.name ?? owner.countryId) : (s.schools.find((x) => x.id === owner.schoolId)?.name ?? "");
+  if (!scheme) {
+    if (!existing || !schoolId) return { ok: true };
+    s.remove("gradingSchemes", existing.id);
+    s.audit({ schoolId, action: "Grading scheme updated", target: `${name} (the country's)`, category: "assessment" });
+    return { ok: true };
+  }
+  const kept = tidyScheme(scheme);
+  if (existing) s.update("gradingSchemes", existing.id, { ...kept, scaleMax: kept.scaleMax, scalePass: kept.scalePass });
+  else s.insert("gradingSchemes", { id: uid("grd"), ...owner, ...kept });
+  s.audit({ schoolId, action: "Grading scheme updated", target: `${name} (${kept.kind === "scale" ? `marks out of ${kept.scaleMax}, pass from ${kept.scalePass}` : kept.bands.map((b) => b.label).join(", ")})`, category: "assessment" });
+  return { ok: true };
 }
 
 /** A school selects subjects it offers; electives link to the school's matching programme. */

@@ -977,6 +977,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/countries/{country}/grading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET countries/{country}/grading: the country's scheme; `set` is false while it uses the platform's (Ghana's WAEC bands) */
+        get: operations["grading.country"];
+        /** PUT countries/{country}/grading: sets the country's scheme */
+        put: operations["grading.updateCountry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/grading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET grading: the school's own scheme (null when it uses its country's) and its country's. Every member of the school reads it */
+        get: operations["grading.show"];
+        /** PUT grading: the school uses its own scheme */
+        put: operations["grading.update"];
+        post?: never;
+        /** DELETE grading: the school goes back to its country's scheme */
+        delete: operations["grading.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/students/{student}/guardians": {
         parameters: {
             query?: never;
@@ -3471,6 +3508,24 @@ export interface components {
         ForgotPasswordRequest: {
             /** Format: email */
             email: string;
+        };
+        /**
+         * GradingSchemeRequest
+         * @description PUT grading and PUT countries/{country}/grading: a scheme of bands (each
+         *     from its lowest percentage up to the next band) or a scale (a mark out of
+         *     `scale_max`, passing from `scale_pass`). A scale sends no bands.
+         */
+        GradingSchemeRequest: {
+            /** @enum {string} */
+            kind: "bands" | "scale";
+            scale_max?: number | null;
+            scale_pass?: number | null;
+            bands: {
+                min_percent: number;
+                label: string;
+                remark?: string | null;
+                passing: boolean;
+            }[];
         };
         /**
          * ImportSchoolsRequest
@@ -6828,6 +6883,159 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+        };
+    };
+    "grading.country": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The country ID */
+                country: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            scheme: {
+                                /** @enum {string} */
+                                kind: "bands" | "scale";
+                                scale_max: number | null;
+                                scale_pass: number | null;
+                                bands: {
+                                    min_percent: number;
+                                    label: string;
+                                    remark: string;
+                                    passing: boolean;
+                                }[];
+                            };
+                            set: boolean;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "grading.updateCountry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The country ID */
+                country: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradingSchemeRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "grading.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            own: {
+                                /** @enum {string} */
+                                kind: "bands" | "scale";
+                                scale_max: number | null;
+                                scale_pass: number | null;
+                                bands: {
+                                    min_percent: number;
+                                    label: string;
+                                    remark: string;
+                                    passing: boolean;
+                                }[];
+                            } | null;
+                            country: {
+                                /** @enum {string} */
+                                kind: "bands" | "scale";
+                                scale_max: number | null;
+                                scale_pass: number | null;
+                                bands: {
+                                    min_percent: number;
+                                    label: string;
+                                    remark: string;
+                                    passing: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "grading.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradingSchemeRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "grading.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

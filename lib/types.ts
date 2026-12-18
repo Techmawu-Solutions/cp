@@ -1,4 +1,5 @@
 import type { GraphSpec } from "@/lib/graph-math";
+import type { GradingScheme } from "@/lib/grading";
 import type { TutorConfidence, TutorGoal, TutorStyle } from "@/lib/tutor/types";
 /**
  * Core data entities (spec sections 58–60).
@@ -742,6 +743,13 @@ export type ClassMaterialType = "video" | "document" | "link";
  * administrator adds one for their school's classes; a country administrator
  * for classes in many of the country's schools (`ownerSchoolId` null).
  */
+/** A country's grading scheme, or one school's own (spec section 38.2): exactly one of countryId and schoolId. */
+export interface StoredGradingScheme extends GradingScheme {
+  id: ID;
+  countryId?: ID;
+  schoolId?: ID;
+}
+
 export interface ClassMaterial {
   id: ID;
   countryId: ID;

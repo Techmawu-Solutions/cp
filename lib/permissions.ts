@@ -122,6 +122,8 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ["grade", "Grade students"],
     ["export", "Export grades"],
   ]),
+  // Grade bands per country, or a school's own (spec section 38.2).
+  group("grading", "Grading", [["manage", "Set grading bands"]]),
   group("analytics", "Analytics", [
     ["school", "School analytics"],
     ["district", "District analytics"],
@@ -154,6 +156,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "analytics.district",
     "analytics.school",
     "class_materials.manage",
+    "grading.manage",
   ],
   school_admin: [
     ...pick(
@@ -176,6 +179,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "users.import",
     "analytics.school",
     "class_materials.manage",
+    "grading.manage",
   ],
   teacher: [
     "students.view",

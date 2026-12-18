@@ -63,6 +63,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
     if (areas.has("school") && path === "/super-admin/materials") return true;
     // Class materials reach classes in many schools (spec section 25.4).
     if (areas.has("school") && path === "/super-admin/class-materials") return true;
+    // Each country's grading, which its schools show grades in (spec section 38.2).
+    if (areas.has("school") && path === "/super-admin/grading") return true;
     // Content: courses in any school, where SCORM packages are added (spec section 26.2).
     if (areas.has("school") && path === "/super-admin/content") return true;
   }

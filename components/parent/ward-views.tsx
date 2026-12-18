@@ -55,7 +55,7 @@ export function WardFigures({ r }: { r: WardReport }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Figure icon={TrendingUp} label="Learning progress" value={pct(r.progress)} extra={`${r.subjects.length} subjects`} />
-      <Figure icon={ClipboardList} label="Average score" value={<>{pct(r.average)} {r.average != null && <GradePill percent={r.average} />}</>} extra={`${r.graded.length} graded`} />
+      <Figure icon={ClipboardList} label="Average score" value={<>{pct(r.average)} {r.average != null && <GradePill percent={r.average} schoolId={r.school.id} />}</>} extra={`${r.graded.length} graded`} />
       <Figure icon={Video} label="Live class attendance" value={pct(r.attendanceRate)} extra={`${r.attendance.filter((a) => a.status !== "absent").length} of ${r.attendance.length} classes`} />
       <Figure icon={CalendarClock} label="Work due" value={r.due.length} extra={r.overdue.length ? <span className="text-red-600 dark:text-red-400">{r.overdue.length} overdue or missed</span> : "Nothing overdue"} />
     </div>

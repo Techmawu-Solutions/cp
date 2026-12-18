@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { SchoolForm } from "@/components/forms/school-form";
 import { BrandingSettings, ContentProtectionSettings } from "@/components/school/branding-settings";
 import { LevelsSettings } from "@/components/school/levels-settings";
+import { SchoolGradingSettings } from "@/components/assessment/grading-scheme-editor";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { PageLoading } from "@/components/api/load-state";
 import { usesApi } from "@/lib/api/mode";
@@ -22,11 +23,12 @@ export default function SchoolSettingsPage() {
   if (!school) return null;
   return (
     <RequirePermission perm="academic_sessions.update">
-      <PageHeader title="School Settings" description={onServer ? "Your school's profile and class levels." : "Your school's profile, branding, content rules and class levels."} />
+      <PageHeader title="School Settings" description={onServer ? "Your school's profile, class levels and grading." : "Your school's profile, branding, content rules, class levels and grading."} />
       <div className="space-y-4">
         {!onServer && <BrandingSettings key={school.id} school={school} />}
         {!onServer && <ContentProtectionSettings school={school} />}
         {school.kind !== "vacation" && <LevelsSettings key={`levels-${school.id}`} school={school} canEdit />}
+        {school.kind !== "vacation" && <SchoolGradingSettings />}
         <Card className="max-w-3xl">
           <CardHeader>
             <CardTitle>School profile</CardTitle>

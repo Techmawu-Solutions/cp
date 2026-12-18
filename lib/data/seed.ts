@@ -60,6 +60,7 @@ import type {
   SmsMessage,
   LibraryMaterial,
   ClassMaterial,
+  StoredGradingScheme,
   LibraryTopic,
   GuardianLink,
   LearningEvent,
@@ -75,6 +76,7 @@ import { seedInteractiveVideo } from "./seed-interactive-video";
 import { seedVacation } from "./seed-vacation";
 import { DEFAULT_ROLE_PERMISSIONS, ALL_PERMISSIONS } from "@/lib/permissions";
 import { parentAccessDefault } from "@/lib/school-meta";
+import { OUT_OF_20, WAEC } from "@/lib/grading";
 import { addDays, levelsOf } from "@/lib/promotion";
 import { AVATAR_COLORS, hashString, rng } from "@/lib/helpers";
 import { DISTRICTS, DISTRICT_TOWNS, REGIONS, regionById } from "./geography";
@@ -127,6 +129,8 @@ export interface DB {
   libraryMaterials: LibraryMaterial[];
   /** Class materials for chosen classes, from schools and country offices (spec section 25.4). */
   classMaterials: ClassMaterial[];
+  /** Each country's grading scheme and schools' own (spec section 38.2). */
+  gradingSchemes: StoredGradingScheme[];
   conversations: Conversation[];
   messages: Message[];
   /** Meetings arranged in conversations, and when staff take them (spec section 41.2.2). */
@@ -208,7 +212,7 @@ const sampled = (countryId: string) =>
     ? Object.entries(SAMPLED[countryId]).flatMap(([regionId, names]) => names.map((name) => DISTRICTS.find((d) => d.regionId === regionId && d.name === name)!))
     : DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === countryId);
 
-export const DB_VERSION = 57;
+export const DB_VERSION = 58;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -356,6 +360,10 @@ export function createSeed(now = new Date()): DB {
     libraryTopics: [],
     libraryMaterials: [],
     classMaterials: [],
+    gradingSchemes: [
+      { id: "grd_gh", countryId: "gh", ...WAEC },
+      { id: "grd_mz", countryId: "mz", ...OUT_OF_20 },
+    ],
     conversations: [],
     messages: [],
     chatMeetings: [],
