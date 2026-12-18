@@ -106,6 +106,13 @@ export function unlinkScormFromGradebook(item: ContentItem) {
   st.update("contents", item.id, { refId: undefined });
 }
 
+/** The grade item keeps its lesson's title, and is shown to students when the lesson is (a closed one stays closed). */
+export function followScormGradeItem(item: ContentItem) {
+  const st = useStore.getState();
+  const a = st.assessments.find((x) => x.id === item.refId && x.scormContentId === item.id);
+  if (a) st.update("assessments", a.id, { title: item.title, status: a.status === "closed" ? "closed" : item.published ? "published" : "draft" });
+}
+
 /** A learner's overall result for a package (all SCOs). */
 export function packageResult(item: ContentItem, attempts: ScormAttempt[]) {
   const scos = item.scorm?.scos ?? [];

@@ -10,7 +10,7 @@ import { registerUpload } from "@/lib/file-registry";
 import { fmtDateTime, placed, sectionTerm, uid } from "@/lib/helpers";
 import { isLesson, toLines } from "@/lib/outcomes";
 import { isLive, publishState } from "@/lib/publishing";
-import { linkScormToGradebook, unlinkScormFromGradebook } from "@/lib/scorm/attempts";
+import { followScormGradeItem, linkScormToGradebook, unlinkScormFromGradebook } from "@/lib/scorm/attempts";
 import { ScormPackageError } from "@/lib/scorm/manifest";
 import { ensureScormServer, installPackage, readPackage } from "@/lib/scorm/package";
 import { loadState, READY, Refused, type LoadState } from "@/lib/sources/load";
@@ -123,6 +123,7 @@ function useDemoCourseContentSource(course: Course): CourseContentSource {
     },
     setItemVisibility: async (it, v) => {
       useStore.getState().update("contents", it.id, { published: v.published, availableFrom: v.availableFrom });
+      followScormGradeItem({ ...it, published: v.published });
       const section = sections.find((x) => x.id === it.moduleId);
       if (publishState(v) === "published" && section && isLive(section)) material(`${it.title} was added to ${course.title}.`, `/learn/${course.id}/${it.id}`);
     },
@@ -136,11 +137,14 @@ function useDemoCourseContentSource(course: Course): CourseContentSource {
     },
     removeSection: async (m) => {
       const st = useStore.getState();
+      // A package's grade item and its grades go with it (spec section 26.2).
+      for (const c of st.contents.filter((x) => x.moduleId === m.id && x.type === "scorm")) unlinkScormFromGradebook(c);
       st.removeWhere("contents", (c) => c.moduleId === m.id);
       st.remove("modules", m.id);
       audit(`${term.one} deleted`, m.title);
     },
     removeItem: async (it) => {
+      if (it.type === "scorm") unlinkScormFromGradebook(it);
       useStore.getState().remove("contents", it.id);
       audit("Content deleted", it.title);
     },
@@ -196,7 +200,7 @@ function useDemoCourseContentSource(course: Course): CourseContentSource {
       // SCORM scores can count towards grades through a linked grade item (spec section 26.2).
       if (v.type === "scorm") {
         const saved = useStore.getState().contents.find((c) => c.id === id);
-        if (saved && v.graded) linkScormToGradebook(saved, course);
+        if (saved && v.graded) followScormGradeItem({ ...saved, refId: linkScormToGradebook(saved, course) });
         else if (saved) unlinkScormFromGradebook(saved);
       }
     },
