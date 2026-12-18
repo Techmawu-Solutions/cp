@@ -4747,10 +4747,11 @@
 "A package can't be replaced: to use another one, add it as a new item, then delete this one.":"Um pacote não pode ser substituído: para usar outro, adicione-o como um novo item e depois elimine este.",
 "A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside.":"Um pacote SCORM 1.2 ou SCORM 2004 exportado do Articulate, iSpring, Adobe Captivate, H5P ou de outra ferramenta de autoria, com imsmanifest.xml no interior.",
 "Up to {0} MB. A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside.":"Até {0} MB. Um pacote SCORM 1.2 ou SCORM 2004 exportado do Articulate, iSpring, Adobe Captivate, H5P ou de outra ferramenta de autoria, com imsmanifest.xml no interior.",
-"Its courses in the active session are listed here, where you can add SCORM packages to them.":"Os seus cursos da sessão ativa aparecem aqui, onde pode adicionar-lhes pacotes SCORM.",
 "No school matches.":"Nenhuma escola corresponde.",
 "Search schools…":"Pesquisar escolas…",
 "Sections":"Secções",
 "This school has no active academic session, so it has no courses to add to yet.":"Esta escola não tem sessão académica ativa, por isso ainda não tem cursos aos quais adicionar.",
-"Your progress in this lesson couldn't be saved. Check your connection, then reload the lesson.":"Não foi possível guardar o seu progresso nesta lição. Verifique a ligação e depois recarregue a lição."
+"Your progress in this lesson couldn't be saved. Check your connection, then reload the lesson.":"Não foi possível guardar o seu progresso nesta lição. Verifique a ligação e depois recarregue a lição.",
+"Its courses in the active session are listed here, where you can add SCORM packages to them or export them as SCORM.":"Os seus cursos da sessão ativa aparecem aqui, onde pode adicionar-lhes pacotes SCORM ou exportá-los em SCORM.",
+"Building the package: {0} of {1} items.":"A criar o pacote: {0} de {1} itens."
 }

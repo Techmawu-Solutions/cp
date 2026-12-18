@@ -4747,10 +4747,11 @@
 "A package can't be replaced: to use another one, add it as a new item, then delete this one.":"Un paquet ne peut pas être remplacé : pour en utiliser un autre, ajoutez-le comme nouvel élément, puis supprimez celui-ci.",
 "A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside.":"Un paquet SCORM 1.2 ou SCORM 2004 exporté d'Articulate, iSpring, Adobe Captivate, H5P ou d'un autre outil auteur, avec imsmanifest.xml à l'intérieur.",
 "Up to {0} MB. A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside.":"Jusqu'à {0} Mo. Un paquet SCORM 1.2 ou SCORM 2004 exporté d'Articulate, iSpring, Adobe Captivate, H5P ou d'un autre outil auteur, avec imsmanifest.xml à l'intérieur.",
-"Its courses in the active session are listed here, where you can add SCORM packages to them.":"Ses cours de la session active s'affichent ici, où vous pouvez leur ajouter des paquets SCORM.",
 "No school matches.":"Aucune école ne correspond.",
 "Search schools…":"Rechercher des écoles…",
 "Sections":"Sections",
 "This school has no active academic session, so it has no courses to add to yet.":"Cette école n'a pas de session académique active, elle n'a donc pas encore de cours auxquels ajouter du contenu.",
-"Your progress in this lesson couldn't be saved. Check your connection, then reload the lesson.":"Votre progression dans cette leçon n'a pas pu être enregistrée. Vérifiez votre connexion, puis rechargez la leçon."
+"Your progress in this lesson couldn't be saved. Check your connection, then reload the lesson.":"Votre progression dans cette leçon n'a pas pu être enregistrée. Vérifiez votre connexion, puis rechargez la leçon.",
+"Its courses in the active session are listed here, where you can add SCORM packages to them or export them as SCORM.":"Ses cours de la session active s'affichent ici, où vous pouvez leur ajouter des paquets SCORM ou les exporter au format SCORM.",
+"Building the package: {0} of {1} items.":"Création du paquet : {0} éléments sur {1}."
 }

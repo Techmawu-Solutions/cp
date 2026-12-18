@@ -138,6 +138,7 @@ function ServerBody() {
   const courses = useApiCourses(schoolId, sessionId);
   const [scormFor, setScormFor] = useState<Course | null>(null);
   const canAddScorm = !!me?.can(["scorm.upload"]) && !!me?.can("content.create");
+  const canExport = !!me?.can("scorm.export");
   const rows = (courses.data ?? []).map((c) => ({ id: c.id, api: c, course: toCourse({ schoolId: schoolId!, sessionId: sessionId! }, c) }));
   const state = loadState(true, ws.isFetched && !sessionId ? ws : courses);
 
@@ -148,7 +149,7 @@ function ServerBody() {
         <ServerSchoolPicker schools={(schools.data ?? []).filter((s) => s.kind !== "vacation").map((s) => ({ id: s.id, name: s.name }))} value={schoolId} onChange={setSchoolId} />
       </div>
       {!schoolId ? (
-        <EmptyState title="Choose a school" description="Its courses in the active session are listed here, where you can add SCORM packages to them." />
+        <EmptyState title="Choose a school" description="Its courses in the active session are listed here, where you can add SCORM packages to them or export them as SCORM." />
       ) : state.pending || state.error ? (
         <PageLoading state={state} />
       ) : !sessionId ? (
@@ -162,15 +163,20 @@ function ServerBody() {
             { key: "teacher", header: "Teacher", cell: (r) => r.api.teacher.name },
             { key: "modules", header: "Sections", sort: (r) => r.api.counts.sections, cell: (r) => r.api.counts.sections, className: "tabular-nums" },
             { key: "items", header: "Items", sort: (r) => r.api.counts.items, cell: (r) => r.api.counts.items, className: "tabular-nums" },
-            ...(canAddScorm
+            ...(canAddScorm || canExport
               ? [
                   {
                     key: "scorm",
                     header: "SCORM",
                     cell: (r: (typeof rows)[number]) => (
-                      <Button size="xs" variant="outline" onClick={(e) => (e.stopPropagation(), setScormFor(r.course))}>
-                        <PackagePlus /> Add SCORM
-                      </Button>
+                      <span className="flex gap-1.5">
+                        {canAddScorm && (
+                          <Button size="xs" variant="outline" onClick={(e) => (e.stopPropagation(), setScormFor(r.course))}>
+                            <PackagePlus /> Add SCORM
+                          </Button>
+                        )}
+                        {canExport && <ScormExportButton course={r.course} size="xs" />}
+                      </span>
                     ),
                   },
                 ]
