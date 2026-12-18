@@ -1,15 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useStore } from "@/lib/store";
 import { useStudentData } from "@/lib/student";
-import { useCurrentUser, useMyTeacher } from "@/lib/session";
+import { teacherName, useCurrentUser, useMyTeacher, useScope } from "@/lib/session";
 import { isLive } from "@/lib/publishing";
-import type { ContentItem, CourseModule } from "@/lib/types";
+import type { Announcement, Assessment, ContentItem, Course, CourseModule, ID, LiveSession, Recording } from "@/lib/types";
 import { isUpcomingOrLive } from "@/lib/live-reports";
 import { useNow } from "@/lib/use-now";
 import { libraryKey, librarySectionsFor } from "@/lib/library";
 import { isSessionClosed } from "@/lib/session-lock";
+import { usesApi } from "@/lib/api/mode";
+import { completeOnServer, toLearnItem, useApiLearnCourse } from "@/lib/api/learn";
+import { loadState, READY, type LoadState } from "@/lib/sources/load";
+
+type SchoolData = ReturnType<typeof useStudentData>["d"];
 
 /**
  * Everything the learning area needs for one course: its visible sections and
@@ -18,7 +24,46 @@ import { isSessionClosed } from "@/lib/session-lock";
  * the same view (no completion tracking). In a closed academic session students
  * can still open everything, but nothing they do is recorded (spec section 6.5).
  */
-export function useLearnCourse(courseId: string) {
+export interface LearnCourse {
+  course: Course;
+  preview: boolean;
+  /** The course's session has closed: progress is shown but no longer recorded. */
+  closed: boolean;
+  /** Read from the server: assessments, recordings, announcements, live classes and the library aren't there yet. */
+  onServer: boolean;
+  /** The student whose progress this view records; null for previews and closed sessions. */
+  recorder: ID | null;
+  /** Records an item as complete (only when there's a recorder). */
+  complete: (itemId: ID) => Promise<void>;
+  /** Videos with questions: they complete through the questions, never by hand (spec section 26.3). */
+  interactive: ReadonlySet<ID>;
+  student: { id: ID } | null;
+  subject?: { name: string; color?: string };
+  cls?: { name: string; level?: string };
+  teacherName: string;
+  sections: CourseModule[];
+  /** How many of the sections are the teacher's own; the rest come from the Katon360 Classroom library. */
+  ownSectionCount: number;
+  itemsBySection: Map<string, ContentItem[]>;
+  items: ContentItem[];
+  done: ReadonlySet<ID>;
+  progress: { done: number; total: number; percent: number; next?: ContentItem };
+  assessments: Assessment[];
+  recordings: Recording[];
+  announcements: Announcement[];
+  liveSessions: LiveSession[];
+  /** The demo's school data, for the grades tab. */
+  d: SchoolData | null;
+}
+
+const NONE: ReadonlySet<ID> = new Set();
+
+const progressOf = (items: ContentItem[], done: ReadonlySet<ID>) => {
+  const count = items.filter((i) => done.has(i.id)).length;
+  return { done: count, total: items.length, percent: items.length ? (count / items.length) * 100 : 0, next: items.find((i) => !done.has(i.id)) };
+};
+
+function useDemoLearnCourse(courseId: string): LearnCourse | null {
   const me = useCurrentUser();
   const s = useStudentData();
   const myTeacher = useMyTeacher();
@@ -45,32 +90,105 @@ export function useLearnCourse(courseId: string) {
     library.itemsBySection.forEach((v, k) => itemsBySection.set(k, v));
     const sections = [...own, ...library.sections];
     const items = sections.flatMap((m) => itemsBySection.get(m.id)!);
-    const done = isStudent ? s.done : new Set<string>();
-    const doneCount = items.filter((i) => done.has(i.id)).length;
+    const done = isStudent ? s.done : NONE;
+    const closed = isSessionClosed({ academicSessions: sessions }, course.sessionId);
+    const recorder = isStudent && !closed ? (s.student?.id ?? null) : null;
     return {
       course,
       preview: !isStudent,
-      /** The course's session has closed: progress is shown but no longer recorded. */
-      closed: isSessionClosed({ academicSessions: sessions }, course.sessionId),
+      closed,
+      onServer: false,
+      recorder,
+      complete: async (itemId: ID) => {
+        if (recorder) useStore.getState().completeContent(recorder, itemId);
+      },
+      // The demo's player finds a video's questions itself.
+      interactive: NONE,
       student: s.student,
       subject: d.byId.subject.get(course.subjectId),
       cls: d.byId.class.get(course.classId),
-      teacher: d.byId.teacher.get(course.teacherId),
+      teacherName: teacherName(d.byId.teacher.get(course.teacherId)),
       sections,
-      /** How many of the sections are the teacher's own; the rest come from the Katon360 Classroom library. */
       ownSectionCount: own.length,
       itemsBySection,
       items,
       done,
-      progress: { done: doneCount, total: items.length, percent: items.length ? (doneCount / items.length) * 100 : 0, next: items.find((i) => !done.has(i.id)) },
+      progress: progressOf(items, done),
       assessments: s.assessments.filter((a) => a.courseId === course.id),
       recordings: (isStudent ? s.recordings : d.recordings).filter((r) => r.courseId === course.id),
       announcements: d.announcements.filter((a) => a.courseId === course.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       liveSessions: d.liveSessions.filter((l) => l.courseId === course.id && isUpcomingOrLive(l, now)).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)),
-      s,
       d,
     };
   }, [courseId, isStudent, s, d, me, myTeacher, modules, contents, libraryTopics, libraryMaterials, sessions, now]);
 }
 
-export type LearnCourse = NonNullable<ReturnType<typeof useLearnCourse>>;
+function useApiLearnCourseView(courseId: string): LearnCourse | null {
+  const me = useCurrentUser();
+  const { schoolId, sessionId } = useScope();
+  const client = useQueryClient();
+  const q = useApiLearnCourse(schoolId, sessionId, courseId);
+  const data = q.data;
+  const isStudent = me?.portal === "student";
+  const complete = useCallback(
+    async (itemId: ID) => {
+      if (schoolId) await completeOnServer(client, schoolId, sessionId, courseId, itemId);
+    },
+    [client, schoolId, sessionId, courseId],
+  );
+
+  return useMemo(() => {
+    if (!data || !schoolId) return null;
+    const course: Course = {
+      id: data.id,
+      schoolId,
+      sessionId: data.session_id,
+      subjectId: data.subject.id,
+      classId: data.class.id,
+      teacherId: data.teacher.id,
+      title: data.title,
+      description: "",
+      sectionLabel: data.section_label,
+    };
+    const sections: CourseModule[] = data.sections.map((s, order) => ({ id: s.id, courseId: data.id, title: s.title, description: s.description ?? "", order, published: true }));
+    const itemsBySection = new Map(data.sections.map((s) => [s.id, s.items.map((i, order) => toLearnItem(data.id, i, order))]));
+    const items = sections.flatMap((m) => itemsBySection.get(m.id)!);
+    const done: ReadonlySet<ID> = data.preview ? NONE : new Set(data.done);
+    const myId = isStudent ? (me?.user.id ?? null) : null;
+    const recorder = data.preview || data.closed ? null : myId;
+    return {
+      course,
+      preview: data.preview,
+      closed: data.closed,
+      onServer: true,
+      recorder,
+      complete,
+      interactive: new Set(data.sections.flatMap((s) => s.items.filter((i) => i.interactive).map((i) => i.id))),
+      student: myId ? { id: myId } : null,
+      subject: data.subject,
+      cls: data.class,
+      teacherName: data.teacher.name,
+      sections,
+      ownSectionCount: sections.length,
+      itemsBySection,
+      items,
+      done,
+      progress: progressOf(items, done),
+      assessments: [],
+      recordings: [],
+      announcements: [],
+      liveSessions: [],
+      d: null,
+    };
+  }, [data, schoolId, isStudent, me, complete]);
+}
+
+export const useLearnCourse: (courseId: string) => LearnCourse | null = usesApi("school") ? useApiLearnCourseView : useDemoLearnCourse;
+
+function useApiLearnCourseState(courseId: string): LoadState {
+  const { schoolId, sessionId } = useScope();
+  return loadState(true, useApiLearnCourse(schoolId, sessionId, courseId));
+}
+
+/** Whether the course is still loading or couldn't be read; the demo always has it. */
+export const useLearnCourseState: (courseId: string) => LoadState = usesApi("school") ? useApiLearnCourseState : () => READY;

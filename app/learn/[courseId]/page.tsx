@@ -70,6 +70,10 @@ export default function LearnCoursePage() {
         </Card>
       )}
 
+      {c.onServer ? (
+        // Work, recordings, grades and announcements haven't moved to the server yet.
+        <Sections c={c} />
+      ) : (
       <Suspense>
         <UrlTabs
           tabs={[
@@ -90,7 +94,7 @@ export default function LearnCoursePage() {
                 <CardHeader>
                   <CardTitle>My performance</CardTitle>
                 </CardHeader>
-                <CardContent>{c.student && <PerformanceBreakdown studentId={c.student.id} course={c.course} data={c.d} />}</CardContent>
+                <CardContent>{c.student && c.d && <PerformanceBreakdown studentId={c.student.id} course={c.course} data={c.d} />}</CardContent>
               </Card>
             ) : tab === "announcements" ? (
               <div className="space-y-3">
@@ -111,12 +115,15 @@ export default function LearnCoursePage() {
           }
         </UrlTabs>
       </Suspense>
+      )}
+      {!c.onServer && (
       <p className="mt-8 flex flex-wrap items-center justify-center gap-1 text-center text-xs text-muted-foreground">
         Questions? Ask in the
         <Link href={`/forums/${c.course.id}`} className="inline-flex items-center gap-0.5 text-primary hover:underline">
           class forum <ExternalLink className="size-3" />
         </Link>
       </p>
+      )}
     </>
   );
 }

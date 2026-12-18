@@ -3,15 +3,17 @@
 import { PageHeader } from "@/components/common/page-header";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { StudentCourseGrid } from "@/components/course/student-course-grid";
-import { useSchoolData } from "@/lib/queries";
+import { useScope } from "@/lib/session";
+import { useLearningSource } from "@/lib/sources/learning";
 
 export default function StudentSubjectsPage() {
-  const d = useSchoolData();
+  const { session } = useScope();
+  const source = useLearningSource();
   return (
     <>
-      <PageHeader title="My Subjects" description={`Subjects you're registered for in ${d.session.label}.`} />
+      <PageHeader title="My Subjects" description={`Subjects you're registered for in ${session.label}.`} />
       <SessionBanner />
-      <StudentCourseGrid />
+      <StudentCourseGrid source={source} />
     </>
   );
 }

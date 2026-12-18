@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
 import { ContentViewer } from "@/components/course/content-viewer";
 import { useLearnCourse } from "@/components/learn/use-learn-course";
-import { useStore } from "@/lib/store";
+import { useApiItemFile } from "@/lib/api/courses";
+import { useApiLearnItem } from "@/lib/api/learn";
+import { useScope } from "@/lib/session";
+import { useRun } from "@/lib/use-run";
 import { sectionPrefix, sectionTerm } from "@/lib/helpers";
 import { isLibrarySection } from "@/lib/library";
 
@@ -15,18 +18,27 @@ import { isLibrarySection } from "@/lib/library";
 export default function LearnItemPage() {
   const { courseId, itemId } = useParams<{ courseId: string; itemId: string }>();
   const c = useLearnCourse(courseId);
+  const { schoolId, sessionId } = useScope();
+  const [, run] = useRun();
   const idx = c?.items.findIndex((i) => i.id === itemId) ?? -1;
-  const item = c?.items[idx];
+  const listed = c?.items[idx];
+  const onServer = !!c?.onServer;
+  // On the server the course list leaves out a lesson's text and a document's address; they're read when the item opens.
+  const lesson = useApiLearnItem(schoolId, sessionId, itemId, onServer && listed?.type === "text");
+  const file = useApiItemFile(schoolId, sessionId, itemId, onServer && listed?.type === "document");
+  const body = lesson.data?.body;
+  const item = useMemo(() => (listed && body != null ? { ...listed, body } : listed), [listed, body]);
   // Previews and closed sessions record nothing (spec section 6.5).
-  const studentId = c?.preview || c?.closed ? undefined : c?.student?.id;
+  const recorder = c?.recorder ?? undefined;
   const completed = !!item && !!c?.done.has(item.id);
+  const complete = c?.complete;
 
   // Reading-type content counts as complete once opened; videos when they finish or are marked.
   useEffect(() => {
-    if (item && studentId && !completed && (item.type === "link" || item.type === "document")) useStore.getState().completeContent(studentId, item.id);
-  }, [item, studentId, completed]);
+    if (item && recorder && complete && !completed && (item.type === "link" || item.type === "document")) complete(item.id).catch(() => {});
+  }, [item, recorder, complete, completed]);
 
-  if (!c) return null;
+  if (!c || !complete) return null;
   if (!item) return <EmptyState title="This item isn't available" description="It may have been hidden or moved by your teacher." action={<LinkButton href={`/learn/${courseId}`}>Back to course</LinkButton>} className="mt-8" />;
   const section = c.sections.find((m) => m.id === item.moduleId);
   const prefix = section ? (isLibrarySection(section.id) ? "Class library" : sectionPrefix(sectionTerm(c.course), c.sections.indexOf(section), section.title)) : null;
@@ -44,13 +56,17 @@ export default function LearnItemPage() {
         hrefFor={(i) => `/learn/${courseId}/${i.id}`}
         completed={completed}
         protect={!c.preview}
-        learnerId={studentId}
+        learnerId={recorder}
+        questions={c.interactive.has(item.id)}
+        serverFile={onServer && item.type === "document" ? { url: file.data?.url, canDownload: file.data?.can_download ?? false, problem: file.error?.message } : undefined}
         onComplete={
-          studentId
+          recorder
             ? () => {
                 if (completed) return;
-                useStore.getState().completeContent(studentId, item.id);
-                toast.success("Marked as complete");
+                void run(async () => {
+                  await complete(item.id);
+                  toast.success("Marked as complete");
+                });
               }
             : undefined
         }

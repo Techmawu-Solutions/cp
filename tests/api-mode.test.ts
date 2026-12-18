@@ -9,6 +9,7 @@ import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import { loadState } from "@/lib/sources/load";
 import { toCourse, toItem, toSection, type ApiCourse } from "@/lib/api/courses";
 import { placed } from "@/lib/helpers";
+import { toLearnItem } from "@/lib/api/learn";
 import { importRows } from "@/lib/sources/student-import";
 import { studentRecord } from "@/lib/sources/student";
 import { studentQuery } from "@/lib/sources/students";
@@ -44,11 +45,11 @@ describe("which pages run on the server", () => {
 
   test("a school's own pages, once they have moved", () => {
     const school = parseDataSource("api:school");
-    for (const path of ["/school/academic-sessions", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ", "/school/teachers", "/school/teachers/VGVhY2hlcjox", "/school/students", "/school/students/import", "/school/students/U3R1ZGVudDox", "/school/parents", "/school/settings", "/school/courses", "/school/courses/Q291cnNlOjE", "/school/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/school/learning-outcomes", "/teacher/subjects", "/teacher/content", "/teacher/courses/Q291cnNlOjE", "/teacher/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ"]) {
+    for (const path of ["/school/academic-sessions", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ", "/school/teachers", "/school/teachers/VGVhY2hlcjox", "/school/students", "/school/students/import", "/school/students/U3R1ZGVudDox", "/school/parents", "/school/settings", "/school/courses", "/school/courses/Q291cnNlOjE", "/school/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/school/learning-outcomes", "/teacher/subjects", "/teacher/content", "/teacher/courses/Q291cnNlOjE", "/teacher/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/student/subjects", "/student/learning", "/learn/Q291cnNlOjE", "/learn/Q291cnNlOjE/Q29udGVudEl0ZW06MQ"]) {
       assert.ok(pageOnServer(path, school), path);
       assert.ok(!pageOnServer(path, schools), path);
     }
-    for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes", "/school/courses/x/items/y/interactive", "/teacher/courses", "/teacher/courses/x/items/y/interactive", "/teacher/dashboard", "/teacher/assessments"]) assert.ok(!pageOnServer(path, school), path);
+    for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes", "/school/courses/x/items/y/interactive", "/teacher/courses", "/teacher/courses/x/items/y/interactive", "/teacher/dashboard", "/teacher/assessments", "/student", "/student/dashboard", "/student/tutor", "/student/live", "/learn", "/learn/x/y/z"]) assert.ok(!pageOnServer(path, school), path);
   });
 
   test("importing people and the catalogue need both the schools and their records", () => {
@@ -333,5 +334,21 @@ describe("courses on the server", () => {
     assert.deepEqual(placed(["a", "b"], "x", "b"), ["a", "x", "b"]);
     // A target that's gone puts it last rather than losing it.
     assert.deepEqual(placed(["a", "b"], "x", "zz"), ["a", "b", "x"]);
+  });
+});
+
+describe("the learning area on the server", () => {
+  test("a listed item becomes cp's own record, published, with its file and the lesson text read later", () => {
+    const listed = { id: "it1", section_id: "sec1", type: "document" as const, title: "Notes", description: null, url: null, file: { name: "notes.pdf", mime_type: "application/pdf", size_bytes: 2048 }, duration_minutes: null, created_at: "2026-12-17T10:00:00Z", interactive: false };
+    const item = toLearnItem("c1", listed, 2);
+    assert.equal(item.courseId, "c1");
+    assert.equal(item.moduleId, "sec1");
+    assert.equal(item.order, 2);
+    assert.equal(item.published, true);
+    assert.equal(item.description, "");
+    assert.equal(item.fileName, "notes.pdf");
+    assert.equal(item.fileSize, 2048);
+    assert.equal(item.body, undefined);
+    assert.equal(toLearnItem("c1", { ...listed, type: "text", file: null }, 0, "Read this").body, "Read this");
   });
 });

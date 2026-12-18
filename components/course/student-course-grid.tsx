@@ -5,33 +5,34 @@ import { ArrowRight, Sparkles, Video } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/common/empty-state";
-import { useStudentData } from "@/lib/student";
-import { teacherName, useTenant } from "@/lib/session";
+import { useTenant } from "@/lib/session";
 import { useLiveNow } from "@/lib/live";
 import { LiveBadge } from "@/components/classroom/live-badge";
 import { LinkButton } from "@/components/common/link-button";
 import { cn } from "@/lib/utils";
+import { API_MODE } from "@/lib/api/mode";
+import { PageLoading } from "@/components/api/load-state";
+import type { LearningSource } from "@/lib/sources/learning";
 
-export function StudentCourseGrid({ showContinue }: { showContinue?: boolean }) {
-  const s = useStudentData();
-  const { d } = s;
+/** The student's subjects with their progress; the page passes its source so it reads them once. */
+export function StudentCourseGrid({ source, showContinue }: { source: LearningSource; showContinue?: boolean }) {
   const { byCourse } = useLiveNow();
   const { school } = useTenant();
-  if (s.courses.length === 0) return <EmptyState title="You're not registered for any subjects yet" description="Your school registers you for subjects at the start of each session." />;
+  if (source.state.pending || source.state.error) return <PageLoading state={source.state} />;
+  if (source.rows.length === 0) return <EmptyState title="You're not registered for any subjects yet" description="Your school registers you for subjects at the start of each session." />;
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {s.courses.map((c) => {
-        const p = s.progressOf(c.id);
-        const subject = d.byId.subject.get(c.subjectId);
+      {source.rows.map((c) => {
+        const p = c.progress;
         const live = byCourse.get(c.id);
         return (
           <Card key={c.id} className={cn("overflow-hidden pt-0", live && "ring-2 ring-red-500/60")}>
-            <div className="h-2" style={{ background: subject?.color }} />
+            <div className="h-2" style={{ background: c.subjectColor }} />
             <CardContent className="space-y-3">
               <div className="flex items-start gap-2">
                 <Link href={`/learn/${c.id}`} className="block min-w-0 flex-1">
-                  <p className="font-semibold hover:underline">{subject?.name}</p>
-                  <p className="text-sm text-muted-foreground">{teacherName(d.byId.teacher.get(c.teacherId))}</p>
+                  <p className="font-semibold hover:underline">{c.subjectName}</p>
+                  <p className="text-sm text-muted-foreground">{c.teacherName}</p>
                 </Link>
                 {live && <LiveBadge liveId={live.id} />}
               </div>
@@ -54,7 +55,8 @@ export function StudentCourseGrid({ showContinue }: { showContinue?: boolean }) 
                   <span className="truncate">Next: {p.next.title}</span> <ArrowRight className="size-3.5 shrink-0" />
                 </Link>
               )}
-              {school?.aiTutor && (
+              {/* The tutor isn't on the server yet. */}
+              {school?.aiTutor && !API_MODE && (
                 <Link href={`/student/tutor?course=${c.id}`} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary hover:underline">
                   <Sparkles className="size-3.5 shrink-0" /> Ask Katon AI Tutor
                 </Link>

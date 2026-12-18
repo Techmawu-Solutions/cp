@@ -44,6 +44,8 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.tec
 const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|parents|settings|learning-outcomes|(classes|teachers|students)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+)?)?)$/;
 /** A teacher's pages that have: their courses and what's in them. */
 const TEACHER_PAGES = /^\/teacher\/(subjects|content|courses\/[^/]+(\/items\/[^/]+)?)$/;
+/** A student's subjects, and the learning area (students learn there; staff preview it). */
+const LEARN_PAGES = /^\/(student\/(subjects|learning)|learn\/[^/]+(\/[^/]+)?)$/;
 
 /**
  * The pages that already run on the server. In API mode every other page
@@ -58,5 +60,5 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
     // Importing people and the catalogue reach into schools' own records.
     if (areas.has("school") && (path === "/super-admin/import" || path === "/super-admin/catalogue")) return true;
   }
-  return areas.has("school") && (SCHOOL_PAGES.test(path) || TEACHER_PAGES.test(path));
+  return areas.has("school") && (SCHOOL_PAGES.test(path) || TEACHER_PAGES.test(path) || LEARN_PAGES.test(path));
 }

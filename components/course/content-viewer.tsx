@@ -40,6 +40,7 @@ export function ContentViewer({
   protect,
   learnerId,
   serverFile,
+  questions,
 }: {
   item: ContentItem;
   prev?: ContentItem;
@@ -53,6 +54,8 @@ export function ContentViewer({
   learnerId?: ID;
   /** A document's file on the server: where it opens for now, or why it can't. */
   serverFile?: ServerFile;
+  /** The server says this video has questions: it completes through them, never by hand or when it ends. */
+  questions?: boolean;
 }) {
   const M = contentMeta(item);
   const me = useCurrentUser();
@@ -70,6 +73,7 @@ export function ContentViewer({
   const watermark = (protect || !canDownloadVideo) && me ? `${me.user.name} · ${me.user.username ?? me.user.email}` : undefined;
   // A video with published questions plays in the interactive player (spec section 26.3).
   const interactive = usePublishedInteractiveVideo(item.id);
+  const answersCount = !!interactive || !!questions;
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -102,7 +106,7 @@ export function ContentViewer({
         item.url &&
         (isMp4 ? (
           <>
-            <VideoPlayer src={item.url} title={item.title} onEnded={onComplete} protect={!canDownloadVideo} watermark={watermark} />
+            <VideoPlayer src={item.url} title={item.title} onEnded={questions ? undefined : onComplete} protect={!canDownloadVideo} watermark={watermark} />
             {canDownloadVideo && (
               <a href={item.url} download className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
                 <Download /> Download video
@@ -151,7 +155,7 @@ export function ContentViewer({
           ) : item.type === "scorm" ? (
             // SCORM lessons complete from the package's own reporting (spec section 26.2).
             <span className="text-xs text-muted-foreground">Completes when you finish the package</span>
-          ) : interactive ? (
+          ) : answersCount ? (
             <span className="text-xs text-muted-foreground">Completes when you&apos;ve watched the video and answered its required questions</span>
           ) : (
             <Button variant="secondary" onClick={onComplete}>

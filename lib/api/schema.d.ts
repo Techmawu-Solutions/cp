@@ -917,6 +917,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/learn/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET learn/courses: the subjects the student is registered for in the session, with their progress */
+        get: operations["learn.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/courses/{course}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET learn/courses/{course}: what the student sees, and what they've completed */
+        get: operations["learn.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET learn/items/{item}: one released item, with a text lesson's body */
+        get: operations["learn.item"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/learn/items/{item}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT learn/items/{item}/complete: the student completed it. Doing it again changes nothing */
+        put: operations["learn.complete"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/lessons/{lesson}/interactive-video": {
         parameters: {
             query?: never;
@@ -2434,6 +2502,62 @@ export interface components {
                 has_transcript: boolean;
             };
             interactions: components["schemas"]["InteractionResource"][];
+        };
+        /** LearnCourseResource */
+        LearnCourseResource: {
+            id: string;
+            session_id: string;
+            title: string;
+            /** @enum {string} */
+            section_label: "Section" | "Module" | "Topic" | "Week" | "Unit";
+            subject: {
+                id: string;
+                name: string;
+                code: string;
+                color: string;
+            };
+            class: {
+                id: string;
+                name: string;
+                level: string;
+            };
+            teacher: {
+                id: string;
+                name: string;
+            };
+            preview: boolean;
+            closed: boolean;
+            sections: {
+                id: string;
+                title: string;
+                description: string | null;
+                items: components["schemas"]["LearnItemResource"][];
+            }[];
+            done: string[];
+        };
+        /** LearnItemResource */
+        LearnItemResource: {
+            id: string;
+            section_id: string;
+            /** @enum {string} */
+            type: "text" | "video" | "document" | "assignment" | "quiz" | "assessment" | "link" | "live" | "recording" | "scorm";
+            title: string;
+            description: string | null;
+            url: string | null;
+            file: {
+                name: string;
+                mime_type: string;
+                size_bytes: number;
+            } | null;
+            duration_minutes: number | null;
+            created_at: string | null;
+            /** @description Questions in the video: it completes through them, not by hand (spec section 26.3). */
+            interactive: boolean;
+        };
+        /** LearnLessonResource */
+        LearnLessonResource: {
+            item: components["schemas"]["LearnItemResource"];
+            body: string | null;
         };
         /**
          * LoginRequest
@@ -5235,6 +5359,138 @@ export interface operations {
                         };
                     };
                 };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "learn.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            subject: {
+                                id: string;
+                                name: string;
+                                color: string;
+                            };
+                            class: {
+                                id: string;
+                                name: string;
+                                level: string;
+                            };
+                            teacher: {
+                                id: string;
+                                name: string;
+                            };
+                            progress: {
+                                total: number;
+                                done: number;
+                                next: {
+                                    id: string;
+                                    title: string;
+                                } | null;
+                            };
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "learn.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `LearnCourseResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LearnCourseResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "learn.item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `LearnLessonResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LearnLessonResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "learn.complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item ID */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */

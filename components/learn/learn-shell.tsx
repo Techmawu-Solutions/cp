@@ -13,8 +13,11 @@ import { EmptyState } from "@/components/common/empty-state";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { contentMeta } from "@/components/course/content-meta";
-import { useLearnCourse, type LearnCourse } from "@/components/learn/use-learn-course";
-import { PORTAL_HOME, teacherName, useCurrentUser, useTenant } from "@/lib/session";
+import { useLearnCourse, useLearnCourseState, type LearnCourse } from "@/components/learn/use-learn-course";
+import { PageLoading } from "@/components/api/load-state";
+import { ApiError } from "@/lib/api/client";
+import { API_MODE } from "@/lib/api/mode";
+import { PORTAL_HOME, useCurrentUser, useTenant } from "@/lib/session";
 import { sectionTerm } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +29,7 @@ import { cn } from "@/lib/utils";
 export function LearnShell({ children }: { children: React.ReactNode }) {
   const { courseId } = useParams<{ courseId: string }>();
   const c = useLearnCourse(courseId);
+  const state = useLearnCourseState(courseId);
   const me = useCurrentUser();
   const { school } = useTenant();
   const [indexOpen, setIndexOpen] = useState(true);
@@ -40,10 +44,18 @@ export function LearnShell({ children }: { children: React.ReactNode }) {
     setDrawer(false);
   }
 
+  // The server says why a course can't open (not registered, not your course); anything else can be tried again.
+  const refused = state.error instanceof ApiError && (state.error.status === 403 || state.error.status === 404);
+  if (!c && (state.pending || (state.error && !refused)))
+    return (
+      <div className="mx-auto w-full max-w-5xl p-6">
+        <PageLoading state={state} />
+      </div>
+    );
   if (!c)
     return (
       <div className="flex min-h-dvh items-center justify-center p-6">
-        <EmptyState title="Course not available" description="You can only open subjects you're registered for in the selected academic session." action={<LinkButton href={me ? PORTAL_HOME[me.portal] : "/"}>Back to dashboard</LinkButton>} />
+        <EmptyState title="Course not available" description={refused && state.error ? state.error.message : "You can only open subjects you're registered for in the selected academic session."} action={API_MODE ? <LinkButton href={exitHref}>Go back</LinkButton> : <LinkButton href={me ? PORTAL_HOME[me.portal] : "/"}>Back to dashboard</LinkButton>} />
       </div>
     );
 
@@ -65,7 +77,7 @@ export function LearnShell({ children }: { children: React.ReactNode }) {
           <span className="block truncate text-sm font-semibold">
             {c.subject?.name} — {c.cls?.name}
           </span>
-          <span className="block truncate text-xs text-muted-foreground">{teacherName(c.teacher)}</span>
+          <span className="block truncate text-xs text-muted-foreground">{c.teacherName}</span>
         </Link>
         {!c.preview && (
           <div className="hidden w-40 items-center gap-2 md:flex" title={`${c.progress.done} of ${c.progress.total} completed`}>
@@ -80,7 +92,7 @@ export function LearnShell({ children }: { children: React.ReactNode }) {
             <span className="sm:hidden">Live</span>
           </LinkButton>
         )}
-        <NotificationBell />
+        {!API_MODE && <NotificationBell />}
       </header>
       {c.preview && (
         <p className="flex shrink-0 items-center justify-center gap-2 bg-amber-500/15 px-3 py-1.5 text-xs text-amber-900 dark:text-amber-200">
