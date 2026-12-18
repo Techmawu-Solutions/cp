@@ -70,7 +70,7 @@ Katon360 Classroom uses the Katon brand, taken from katon360.com:
 
 | Element | Value |
 |---|---|
-| Typeface | Poppins |
+| Typeface | Source Serif 4 for headings, Source Sans 3 for everything else (formal and easy to read; Latin Extended for names such as Chókwè) |
 | Primary blue (buttons, links, highlights) | `#0066FF` |
 | Navy (text, sign-in panel, public pages) | `#0B1A5B` |
 | Sky (accents) | `#009ADE` |
@@ -4562,3 +4562,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Every region and district of every country**: Ghana's 261 districts (54 before), Nigeria's 37 states and 774 LGAs and Côte d'Ivoire's 33 regions and 111 departments (samples before), on real data as well as in the demo; Côte d'Ivoire uses its regions instead of the larger districts. More spellings are recognised in imports. Analytics leave out places without a school | 4.1, 43.1, 65.2.1 |
 | Dec 2026 | **Courses and their content on real data**: the school's course list, a course's sections and content (adding, editing, ordering, moving, publishing, scheduling and deleting, and what sections are called), uploading documents with progress, lesson pages with their learning outcomes, the Learning Outcomes report, and a teacher's My Subjects and Content pages. A course page shows its content alone until assessments, grades, live classes and analytics move across; students' learning pages come next. The public demo is unchanged | 25, 25.2, 26, 29, 65.2.1 |
 | Dec 2026 | **Students' learning pages and progress on real data**: My Subjects and Learning with each subject's progress, the learning area's course page and content pages, and lesson progress. Reading a document or opening a link completes it; text lessons and videos complete with Mark as complete (or when a video ends); a video with questions completes only through its questions. Teachers and school staff open the same pages as a preview that records nothing, and a closed session records nothing. The course page shows its content alone until assessments, recordings, grades and announcements move across; the class library and interactive videos follow in later steps. The public demo is unchanged | 6.5, 25, 26.3, 57 |
+| Dec 2026 | **Formal typefaces**: Source Serif 4 headings and Source Sans 3 text replace Poppins, here and in Katon360 Classroom Open | 2.1 |
