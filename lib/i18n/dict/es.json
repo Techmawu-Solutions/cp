@@ -4753,5 +4753,8 @@
 "This school has no active academic session, so it has no courses to add to yet.":"Esta escuela no tiene una sesión académica activa, así que aún no tiene cursos a los que añadir.",
 "Your progress in this lesson couldn't be saved. Check your connection, then reload the lesson.":"No se pudo guardar su progreso en esta lección. Compruebe su conexión y vuelva a cargar la lección.",
 "Its courses in the active session are listed here, where you can add SCORM packages to them or export them as SCORM.":"Sus cursos de la sesión activa aparecen aquí, donde puede añadirles paquetes SCORM o exportarlos como SCORM.",
-"Building the package: {0} of {1} items.":"Creando el paquete: {0} de {1} elementos."
+"Building the package: {0} of {1} items.":"Creando el paquete: {0} de {1} elementos.",
+"That didn't work. Try again.":"No funcionó. Inténtalo de nuevo.",
+"The assessment couldn't be saved. Try again.":"No se pudo guardar la evaluación. Inténtalo de nuevo.",
+"You can only open assessments for courses you teach.":"Solo puedes abrir evaluaciones de los cursos que impartes."
 }

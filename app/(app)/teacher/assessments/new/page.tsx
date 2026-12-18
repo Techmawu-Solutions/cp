@@ -8,18 +8,148 @@ import { EmptyState } from "@/components/common/empty-state";
 import { AssessmentBuilder, type BuilderValues } from "@/components/assessment/assessment-builder";
 import { useSessionEditable } from "@/components/academic/session-banner";
 import { useSchoolData } from "@/lib/queries";
-import { useMyTeacher } from "@/lib/session";
+import { useMyTeacher, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { publishAssessment } from "@/lib/actions";
 import { uid } from "@/lib/helpers";
+import { PageLoading } from "@/components/api/load-state";
+import { api, ApiError, unwrap } from "@/lib/api/client";
+import { questionBody, toAssessment, useApiAssessment, useRefreshAssessments } from "@/lib/api/assessments";
+import { toCourse, useApiCourses } from "@/lib/api/courses";
+import { usesApi } from "@/lib/api/mode";
+import { scope } from "@/lib/api/workspace";
+import { loadState } from "@/lib/sources/load";
 import type { Assessment } from "@/lib/types";
 
 export default function NewAssessmentPage() {
+  return <Suspense>{usesApi("school") ? <ServerBuilder /> : <Builder />}</Suspense>;
+}
+
+/** The values a new assessment starts with, by type (and the course asked for, when it's one of the teacher's). */
+function startingValues(type: Assessment["type"], courseId: string, defaultDue: string): BuilderValues {
+  return {
+    courseId,
+    title: "",
+    description: "",
+    type,
+    totalMarks: type === "quiz" ? 10 : type === "test" ? 50 : 20,
+    durationMinutes: type === "quiz" ? 15 : type === "test" || type === "examination" ? 60 : undefined,
+    dueDate: defaultDue,
+    questions: [],
+    shuffleQuestions: type !== "assignment" && type !== "project",
+    shuffleOptions: type !== "assignment" && type !== "project",
+  };
+}
+
+const valuesOf = (a: Assessment): BuilderValues => ({
+  courseId: a.courseId,
+  title: a.title,
+  description: a.description,
+  type: a.type,
+  totalMarks: a.totalMarks,
+  durationMinutes: a.durationMinutes,
+  dueDate: a.dueDate,
+  questions: a.questions,
+  shuffleQuestions: a.shuffleQuestions,
+  shuffleOptions: a.shuffleOptions,
+});
+
+const LABELS = {
+  assignment: "Assignment",
+  quiz: "Quiz",
+  test: "Assessment",
+  project: "Project",
+  examination: "Examination",
+} as const;
+
+/** Default due date: a week from when the builder opened, end of day. */
+function useDefaultDue() {
+  const [due] = useState(() => {
+    const d = new Date(Date.now() + 7 * 86_400_000);
+    d.setHours(23, 59, 0, 0);
+    return d.toISOString();
+  });
+  return due;
+}
+
+/**
+ * The builder on the server: the courses are the ones the server lists (a
+ * teacher's own), and saving sends the whole form; pictures go as data URLs
+ * and kept ones by their file id.
+ */
+function ServerBuilder() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const { schoolId, sessionId, session } = useScope();
+  const editable = useSessionEditable();
+  const defaultDue = useDefaultDue();
+  const refresh = useRefreshAssessments();
+  const [saving, setSaving] = useState(false);
+  const editId = params.get("edit");
+  const courses = useApiCourses(schoolId, sessionId);
+  const editing = useApiAssessment(schoolId, sessionId, editId);
+  const type = (params.get("type") as Assessment["type"]) ?? "assignment";
+  const courseParam = params.get("course");
+  const state = loadState(true, courses, ...(editId ? [editing] : []));
+
+  if (!editable) return <EmptyState title="This session is closed" description="Switch to the active session to create assessments." className="mt-8" />;
+  if (state.pending || state.error) return <PageLoading state={state} />;
+  const myCourses = (courses.data ?? []).map((c) => toCourse({ schoolId: schoolId!, sessionId: sessionId! }, c));
+  if (myCourses.length === 0) return <EmptyState title="You have no courses this session" className="mt-8" />;
+  const was = editing.data ? toAssessment(schoolId!, editing.data) : undefined;
+  const initial = was ? valuesOf(was) : startingValues(type, courseParam && myCourses.some((c) => c.id === courseParam) ? courseParam : myCourses.length === 1 ? myCourses[0]!.id : "", defaultDue);
+
   return (
-    <Suspense>
-      <Builder />
-    </Suspense>
+    <>
+      <PageHeader title={was ? `Edit ${was.title}` : `Create ${LABELS[initial.type]}`} breadcrumbs={[{ label: "Assessments", href: "/teacher/assessments" }, { label: was ? "Edit" : "Create" }]} />
+      <AssessmentBuilder key={was?.id ?? type} courses={myCourses} initial={initial} lockedCourse={!!was} saving={saving} sessionLabel={session.label} onCancel={() => router.back()} onSave={(v, publish) => void save(v, publish)} />
+    </>
   );
+
+  async function save(v: BuilderValues, publish: boolean) {
+    if (saving) return;
+    setSaving(true);
+    const body = {
+      title: v.title,
+      description: v.description.trim() || null,
+      type: v.type,
+      total_marks: v.questions.length ? null : v.totalMarks,
+      duration_minutes: v.durationMinutes ?? null,
+      due_at: v.dueDate,
+      shuffle_questions: !!v.shuffleQuestions,
+      shuffle_options: !!v.shuffleOptions,
+      publish,
+      questions: v.questions.map(questionBody),
+    };
+    try {
+      const headers = scope(schoolId!, sessionId);
+      const saved = was
+        ? (
+            await unwrap(
+              api.PUT("/v1/assessments/{assessment}", {
+                params: { path: { assessment: was.id } },
+                headers,
+                body,
+              }),
+            )
+          ).data
+        : (
+            await unwrap(
+              api.POST("/v1/courses/{course}/assessments", {
+                params: { path: { course: v.courseId } },
+                headers,
+                body,
+              }),
+            )
+          ).data;
+      await refresh(schoolId);
+      toast.success(publish ? "Published" : "Saved as draft");
+      router.push(`/teacher/assessments/${saved.id}`);
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "The assessment couldn't be saved. Try again.");
+      setSaving(false);
+    }
+  }
 }
 
 /** Assignment / Quiz / Assessment builders (spec section 64 screens 29–31). */
@@ -33,21 +163,14 @@ function Builder() {
   const editing = params.get("edit") ? d.byId.assessment.get(params.get("edit")!) : undefined;
   const type = (params.get("type") as Assessment["type"]) ?? "assignment";
   const courseParam = params.get("course");
-  // Default due date: a week from when the builder opened, end of day.
-  const [defaultDue] = useState(() => {
-    const due = new Date(Date.now() + 7 * 86_400_000);
-    due.setHours(23, 59, 0, 0);
-    return due.toISOString();
-  });
+  const defaultDue = useDefaultDue();
 
   if (!teacher) return <EmptyState title="Only teachers can create assessments" className="mt-8" />;
   if (!editable) return <EmptyState title="This session is closed" description="Switch to the active session to create assessments." className="mt-8" />;
   if (myCourses.length === 0) return <EmptyState title="You have no courses this session" className="mt-8" />;
 
-  const initial: BuilderValues = editing
-    ? { courseId: editing.courseId, title: editing.title, description: editing.description, type: editing.type, totalMarks: editing.totalMarks, durationMinutes: editing.durationMinutes, dueDate: editing.dueDate, questions: editing.questions, shuffleQuestions: editing.shuffleQuestions, shuffleOptions: editing.shuffleOptions }
-    : { courseId: courseParam && myCourses.some((c) => c.id === courseParam) ? courseParam : myCourses.length === 1 ? myCourses[0]!.id : "", title: "", description: "", type, totalMarks: type === "quiz" ? 10 : type === "test" ? 50 : 20, durationMinutes: type === "quiz" ? 15 : type === "test" || type === "examination" ? 60 : undefined, dueDate: defaultDue, questions: [], shuffleQuestions: type !== "assignment" && type !== "project", shuffleOptions: type !== "assignment" && type !== "project" };
-  const label = { assignment: "Assignment", quiz: "Quiz", test: "Assessment", project: "Project", examination: "Examination" }[initial.type];
+  const initial: BuilderValues = editing ? valuesOf(editing) : startingValues(type, courseParam && myCourses.some((c) => c.id === courseParam) ? courseParam : myCourses.length === 1 ? myCourses[0]!.id : "", defaultDue);
+  const label = LABELS[initial.type];
 
   return (
     <>
@@ -68,9 +191,24 @@ function Builder() {
             saved = { ...editing, ...v, status };
             st.update("assessments", editing.id, { ...v, status });
           } else {
-            saved = { id: uid("asm"), schoolId: course.schoolId, sessionId: course.sessionId, subjectId: course.subjectId, classId: course.classId, teacherId: course.teacherId, status, createdAt: new Date().toISOString(), ...v };
+            saved = {
+              id: uid("asm"),
+              schoolId: course.schoolId,
+              sessionId: course.sessionId,
+              subjectId: course.subjectId,
+              classId: course.classId,
+              teacherId: course.teacherId,
+              status,
+              createdAt: new Date().toISOString(),
+              ...v,
+            };
             st.insert("assessments", saved);
-            st.audit({ schoolId: course.schoolId, action: "Assessment created", target: `${v.title} (${course.title})`, category: "assessment" });
+            st.audit({
+              schoolId: course.schoolId,
+              action: "Assessment created",
+              target: `${v.title} (${course.title})`,
+              category: "assessment",
+            });
           }
           if (publish) publishAssessment(saved);
           toast.success(publish ? "Published — students notified" : "Saved as draft");

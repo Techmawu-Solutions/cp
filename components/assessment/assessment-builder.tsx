@@ -44,7 +44,7 @@ function toLocal(iso: string) {
 }
 
 /** Assessment Builder (spec section 36) with the question editor (spec section 37). */
-export function AssessmentBuilder({ courses, initial, sessionLabel, onSave, onCancel, lockedCourse }: { courses: Course[]; initial: BuilderValues; sessionLabel: string; onSave: (v: BuilderValues, publish: boolean) => void; onCancel: () => void; lockedCourse?: boolean }) {
+export function AssessmentBuilder({ courses, initial, sessionLabel, onSave, onCancel, lockedCourse, saving = false }: { courses: Course[]; initial: BuilderValues; sessionLabel: string; onSave: (v: BuilderValues, publish: boolean) => void; onCancel: () => void; lockedCourse?: boolean; saving?: boolean }) {
   const [v, setV] = useState<BuilderValues>(initial);
   const [due, setDue] = useState(toLocal(initial.dueDate));
   const [autoTotal, setAutoTotal] = useState(initial.questions.length > 0);
@@ -209,8 +209,8 @@ export function AssessmentBuilder({ courses, initial, sessionLabel, onSave, onCa
               </ul>
             )}
             <div className="grid gap-2 pt-3">
-              <Button onClick={() => submit(true)}>Publish to students</Button>
-              <Button variant="outline" onClick={() => submit(false)}>
+              <Button onClick={() => submit(true)} disabled={saving}>Publish to students</Button>
+              <Button variant="outline" onClick={() => submit(false)} disabled={saving}>
                 Save as draft
               </Button>
               <Button variant="ghost" onClick={onCancel}>

@@ -1,27 +1,33 @@
 "use client";
 
-import { Library, Target, Users } from "lucide-react";
+import { Suspense } from "react";
+import { useRouter } from "next/navigation";
+import { CircleHelp, Library, NotebookPen, Plus, Target, Users } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
 import { PageLoading } from "@/components/api/load-state";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { ModuleList } from "@/components/course/module-list";
+import { UrlTabs } from "@/components/common/url-tabs";
+import { AssessmentsTable } from "@/components/assessment/assessments-table";
 import { ApiError } from "@/lib/api/client";
 import { useApiLearnCourse } from "@/lib/api/learn";
 import { useApiCourseSource } from "@/lib/sources/courses";
+import { useAssessmentList } from "@/lib/sources/assessments";
 import { useCurrentUser, useScope } from "@/lib/session";
 
 /**
- * A course on the server (spec section 29): its sections and content. The
- * other tabs (assessments, grades, live classes, analytics) come as their
- * parts of the platform move to the server.
+ * A course on the server (spec section 29): its sections and content, and
+ * its assessments. The other tabs (grades, live classes, analytics) come as
+ * their parts of the platform move to the server.
  */
 export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base: "/teacher" | "/school" }) {
   const { session } = useScope();
   const me = useCurrentUser();
   const editableSession = useSessionEditable();
   const { state, course, lessons } = useApiCourseSource(courseId);
+  const assessments = useAssessmentList({ courseId });
   const back = base === "/teacher" ? "/teacher/subjects" : "/school/courses";
 
   if (state.error instanceof ApiError && state.error.status === 404)
@@ -30,6 +36,7 @@ export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base:
 
   // Every action checks the user's role permissions, teachers included (spec section 10).
   const canEdit = editableSession && !!me?.can(["modules.create", "modules.update", "modules.delete", "content.create", "content.update", "content.delete", "content.publish"]);
+  const canCreateAssessment = editableSession && !!me?.can("assessments.create");
   const todo = lessons.total - lessons.complete;
 
   return (
@@ -53,20 +60,59 @@ export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base:
         }
       />
       <SessionBanner />
-      <div className="space-y-3">
-        {lessons.total > 0 && (
-          <p className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
-            <Target className="size-4 text-primary" />
-            {todo === 0
-              ? `Every lesson has learning outcomes and indicators (${lessons.total} lessons).`
-              : `${todo} of ${lessons.total} lessons still need learning outcomes and indicators — add them with Edit on each lesson.`}
-            <span className="text-xs">Students don&apos;t see these.</span>
-          </p>
-        )}
-        <ModuleList course={course} mode={canEdit ? "edit" : "view"} itemHref={(it) => `${base}/courses/${course.id}/items/${it.id}`} />
-        <ClassLibraryNote courseId={course.id} subjectName={course.subjectName} level={course.classLevel} />
-      </div>
+      <Suspense>
+        <UrlTabs
+          tabs={[
+            { value: "content", label: "Content" },
+            { value: "assessments", label: assessments.state.pending ? "Assessments" : `Assessments (${assessments.rows.length})` },
+          ]}
+        >
+          {(tab) =>
+            tab === "assessments" ? (
+              <CourseAssessments courseId={course.id} base={base} canCreate={canCreateAssessment} source={assessments} />
+            ) : (
+              <div className="space-y-3">
+                {lessons.total > 0 && (
+                  <p className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+                    <Target className="size-4 text-primary" />
+                    {todo === 0
+                      ? `Every lesson has learning outcomes and indicators (${lessons.total} lessons).`
+                      : `${todo} of ${lessons.total} lessons still need learning outcomes and indicators — add them with Edit on each lesson.`}
+                    <span className="text-xs">Students don&apos;t see these.</span>
+                  </p>
+                )}
+                <ModuleList course={course} mode={canEdit ? "edit" : "view"} itemHref={(it) => `${base}/courses/${course.id}/items/${it.id}`} />
+                <ClassLibraryNote courseId={course.id} subjectName={course.subjectName} level={course.classLevel} />
+              </div>
+            )
+          }
+        </UrlTabs>
+      </Suspense>
     </>
+  );
+}
+
+/** The course's assignments, quizzes and assessments, and the links to make new ones. */
+function CourseAssessments({ courseId, base, canCreate, source }: { courseId: string; base: "/teacher" | "/school"; canCreate: boolean; source: ReturnType<typeof useAssessmentList> }) {
+  const router = useRouter();
+  if (source.state.pending || source.state.error) return <PageLoading state={source.state} />;
+  return (
+    <div className="space-y-3">
+      {canCreate && (
+        <div className="flex flex-wrap justify-end gap-2">
+          <LinkButton variant="outline" href={`/teacher/assessments/new?course=${courseId}&type=assignment`}>
+            <NotebookPen /> New assignment
+          </LinkButton>
+          <LinkButton variant="outline" href={`/teacher/assessments/new?course=${courseId}&type=quiz`}>
+            <CircleHelp /> New quiz
+          </LinkButton>
+          <LinkButton href={`/teacher/assessments/new?course=${courseId}&type=test`}>
+            <Plus /> New assessment
+          </LinkButton>
+        </div>
+      )}
+      <AssessmentsTable rows={source.rows} info={source.info} onRowClick={(a) => router.push(`${base}/assessments/${a.id}`)} />
+    </div>
   );
 }
 

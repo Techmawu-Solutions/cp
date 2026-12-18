@@ -837,6 +837,8 @@ export interface Question {
   /** Picture for each option (mcq, multi_select), parallel to `options`; an option may be picture-only. */
   optionImages?: (string | null)[];
   pairs?: { left: string; right: string }[];
+  /** On the server: the stored picture behind `image`, sent back to keep it (a new picture is sent as a data URL). */
+  imageFileId?: ID;
 }
 
 export interface Assessment {

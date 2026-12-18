@@ -84,3 +84,13 @@ export function InlineUsername({ userId, schoolId, className }: { userId: ID | u
   if (!username) return null;
   return <span className={cn("font-mono text-[11px] text-muted-foreground", className)}> · {username}</span>;
 }
+
+/** A student's name with their username underneath, from the server's rows (no demo record to look up). */
+export function NamedStudent({ name, username, className, nameClassName, usernameClassName }: { name: string; username?: string | null; className?: string; nameClassName?: string; usernameClassName?: string }) {
+  return (
+    <span className={cn("inline-block min-w-0 leading-tight", className)}>
+      <span className={cn("block truncate font-medium", nameClassName)}>{name}</span>
+      <Username value={username ?? undefined} className={usernameClassName} />
+    </span>
+  );
+}

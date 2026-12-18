@@ -127,6 +127,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET assessments: the session's assessments; a teacher's own courses only. Filter with `course_id` and `type` */
+        get: operations["assessment.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses/{course}/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST courses/{course}/assessments: a new assessment with its questions, as a draft or published (`publish`) */
+        post: operations["assessment.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessments/{assessment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET assessments/{assessment}: with its questions and their answers */
+        get: operations["assessment.show"];
+        /** PUT assessments/{assessment}: the whole form again. Refused once students have handed work in */
+        put: operations["assessment.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessments/{assessment}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST assessments/{assessment}/publish: a draft goes to students */
+        post: operations["assessment.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessments/{assessment}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST assessments/{assessment}/close: no more work is taken; what's missing counts as zero in the gradebook */
+        post: operations["assessment.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessments/{assessment}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET assessments/{assessment}/results: everyone registered for the course, with their work if any */
+        get: operations["assessment.results"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/video-attempts/{attempt}/review": {
         parameters: {
             query?: never;
@@ -2763,6 +2866,73 @@ export interface components {
             sessions: components["schemas"]["AcademicSessionResource"][];
         };
         /**
+         * AssessmentRequest
+         * @description POST courses/{course}/assessments and PUT assessments/{assessment}: the
+         *     builder's whole form (cp BuilderValues). A question's `image` and each of
+         *     `option_images` is a new picture as a data URL, a kept picture's file id,
+         *     or null.
+         */
+        AssessmentRequest: {
+            title: string;
+            description?: string | null;
+            /** @enum {string} */
+            type: "quiz" | "assignment" | "test" | "project" | "examination";
+            total_marks?: number | null;
+            duration_minutes?: number | null;
+            /** Format: date-time */
+            due_at: string;
+            shuffle_questions: boolean;
+            shuffle_options: boolean;
+            publish: boolean;
+            questions: {
+                /** @enum {string} */
+                type: "mcq" | "multi_select" | "true_false" | "fill_blank" | "numeric" | "matching" | "ordering" | "drag_words" | "short_answer" | "long_answer" | "essay" | "file";
+                prompt?: string | null;
+                marks: number;
+                options?: (string | null)[] | null;
+                answer?: string | null;
+                answers?: (string | null)[] | null;
+                distractors?: (string | null)[] | null;
+                tolerance?: number | null;
+                /** @description A new picture as a data URL, a kept picture's file id, or null. */
+                image?: string | null;
+                image_alt?: string | null;
+                option_images?: (string | null)[] | null;
+                pairs?: {
+                    left: string;
+                    right: string;
+                }[] | null;
+            }[];
+        };
+        /** AssessmentResource */
+        AssessmentResource: {
+            id: string;
+            session_id: string;
+            course_id: string;
+            course_title: string;
+            subject_id: string;
+            class_id: string;
+            teacher_id: string;
+            teacher_name: string;
+            title: string;
+            description: string | null;
+            /** @enum {string} */
+            type: "quiz" | "assignment" | "test" | "project" | "examination";
+            total_marks: number;
+            duration_minutes: number | null;
+            due_at: string;
+            /** @enum {string} */
+            status: "draft" | "published" | "closed";
+            shuffle_questions: boolean;
+            shuffle_options: boolean;
+            scorm_content_id: string | null;
+            question_count: number;
+            submitted_count: number;
+            graded_count: number;
+            created_at: string | null;
+            questions?: components["schemas"]["QuestionResource"][];
+        };
+        /**
          * AttemptRequest
          * @description A student's answer: POST video-interactions/{interaction}/attempts. Only the
          *     answer itself is accepted; anything else the client sends (is_correct,
@@ -3534,6 +3704,32 @@ export interface components {
             completed_at: string | null;
             last_activity_at: string;
         };
+        /** QuestionResource */
+        QuestionResource: {
+            id: string;
+            /** @enum {string} */
+            type: "mcq" | "multi_select" | "true_false" | "fill_blank" | "numeric" | "matching" | "ordering" | "drag_words" | "short_answer" | "long_answer" | "essay" | "file";
+            prompt: string;
+            marks: number;
+            options: string[] | null;
+            answer: string | null;
+            answers: string[] | null;
+            distractors: string[] | null;
+            tolerance: number | null;
+            image: {
+                file_id: string;
+                url: string | null;
+            } | null;
+            image_alt: string | null;
+            option_images: ({
+                file_id: string;
+                url: string | null;
+            } | null)[] | null;
+            pairs: {
+                left: string;
+                right: string;
+            }[] | null;
+        };
         /**
          * ResetPasswordRequest
          * @description POST auth/reset-password: from a reset link or an invitation.
@@ -4293,6 +4489,216 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "assessment.index": {
+        parameters: {
+            query?: {
+                course_id?: string | null;
+                type?: "quiz" | "assignment" | "test" | "project" | "examination" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AssessmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssessmentResource"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "assessment.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentRequest"];
+            };
+        };
+        responses: {
+            /** @description `AssessmentResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssessmentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "assessment.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assessment ID */
+                assessment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AssessmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssessmentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "assessment.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assessment ID */
+                assessment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentRequest"];
+            };
+        };
+        responses: {
+            /** @description `AssessmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssessmentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "assessment.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assessment ID */
+                assessment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AssessmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssessmentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "assessment.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assessment ID */
+                assessment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AssessmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssessmentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "assessment.results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assessment ID */
+                assessment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            student: {
+                                id: string;
+                                name: string;
+                                student_number: string;
+                                username: string;
+                            };
+                            submission: {
+                                id: string;
+                                submitted_at: string;
+                                score: number | null;
+                                /** @enum {string} */
+                                status: "submitted" | "graded" | "late";
+                                feedback: string | null;
+                                graded_at: string | null;
+                                file_name: string | null;
+                                has_text: boolean;
+                                marks_count: number;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "attempt.review": {
