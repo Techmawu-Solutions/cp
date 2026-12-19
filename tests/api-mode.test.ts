@@ -85,6 +85,14 @@ describe("which pages run on the server", () => {
     assert.ok(pageOnServer("/messages", parseDataSource("api:identity")));
     assert.ok(pageOnServer("/messages/", parseDataSource("api:school")));
     assert.ok(!pageOnServer("/messages", new Set()));
+    // Forums belong to a school's courses: on the server with the school's area (spec section 41.3).
+    const school = parseDataSource("api:school");
+    assert.ok(pageOnServer("/forums", school));
+    assert.ok(pageOnServer("/forums/Q291cnNlOjE", school));
+    assert.ok(pageOnServer("/forums/Q291cnNlOjE/Rm9ydW1UaHJlYWQ6Mg", school));
+    assert.ok(!pageOnServer("/forums/a/b/c", school));
+    assert.ok(!pageOnServer("/forums", parseDataSource("api:identity")));
+    assert.ok(!pageOnServer("/forums", new Set()));
   });
 
   test("users, roles, permissions and the audit log run on the server with the schools; a school's audit log with its area", () => {

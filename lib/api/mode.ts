@@ -60,6 +60,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
   if (areas.size > 0 && path === "/settings") return true;
   // Everyone's chats (spec section 41.2): the server decides who may write to whom.
   if (areas.size > 0 && path === "/messages") return true;
+  // Class and subject forums (spec section 41.3): each course's own, for its class and teacher.
+  if (areas.has("school") && /^\/forums(\/[^/]+(\/[^/]+)?)?$/.test(path)) return true;
   if (areas.has("schools")) {
     // The dashboard (a Country Administrator's too), the list, Add School, the import and a school's own page; the Email Outbox.
     if (path === "/super-admin/dashboard" || path === "/super-admin/emails" || path === "/super-admin/sms" || path === "/super-admin/push") return true;

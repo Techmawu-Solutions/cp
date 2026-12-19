@@ -4903,5 +4903,14 @@
 "Each time needs a day, a start and an end.":"Chaque créneau doit avoir un jour, un début et une fin.",
 "Each time must end after it starts.":"Chaque créneau doit se terminer après son début.",
 "Two times on the same day overlap.":"Deux créneaux du même jour se chevauchent.",
-"Set 21 times at most.":"Définissez 21 créneaux au maximum."
+"Set 21 times at most.":"Définissez 21 créneaux au maximum.",
+"Your thread wasn't posted. Try again.":"Votre sujet n'a pas été publié. Réessayez.",
+"Your reply wasn't posted. Try again.":"Votre réponse n'a pas été publiée. Réessayez.",
+"Only the class and its teacher can post in this forum.":"Seuls la classe et son enseignant peuvent publier dans ce forum.",
+"Write a reply first.":"Écrivez d'abord une réponse.",
+"Only the teacher can pin or lock threads.":"Seul l'enseignant peut épingler ou verrouiller les sujets.",
+"Only a question has an answer to accept.":"Seule une question a une réponse à accepter.",
+"Only whoever asked, or the teacher, can accept an answer.":"Seul l'auteur de la question, ou l'enseignant, peut accepter une réponse.",
+"Pick one of the replies in this thread.":"Choisissez l'une des réponses de ce sujet.",
+"Only the teacher, or whoever wrote it, can delete this.":"Seul l'enseignant, ou son auteur, peut supprimer ceci."
 }

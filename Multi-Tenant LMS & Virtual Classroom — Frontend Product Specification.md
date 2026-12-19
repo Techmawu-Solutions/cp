@@ -2879,6 +2879,17 @@ Forum features:
 - Mark thread as question and accept an answer
 - Unread indicators
 
+### 41.3.1 On the platform's server
+
+The working version keeps forums on the platform's server, which applies the rules above to every request:
+
+- **Who:** students registered for the class and subject take part; the course's teacher moderates; school staff who may view courses read every forum in their school, and moderate (pin, lock, delete) when they may also change courses. Only the class and its teacher start threads and reply. Parents don't see class forums.
+- **Unread:** a thread is new to someone until they open it after its last reply. Opening a thread, or replying, marks it read. The Forums list counts new threads per forum, and a teacher's dashboard shows their busiest forums with Forum activity.
+- **Questions:** whoever asked, or a moderator, accepts one reply as the answer. Deleting that reply leaves the question unanswered.
+- **Replies** tell whoever started the thread, in their notifications and by push where they turned it on.
+- **Updates:** the Forums list, a forum and an open thread are read again every 30 seconds.
+- A forum shows its 300 most recently active threads, pinned ones first. A closed session's forums stay readable but take nothing new.
+
 
 ### Live class alerts
 
@@ -4693,3 +4704,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Push notifications on real data**: on the server, each notification in a person's bell also goes as a push notification to every phone or computer where they turned on Device notifications in Preferences, even with Katon360 Classroom closed, in their language. **Preferences now runs on the server**: Email alerts are saved to the account; Device notifications registers this browser, and Send a test reports how many devices got it. Signing out removes the browser. A new **Push Log** under System lists every push per device with its status. Push uses the browser makers' push services, which are the same in every country. | 41, 64 |
 | Dec 2026 | **Messages on real data**: chats, replies, reactions, pins, files, read ticks, mute and hide run on the platform's server. Chats and the open chat are read again every few seconds, and the top bar's message icon shows the unread count. Presence, calls and meetings come with live connections. Platform staff can message school administrators in their countries. Writing in a chat marks what came before as read | 41.2 |
 | Dec 2026 | **Meetings on real data**: asking for a meeting, the free times from a member of staff's meeting hours, accepting, declining, suggesting another time and cancelling run on the platform's server, which checks clashes and tells the other person. Joining an online meeting waits for live connections | 41.2.4 |
+| Dec 2026 | **Forums on real data**: class and subject forums, threads, replies, accepted answers, pin, lock, delete and unread threads run on the platform's server for the students registered for each course, its teacher and school staff. A reply tells whoever started the thread. The teacher's dashboard shows Forum activity | 41.3, 41.3.1 |

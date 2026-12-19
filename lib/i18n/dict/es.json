@@ -4903,5 +4903,14 @@
 "Each time needs a day, a start and an end.":"Cada horario necesita un día, un inicio y un final.",
 "Each time must end after it starts.":"Cada horario debe terminar después de empezar.",
 "Two times on the same day overlap.":"Dos horarios del mismo día se superponen.",
-"Set 21 times at most.":"Defina 21 horarios como máximo."
+"Set 21 times at most.":"Defina 21 horarios como máximo.",
+"Your thread wasn't posted. Try again.":"Su tema no se publicó. Inténtelo de nuevo.",
+"Your reply wasn't posted. Try again.":"Su respuesta no se publicó. Inténtelo de nuevo.",
+"Only the class and its teacher can post in this forum.":"Solo la clase y su profesor pueden publicar en este foro.",
+"Write a reply first.":"Escriba primero una respuesta.",
+"Only the teacher can pin or lock threads.":"Solo el profesor puede fijar o bloquear temas.",
+"Only a question has an answer to accept.":"Solo una pregunta tiene una respuesta que aceptar.",
+"Only whoever asked, or the teacher, can accept an answer.":"Solo quien preguntó, o el profesor, puede aceptar una respuesta.",
+"Pick one of the replies in this thread.":"Elija una de las respuestas de este tema.",
+"Only the teacher, or whoever wrote it, can delete this.":"Solo el profesor, o quien lo escribió, puede eliminar esto."
 }

@@ -1195,6 +1195,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/forums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET forums: the forums the reader can open in the session, with their thread, post and unread counts */
+        get: operations["forum.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/forums/{course}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET forums/{course}: one forum's threads, pinned and most recently active first (300 at most) */
+        get: operations["forum.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/forums/{course}/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST forums/{course}/threads: starts a thread. A question can later have an accepted answer */
+        post: operations["forum.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/forum-threads/{forumThread}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET forum-threads/{forumThread}: a thread with its replies, oldest first. Opening it doesn't mark it read: POST its read */
+        get: operations["forum.thread"];
+        put?: never;
+        post?: never;
+        /** DELETE forum-threads/{forumThread}: removes the thread and its replies (the teacher, or whoever started it) */
+        delete: operations["forum.destroy"];
+        options?: never;
+        head?: never;
+        /** PATCH forum-threads/{forumThread}: pins or locks it (the teacher, or staff who may change courses) */
+        patch: operations["forum.update"];
+        trace?: never;
+    };
+    "/v1/forum-threads/{forumThread}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST forum-threads/{forumThread}/read: the reader has seen the thread as it is now */
+        post: operations["forum.read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/forum-threads/{forumThread}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST forum-threads/{forumThread}/posts: replies. Whoever started the thread is told */
+        post: operations["forum.reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/forum-threads/{forumThread}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT forum-threads/{forumThread}/answer: marks a reply as the answer to a question (whoever asked, or the teacher) */
+        put: operations["forum.answer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/forum-posts/{forumPost}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE forum-posts/{forumPost}: removes a reply (the teacher, or whoever wrote it) */
+        delete: operations["forum.destroyPost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/courses/{course}/gradebook": {
         parameters: {
             query?: never;
@@ -8440,6 +8578,432 @@ export interface operations {
                         data: components["schemas"]["FileResource"];
                     };
                 };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "forum.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            course: {
+                                id: string;
+                                title: string;
+                            };
+                            subject: {
+                                id: string;
+                                name: string;
+                                color: string;
+                            };
+                            class: {
+                                id: string;
+                                name: string;
+                            };
+                            role: string;
+                            threads: number;
+                            posts: number;
+                            unread: number;
+                            last_activity_at: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "forum.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            course: {
+                                id: string;
+                                title: string;
+                            };
+                            subject: {
+                                name: string;
+                                color: string;
+                            };
+                            class: {
+                                name: string;
+                            };
+                            teacher: {
+                                name: string;
+                            };
+                            members: number;
+                            role: string;
+                            writable: boolean;
+                            can_post: boolean;
+                            can_moderate: boolean;
+                            threads: {
+                                id: string;
+                                title: string;
+                                excerpt: string;
+                                author: {
+                                    id: string;
+                                    name: string;
+                                    username: string;
+                                    avatar_color: string;
+                                    teacher: boolean;
+                                };
+                                pinned: boolean;
+                                locked: boolean;
+                                is_question: boolean;
+                                answered: boolean;
+                                replies: number;
+                                unread: boolean;
+                                created_at: string;
+                                last_activity_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "forum.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    body: string;
+                    is_question?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            body: string;
+                            author: {
+                                id: string;
+                                name: string;
+                                username: string;
+                                avatar_color: string;
+                                teacher: boolean;
+                            };
+                            pinned: boolean;
+                            locked: boolean;
+                            is_question: boolean;
+                            accepted_post_id: string | null;
+                            created_at: string;
+                            last_activity_at: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "forum.thread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The forum thread ID */
+                forumThread: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            thread: {
+                                id: string;
+                                title: string;
+                                body: string;
+                                author: {
+                                    id: string;
+                                    name: string;
+                                    username: string;
+                                    avatar_color: string;
+                                    teacher: boolean;
+                                };
+                                pinned: boolean;
+                                locked: boolean;
+                                is_question: boolean;
+                                accepted_post_id: string | null;
+                                created_at: string;
+                                last_activity_at: string;
+                            };
+                            course: {
+                                id: string;
+                                title: string;
+                                subject: string;
+                                class: string;
+                            };
+                            role: string;
+                            writable: boolean;
+                            can_reply: boolean;
+                            can_moderate: boolean;
+                            can_accept: boolean;
+                            posts: {
+                                id: string;
+                                body: string;
+                                author: {
+                                    id: string;
+                                    name: string;
+                                    username: string;
+                                    avatar_color: string;
+                                    teacher: boolean;
+                                };
+                                created_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "forum.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The forum thread ID */
+                forumThread: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "forum.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The forum thread ID */
+                forumThread: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    pinned?: boolean;
+                    locked?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            pinned: boolean;
+                            locked: boolean;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "forum.read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The forum thread ID */
+                forumThread: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "forum.reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The forum thread ID */
+                forumThread: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            body: string;
+                            author: {
+                                id: string;
+                                name: string;
+                                username: string;
+                                avatar_color: string;
+                                teacher: boolean;
+                            };
+                            created_at: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "forum.answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The forum thread ID */
+                forumThread: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    post_id: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            accepted_post_id: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "forum.destroyPost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The forum post ID */
+                forumPost: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             404: components["responses"]["ModelNotFoundException"];
         };

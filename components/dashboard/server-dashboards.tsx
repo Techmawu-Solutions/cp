@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Activity, AlertTriangle, ArrowRight, BookMarked, BookOpen, CalendarClock, ClipboardCheck, Clock, Globe, HardDrive, Layers, NotebookPen, Plus, Rocket, School, Upload, UserCheck, Users, UserSquare2 } from "lucide-react";
+import { Activity, AlertTriangle, ArrowRight, BookMarked, BookOpen, CalendarClock, ClipboardCheck, Clock, Globe, HardDrive, Layers, MessagesSquare, NotebookPen, Plus, Rocket, School, Upload, UserCheck, Users, UserSquare2 } from "lucide-react";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/common/page-header";
@@ -18,15 +18,16 @@ import { GradePill } from "@/components/assessment/gradebook";
 import { dayLabel, monthLabel, useApiPlatformOverview, useApiRecentActivity, useApiSchoolOverview, useApiTeaching, type ApiPlatformOverview } from "@/lib/api/dashboards";
 import { labelWord } from "@/lib/data/geography";
 import { loadState } from "@/lib/sources/load";
+import { useForums } from "@/lib/sources/forums";
 import { useLearningSource } from "@/lib/sources/learning";
 import { useStudentWork } from "@/lib/sources/student-work";
 import { useCurrentUser, useScope } from "@/lib/session";
-import { fmtAgo, fmtBytes, fmtCompact, fmtNumber, greeting } from "@/lib/helpers";
+import { fmtAgo, fmtBytes, fmtCompact, fmtNumber, greeting, plural } from "@/lib/helpers";
 
 /**
  * The role dashboards on the platform's server (cp spec sections 9.2, 12, 14,
  * 28 and 30). Everything shown is real; cards for what the server doesn't do
- * yet (live classes, attendance, announcements, forums) are left out rather
+ * yet (live classes, attendance, announcements) are left out rather
  * than filled with sample figures.
  */
 
@@ -473,8 +474,34 @@ export function ServerTeacherDashboard() {
             )}
           </CardContent>
         </Card>
+
+        <ForumActivity />
       </div>
     </>
+  );
+}
+
+/** The teacher's busiest forums, new threads and replies first (spec section 41.3). */
+function ForumActivity() {
+  const { forums } = useForums();
+  const busy = [...forums].filter((f) => f.threads > 0).sort((a, b) => b.unread - a.unread || (b.lastActivity ?? "").localeCompare(a.lastActivity ?? "")).slice(0, 5);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <MessagesSquare className="size-4" /> Forum activity
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {busy.map((f) => (
+          <Link key={f.courseId} href={`/forums/${f.courseId}`} className="flex items-center gap-2 rounded-md p-1.5 text-sm hover:bg-muted">
+            <span className="flex-1 truncate">{f.title}</span>
+            {f.unread > 0 ? <span className="text-xs font-medium text-primary">{f.unread} new</span> : <span className="text-xs text-muted-foreground">{plural(f.threads, "thread")}</span>}
+          </Link>
+        ))}
+        {busy.length === 0 && <p className="text-sm text-muted-foreground">No forum posts yet.</p>}
+      </CardContent>
+    </Card>
   );
 }
 

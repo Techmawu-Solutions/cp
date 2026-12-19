@@ -1,6 +1,5 @@
 "use client";
 
-import { InlineUsername } from "@/components/common/student-name";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CheckCircle2, Lock, LockOpen, Pin, PinOff, ShieldAlert, Trash2 } from "lucide-react";
@@ -14,59 +13,52 @@ import { EmptyState } from "@/components/common/empty-state";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { RichText } from "@/components/common/rich-text";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { useStore } from "@/lib/store";
-import { useRecordSessionOpen } from "@/components/academic/session-banner";
+import { PageLoading } from "@/components/api/load-state";
+import { AuthorUsername } from "@/components/forum/author-username";
 import { useCurrentUser } from "@/lib/session";
-import { forumRoleFor, markThreadRead, replyToThread } from "@/lib/communication";
+import { useForumThread, type ForumAuthor } from "@/lib/sources/forums";
 import { fmtAgo, plural } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
-import type { ForumThread } from "@/lib/types";
 
 export default function ThreadPage() {
   const { courseId, threadId } = useParams<{ courseId: string; threadId: string }>();
-  const db = useStore();
   const me = useCurrentUser();
   const router = useRouter();
+  const view = useForumThread(courseId, threadId);
   const [reply, setReply] = useState("");
+  const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState<{ kind: "thread" | "post"; id: string } | null>(null);
 
-  const course = db.courses.find((c) => c.id === courseId);
-  const thread = db.forumThreads.find((t) => t.id === threadId && t.courseId === courseId);
-  const role = forumRoleFor(db, me, course);
-  // A closed session's forums stay readable but take no new posts or changes (spec section 6.5).
-  const sessionOpen = useRecordSessionOpen(course?.sessionId);
-
+  // Seen once it has loaded, and again whenever it changes while open.
+  const { thread, markRead } = view;
+  const seen = thread ? `${thread.id}:${view.posts.length}` : "";
   useEffect(() => {
-    if (thread && me && role) markThreadRead(thread, me.user.id);
-  }, [thread, me, role]);
+    if (seen && !view.denied) markRead();
+    // markRead changes with every render; what matters is what has been seen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seen, view.denied]);
 
   if (!me) return null;
-  if (!course || !role) return <EmptyState icon={ShieldAlert} title="You can't view this forum" description="Forums are private to their class and subject." action={<Button onClick={() => router.push("/forums")}>Back to forums</Button>} className="mt-10" />;
-  if (!thread) return <EmptyState title="Thread not found" description="It may have been removed by the teacher." action={<Button onClick={() => router.push(`/forums/${courseId}`)}>Back to forum</Button>} className="mt-10" />;
+  if (view.state.pending || view.state.error) return <PageLoading state={view.state} />;
+  if (view.denied) return <EmptyState icon={ShieldAlert} title="You can't view this forum" description="Forums are private to their class and subject." action={<Button onClick={() => router.push("/forums")}>Back to forums</Button>} className="mt-10" />;
+  if (view.missing || !thread) return <EmptyState title="Thread not found" description="It may have been removed by the teacher." action={<Button onClick={() => router.push(`/forums/${courseId}`)}>Back to forum</Button>} className="mt-10" />;
 
-  const moderator = sessionOpen && (role === "moderator" || (role === "observer" && me.can("courses.update")));
-  const posts = db.forumPosts.filter((p) => p.threadId === thread.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const user = (id: string) => db.users.find((u) => u.id === id);
-  const isTeacher = (id: string) => user(id)?.roleId === "role_teacher";
-  const subject = db.subjects.find((s) => s.id === course.subjectId);
-  const cls = db.classes.find((c) => c.id === course.classId);
-  const canReply = sessionOpen && role !== "observer" && !thread.locked;
-  const update = (patch: Partial<ForumThread>) => useStore.getState().update("forumThreads", thread.id, patch);
+  const { posts, writable, canModerate: moderator } = view;
+  const forumName = `${view.subjectName} — ${view.className}`;
 
-  const renderPost = ({ id, authorId, body, createdAt, original }: { id: string; authorId: string; body: string; createdAt: string; original?: boolean }) => {
-    const author = user(authorId);
+  const renderPost = ({ id, author, body, createdAt, original }: { id: string; author: ForumAuthor; body: string; createdAt: string; original?: boolean }) => {
     const accepted = thread.acceptedPostId === id;
     return (
       <Card key={id} className={cn(accepted && "ring-2 ring-emerald-500/50")}>
         <CardContent className="flex gap-3">
-          <UserAvatar name={author?.name ?? "?"} color={author?.avatarColor} size="sm" />
+          <UserAvatar name={author.name} color={author.avatarColor} size="sm" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-medium">
-                {author?.name}
-                <InlineUsername userId={author?.id} schoolId={course.schoolId} />
+                {author.name}
+                <AuthorUsername author={author} schoolId={view.schoolId} />
               </span>
-              {isTeacher(authorId) && <Badge variant="secondary">Teacher</Badge>}
+              {author.teacher && <Badge variant="secondary">Teacher</Badge>}
               {accepted && (
                 <Badge className="gap-1 bg-emerald-600 text-white">
                   <CheckCircle2 /> Accepted answer
@@ -78,12 +70,12 @@ export default function ThreadPage() {
               <RichText text={body} />
             </div>
             <div className="mt-2 flex flex-wrap gap-1">
-              {!original && thread.isQuestion && sessionOpen && (moderator || thread.authorId === me.user.id) && !accepted && (
-                <Button size="xs" variant="ghost" onClick={() => (update({ acceptedPostId: id }), toast.success("Marked as the answer"))}>
+              {!original && view.canAccept && !accepted && (
+                <Button size="xs" variant="ghost" onClick={async () => (await view.accept(id)) && toast.success("Marked as the answer")}>
                   <CheckCircle2 /> Accept answer
                 </Button>
               )}
-              {sessionOpen && (moderator || authorId === me.user.id) && (
+              {view.canDelete(author.id) && (
                 <Button size="xs" variant="ghost" className="text-destructive" onClick={() => setDeleting({ kind: original ? "thread" : "post", id })}>
                   <Trash2 /> Delete
                 </Button>
@@ -98,7 +90,7 @@ export default function ThreadPage() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: "Forums", href: "/forums" }, { label: `${subject?.name} — ${cls?.name}`, href: `/forums/${course.id}` }, { label: thread.title }]}
+        breadcrumbs={[{ label: "Forums", href: "/forums" }, { label: forumName, href: `/forums/${courseId}` }, { label: thread.title }]}
         title={
           <span className="flex flex-wrap items-center gap-2">
             {thread.pinned && <Pin className="size-5 text-primary" />}
@@ -109,10 +101,10 @@ export default function ThreadPage() {
         actions={
           moderator && (
             <>
-              <Button variant="outline" size="sm" onClick={() => (update({ pinned: !thread.pinned }), toast.success(thread.pinned ? "Unpinned" : "Pinned to top"))}>
+              <Button variant="outline" size="sm" onClick={async () => (await view.setPinned(!thread.pinned)) && toast.success(thread.pinned ? "Unpinned" : "Pinned to top")}>
                 {thread.pinned ? <PinOff /> : <Pin />} {thread.pinned ? "Unpin" : "Pin"}
               </Button>
-              <Button variant="outline" size="sm" onClick={() => (update({ locked: !thread.locked }), toast.success(thread.locked ? "Thread unlocked" : "Thread locked"))}>
+              <Button variant="outline" size="sm" onClick={async () => (await view.setLocked(!thread.locked)) && toast.success(thread.locked ? "Thread unlocked" : "Thread locked")}>
                 {thread.locked ? <LockOpen /> : <Lock />} {thread.locked ? "Unlock" : "Lock"}
               </Button>
             </>
@@ -120,25 +112,28 @@ export default function ThreadPage() {
         }
       />
       <div className="mx-auto max-w-3xl space-y-3">
-        {renderPost({ id: thread.id, authorId: thread.authorId, body: thread.body, createdAt: thread.createdAt, original: true })}
+        {renderPost({ id: thread.id, author: thread.author, body: thread.body, createdAt: thread.createdAt, original: true })}
         {posts.length > 0 && <p className="px-1 pt-2 text-xs font-medium text-muted-foreground">{plural(posts.length, "reply", "replies")}</p>}
         {posts.map((p) => renderPost(p))}
-        {canReply ? (
+        {view.canReply ? (
           <Card>
             <CardContent>
               <form
                 className="space-y-2"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   if (!reply.trim()) return;
-                  replyToThread(thread, me.user.id, reply);
+                  setSending(true);
+                  const done = await view.reply(reply);
+                  setSending(false);
+                  if (!done) return;
                   setReply("");
                   toast.success("Reply posted");
                 }}
               >
                 <Textarea rows={3} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Write a reply…" />
                 <div className="flex justify-end">
-                  <Button type="submit" disabled={!reply.trim()}>
+                  <Button type="submit" disabled={!reply.trim() || sending}>
                     Post reply
                   </Button>
                 </div>
@@ -146,7 +141,7 @@ export default function ThreadPage() {
             </CardContent>
           </Card>
         ) : (
-          <p className="rounded-lg border bg-muted/40 px-3 py-2 text-center text-sm text-muted-foreground">{!sessionOpen ? "This forum is from a closed academic session, so it's read-only." : thread.locked ? "This thread is locked by the teacher." : "Only the class and its teacher can reply."}</p>
+          <p className="rounded-lg border bg-muted/40 px-3 py-2 text-center text-sm text-muted-foreground">{!writable ? "This forum is from a closed academic session, so it's read-only." : thread.locked ? "This thread is locked by the teacher." : "Only the class and its teacher can reply."}</p>
         )}
       </div>
       <ConfirmDialog
@@ -156,15 +151,12 @@ export default function ThreadPage() {
         description={deleting?.kind === "thread" ? "The thread and all its replies will be removed." : "This reply will be removed."}
         destructive
         confirmLabel="Delete"
-        onConfirm={() => {
-          const st = useStore.getState();
+        onConfirm={async () => {
           if (deleting?.kind === "thread") {
-            st.removeWhere("forumPosts", (p) => p.threadId === thread.id);
-            st.remove("forumThreads", thread.id);
-            router.push(`/forums/${course.id}`);
+            if (!(await view.deleteThread())) return;
+            router.push(`/forums/${courseId}`);
           } else if (deleting) {
-            st.remove("forumPosts", deleting.id);
-            if (thread.acceptedPostId === deleting.id) st.update("forumThreads", thread.id, { acceptedPostId: undefined });
+            if (!(await view.deletePost(deleting.id))) return;
           }
           toast.success("Deleted");
         }}
