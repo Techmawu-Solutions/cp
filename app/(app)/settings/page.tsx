@@ -9,9 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/common/page-header";
 import { useUi } from "@/lib/ui-store";
-import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
-import { devicePermission, requestDevicePermission, showDeviceNotification, type DevicePermission } from "@/lib/device-notifications";
+import { useNotificationChoices } from "@/lib/sources/notification-prefs";
+import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 /** Personal preferences (spec section 64 screen 53). */
@@ -68,11 +68,7 @@ interface InstallPromptEvent extends Event {
 
 function NotificationPrefs() {
   const me = useCurrentUser();
-  const update = useStore((s) => s.update);
-  const deviceAlerts = useUi((s) => s.deviceAlerts);
-  const setDeviceAlerts = useUi((s) => s.setDeviceAlerts);
-  // The app shell renders pages only after hydrating in the browser, so window is available here.
-  const [permission, setPermission] = useState<DevicePermission>(devicePermission);
+  const choices = useNotificationChoices();
   const [install, setInstall] = useState<InstallPromptEvent | null>(null);
   const [standalone] = useState(() => window.matchMedia("(display-mode: standalone)").matches);
 
@@ -86,25 +82,45 @@ function NotificationPrefs() {
   }, []);
 
   if (!me) return null;
-  const hasEmail = /\S+@\S+\.\S+/.test(me.user.email ?? "");
-  const emailOn = me.user.emailNotifications !== false;
-  const deviceOn = deviceAlerts && permission === "granted";
+  const { email, device, server } = choices;
+  const permission = device.permission;
+  const deviceOn = device.on;
+  const problem = (e: unknown) => toast.error(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
+
+  const toggleEmail = (on: boolean) =>
+    email.set(on).then(
+      () => toast.success(on ? "Email alerts on" : "Email alerts off"),
+      (e) => problem(e),
+    );
 
   const toggleDevice = async (on: boolean) => {
-    if (!on) return setDeviceAlerts(false);
-    const p = permission === "granted" ? "granted" : await requestDevicePermission();
-    setPermission(p);
-    if (p === "granted") {
-      setDeviceAlerts(true);
-      toast.success("Device notifications are on");
-    } else toast.error(p === "unsupported" ? "This browser doesn't support notifications" : "Notifications are blocked — allow them in your browser's site settings");
+    try {
+      const outcome = await device.set(on);
+      if (outcome === "on") toast.success("Device notifications are on");
+      else if (outcome === "off" && server) toast.success("Device notifications are off on this device");
+      else if (outcome === "unsupported") toast.error("This browser doesn't support notifications");
+      else if (outcome === "denied") toast.error("Notifications are blocked — allow them in your browser's site settings");
+    } catch (e) {
+      problem(e);
+    }
+  };
+
+  const sendTest = async () => {
+    try {
+      const result = await choices.test();
+      if (result === null) return;
+      if (result.failed === 0) toast.success(result.sent === 1 ? "Test sent to your device" : `Test sent to your ${result.sent} devices`);
+      else toast.error(`Sent to ${result.sent} of ${result.sent + result.failed} devices. Turn device notifications off and on again where it didn't arrive.`);
+    } catch (e) {
+      problem(e);
+    }
   };
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Notifications</CardTitle>
-        <CardDescription>How we tell you when a live class starts. You always get an in-app notification too.</CardDescription>
+        <CardDescription>{server ? "How we tell you about new work, grades and live classes. You always get a notification in the app too." : "How we tell you when a live class starts. You always get an in-app notification too."}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <label className="flex items-center justify-between gap-4">
@@ -112,10 +128,10 @@ function NotificationPrefs() {
             <Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <span>
               <span className="block text-sm font-medium">Email alerts</span>
-              <span className="text-xs text-muted-foreground">{hasEmail ? <>Sent to {me.user.email}</> : "Your account has no email address. Ask your school to add one."}</span>
+              <span className="text-xs text-muted-foreground">{email.available ? <>Sent to {me.user.email}</> : "Your account has no email address. Ask your school to add one."}</span>
             </span>
           </span>
-          <Switch checked={hasEmail && emailOn} disabled={!hasEmail} onCheckedChange={(on) => (update("users", me.user.id, { emailNotifications: on }), toast.success(on ? "Email alerts on" : "Email alerts off"))} />
+          <Switch checked={email.on} disabled={!email.available} onCheckedChange={(on) => void toggleEmail(on)} />
         </label>
         <label className="flex items-center justify-between gap-4">
           <span className="flex gap-3">
@@ -123,15 +139,23 @@ function NotificationPrefs() {
             <span>
               <span className="block text-sm font-medium">Device notifications</span>
               <span className="text-xs text-muted-foreground">
-                {permission === "unsupported" ? "Not supported in this browser. On iPhone, add Katon360 Classroom to your Home Screen first." : permission === "denied" ? "Blocked in your browser's site settings." : "Pop-up alerts on this phone or computer, even when Katon360 Classroom is in the background."}
+                {permission === "unsupported"
+                  ? "Not supported in this browser. On iPhone, add Katon360 Classroom to your Home Screen first."
+                  : permission === "unavailable"
+                    ? "Not available yet: the platform hasn't set up device notifications."
+                    : permission === "denied"
+                      ? "Blocked in your browser's site settings."
+                      : server
+                        ? "Pop-up alerts on this phone or computer, even when Katon360 Classroom is closed."
+                        : "Pop-up alerts on this phone or computer, even when Katon360 Classroom is in the background."}
               </span>
             </span>
           </span>
-          <Switch checked={deviceOn} disabled={permission === "unsupported"} onCheckedChange={toggleDevice} />
+          <Switch checked={deviceOn} disabled={permission === "unsupported" || permission === "unavailable" || device.busy} onCheckedChange={(on) => void toggleDevice(on)} />
         </label>
         <div className="flex flex-wrap gap-2 border-t pt-4">
           {deviceOn && (
-            <Button variant="outline" size="sm" onClick={() => showDeviceNotification({ title: "Test notification", body: "Live class alerts will look like this.", href: "/notifications", tag: "test" })}>
+            <Button variant="outline" size="sm" onClick={() => void sendTest()}>
               <BellRing /> Send a test
             </Button>
           )}

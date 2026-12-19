@@ -1879,6 +1879,58 @@ CREATE TABLE sms_providers (
   CONSTRAINT sms_providers_updated_by FOREIGN KEY (updated_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- The phones and browsers that take push notifications (BACKEND_PLAN.md section
+-- 13; spec section 41). A browser registers its Web Push subscription when its
+-- user turns on device notifications: `token` is the push service's address,
+-- which must be at a known push service (Google, Mozilla, Apple, Microsoft),
+-- with the browser's keys for encrypting what is sent. The mobile app's FCM
+-- tokens (Phase 9) go in the same table. A token belongs to one person: when
+-- someone else signs in on that browser and turns notifications on, it moves
+-- to them. A push service saying the address is gone deletes the row.
+CREATE TABLE device_tokens (
+  id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id      BIGINT UNSIGNED NOT NULL,
+  platform     ENUM('web','android','ios') NOT NULL,
+  provider     ENUM('webpush','fcm') NOT NULL,
+  token        TEXT NOT NULL,                  -- web push: the subscription's endpoint; fcm: the registration token
+  token_hash   CHAR(64) NOT NULL,              -- SHA-256 of token, so one browser is stored once
+  p256dh       VARCHAR(120) NULL,              -- web push: the browser's public key
+  auth_secret  VARCHAR(40) NULL,               -- web push: the browser's auth secret
+  label        VARCHAR(120) NULL,              -- what the person sees, e.g. "Chrome on Windows"
+  created_at   DATETIME NULL,
+  last_seen_at DATETIME NULL,
+  UNIQUE KEY device_tokens_hash_uq (token_hash),
+  KEY device_tokens_user_idx (user_id),
+  CONSTRAINT device_tokens_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Every push notification sent, one row per device (BACKEND_PLAN.md section 13):
+-- the bell's notification, in the person's language, sent to each of their
+-- devices. `failure` says why one didn't go. Rows stay when a device is
+-- removed (signing out removes that browser).
+CREATE TABLE push_outbox (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id         BIGINT UNSIGNED NULL,
+  school_id       BIGINT UNSIGNED NULL,
+  device_token_id BIGINT UNSIGNED NULL,
+  platform        ENUM('web','android','ios') NOT NULL,
+  device_label    VARCHAR(120) NULL,              -- the device's name when sent, kept after the device is removed
+  kind            ENUM('assignment','quiz','material','live_upcoming','live_starting','graded','announcement','recording','meeting','system') NOT NULL,
+  title           VARCHAR(255) NOT NULL,
+  body            VARCHAR(500) NOT NULL,
+  href            VARCHAR(500) NULL,
+  status          ENUM('queued','sent','failed') NOT NULL DEFAULT 'queued',
+  failure         VARCHAR(255) NULL,
+  queued_at       DATETIME NOT NULL,
+  sent_at         DATETIME NULL,
+  KEY push_outbox_status_idx (status, queued_at),
+  KEY push_outbox_user_idx (user_id),
+  KEY push_outbox_school_idx (school_id, queued_at),
+  CONSTRAINT push_outbox_user   FOREIGN KEY (user_id)         REFERENCES users (id)         ON DELETE SET NULL,
+  CONSTRAINT push_outbox_school FOREIGN KEY (school_id)       REFERENCES schools (id)       ON DELETE SET NULL,
+  CONSTRAINT push_outbox_device FOREIGN KEY (device_token_id) REFERENCES device_tokens (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Direct messages (spec section 41.2). Participants always share a school.
 CREATE TABLE conversations (
   id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

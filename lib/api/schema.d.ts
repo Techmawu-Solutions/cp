@@ -903,6 +903,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your devices that take push notifications, most recently used first */
+        get: operations["device.index"];
+        put?: never;
+        /** Registers this browser's push subscription (`PushSubscription.toJSON()`): its endpoint and keys */
+        post: operations["device.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/devices/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends a test notification to each of your devices now */
+        post: operations["device.test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/devices/{deviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stops push notifications to one of your devices */
+        delete: operations["device.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/files": {
         parameters: {
             query?: never;
@@ -1533,6 +1585,27 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * PATCH me/preferences: your own notification choices (cp Preferences).
+         *     `email_notifications` turns notification emails on or off; the bell
+         *     always gets them
+         */
+        patch: operations["me.preferences"];
         trace?: never;
     };
     "/v1/notifications": {
@@ -2476,6 +2549,23 @@ export interface paths {
         put?: never;
         /** POST interaction-sets/{set}/progress */
         post: operations["progress.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/push-outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The push log, newest first */
+        get: operations["push.log"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4264,6 +4354,7 @@ export interface components {
             phone: string | null;
             locale: string;
             timezone: string | null;
+            email_notifications: boolean;
             avatar_color: string;
             role: {
                 id: string;
@@ -4300,6 +4391,8 @@ export interface components {
                 maintenance_mode: boolean;
                 mooc_recommendations: boolean;
             };
+            /** @description The key a browser subscribes to push notifications with; null while push isn't set up on the server. */
+            web_push_key: string | null;
         };
         /**
          * OnboardSchoolRequest
@@ -7267,6 +7360,140 @@ export interface operations {
             };
         };
     };
+    "device.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            platform: string;
+                            label: string | null;
+                            created_at: string | null;
+                            last_seen_at: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "device.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    endpoint: string;
+                    keys: {
+                        p256dh: string;
+                        auth: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            platform: string;
+                            label: string | null;
+                            created_at: string | null;
+                            last_seen_at: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "device.test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sent: number;
+                            failed: number;
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "device.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     "file.store": {
         parameters: {
             query?: never;
@@ -8793,6 +9020,35 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "me.preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    email_notifications: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "notification.index": {
@@ -10958,6 +11214,58 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "push.log": {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "queued" | "sent" | "failed";
+                kind?: "assignment" | "quiz" | "material" | "live_upcoming" | "live_starting" | "graded" | "announcement" | "recording" | "meeting" | "system";
+                school_id?: string;
+                per_page?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            user: {
+                                name: string;
+                                username: string | null;
+                            } | null;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            } | null;
+                            device: string | null;
+                            platform: string;
+                            kind: string;
+                            title: string;
+                            body: string;
+                            status: string;
+                            failure: string | null;
+                            queued_at: string;
+                            sent_at: string | null;
+                        }[];
+                        meta: {
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "role.permissions": {

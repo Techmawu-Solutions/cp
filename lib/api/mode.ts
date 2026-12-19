@@ -56,9 +56,11 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
   const path = pathname.replace(/\/+$/, "") || "/";
   // Everyone's notifications (spec section 41).
   if (areas.size > 0 && path === "/notifications") return true;
+  // Everyone's Preferences: email alerts and this device's push notifications.
+  if (areas.size > 0 && path === "/settings") return true;
   if (areas.has("schools")) {
     // The dashboard (a Country Administrator's too), the list, Add School, the import and a school's own page; the Email Outbox.
-    if (path === "/super-admin/dashboard" || path === "/super-admin/emails" || path === "/super-admin/sms") return true;
+    if (path === "/super-admin/dashboard" || path === "/super-admin/emails" || path === "/super-admin/sms" || path === "/super-admin/push") return true;
     if (/^\/super-admin\/schools(\/[^/]+)?$/.test(path)) return true;
     // Users, administrators, roles and permissions, the audit log (spec sections 9.2 and 50) and Platform Settings (section 4).
     if (/^\/super-admin\/(users|administrators|country-administrators|roles|permissions|role-assignments|audit-logs|settings)$/.test(path)) return true;

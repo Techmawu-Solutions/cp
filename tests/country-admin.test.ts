@@ -61,7 +61,7 @@ describe("pages a country administrator may open", () => {
   });
 
   test("never the platform-wide pages, whatever permissions the role is given", () => {
-    for (const p of ["/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/settings", "/super-admin/emails", "/super-admin/sms", "/super-admin/users", "/super-admin/country-administrators", "/super-admin/catalogue", "/super-admin/content", "/super-admin/vacation", "/super-admin/analytics/countries"]) {
+    for (const p of ["/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/settings", "/super-admin/emails", "/super-admin/sms", "/super-admin/push", "/super-admin/users", "/super-admin/country-administrators", "/super-admin/catalogue", "/super-admin/content", "/super-admin/vacation", "/super-admin/analytics/countries"]) {
       assert.ok(!open(p), p);
     }
   });

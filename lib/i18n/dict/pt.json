@@ -4869,5 +4869,17 @@
 "{0}'s SMS partner":"Parceiro de SMS de {0}",
 "{0}'s SMS partner saved":"Parceiro de SMS de {0} guardado",
 "A short text through {0}'s SMS partner, to check its keys and sender. It is not kept in the SMS Log.":"Uma mensagem curta pelo parceiro de SMS de {0}, para verificar as chaves e o remetente. Não fica no registo de SMS.",
-"Saved, ending {0}. Leave empty to keep it.":"Guardada, termina em {0}. Deixe vazio para a manter."
+"Saved, ending {0}. Leave empty to keep it.":"Guardada, termina em {0}. Deixe vazio para a manter.",
+"Device":"Dispositivo",
+"Device notifications are off on this device":"As notificações estão desligadas neste dispositivo",
+"How we tell you about new work, grades and live classes. You always get a notification in the app too.":"Como o avisamos de novos trabalhos, notas e aulas ao vivo. Recebe sempre também uma notificação na aplicação.",
+"No push notifications sent yet":"Ainda não foram enviadas notificações push",
+"Not available yet: the platform hasn't set up device notifications.":"Ainda não disponível: a plataforma ainda não configurou as notificações no dispositivo.",
+"Notification":"Notificação",
+"Notifications sent to people's phones and computers, one row per device, newest first.":"Notificações enviadas para telemóveis e computadores, uma linha por dispositivo, as mais recentes primeiro.",
+"Pop-up alerts on this phone or computer, even when Katon360 Classroom is closed.":"Alertas neste telemóvel ou computador, mesmo com o Katon360 Classroom fechado.",
+"Push Log":"Registo de notificações push",
+"They appear here once people turn on device notifications under Preferences.":"Aparecem aqui quando as pessoas ligarem as notificações no dispositivo em Preferências.",
+"Sent to {0} of {1} devices. Turn device notifications off and on again where it didn't arrive.":"Enviada para {0} de {1} dispositivos. Desligue e volte a ligar as notificações onde não chegou.",
+"Test sent to your {0} devices":"Teste enviado para os seus {0} dispositivos"
 }

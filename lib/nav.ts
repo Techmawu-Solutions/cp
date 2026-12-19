@@ -1,5 +1,6 @@
 import { requiredPermissions } from "@/lib/route-permissions";
 import { outsideCountry } from "@/lib/country-scope";
+import { API_MODE } from "@/lib/api/mode";
 import {
   BarChart3,
   Sparkles,
@@ -180,6 +181,8 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Audit Logs", href: "/super-admin/audit-logs" },
         { label: "Email Outbox", href: "/super-admin/emails" },
         { label: "SMS Log", href: "/super-admin/sms" },
+        // Push notifications are sent only on the server; the demo shows them from the page.
+        ...(API_MODE ? [{ label: "Push Log", href: "/super-admin/push" }] : []),
         { label: "Settings", href: "/super-admin/settings" },
       ],
     },

@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import type { components } from "@/lib/api/schema";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { API_MODE } from "@/lib/api/mode";
+import { forgetPushBeforeSignOut } from "@/lib/api/push";
 import type { Role, User } from "@/lib/types";
 import type { Portal } from "@/lib/session";
 
@@ -48,6 +49,8 @@ export async function answerChallenge(challenge: string, answer: { code?: string
 
 export async function signOut(client: QueryClient): Promise<void> {
   try {
+    // While still signed in: this browser stops taking this person's push notifications.
+    await forgetPushBeforeSignOut();
     await unwrap(api.POST("/v1/auth/logout"));
   } finally {
     // The next person to sign in here doesn't start inside the school this one had open.
@@ -112,6 +115,7 @@ export function currentUserFrom(me: Me) {
     countryId: countryScope ?? undefined,
     status: "active",
     avatarColor: me.avatar_color,
+    emailNotifications: me.email_notifications,
   };
   const permissions = new Set(me.permissions);
   return {

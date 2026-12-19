@@ -4869,5 +4869,17 @@
 "{0}'s SMS partner":"Partenaire SMS de {0}",
 "{0}'s SMS partner saved":"Partenaire SMS de {0} enregistré",
 "A short text through {0}'s SMS partner, to check its keys and sender. It is not kept in the SMS Log.":"Un court SMS par le partenaire SMS de {0}, pour vérifier ses clés et son expéditeur. Il n'est pas gardé dans le journal des SMS.",
-"Saved, ending {0}. Leave empty to keep it.":"Enregistrée, se termine par {0}. Laissez vide pour la garder."
+"Saved, ending {0}. Leave empty to keep it.":"Enregistrée, se termine par {0}. Laissez vide pour la garder.",
+"Device":"Appareil",
+"Device notifications are off on this device":"Les notifications sont désactivées sur cet appareil",
+"How we tell you about new work, grades and live classes. You always get a notification in the app too.":"Comment nous vous informons des nouveaux travaux, des notes et des cours en direct. Vous recevez toujours aussi une notification dans l'application.",
+"No push notifications sent yet":"Aucune notification push envoyée pour l'instant",
+"Not available yet: the platform hasn't set up device notifications.":"Pas encore disponible : la plateforme n'a pas encore configuré les notifications sur appareil.",
+"Notification":"Notification",
+"Notifications sent to people's phones and computers, one row per device, newest first.":"Notifications envoyées aux téléphones et ordinateurs, une ligne par appareil, les plus récentes d'abord.",
+"Pop-up alerts on this phone or computer, even when Katon360 Classroom is closed.":"Alertes sur ce téléphone ou cet ordinateur, même quand Katon360 Classroom est fermé.",
+"Push Log":"Journal des notifications push",
+"They appear here once people turn on device notifications under Preferences.":"Elles apparaissent ici dès que des personnes activent les notifications sur appareil dans Préférences.",
+"Sent to {0} of {1} devices. Turn device notifications off and on again where it didn't arrive.":"Envoyée à {0} appareils sur {1}. Désactivez puis réactivez les notifications là où elle n'est pas arrivée.",
+"Test sent to your {0} devices":"Test envoyé à vos {0} appareils"
 }

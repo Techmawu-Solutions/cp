@@ -75,6 +75,10 @@ describe("which pages run on the server", () => {
     assert.ok(!pageOnServer("/super-admin/emails", parseDataSource("api:school")));
     assert.ok(pageOnServer("/super-admin/sms", schools));
     assert.ok(!pageOnServer("/super-admin/sms", parseDataSource("api:school")));
+    assert.ok(pageOnServer("/super-admin/push", schools));
+    // Preferences (email alerts, device notifications) run on the server for everyone signed in.
+    assert.ok(pageOnServer("/settings", parseDataSource("api:school")));
+    assert.ok(!pageOnServer("/settings", new Set()));
     assert.ok(!pageOnServer("/notifications", parseDataSource(undefined)));
   });
 
@@ -198,6 +202,8 @@ describe("the signed-in account", () => {
     email: "kofi@techmawu.com",
     username: "kboateng",
     phone: null,
+    email_notifications: false,
+    web_push_key: null,
     locale: "en",
     timezone: null,
     avatar_color: "#0ea5e9",
@@ -216,6 +222,8 @@ describe("the signed-in account", () => {
     assert.equal(user.portal, "super-admin");
     assert.equal(user.countryScope, "gh");
     assert.equal(user.user.countryId, "gh");
+    // The email alerts switch on Preferences reads the account's own choice.
+    assert.equal(user.user.emailNotifications, false);
     assert.equal(user.roles[0]!.system, true);
     assert.equal(user.roles[0]!.scope, "platform");
     assert.ok(user.can("schools.create"));

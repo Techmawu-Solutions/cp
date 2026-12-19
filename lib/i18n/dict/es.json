@@ -4869,5 +4869,17 @@
 "{0}'s SMS partner":"Proveedor de SMS de {0}",
 "{0}'s SMS partner saved":"Proveedor de SMS de {0} guardado",
 "A short text through {0}'s SMS partner, to check its keys and sender. It is not kept in the SMS Log.":"Un mensaje corto a través del proveedor de SMS de {0}, para comprobar sus claves y su remitente. No se guarda en el registro de SMS.",
-"Saved, ending {0}. Leave empty to keep it.":"Guardada, termina en {0}. Déjelo vacío para conservarla."
+"Saved, ending {0}. Leave empty to keep it.":"Guardada, termina en {0}. Déjelo vacío para conservarla.",
+"Device":"Dispositivo",
+"Device notifications are off on this device":"Las notificaciones están desactivadas en este dispositivo",
+"How we tell you about new work, grades and live classes. You always get a notification in the app too.":"Cómo le avisamos de nuevos trabajos, calificaciones y clases en vivo. Siempre recibe también una notificación en la aplicación.",
+"No push notifications sent yet":"Aún no se han enviado notificaciones push",
+"Not available yet: the platform hasn't set up device notifications.":"Aún no disponible: la plataforma no ha configurado las notificaciones en el dispositivo.",
+"Notification":"Notificación",
+"Notifications sent to people's phones and computers, one row per device, newest first.":"Notificaciones enviadas a teléfonos y computadoras, una fila por dispositivo, las más recientes primero.",
+"Pop-up alerts on this phone or computer, even when Katon360 Classroom is closed.":"Alertas en este teléfono o computadora, incluso con Katon360 Classroom cerrado.",
+"Push Log":"Registro de notificaciones push",
+"They appear here once people turn on device notifications under Preferences.":"Aparecen aquí cuando las personas activan las notificaciones en el dispositivo en Preferencias.",
+"Sent to {0} of {1} devices. Turn device notifications off and on again where it didn't arrive.":"Enviada a {0} de {1} dispositivos. Desactive y vuelva a activar las notificaciones donde no llegó.",
+"Test sent to your {0} devices":"Prueba enviada a sus {0} dispositivos"
 }
