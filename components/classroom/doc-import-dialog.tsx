@@ -14,6 +14,8 @@ export interface CourseFile {
   title: string;
   url: string;
   fileName: string;
+  /** On the platform's server: fetches a short-lived address for the file when it's picked. */
+  resolve?: () => Promise<string>;
 }
 
 type Picked = { name: string; kind: "pdf"; doc: Awaited<ReturnType<typeof openPdf>>; pages: number } | { name: string; kind: "image"; source: Blob | string };
@@ -204,7 +206,13 @@ export function DocImportDialog({
                 <ul className="max-h-48 space-y-1 overflow-y-auto">
                   {courseFiles.map((f) => (
                     <li key={f.url}>
-                      <button type="button" disabled={!!loading} onClick={() => void pick(f.fileName, f.url)} className="flex w-full items-center gap-2 rounded-md border px-2.5 py-2 text-left text-sm hover:bg-muted">
+                      <button type="button" disabled={!!loading} onClick={() => void (async () => {
+                          try {
+                            await pick(f.fileName, f.resolve ? await f.resolve() : f.url);
+                          } catch {
+                            setError(`${f.fileName} couldn't be opened.`);
+                          }
+                        })()} className="flex w-full items-center gap-2 rounded-md border px-2.5 py-2 text-left text-sm hover:bg-muted">
                         {isPdf(f.fileName) ? <FileText className="size-4 shrink-0 text-red-600" /> : <ImageIcon className="size-4 shrink-0 text-blue-600" />}
                         <span className="min-w-0 flex-1 truncate">{f.title}</span>
                         <span className="shrink-0 text-xs text-muted-foreground">{f.fileName}</span>

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { uid } from "@/lib/helpers";
 import type { BoardPage, Stroke } from "@/lib/types";
 import type { SharedVideo } from "@/lib/shared-video";
+import type { StageTransport } from "@/lib/live/stage-transport";
+import type { Sender } from "@/lib/live/use-livekit-room";
 
 // Whiteboard items and pages are stored with saved flip charts, so their types live in lib/types.
 export type { BoardPage, Stroke, StrokeKind } from "@/lib/types";
@@ -147,7 +149,13 @@ const upsert = (strokes: Stroke[], s: Stroke) => {
   return next;
 };
 
-export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: string; selfId: string; isHost: boolean; lesson?: { title: string; body: string } | null }) {
+const isMsg = (v: unknown): v is Msg => typeof v === "object" && v !== null && typeof (v as { k?: unknown }).k === "string";
+
+/**
+ * `transport` carries the stage on the platform's video service (cpback Phase
+ * 6d); null while it connects. Left out, the prototype's tab relay is used.
+ */
+export function useStageSync({ liveId, selfId, isHost, lesson, transport }: { liveId: string; selfId: string; isHost: boolean; lesson?: { title: string; body: string } | null; transport?: StageTransport | null }) {
   const storeKey = `classroom-stage:${liveId}`;
   const [state, setState] = useState<StageState>(() => {
     if (!isHost) return EMPTY;
@@ -166,12 +174,12 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
   const [frame, setFrame] = useState<string | null>(null);
   const [laser, setLaser] = useState<Laser | null>(null);
   const laserTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [simulated, setSimulated] = useState(() => !isHost && typeof BroadcastChannel === "undefined");
+  const [simulated, setSimulated] = useState(() => !isHost && transport === undefined && typeof BroadcastChannel === "undefined");
   const [hostConnected, setHostConnected] = useState(isHost);
   /** The teacher's device left the class (e.g. their connection dropped); they come back as host. */
   const [hostLeft, setHostLeft] = useState(false);
   const [ended, setEnded] = useState(false);
-  const channel = useRef<BroadcastChannel | null>(null);
+  const sendRef = useRef<((m: Msg, to?: string[]) => void) | null>(null);
   const heardHost = useRef(false);
   const stateRef = useRef(state);
   const onRequest = useRef<(from: string, req: BreakoutRequest) => void>(() => {});
@@ -186,20 +194,27 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
     }
   }, [state, isHost, storeKey]);
 
-  const post = useCallback((m: Msg) => channel.current?.postMessage(m), []);
+  const post = useCallback((m: Msg) => sendRef.current?.(m), []);
 
   // ------------------------------------------------------------ channel
   useEffect(() => {
-    if (typeof BroadcastChannel === "undefined") return;
-    const ch = new BroadcastChannel(`katon360-classroom-live:${liveId}`);
-    channel.current = ch;
-    ch.onmessage = (e: MessageEvent<Msg>) => {
-      const m = e.data;
+    // On the platform's video service, nothing is sent until the room is connected.
+    if (transport === null) return;
+    if (!transport && typeof BroadcastChannel === "undefined") return;
+    const ch = transport ? null : new BroadcastChannel(`katon360-classroom-live:${liveId}`);
+    const send = (m: Msg, to?: string[]) => (transport ? (m.k === "laser" ? transport.sendLossy(m) : transport.send(m, to)) : ch!.postMessage(m));
+    sendRef.current = send;
+    // `from` is null for the prototype's tabs. In a real room only the teacher sets the stage, and a
+    // student's writing counts only where they may draw: on the class board when allowed, or in their group's room.
+    const handle = (m: Msg, from: Sender | null) => {
+      if (from && from.identity === selfId) return;
+      const fromHost = !from || from.role === "host";
+      const st = stateRef.current;
       if (m.k === "hello") {
         // A late joiner asks for the current stage; only the teacher answers.
-        if (isHost) ch.postMessage({ k: "state", state: forStudents(stateRef.current) } satisfies Msg);
+        if (isHost) send({ k: "state", state: forStudents(st) }, from ? [from.identity] : undefined);
       } else if (m.k === "state") {
-        if (isHost) return;
+        if (isHost || !fromHost) return;
         heardHost.current = true;
         setSimulated(false);
         setHostConnected(true);
@@ -207,18 +222,26 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
         setState(m.state);
         if (m.state.mode !== "screen") setFrame(null);
       } else if (m.k === "stroke") {
+        if (from && !fromHost && (m.stroke.by !== from.identity || !(m.room ? roomOf(st.breakout, from.identity)?.id === m.room : canDraw(st.drawers, from.identity)))) return;
         setState((s) => applyStroke(s, m.pageId, m.stroke, m.room));
       } else if (m.k === "undo") {
+        if (from && !fromHost) {
+          const list = m.room ? (st.breakout?.boards[m.room] ?? []) : (st.pages.find((p) => p.id === m.pageId)?.strokes ?? []);
+          if (list.find((x) => x.id === m.id)?.by !== from.identity) return;
+        }
         setState((s) => removeStroke(s, m.pageId, m.id, m.room));
       } else if (m.k === "bo") {
-        if (isHost) onRequest.current(m.from, m.req);
+        if (isHost && (!from || from.role === "member")) onRequest.current(from ? from.identity : m.from, m.req);
+      } else if (!fromHost) {
+        return;
       } else if (m.k === "frame") {
         if (!isHost) setFrame(m.data);
       } else if (m.k === "handover") {
         // The teacher joined from another device or browser: the new session takes over the board as it was.
-        if (!isHost) return;
+        // (The video service closes the older session itself.)
+        if (!isHost || transport) return;
         setState(m.state);
-        ch.postMessage({ k: "state", state: forStudents(m.state) } satisfies Msg);
+        send({ k: "state", state: forStudents(m.state) });
       } else if (m.k === "laser") {
         if (isHost) return;
         setLaser(m.at);
@@ -237,20 +260,26 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
         setFrame(null);
       }
     };
-    if (isHost) ch.postMessage({ k: "state", state: forStudents(stateRef.current) } satisfies Msg);
-    else ch.postMessage({ k: "hello", from: selfId } satisfies Msg);
-    // No teacher tab answered: a simulated teacher runs the stage for this student.
-    const fallback = isHost ? undefined : setTimeout(() => !heardHost.current && setSimulated(true), 1500);
-    const bye = () => isHost && ch.postMessage({ k: "bye" } satisfies Msg);
+    let stop: () => void;
+    if (transport) stop = transport.listen((raw, from) => isMsg(raw) && handle(raw, from));
+    else {
+      ch!.onmessage = (e: MessageEvent<Msg>) => handle(e.data, null);
+      stop = () => ch!.close();
+    }
+    if (isHost) send({ k: "state", state: forStudents(stateRef.current) });
+    else send({ k: "hello", from: selfId });
+    // No teacher tab answered: a simulated teacher runs the stage for this student (prototype only).
+    const fallback = isHost || transport ? undefined : setTimeout(() => !heardHost.current && setSimulated(true), 1500);
+    const bye = () => isHost && !transport && send({ k: "bye" });
     window.addEventListener("pagehide", bye);
     return () => {
       clearTimeout(fallback);
       bye();
       window.removeEventListener("pagehide", bye);
-      ch.close();
-      channel.current = null;
+      stop();
+      sendRef.current = null;
     };
-  }, [liveId, isHost, selfId]);
+  }, [liveId, isHost, selfId, transport]);
 
   // ------------------------------------------------------------ teacher actions (broadcast the whole stage)
   const commit = useCallback(
@@ -421,11 +450,12 @@ export function useStageSync({ liveId, selfId, isHost, lesson }: { liveId: strin
   /** Teacher ended the class: tell every student's screen. */
   // Its own short-lived channel: the teacher's page may already have left the room when this is sent.
   const announceEnded = useCallback(() => {
+    if (transport) return transport.send({ k: "ended" } satisfies Msg);
     if (typeof BroadcastChannel === "undefined") return;
     const ch = new BroadcastChannel(`katon360-classroom-live:${liveId}`);
     ch.postMessage({ k: "ended" } satisfies Msg);
     ch.close();
-  }, [liveId]);
+  }, [liveId, transport]);
 
   // ------------------------------------------------------------ simulated teacher (student demo with no teacher tab)
   useEffect(() => {

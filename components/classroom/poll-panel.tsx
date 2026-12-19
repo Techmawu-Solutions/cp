@@ -8,7 +8,7 @@ import type { ClassroomApi } from "@/components/classroom/use-classroom";
 import { cn } from "@/lib/utils";
 
 /** Live polls (spec section 32 teaching). */
-export function PollPanel({ room, isHost, selfId }: { room: ClassroomApi; isHost: boolean; selfId: string }) {
+export function PollPanel({ room, isHost, selfId }: { room: Pick<ClassroomApi, "polls" | "createPoll" | "closePoll" | "vote">; isHost: boolean; selfId: string }) {
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", ""]);
   const [creating, setCreating] = useState(false);

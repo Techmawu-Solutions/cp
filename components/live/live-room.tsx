@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Hand, LayoutGrid, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, PictureInPicture2, Pin, PinOff, Send, Smile, UserX, Users, Video, VideoOff, Volume2, X } from "lucide-react";
+import { BarChart3, BookOpenText, Boxes, Clapperboard, Hand, LayoutGrid, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, PictureInPicture2, Pin, PinOff, Presentation, Send, Smile, UserX, Users, Video, VideoOff, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { refused } from "@/components/live/api-live";
+import { HostStageDialogs, useApiStage } from "@/components/live/api-stage";
 import { useLiveActions, type LiveRow } from "@/lib/api/live";
 import { attachTrack, type LiveKitRoom, type Person } from "@/lib/live/use-livekit-room";
 import { fmtTime } from "@/lib/helpers";
@@ -31,13 +32,15 @@ function TrackVideo({ person, screen, className, videoRef }: { person: Person; s
   return <video ref={el} autoPlay playsInline muted className={cn("size-full bg-black", screen ? "object-contain" : "object-cover", !screen && person.isLocal && "-scale-x-100", className)} />;
 }
 
-/** Plays everyone else's sound: their microphones and shared screens' audio. */
-export function RoomAudio({ room }: { room: LiveKitRoom }) {
+/** Plays everyone else's sound: their microphones and shared screens' audio (in a breakout group, only the group's). */
+export function RoomAudio({ room, only }: { room: LiveKitRoom; only?: Set<string> | null }) {
   return (
     <>
-      {room.tracks.audio.map((t) => (
-        <AudioTrack key={t.sid} track={t.track} />
-      ))}
+      {room.tracks.audio
+        .filter((t) => !only || only.has(t.identity))
+        .map((t) => (
+          <AudioTrack key={t.sid} track={t.track} />
+        ))}
     </>
   );
 }
@@ -100,12 +103,17 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
   const host = live.my_role === "host";
   const [view, setView] = useState<"speaker" | "gallery">("speaker");
   const [pinned, setPinned] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"people" | "chat" | "host" | null>(host ? "host" : null);
+  const [panel, setPanel] = useState<"people" | "chat" | "host" | "polls" | "breakout" | null>(host ? "host" : null);
+  // The main stage (spec section 32): the whiteboard, presenting, a video for everyone, polls, breakout rooms.
+  const s = useApiStage(live, room);
+  const [presentOpen, setPresentOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const content = s.board ?? s.shared;
   const [removing, setRemoving] = useState<Person | null>(null);
   const [seenChat, setSeenChat] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const mainVideo = useRef<HTMLVideoElement>(null);
-  const visible = room.people.filter((p) => p.role !== "observer");
+  const visible = room.people.filter((p) => p.role !== "observer" && (!s.only || s.only.has(p.identity)));
   const main = mainOf(visible, pinned);
   const unread = panel === "chat" ? 0 : Math.max(0, room.chat.length - seenChat);
   const raised = visible.filter((p) => p.hand).length;
@@ -157,6 +165,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <RoomAudio room={room} only={s.only} />
       <div className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[1fr_auto]">
         <div ref={stage} className="relative flex min-h-0 flex-col gap-3 bg-slate-950">
           {room.audioBlocked && (
@@ -165,7 +174,21 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
             </button>
           )}
           {room.state === "reconnecting" && <p className="rounded-lg bg-amber-500/15 px-3 py-2 text-center text-sm text-amber-200">Your connection dropped. Reconnecting…</p>}
-          {view === "speaker" && main ? (
+          {s.banner}
+          {s.takeover ? (
+            <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl bg-slate-900">{s.takeover}</div>
+          ) : content ? (
+            <>
+              <div className="relative min-h-64 flex-1 overflow-hidden rounded-2xl bg-black">{content}</div>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {visible.map((p) => (
+                  <div key={p.identity} className="w-36 shrink-0">
+                    <Tile p={p} actions={hostMenu(p)} />
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : view === "speaker" && main ? (
             <>
               <div className="relative min-h-64 flex-1 overflow-hidden rounded-2xl bg-black">
                 {main.screen || main.person.camera ? (
@@ -220,6 +243,8 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
             {panel === "host" && side}
             {panel === "people" && <PeoplePanel room={room} visible={visible} hostMenu={hostMenu} host={host} raised={raised} />}
             {panel === "chat" && <ChatPanel room={room} host={host} />}
+            {panel === "polls" && <section className="dark flex min-h-0 flex-1 flex-col rounded-2xl bg-slate-900 ring-1 ring-white/10">{s.pollPanel}</section>}
+            {panel === "breakout" && host && <section className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-2xl bg-white text-slate-900 ring-1 ring-white/10">{s.breakoutSetup(() => setPanel(null))}</section>}
           </aside>
         )}
       </div>
@@ -258,6 +283,26 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
             </DropdownMenu>
           </>
         )}
+        {host && (
+          <>
+            <Button variant={s.whiteboard ? "secondary" : "outline"} size="sm" onClick={s.toggleBoard}>
+              <Presentation /> <span className="hidden sm:inline">{s.whiteboard ? "Hide board" : "Whiteboard"}</span>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setPresentOpen(true)}>
+              <BookOpenText /> <span className="hidden sm:inline">Present</span>
+            </Button>
+            <Button variant={s.media ? "secondary" : "outline"} size="sm" onClick={() => (s.media ? s.stopVideo() : setVideoOpen(true))}>
+              <Clapperboard /> <span className="hidden sm:inline">{s.media ? "Stop video" : "Play video"}</span>
+            </Button>
+            <Button variant={s.breakoutOpen || panel === "breakout" ? "secondary" : "outline"} size="sm" onClick={() => (s.breakoutOpen ? (s.leaveRoomView(), setPanel(null)) : openPanel("breakout"))}>
+              <Boxes /> <span className="hidden sm:inline">{s.breakoutOpen ? "All rooms" : "Breakouts"}</span>
+            </Button>
+          </>
+        )}
+        <Button variant={panel === "polls" ? "secondary" : "outline"} size="sm" onClick={() => openPanel("polls")}>
+          <BarChart3 /> <span className="hidden sm:inline">Polls</span>
+          {s.openPoll && <span className="size-2 rounded-full bg-blue-400" />}
+        </Button>
         <Button variant="outline" size="sm" onClick={() => setView(view === "speaker" ? "gallery" : "speaker")}>
           <LayoutGrid /> <span className="hidden sm:inline">{view === "speaker" ? "Gallery" : "Speaker"}</span>
         </Button>
@@ -281,6 +326,12 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
           </Button>
         )}
       </footer>
+      {!host && s.openPoll && panel !== "polls" && (
+        <button onClick={() => openPanel("polls")} className="fixed bottom-20 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-medium shadow-lg">
+          <BarChart3 className="size-4 shrink-0" /> <span className="truncate">New poll: <span data-no-translate>{s.openPoll.question.slice(0, 40)}</span></span>
+        </button>
+      )}
+      {host && <HostStageDialogs live={live} s={s} presentOpen={presentOpen} setPresentOpen={setPresentOpen} videoOpen={videoOpen} setVideoOpen={setVideoOpen} onShareScreen={room.can.screen ? () => void room.toggleScreen() : undefined} />}
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}

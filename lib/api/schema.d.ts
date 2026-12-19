@@ -2176,6 +2176,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/live-classes/{live}/breakouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST live-classes/{live}/breakouts: the host closed a breakout round; it is kept for the class report */
+        post: operations["liveClass.breakout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/live-classes/{live}/end": {
         parameters: {
             query?: never;
@@ -12292,6 +12309,37 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "liveClass.breakout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The live ID */
+                live: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    started_at: string;
+                    group_count: number;
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "liveClass.end": {
         parameters: {
             query?: never;
@@ -12713,6 +12761,11 @@ export interface operations {
                             breaks: {
                                 from: string;
                                 to: string;
+                            }[];
+                            breakouts: {
+                                from: string;
+                                to: string;
+                                groups: number;
                             }[];
                             students: {
                                 id: string;

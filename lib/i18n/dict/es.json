@@ -5209,5 +5209,11 @@
 "Recording isn't set up on this platform yet, so live classes aren't recorded.":"La grabación aún no está configurada en esta plataforma, así que las clases en vivo no se graban.",
 "The recording couldn't be opened":"No se pudo abrir la grabación",
 "Try again in a moment.":"Vuelva a intentarlo en un momento.",
-"Views":"Visualizaciones"
+"Views":"Visualizaciones",
+"Students see and hear it in their own player, in step with yours.":"Los estudiantes lo ven y lo oyen en su propio reproductor, al mismo tiempo que usted.",
+"Tap Whiteboard to show them again.":"Toque Pizarra para volver a mostrarlas.",
+"The lesson couldn't be opened.":"No se pudo abrir la lección.",
+"Turn pages below the board, write on it, and use the laser to point. Everyone can zoom.":"Pase las páginas bajo la pizarra, escriba en ella y use el láser para señalar. Todos pueden ampliar.",
+"{0} couldn't be opened.":"No se pudo abrir {0}.",
+"{0} – {1} ({2} groups)":"{0} – {1} ({2} grupos)"
 }

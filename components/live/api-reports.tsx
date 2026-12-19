@@ -254,7 +254,7 @@ export function ApiClassReportPage() {
           <StatCard label="Time taught" value={fmtMinutes(report.minutes_taught)} icon={Timer} hint={`Planned ${fmtMinutes(report.planned_minutes)}`} />
           <StatCard label="Students present" value={`${present} / ${report.students.length}`} icon={Users} />
         </div>
-        {(report.parts.length > 1 || report.breaks.length > 0) && (
+        {(report.parts.length > 1 || report.breaks.length > 0 || report.breakouts.length > 0) && (
           <Card>
             <CardContent className="flex flex-wrap gap-x-8 gap-y-3 pt-6 text-sm">
               {report.parts.length > 1 && (
@@ -279,6 +279,12 @@ export function ApiClassReportPage() {
                 <div>
                   <p className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Breaks</p>
                   <p className="tabular-nums">{report.breaks.map((b) => `${fmtTime(b.from)} – ${fmtTime(b.to)}`).join(", ")}</p>
+                </div>
+              )}
+              {report.breakouts.length > 0 && (
+                <div>
+                  <p className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Breakout rooms</p>
+                  <p className="tabular-nums">{report.breakouts.map((b) => `${fmtTime(b.from)} – ${fmtTime(b.to)} (${b.groups} groups)`).join(", ")}</p>
                 </div>
               )}
             </CardContent>

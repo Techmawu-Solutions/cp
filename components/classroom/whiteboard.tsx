@@ -62,8 +62,8 @@ export interface BoardHostTools {
   onDelete: (id: string) => void;
   onPin: (id: string | null) => void;
   onClear: () => void;
-  /** Save / open / export the flip chart. */
-  flipChart: FlipChartActions;
+  /** Save / open / export the flip chart. Left out where saved flip charts aren't available. */
+  flipChart?: FlipChartActions;
   /** Put PDF pages or a picture on new pages to write on; the course's documents are offered too. */
   courseFiles: CourseFile[];
   onImport: (backgrounds: PageBackground[], keepPrivate: boolean) => void;
@@ -525,7 +525,7 @@ export function Whiteboard({
               <button onClick={() => setImportOpen(true)} className="flex items-center gap-1 rounded-md px-1.5 py-1 text-xs hover:bg-slate-700" aria-label="Write on a PDF or picture" title="Write on a PDF or picture">
                 <FileUp className="size-4" /> <span className="max-sm:hidden">PDF</span>
               </button>
-              <FlipChartMenu actions={host.flipChart} />
+              {host.flipChart && <FlipChartMenu actions={host.flipChart} />}
               <DropdownMenu>
                 <DropdownMenuTrigger className={cn("flex items-center gap-1 rounded-md px-1.5 py-1 text-xs outline-none", host.drawers === "none" ? "hover:bg-slate-700" : "bg-emerald-600")} aria-label={`Who can draw: ${drawersLabel}`} title="Who can draw on the board">
                   <Users className="size-4" /> <span className="max-w-32 truncate">{drawersLabel}</span> <ChevronDown className="size-3" />

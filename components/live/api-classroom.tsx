@@ -18,7 +18,7 @@ import { scope } from "@/lib/api/workspace";
 import { livePageFor, useLiveActions, useLiveClass, useLobby, type JoinAnswer, type LiveRow } from "@/lib/api/live";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { useLiveKitRoom, type RoomChoice } from "@/lib/live/use-livekit-room";
-import { RoomAudio, RoomGone, VideoRoom } from "@/components/live/live-room";
+import { RoomGone, VideoRoom } from "@/components/live/live-room";
 import { useNow } from "@/lib/use-now";
 import { fmtClock, fmtDateTime } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
@@ -327,10 +327,7 @@ function ConnectedRoom({ id, live, url, token, onRejoin, back }: { id: string; l
     );
   if (room.state === "connecting" && !room.me) return <Screen icon={<Loader2 className="size-10 animate-spin text-slate-400" />} title="Connecting to the class…" back={back} />;
   return (
-    <>
-      <RoomAudio room={room} />
-      <VideoRoom live={live} room={room} side={live.my_role === "host" ? <div className="min-h-0 flex-1 overflow-y-auto"><HostPanel live={live} /></div> : undefined} />
-    </>
+<VideoRoom live={live} room={room} side={live.my_role === "host" ? <div className="min-h-0 flex-1 overflow-y-auto"><HostPanel live={live} /></div> : undefined} />
   );
 }
 

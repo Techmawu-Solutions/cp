@@ -60,6 +60,19 @@ function roleOf(p: Participant): Role {
   }
 }
 
+/** Who sent a data message, as the room knows them (the role comes from the server's token). */
+export interface Sender {
+  identity: string;
+  role: Role;
+}
+
+export type DataListener = (text: string, from: Sender) => void;
+
+/** Topics carried on text streams as well as packets, for messages too big for one packet. */
+const STREAM_TOPICS = ["stage", "stage-blob", "poll"];
+/** LiveKit's reliable packets stay well under this; anything bigger goes as a text stream. */
+const PACKET_LIMIT = 14_000;
+
 export interface RoomChoice {
   mic: boolean;
   camera: boolean;
@@ -77,6 +90,11 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
   const [error, setError] = useState<string | null>(null);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const choiceRef = useRef(choice);
+  // Other parts of the class (the stage, polls) listen for their own topics.
+  const listeners = useRef(new Map<string, Set<DataListener>>());
+  const dispatch = useCallback((topic: string, text: string, from: Sender) => listeners.current.get(topic)?.forEach((fn) => fn(text, from)), []);
+  // Sends go out one after another, so a big message sent as a text stream can't be overtaken by a later small one.
+  const sending = useRef<Promise<void>>(Promise.resolve());
   const handsRef = useRef(hands);
   useEffect(() => {
     handsRef.current = hands;
@@ -120,8 +138,18 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
           return next;
         }),
       );
+      for (const topic of STREAM_TOPICS)
+        r.registerTextStreamHandler(topic, async (reader, info) => {
+          const text = await reader.readAll();
+          const p = r.remoteParticipants.get(info.identity);
+          if (p) dispatch(topic, text, { identity: p.identity, role: roleOf(p) });
+        });
       r.on(E.DataReceived, (payload, from, _kind, topic) => {
         if (!from) return;
+        if (topic && listeners.current.has(topic)) {
+          dispatch(topic, decoder.decode(payload), { identity: from.identity, role: roleOf(from) });
+          return;
+        }
         let msg: Record<string, unknown>;
         try {
           msg = JSON.parse(decoder.decode(payload)) as Record<string, unknown>;
@@ -167,7 +195,7 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
       void current?.disconnect();
       setConn(null);
     };
-  }, [url, token, bump]);
+  }, [url, token, bump, dispatch]);
 
   // Reactions fade after a few seconds.
   useEffect(() => {
@@ -178,11 +206,56 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
 
   const r = conn?.room ?? null;
   const LK = conn?.LK ?? null;
+
+  /** Listens for a topic's messages; returns the way to stop. */
+  const listen = useCallback((topic: string, fn: DataListener) => {
+    const set = listeners.current.get(topic) ?? new Set<DataListener>();
+    set.add(fn);
+    listeners.current.set(topic, set);
+    return () => void set.delete(fn);
+  }, []);
+  /**
+   * Sends a topic's message to everyone (or to `to`). Reliable messages keep their order; a
+   * message too big for one packet goes as a text stream. `lossy` is for things like a pointer.
+   */
+  const publish = useCallback(
+    (topic: string, text: string, opts: { to?: string[]; lossy?: boolean } = {}) => {
+      const room = conn?.room;
+      if (!room || room.state !== "connected") return Promise.resolve();
+      const local = room.localParticipant;
+      if (opts.lossy) return local.publishData(encoder.encode(text), { reliable: false, topic, destinationIdentities: opts.to }).catch(() => undefined);
+      const next: Promise<void> = sending.current.then(async () => {
+        try {
+          if (text.length > PACKET_LIMIT) await local.sendText(text, { topic, destinationIdentities: opts.to });
+          else await local.publishData(encoder.encode(text), { reliable: true, topic, destinationIdentities: opts.to });
+        } catch {
+          /* the room went away; nothing to send to */
+        }
+      });
+      sending.current = next;
+      return next;
+    },
+    [conn],
+  );
+  /**
+   * Breakout rooms (spec section 32): who may receive this person's camera and sound. The
+   * video service enforces it, so a group hears only itself. Staff observing always may; null lets everyone.
+   */
+  const limitTo = useCallback(
+    (identities: string[] | null) => {
+      const room = conn?.room;
+      if (!room || room.state !== "connected") return;
+      if (identities === null) return room.localParticipant.setTrackSubscriptionPermissions(true);
+      const observers = [...room.remoteParticipants.values()].filter((p) => roleOf(p) === "observer").map((p) => p.identity);
+      room.localParticipant.setTrackSubscriptionPermissions(false, [...new Set([...identities, ...observers])].map((participantIdentity) => ({ participantIdentity, allowAll: true })));
+    },
+    [conn],
+  );
   const people: Person[] = [];
-  const audio: { sid: string; track: RemoteTrack }[] = [];
+  const audio: { sid: string; identity: string; track: RemoteTrack }[] = [];
   if (r && LK) {
     for (const p of r.remoteParticipants.values())
-      for (const pub of p.audioTrackPublications.values()) if (pub.track && !pub.isMuted) audio.push({ sid: pub.trackSid, track: pub.track });
+      for (const pub of p.audioTrackPublications.values()) if (pub.track && !pub.isMuted) audio.push({ sid: pub.trackSid, identity: p.identity, track: pub.track });
     const speaking = new Set(r.activeSpeakers.map((p) => p.identity));
     const all: Participant[] = [r.localParticipant, ...r.remoteParticipants.values()];
     for (const p of all) {
@@ -282,6 +355,11 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
       await send("reaction", { emoji }, undefined);
     },
     hands,
+    listen,
+    publish,
+    limitTo,
+    /** The local person's identity once connected. */
+    identity: r?.localParticipant.identity ?? null,
     leave: async () => {
       await r?.disconnect();
     },

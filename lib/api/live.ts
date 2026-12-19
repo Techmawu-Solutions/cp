@@ -110,6 +110,8 @@ export function useLiveActions() {
     deny: (id: ID, userIds?: ID[]) => done(unwrap(api.POST("/v1/live-classes/{live}/deny", { headers: headers(), ...path(id), body: userIds ? { user_ids: userIds } : {} }))),
     remove: (id: ID, user: ID) => done(unwrap(api.POST("/v1/live-classes/{live}/participants/{user}/remove", { headers: headers(), params: { path: { live: id, user } } }))),
     mute: (id: ID, user: ID) => unwrap(api.POST("/v1/live-classes/{live}/participants/{user}/mute", { headers: headers(), params: { path: { live: id, user } } })),
+    /** Records a finished breakout round for the class report. */
+    breakout: (id: ID, startedAt: string, groups: number) => unwrap(api.POST("/v1/live-classes/{live}/breakouts", { headers: headers(), ...path(id), body: { started_at: startedAt, group_count: groups } })),
     allowBack: (id: ID, user: ID) => done(unwrap(api.POST("/v1/live-classes/{live}/participants/{user}/allow-back", { headers: headers(), params: { path: { live: id, user } } }))),
   };
 }
