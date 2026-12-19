@@ -4834,5 +4834,15 @@
 "Nothing matches these filters.":"Nada coincide con estos filtros.",
 "Nothing recorded":"Nada registrado",
 "Nothing recorded yet":"Aún no hay nada registrado",
-"The platform is being worked on. Some things may not work for a while.":"La plataforma está en mantenimiento. Algunas funciones pueden no funcionar durante un tiempo."
+"The platform is being worked on. Some things may not work for a while.":"La plataforma está en mantenimiento. Algunas funciones pueden no funcionar durante un tiempo.",
+"All teachers":"Todos los docentes",
+"Averages appear here once teachers grade students' work.":"Los promedios aparecen aquí cuando los docentes califiquen el trabajo de los estudiantes.",
+"Each school's active session. Select a school to see its teachers.":"La sesión activa de cada escuela. Seleccione una escuela para ver sus docentes.",
+"No graded work yet":"Aún no hay trabajos calificados",
+"No school has an active session":"Ninguna escuela tiene una sesión activa",
+"Schools appear here once their administrators activate a session.":"Las escuelas aparecen aquí cuando sus administradores activen una sesión.",
+"The best {0} of {1} schools.":"Las {0} mejores de {1} escuelas.",
+"{0} of {1} lessons have outcomes and indicators · {2}.":"{0} de {1} lecciones tienen resultados e indicadores · {2}.",
+"{0} schools · {1} teachers · {2} courses":"{0} escuelas · {1} docentes · {2} cursos",
+"{0}% of lessons":"{0} % de las lecciones"
 }

@@ -70,6 +70,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
     if (areas.has("school") && path === "/super-admin/class-materials") return true;
     // Each country's grading, which its schools show grades in (spec section 38.2).
     if (areas.has("school") && path === "/super-admin/grading") return true;
+    // Read-only views across schools: academic structure, assessments and learning outcomes (spec sections 11, 35 and 25.2).
+    if (/^\/super-admin\/(academic|assessments|learning-outcomes)$/.test(path)) return true;
     // Content: courses in any school, where SCORM packages are added (spec section 26.2).
     if (areas.has("school") && path === "/super-admin/content") return true;
   }

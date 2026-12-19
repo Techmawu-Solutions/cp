@@ -8,15 +8,15 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { useStore } from "@/lib/store";
 import { fmtDate } from "@/lib/helpers";
+import { usesApi } from "@/lib/api/mode";
+import { ServerPlatformAcademic } from "@/components/api/platform-academic";
 
 /** Platform-wide read-only view of every school's academic structure (spec section 11). */
 export default function PlatformAcademicPage() {
   return (
     <RequirePermission perm={["programmes.view", "classes.view", "subjects.view"]}>
       <PageHeader title="Academic Structure" description="Programmes, classes and subjects across all schools. Schools manage their own structure; this view is read-only." breadcrumbs={[{ label: "Academic" }]} />
-      <Suspense>
-        <Body />
-      </Suspense>
+      <Suspense>{usesApi("schools") ? <ServerPlatformAcademic /> : <Body />}</Suspense>
     </RequirePermission>
   );
 }

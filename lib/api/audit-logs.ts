@@ -20,7 +20,7 @@ export const AUDIT_PAGE = 50;
 type Category = AuditLog["category"];
 
 /** The search waits for typing to pause. */
-function useSettled(text: string, ms = 300) {
+export function useSettled(text: string, ms = 300) {
   const [settled, setSettled] = useState(text);
   useEffect(() => {
     const t = setTimeout(() => setSettled(text), ms);

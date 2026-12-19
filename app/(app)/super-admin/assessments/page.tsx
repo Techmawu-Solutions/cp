@@ -11,14 +11,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { UsageChart } from "@/components/dashboard/charts";
 import { useStore } from "@/lib/store";
 import { avg } from "@/lib/helpers";
+import { usesApi } from "@/lib/api/mode";
+import { ServerPlatformAssessments } from "@/components/api/platform-assessments";
 
 export default function PlatformAssessmentsPage() {
   return (
     <RequirePermission perm="assessments.view">
       <PageHeader title="Assessments" description="Assessments, results and reports across all schools." breadcrumbs={[{ label: "Assessments" }]} />
-      <Suspense>
-        <Body />
-      </Suspense>
+      <Suspense>{usesApi("schools") ? <ServerPlatformAssessments /> : <Body />}</Suspense>
     </RequirePermission>
   );
 }

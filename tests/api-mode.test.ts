@@ -77,7 +77,7 @@ describe("which pages run on the server", () => {
   });
 
   test("users, roles, permissions and the audit log run on the server with the schools; a school's audit log with its area", () => {
-    for (const path of ["/super-admin/users", "/super-admin/administrators", "/super-admin/country-administrators", "/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/audit-logs", "/super-admin/settings"]) {
+    for (const path of ["/super-admin/users", "/super-admin/administrators", "/super-admin/country-administrators", "/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/audit-logs", "/super-admin/settings", "/super-admin/academic", "/super-admin/assessments", "/super-admin/learning-outcomes"]) {
       assert.ok(pageOnServer(path, schools), path);
       assert.ok(!pageOnServer(path, identityOnly), path);
     }

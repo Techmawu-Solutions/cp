@@ -1603,6 +1603,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/academic/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Academic sessions in every school */
+        get: operations["platformAcademic.sessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/academic/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Programmes in every school */
+        get: operations["platformAcademic.programmes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/academic/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Classes in every school */
+        get: operations["platformAcademic.classes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/academic/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subjects in every school */
+        get: operations["platformAcademic.subjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assessments in every school, a page at a time */
+        get: operations["platformAssessment.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/assessments/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assessments with graded work, and how they went, as percentages of their marks */
+        get: operations["platformAssessment.results"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/assessments/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The average score by subject and by school, from each graded assessment's average; at most 100 of each, best first */
+        get: operations["platformAssessment.report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/catalogue/programmes": {
         parameters: {
             query?: never;
@@ -2133,6 +2252,57 @@ export interface paths {
         put?: never;
         /** POST platform/library/files/{file}/complete: the bytes were sent */
         post: operations["platformLibrary.completeFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/learning-outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Schools with an active session and how far their lessons have outcomes and indicators, with totals over every school in reach */
+        get: operations["platformOutcome.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/learning-outcomes/{school}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One school's teachers in its active session; `session` is null when it has none */
+        get: operations["platformOutcome.school"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/learning-outcomes/{schoolId}/teachers/{teacherId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One teacher's lessons in the school's active session, in course order */
+        get: operations["platformOutcome.teacher"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8694,6 +8864,285 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "platformAcademic.sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            year: string;
+                            name: string;
+                            type: string;
+                            start_date: string;
+                            end_date: string;
+                            status: string;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platformAcademic.programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            session: string;
+                            session_active: boolean;
+                            name: string;
+                            code: string;
+                            status: string;
+                            classes: number;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platformAcademic.classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            session: string;
+                            session_active: boolean;
+                            name: string;
+                            level: string;
+                            programme: string | null;
+                            status: string;
+                            students: number;
+                            capacity: number;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platformAcademic.subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            session: string;
+                            session_active: boolean;
+                            name: string;
+                            code: string;
+                            color: string;
+                            enrolled: number;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platformAssessment.index": {
+        parameters: {
+            query?: {
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            title: string;
+                            type: string;
+                            status: string;
+                            total_marks: number;
+                            due_at: string;
+                            course: string;
+                            teacher: string;
+                            submitted: number;
+                            graded: number;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platformAssessment.results": {
+        parameters: {
+            query?: {
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            title: string;
+                            course: string;
+                            graded: number;
+                            average: number;
+                            highest: number;
+                            lowest: number;
+                            pass_rate: number;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platformAssessment.report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            by_subject: {
+                                name: string;
+                                average: number;
+                                assessments: number;
+                            }[];
+                            by_school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                                average: number;
+                                assessments: number;
+                            }[];
+                            schools_total: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
     "platformCatalogue.programmes": {
         parameters: {
             query: {
@@ -9857,6 +10306,137 @@ export interface operations {
                     "application/json": {
                         /** @description Error overview. */
                         message: string;
+                    };
+                };
+            };
+        };
+    };
+    "platformOutcome.index": {
+        parameters: {
+            query?: {
+                q?: string;
+                sort?: "name" | "lessons" | "percent" | "-name" | "-lessons" | "-percent";
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            session: string;
+                            courses: number;
+                            teachers: number;
+                            lessons: number;
+                            complete: number;
+                            partial: number;
+                            missing: number;
+                            percent: number;
+                            last_updated_at: string | null;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                            totals: {
+                                schools: number;
+                                courses: number;
+                                teachers: number;
+                                lessons: number;
+                                complete: number;
+                                partial: number;
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformOutcome.school": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The school ID */
+                school: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            teacher: {
+                                id: string;
+                                name: string;
+                            };
+                            courses: number;
+                            lessons: number;
+                            complete: number;
+                            partial: number;
+                            missing: number;
+                            last_updated_at: string | null;
+                        }[];
+                        meta: {
+                            session: string | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "platformOutcome.teacher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schoolId: string;
+                teacherId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            course: {
+                                id: string;
+                                title: string;
+                            };
+                            section_title: string;
+                            lesson: {
+                                id: string;
+                                title: string;
+                            };
+                            outcomes: number;
+                            indicators: number;
+                            updated_at: string | null;
+                        }[];
                     };
                 };
             };
