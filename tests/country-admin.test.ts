@@ -61,13 +61,13 @@ describe("pages a country administrator may open", () => {
   });
 
   test("never the platform-wide pages, whatever permissions the role is given", () => {
-    for (const p of ["/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/settings", "/super-admin/emails", "/super-admin/users", "/super-admin/country-administrators", "/super-admin/catalogue", "/super-admin/content", "/super-admin/vacation", "/super-admin/analytics/countries"]) {
+    for (const p of ["/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/settings", "/super-admin/emails", "/super-admin/sms", "/super-admin/users", "/super-admin/country-administrators", "/super-admin/catalogue", "/super-admin/content", "/super-admin/vacation", "/super-admin/analytics/countries"]) {
       assert.ok(!open(p), p);
     }
   });
 
   test("on the server, platform-wide pages stay closed by address; schools are the server's to refuse", () => {
-    for (const path of ["/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/users", "/super-admin/country-administrators", "/super-admin/emails"]) assert.ok(platformWideFor(path, "gh"), path);
+    for (const path of ["/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/users", "/super-admin/country-administrators", "/super-admin/emails", "/super-admin/sms"]) assert.ok(platformWideFor(path, "gh"), path);
     for (const path of ["/super-admin/administrators", "/super-admin/audit-logs", "/super-admin/schools", "/super-admin/schools/U2Nob29sOjE", "/super-admin/analytics/countries/gh", "/super-admin/dashboard"]) assert.ok(!platformWideFor(path, "gh"), path);
     assert.ok(!platformWideFor("/super-admin/roles", null));
   });

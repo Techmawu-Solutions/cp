@@ -179,6 +179,7 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Messages", href: "/messages" },
         { label: "Audit Logs", href: "/super-admin/audit-logs" },
         { label: "Email Outbox", href: "/super-admin/emails" },
+        { label: "SMS Log", href: "/super-admin/sms" },
         { label: "Settings", href: "/super-admin/settings" },
       ],
     },

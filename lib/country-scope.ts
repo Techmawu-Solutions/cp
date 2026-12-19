@@ -34,6 +34,7 @@ const PLATFORM_WIDE: string[] = [
   "/super-admin/content",
   "/super-admin/country-administrators",
   "/super-admin/emails",
+  "/super-admin/sms",
   "/super-admin/import",
   "/super-admin/learning-outcomes",
   "/super-admin/live",

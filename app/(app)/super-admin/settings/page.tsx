@@ -12,6 +12,7 @@ import { AppSelect } from "@/components/common/app-select";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Field } from "@/components/forms/field";
 import { PageLoading } from "@/components/api/load-state";
+import { SmsPartners } from "@/components/api/sms-partners";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { ApiError } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
@@ -35,21 +36,26 @@ function ServerSettings() {
   if (state.pending || state.error || !query.data) return <PageLoading state={state} />;
   const saved = query.data;
   return (
-    <SettingsForm
-      // A fresh draft whenever the saved settings change.
-      key={JSON.stringify(saved)}
-      settings={saved}
-      saving={save.isPending}
-      onSave={(draft) =>
-        save.mutate(
-          { before: saved, after: draft },
-          {
-            onSuccess: () => toast.success("Settings saved"),
-            onError: (e) => toast.error(e instanceof ApiError ? e.message : "Something went wrong. Try again."),
-          },
-        )
-      }
-    />
+    <>
+      <SettingsForm
+        // A fresh draft whenever the saved settings change.
+        key={JSON.stringify(saved)}
+        settings={saved}
+        saving={save.isPending}
+        onSave={(draft) =>
+          save.mutate(
+            { before: saved, after: draft },
+            {
+              onSuccess: () => toast.success("Settings saved"),
+              onError: (e) => toast.error(e instanceof ApiError ? e.message : "Something went wrong. Try again."),
+            },
+          )
+        }
+      />
+      <div className="mt-4 max-w-3xl">
+        <SmsPartners />
+      </div>
+    </>
   );
 }
 

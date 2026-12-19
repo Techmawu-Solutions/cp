@@ -73,6 +73,8 @@ describe("which pages run on the server", () => {
     assert.ok(pageOnServer("/notifications", parseDataSource("api:identity")));
     assert.ok(pageOnServer("/super-admin/emails", schools));
     assert.ok(!pageOnServer("/super-admin/emails", parseDataSource("api:school")));
+    assert.ok(pageOnServer("/super-admin/sms", schools));
+    assert.ok(!pageOnServer("/super-admin/sms", parseDataSource("api:school")));
     assert.ok(!pageOnServer("/notifications", parseDataSource(undefined)));
   });
 

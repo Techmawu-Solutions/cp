@@ -1841,14 +1841,42 @@ CREATE TABLE sms_outbox (
   to_phone        VARCHAR(20)  NOT NULL,
   body            VARCHAR(480) NOT NULL,
   status          ENUM('queued','sent','delivered','failed') NOT NULL DEFAULT 'queued',
+  -- Which partner sent it (sms_providers.driver), so its delivery report is asked of the same partner.
+  provider        VARCHAR(30)  NULL,
   provider_ref    VARCHAR(120) NULL,
+  -- Why it failed: the partner's answer, or "No SMS partner is set up for Mozambique".
+  failure         VARCHAR(255) NULL,
   queued_at       DATETIME NOT NULL,
   sent_at         DATETIME NULL,
+  delivered_at    DATETIME NULL,
   UNIQUE KEY uq_sms_outbox_alert (live_session_id, student_id, kind),
   KEY sms_outbox_school_idx (school_id, queued_at),
+  KEY sms_outbox_status_idx (status, sent_at),
   CONSTRAINT sms_outbox_school  FOREIGN KEY (school_id)       REFERENCES schools (id),
   CONSTRAINT sms_outbox_student FOREIGN KEY (student_id)      REFERENCES students (id)      ON DELETE SET NULL,
   CONSTRAINT sms_outbox_live    FOREIGN KEY (live_session_id) REFERENCES live_sessions (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Each country's SMS partner (BACKEND_PLAN.md section 13, decision D7). Partners
+-- differ by country: Arkesel in Ghana, another partner elsewhere. The platform
+-- administrator sets one per country; a text goes through its school's
+-- country's partner, and a country with none (or switched off) records its
+-- texts as failed rather than sending them another way. Keys are encrypted
+-- with the application key and never sent back to a browser.
+CREATE TABLE sms_providers (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  country_id  BIGINT UNSIGNED NOT NULL,
+  driver      VARCHAR(30)  NOT NULL,            -- arkesel, twilio or log (records without sending)
+  sender_id   VARCHAR(20)  NOT NULL,            -- what the phone shows: a name (11 letters at most) or a number
+  base_url    VARCHAR(255) NULL,                -- an Arkesel-compatible gateway's address; NULL means the partner's own
+  credentials TEXT NULL,                        -- encrypted JSON: api_key, or account_sid and auth_token
+  enabled     BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_by  BIGINT UNSIGNED NULL,
+  created_at  DATETIME NULL,
+  updated_at  DATETIME NULL,
+  UNIQUE KEY sms_providers_country_uq (country_id),
+  CONSTRAINT sms_providers_country    FOREIGN KEY (country_id) REFERENCES countries (id),
+  CONSTRAINT sms_providers_updated_by FOREIGN KEY (updated_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Direct messages (spec section 41.2). Participants always share a school.

@@ -2874,6 +2874,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/sms-outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The SMS log, newest first; sign-in codes are blanked out */
+        get: operations["sms.log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/sms-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every country's SMS partner, and the partners there are to pick from. Keys are never sent: only which are set, and their last four characters */
+        get: operations["sms.providers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/sms-providers/{country}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets a country's partner. Keys left out or blank keep the saved ones */
+        put: operations["sms.saveProvider"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/sms-providers/{country}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends one test text through the country's saved partner */
+        post: operations["sms.testProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/status": {
         parameters: {
             query?: never;
@@ -3054,7 +3122,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** POST sign-in-slips: new one-time codes, for the students named, those an import added (`task_id`) who need one, or everyone waiting. Shown once, to print */
+        /** POST sign-in-slips: new one-time codes, for the students named, those an import added (`task_id`) who need one, or everyone waiting. Shown once, to print; with `sms`, also texted to each guardian with a phone number (`texted` says how many) */
         post: operations["student.slips"];
         delete?: never;
         options?: never;
@@ -11793,6 +11861,196 @@ export interface operations {
             };
         };
     };
+    "sms.log": {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "queued" | "sent" | "delivered" | "failed";
+                kind?: "live_absent" | "live_left_early" | "signin_code";
+                school_id?: string;
+                per_page?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            kind: string;
+                            to: string;
+                            body: string;
+                            status: string;
+                            provider: string | null;
+                            failure: string | null;
+                            queued_at: string;
+                            sent_at: string | null;
+                            delivered_at: string | null;
+                        }[];
+                        meta: {
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "sms.providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            country: {
+                                id: string;
+                                code: string;
+                                name: string;
+                            };
+                            provider: {
+                                driver: string;
+                                sender_id: string;
+                                base_url: string | null;
+                                enabled: boolean;
+                                keys: {
+                                    [key: string]: string | null;
+                                };
+                                updated_at: string | null;
+                            } | null;
+                        }[];
+                        meta: {
+                            drivers: {
+                                key: string;
+                                label: string;
+                                keys: {
+                                    key: string;
+                                    label: string;
+                                }[];
+                                base_url: boolean;
+                                sender: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "sms.saveProvider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The country ID */
+                country: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    driver: "arkesel" | "twilio" | "log";
+                    sender_id: string;
+                    /** Format: uri */
+                    base_url?: string | null;
+                    enabled: boolean;
+                    credentials?: (string | null)[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            driver: string;
+                            sender_id: string;
+                            base_url: string | null;
+                            enabled: boolean;
+                            keys: {
+                                [key: string]: string | null;
+                            };
+                            updated_at: string | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "sms.testProvider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The country ID */
+                country: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phone: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            reference: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.status": {
         parameters: {
             query?: never;
@@ -12216,6 +12474,7 @@ export interface operations {
                     task_id?: string;
                     /** @enum {unknown} */
                     waiting?: "yes" | "on" | "1" | 1 | "true" | true;
+                    sms?: boolean;
                 };
             };
         };
@@ -12235,6 +12494,7 @@ export interface operations {
                                 code: string;
                             }[];
                             expires_at: string;
+                            texted: number;
                         };
                     };
                 };
