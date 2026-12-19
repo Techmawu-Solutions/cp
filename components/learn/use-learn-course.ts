@@ -30,7 +30,7 @@ export interface LearnCourse {
   preview: boolean;
   /** The course's session has closed: progress is shown but no longer recorded. */
   closed: boolean;
-  /** Read from the server: assessments, recordings, announcements and live classes aren't there yet. */
+  /** Read from the server: recordings and live classes aren't there yet; announcements are read by their own tab. */
   onServer: boolean;
   /** The student whose progress this view records; null for previews and closed sessions. */
   recorder: ID | null;

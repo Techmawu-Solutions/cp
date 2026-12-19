@@ -119,6 +119,19 @@ describe("which pages run on the server", () => {
     assert.ok(!hrefs([...NAV.school, ...NAV.teacher, ...NAV.student]).some((h) => h.includes("certificates")));
   });
 
+  test("announcements and the calendar run on the server with the school's area; the demo has no Announcements menu item (spec sections 41, 42)", () => {
+    const school = parseDataSource("api:school");
+    for (const path of ["/announcements", "/calendar"]) {
+      assert.ok(pageOnServer(path, school), path);
+      assert.ok(!pageOnServer(path, parseDataSource("api:identity")), path);
+    }
+    assert.ok(!pageOnServer("/announcements/x", school));
+    const hrefs = (items: NavItem[]): string[] => items.flatMap((i) => [i.href, ...hrefs(i.children ?? [])]);
+    const all = hrefs([...NAV.school, ...NAV.teacher, ...NAV.student, ...NAV.parent]);
+    assert.ok(!all.includes("/announcements"));
+    assert.ok(all.includes("/calendar"));
+  });
+
   test("users, roles, permissions and the audit log run on the server with the schools; a school's audit log with its area", () => {
     for (const path of ["/super-admin/users", "/super-admin/administrators", "/super-admin/country-administrators", "/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/audit-logs", "/super-admin/settings", "/super-admin/academic", "/super-admin/assessments", "/super-admin/learning-outcomes"]) {
       assert.ok(pageOnServer(path, schools), path);

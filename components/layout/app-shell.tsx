@@ -19,6 +19,7 @@ import { NotificationBell } from "@/components/layout/notification-bell";
 import { UserMenu } from "@/components/layout/user-menu";
 import { SchoolLogo } from "@/components/common/user-avatar";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
+import { AccountLanguage } from "@/components/layout/account-language";
 import { FullPageLoader } from "@/components/common/full-page-loader";
 import { LinkButton } from "@/components/common/link-button";
 import { LiveClassAlerts } from "@/components/classroom/live-class-alerts";
@@ -109,6 +110,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       {!API_MODE && <LiveClassAlerts />}
+      {API_MODE && <AccountLanguage />}
       {(!API_MODE || usesApi("school")) && <SchoolTheme />}
       <aside className={cn("app-sidebar sticky top-0 hidden h-screen shrink-0 border-r bg-sidebar transition-[width] duration-200 lg:block print:hidden", collapsed ? "w-16" : "w-64")}>
         <Suspense>

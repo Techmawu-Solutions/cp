@@ -3012,6 +3012,21 @@ On the server, every notification in a person's bell is also sent as a **push no
 - The **Push Log** (Super Admin → System) lists every push, one row per device: who, which device, the notification, and whether it went or why not.
 - The mobile app (Phase 9) will use the same devices list.
 
+## 41.4 Announcements
+
+An announcement is a short notice with a title and a message. There are two kinds:
+
+- **Course announcements** go to the students registered for one class and subject. The course's teacher posts them from the course's **Announcements** tab. Students read them on the same tab in the learning area.
+- **School announcements** go to everyone at the school: staff, students and parents. School staff with the **Post school-wide announcements** permission post them from the **Announcements** page. School Administrators have it by default; teachers don't.
+
+**Who sees what:** the **Announcements** page (in every portal's menu on the server) lists the school's announcements and those of the reader's own courses: the ones they are registered for, or the ones they teach. Staff with the permission see every course's announcements too. Filters show All, Whole school or My courses. Dashboards (school, teacher, student) show the latest three.
+
+**Telling people:** each announcement goes to the bell of everyone it is for, and by push where they turned push on. The person posting can also tick **Also send it by email**: it then goes to those with an email address and email alerts on. Whoever posts is not told.
+
+**Taking one down:** whoever posted it, or staff with the permission, can take it down. It disappears from every list; notifications already sent stay in the bells.
+
+Announcements belong to the academic session they were posted in. A closed session's announcements stay readable but take nothing new, and none can be taken down. The demo keeps course announcements in the browser; school announcements are on the server only.
+
 ---
 
 # 42. Calendar
@@ -3024,6 +3039,19 @@ Calendar should display:
 - Academic session dates
 - School events
 - Course activities
+
+## 42.1 School events
+
+A school adds its own dates to the calendar: **school events** (sports day, speech day), **holidays** and **examinations**. Staff with the **Add and change school events** permission add them with **Add school event** below the heading, and change or remove one with its pencil in the day list. School Administrators have the permission by default. Everyone at the school sees the events. Each event belongs to the academic session it was added in; a closed session's events can't be changed.
+
+## 42.2 On the platform's server
+
+The working version reads the calendar from the server for the weeks on screen:
+
+- **Session dates:** when each of the school's academic sessions begins and ends, for everyone.
+- **School events, holidays and examinations:** for everyone at the school, parents included.
+- **Deadlines** of the session being worked in: a student's own assessments (the same ones as on their Assignments page), a teacher's courses' assessments, and every course's for staff who may view assessments. Drafts never show. Parents don't see deadlines yet.
+- **Live classes** join the calendar when they move to the server (Phase 6). Course activities are not shown yet.
 
 ---
 
@@ -3514,7 +3542,7 @@ Every page can be shown in **English, French, Portuguese or Spanish**. English i
 
 The SMS log shows the text that was actually sent. Brand names (Katon360 Classroom, Katon360 Classroom Open, WAEC, GES EMIS, BECE, WASSCE) are never translated.
 
-**Where the choice is kept:** in the prototype, per browser (`localStorage`). In production it is also saved on the account (`users.locale`), so it follows the person to every device.
+**Where the choice is kept:** in the prototype, per browser (`localStorage`). On the server it is also saved on the account (`users.locale`), so it follows the person to every device: the account's language applies when the app opens, and choosing another in the language menu saves it to the account. Notifications, push notifications and emails are written in the account's language. A new account starts in its school's language (the country's for platform staff). A language chosen on the sign-in page applies until sign-in; then the account's language takes over.
 
 **How it works in the prototype:**
 - Dictionaries live in `lib/i18n/dict/{fr,pt,es}.json`, keyed by the English text.
@@ -4810,3 +4838,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **School branding on the server and on printed documents**: the logo, colours, the head's name, title and signature, and the school stamp are kept on the platform's server. Every printed document carries the school's letterhead, and report cards and certificates also the signature, stamp and a QR check code | 5.3 |
 | Dec 2026 | **Report cards**: a terminal report per student per session, with class and exam scores (class share set by the school, 30 by default), grade, remark, teacher's comment, optional positions, attendance, conduct and remarks. Published cards are frozen and can be withdrawn with a reason. New permission *Prepare and publish report cards*; new tables `report_cards`, `report_card_subjects`, `report_card_withdrawals` and `school_document_settings` | 38.3 |
 | Dec 2026 | **Certificates and document checks**: course completion, final-year completion, awards and Vacation Classes certificates; a public check page for the QR code on every report card and certificate. New permission *Give and withdraw certificates*; new table `certificates` | 38.4, 38.5 |
+| Dec 2026 | **Announcements, school events and the account language on the server**: course announcements (from the course's teacher) and school announcements (to everyone at the school), with an optional email; the Announcements page and the latest three on dashboards; school events, holidays and examinations added to the calendar by staff; the calendar read from the server (session dates, school events, deadlines); the interface language saved on the account. New permissions *Post school-wide announcements* and *Add and change school events*; new tables `announcements` and `school_events` | 41.4, 42.1, 42.2, 50.2 |

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { FullPageLoader } from "@/components/common/full-page-loader";
 import { LiveClassAlerts } from "@/components/classroom/live-class-alerts";
 import { SchoolTheme } from "@/components/school/school-theme";
+import { AccountLanguage } from "@/components/layout/account-language";
 import { PORTAL_HOME, useCurrentUser, useSessionReady } from "@/lib/session";
 import { requiredPermissions } from "@/lib/route-permissions";
 import { AccessDenied } from "@/components/layout/app-shell";
@@ -32,6 +33,7 @@ export default function LearnLayout({ children }: { children: React.ReactNode })
   return (
     <>
       {!API_MODE && <LiveClassAlerts />}
+      {API_MODE && <AccountLanguage />}
       {(!API_MODE || usesApi("school")) && <SchoolTheme />}
       {children}
     </>

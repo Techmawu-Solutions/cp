@@ -128,6 +128,9 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   group("report_cards", "Report cards", [["manage", "Prepare and publish report cards"]]),
   // Awards (spec section 38.4): School Administrators to any student, teachers to their own courses' students.
   group("certificates", "Certificates", [["issue", "Give and withdraw certificates"]]),
+  // Course teachers post to their own courses without it (spec section 41).
+  group("announcements", "Announcements", [["manage", "Post school-wide announcements"]]),
+  group("calendar", "Calendar", [["manage", "Add and change school events"]]),
   group("analytics", "Analytics", [
     ["school", "School analytics"],
     ["district", "District analytics"],
@@ -186,6 +189,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "grading.manage",
     "report_cards.manage",
     "certificates.issue",
+    "announcements.manage",
+    "calendar.manage",
   ],
   teacher: [
     "students.view",

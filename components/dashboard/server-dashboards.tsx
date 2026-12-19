@@ -15,6 +15,7 @@ import { ActivityChart, UsageChart } from "@/components/dashboard/charts";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { GradePill } from "@/components/assessment/gradebook";
+import { LatestAnnouncements } from "@/components/announcements/announcements";
 import { dayLabel, monthLabel, useApiPlatformOverview, useApiRecentActivity, useApiSchoolOverview, useApiTeaching, type ApiPlatformOverview } from "@/lib/api/dashboards";
 import { labelWord } from "@/lib/data/geography";
 import { loadState } from "@/lib/sources/load";
@@ -27,8 +28,8 @@ import { fmtAgo, fmtBytes, fmtCompact, fmtNumber, greeting, plural } from "@/lib
 /**
  * The role dashboards on the platform's server (cp spec sections 9.2, 12, 14,
  * 28 and 30). Everything shown is real; cards for what the server doesn't do
- * yet (live classes, attendance, announcements) are left out rather
- * than filled with sample figures.
+ * yet (live classes, attendance) are left out rather than filled with
+ * sample figures.
  */
 
 const firstName = (name: string | undefined) => name?.split(" ")[0] ?? "";
@@ -386,6 +387,7 @@ export function ServerSchoolDashboard() {
             <RecentActivity logs={activity.data ?? []} limit={6} />
           </CardContent>
         </Card>
+        <LatestAnnouncements />
       </section>
     </>
   );
@@ -476,6 +478,7 @@ export function ServerTeacherDashboard() {
         </Card>
 
         <ForumActivity />
+        <LatestAnnouncements />
       </div>
     </>
   );
@@ -622,6 +625,7 @@ export function ServerStudentDashboard() {
             ))}
           </CardContent>
         </Card>
+        <LatestAnnouncements />
       </div>
     </>
   );

@@ -12,6 +12,7 @@ import { ModuleList } from "@/components/course/module-list";
 import { UrlTabs } from "@/components/common/url-tabs";
 import { AssessmentsTable } from "@/components/assessment/assessments-table";
 import { ApiGradebook } from "@/components/assessment/api-gradebook";
+import { CourseAnnouncements } from "@/components/announcements/announcements";
 import { ApiError } from "@/lib/api/client";
 import { useApiLearnCourse } from "@/lib/api/learn";
 import { useApiCourseSource } from "@/lib/sources/courses";
@@ -19,8 +20,8 @@ import { useAssessmentList } from "@/lib/sources/assessments";
 import { useCurrentUser, useScope } from "@/lib/session";
 
 /**
- * A course on the server (spec section 29): its sections and content, and
- * its assessments and gradebook. The other tabs (live classes, analytics) come as
+ * A course on the server (spec section 29): its sections and content, its
+ * assessments and gradebook, and its announcements. The other tabs (live classes, analytics) come as
  * their parts of the platform move to the server.
  */
 export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base: "/teacher" | "/school" }) {
@@ -68,10 +69,13 @@ export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base:
             { value: "content", label: "Content" },
             { value: "assessments", label: assessments.state.pending ? "Assessments" : `Assessments (${assessments.rows.length})` },
             ...(me?.can("assessments.view") ? [{ value: "grades", label: "Grades" }] : []),
+            { value: "announcements", label: "Announcements" },
           ]}
         >
           {(tab) =>
-            tab === "grades" && me?.can("assessments.view") ? (
+            tab === "announcements" ? (
+              <CourseAnnouncements courseId={course.id} courseTitle={course.title} />
+            ) : tab === "grades" && me?.can("assessments.view") ? (
               <ApiGradebook courseId={course.id} title={course.title} editable={canGrade} />
             ) : tab === "assessments" ? (
               <CourseAssessments courseId={course.id} base={base} canCreate={canCreateAssessment} source={assessments} />

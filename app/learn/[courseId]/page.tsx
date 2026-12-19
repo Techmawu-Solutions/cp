@@ -4,6 +4,7 @@ import { Fragment, Suspense, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowRight, CheckCircle2, ChevronDown, Circle, ExternalLink, Library, Megaphone, Radio } from "lucide-react";
+import { CourseAnnouncements } from "@/components/announcements/announcements";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/common/empty-state";
@@ -75,7 +76,7 @@ export default function LearnCoursePage() {
       )}
 
       {c.onServer ? (
-        // Recordings, grades and announcements haven't moved to the server yet.
+        // Recordings and grades haven't moved to the server yet.
         c.preview ? (
           <Sections c={c} />
         ) : (
@@ -84,9 +85,10 @@ export default function LearnCoursePage() {
               tabs={[
                 { value: "course", label: "Course" },
                 { value: "work", label: work.state.pending ? "Assessments" : `Assessments (${mine.length})` },
+                { value: "announcements", label: "Announcements" },
               ]}
             >
-              {(tab) => (tab === "work" ? <StudentWorkList rows={mine} /> : <Sections c={c} />)}
+              {(tab) => (tab === "work" ? <StudentWorkList rows={mine} /> : tab === "announcements" ? <CourseAnnouncements courseId={c.course.id} courseTitle={c.course.title} /> : <Sections c={c} />)}
             </UrlTabs>
           </Suspense>
         )

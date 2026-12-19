@@ -127,6 +127,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET announcements: what the reader sees in the session, newest first (100 at most): the school's and their courses' */
+        get: operations["announcement.index"];
+        put?: never;
+        /** POST announcements: to one course's students (`course_id`), or to everyone at the school without one. `email` also sends it to those with email alerts on */
+        post: operations["announcement.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses/{course}/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET courses/{course}/announcements: one course's announcements, newest first (100 at most) */
+        get: operations["announcement.course"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/announcements/{announcement}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE announcements/{announcement}: takes it down (whoever posted it, or staff who manage announcements) */
+        delete: operations["announcement.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assessments": {
         parameters: {
             query?: never;
@@ -466,6 +518,58 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET calendar: everything on the calendar from `from` to `to` (dates, at most 100 days). Deadlines are the session being worked in's, for whoever they concern */
+        get: operations["calendar.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/school-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST school-events: adds an event, holiday or examinations to the calendar, in the session being worked in */
+        post: operations["calendar.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/school-events/{schoolEvent}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE school-events/{schoolEvent}: takes it off the calendar */
+        delete: operations["calendar.destroy"];
+        options?: never;
+        head?: never;
+        /** PATCH school-events/{schoolEvent}: renames it, moves it to another day or changes its kind */
+        patch: operations["calendar.update"];
         trace?: never;
     };
     "/v1/me/certificates": {
@@ -2084,9 +2188,12 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * PATCH me/preferences: your own notification choices (cp Preferences).
-         *     `email_notifications` turns notification emails on or off; the bell
-         *     always gets them
+         * PATCH me/preferences: your own choices (cp Preferences and the language
+         *     menu). `email_notifications` turns notification emails on or off; the
+         *     bell always gets them. `locale` is the interface language (en, fr, pt or
+         *     es, cp spec section 50.2), kept on the account so it follows you to
+         *     every device; notifications and emails are written in it. Send either
+         *     or both
          */
         patch: operations["me.preferences"];
         trace?: never;
@@ -6247,6 +6354,155 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "announcement.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            body: string;
+                            course: {
+                                id: string;
+                                title: string;
+                            } | null;
+                            author: {
+                                id: string;
+                                name: string;
+                                avatar_color: string;
+                            };
+                            created_at: string;
+                            can_delete: boolean;
+                        }[];
+                        meta: {
+                            can_post_school: boolean;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "announcement.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    body: string;
+                    course_id?: string | null;
+                    email?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "announcement.course": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            body: string;
+                            course: {
+                                id: string;
+                                title: string;
+                            } | null;
+                            author: {
+                                id: string;
+                                name: string;
+                                avatar_color: string;
+                            };
+                            created_at: string;
+                            can_delete: boolean;
+                        }[];
+                        meta: {
+                            can_post: boolean;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "announcement.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The announcement ID */
+                announcement: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "assessment.index": {
         parameters: {
             query?: {
@@ -7169,6 +7425,167 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "calendar.index": {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sessions: {
+                                id: string;
+                                name: string;
+                                year: string;
+                                edge: string;
+                                date: string;
+                            }[];
+                            events: {
+                                id: string;
+                                title: string;
+                                date: string;
+                                kind: string;
+                            }[];
+                            deadlines: {
+                                id: string;
+                                title: string;
+                                type: string;
+                                due_at: string;
+                                course_id: string;
+                                subject_code: string;
+                                class_name: string;
+                            }[];
+                        };
+                        meta: {
+                            can_manage: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "calendar.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    /** Format: date */
+                    date: string;
+                    kind: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            date: string;
+                            kind: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "calendar.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The school event ID */
+                schoolEvent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "calendar.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The school event ID */
+                schoolEvent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    title?: string;
+                    /** Format: date */
+                    date?: string;
+                    kind?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            date: string;
+                            kind: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "certificate.mine": {
@@ -11310,10 +11727,12 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": {
-                    email_notifications: boolean;
+                    email_notifications?: boolean;
+                    /** @enum {string} */
+                    locale?: "en" | "fr" | "pt" | "es";
                 };
             };
         };
