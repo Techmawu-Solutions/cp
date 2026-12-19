@@ -154,7 +154,7 @@ CREATE TABLE schools (
   email                        VARCHAR(190) NULL,
   website                      VARCHAR(255) NULL,
   logo_color                   CHAR(7) NOT NULL DEFAULT '#2563eb',
-  logo_path                    VARCHAR(255) NULL,
+  logo_file_id                 BIGINT UNSIGNED NULL,          -- spec section 5.3; its link is added with the report card tables
   brand_primary                CHAR(7) NULL,
   brand_sidebar                CHAR(7) NULL,
   -- Content protection (spec section 5.2): recordings are watch-only unless allowed.
@@ -2566,4 +2566,149 @@ CREATE TABLE tutor_messages (
   KEY tutor_messages_chat (chat_id, created_at),
   CONSTRAINT tutor_messages_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE,
   CONSTRAINT tutor_messages_chat FOREIGN KEY (chat_id) REFERENCES tutor_chats (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- Report cards, certificates and the school's signature and stamp
+-- (spec sections 5.3, 38.3, 38.4 and 38.5)
+-- -----------------------------------------------------------------------------
+
+-- The school's logo is a stored picture (purpose 'branding'), public like a letterhead.
+ALTER TABLE schools
+  ADD CONSTRAINT schools_logo FOREIGN KEY (logo_file_id) REFERENCES files (id) ON DELETE SET NULL;
+
+-- One row per school, made the first time anything here is saved; no row means the defaults.
+-- The signature and stamp (files of purpose 'branding') are only for the school's staff and
+-- its printed documents, never the public check page.
+CREATE TABLE school_document_settings (
+  school_id            BIGINT UNSIGNED PRIMARY KEY,
+  head_name            VARCHAR(120) NULL,
+  head_title           VARCHAR(60)  NULL,             -- "Headmistress", "Principal"
+  signature_file_id    BIGINT UNSIGNED NULL,
+  stamp_file_id        BIGINT UNSIGNED NULL,
+  -- Report cards (section 38.3): the class score's share of 100, in steps of 5; the exam gets the rest.
+  class_share          TINYINT UNSIGNED NOT NULL DEFAULT 30,
+  show_positions       BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Course certificates (section 38.4): NULL = finishing every lesson is enough.
+  certificate_pass_mark TINYINT UNSIGNED NULL,
+  updated_by           BIGINT UNSIGNED NULL,
+  created_at           DATETIME NULL,
+  updated_at           DATETIME NULL,
+  CONSTRAINT sds_school    FOREIGN KEY (school_id)         REFERENCES schools (id) ON DELETE CASCADE,
+  CONSTRAINT sds_signature FOREIGN KEY (signature_file_id) REFERENCES files (id)   ON DELETE SET NULL,
+  CONSTRAINT sds_stamp     FOREIGN KEY (stamp_file_id)     REFERENCES files (id)   ON DELETE SET NULL,
+  CONSTRAINT sds_updater   FOREIGN KEY (updated_by)        REFERENCES users (id)   ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A student's terminal report for one session (section 38.3). While 'draft' the
+-- scores are worked out live from the gradebook; publishing saves the numbers
+-- and names as printed and gives the card a check code. A withdrawn card keeps
+-- its old code (shown as withdrawn); publishing again gives it a new one.
+CREATE TABLE report_cards (
+  id                  BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id           BIGINT UNSIGNED NOT NULL,
+  session_id          BIGINT UNSIGNED NOT NULL,
+  student_id          BIGINT UNSIGNED NOT NULL,
+  class_id            BIGINT UNSIGNED NULL,
+  status              ENUM('draft','published') NOT NULL DEFAULT 'draft',
+  -- The class teacher's entries.
+  conduct             VARCHAR(60)  NULL,
+  attitude            VARCHAR(60)  NULL,
+  interest            VARCHAR(60)  NULL,
+  class_teacher_remark VARCHAR(500) NULL,
+  days_present        SMALLINT UNSIGNED NULL,
+  days_open           SMALLINT UNSIGNED NULL,
+  next_term_begins    DATE NULL,
+  head_remark         VARCHAR(500) NULL,
+  -- Saved when published.
+  student_name        VARCHAR(190) NULL,
+  class_name          VARCHAR(60)  NULL,
+  average             DECIMAL(5,2) NULL,
+  position            SMALLINT UNSIGNED NULL,
+  class_size          SMALLINT UNSIGNED NULL,
+  class_share         TINYINT UNSIGNED NULL,
+  check_code          VARCHAR(16) NULL UNIQUE,
+  published_at        DATETIME NULL,
+  published_by        BIGINT UNSIGNED NULL,
+  created_at          DATETIME NULL,
+  updated_at          DATETIME NULL,
+  UNIQUE KEY report_cards_once (session_id, student_id),
+  KEY report_cards_class_idx (class_id),
+  KEY report_cards_school_idx (school_id),
+  CONSTRAINT report_cards_school    FOREIGN KEY (school_id)    REFERENCES schools (id)           ON DELETE CASCADE,
+  CONSTRAINT report_cards_session   FOREIGN KEY (session_id)   REFERENCES academic_sessions (id) ON DELETE CASCADE,
+  CONSTRAINT report_cards_student   FOREIGN KEY (student_id)   REFERENCES students (id)          ON DELETE CASCADE,
+  CONSTRAINT report_cards_class     FOREIGN KEY (class_id)     REFERENCES classes (id)           ON DELETE SET NULL,
+  CONSTRAINT report_cards_publisher FOREIGN KEY (published_by) REFERENCES users (id)             ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One subject on a report card: the subject teacher's comment, and once the
+-- card is published the scores, grade and names as printed.
+CREATE TABLE report_card_subjects (
+  id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  report_card_id   BIGINT UNSIGNED NOT NULL,
+  course_id        BIGINT UNSIGNED NULL,
+  teacher_comment  VARCHAR(300) NULL,
+  subject_name     VARCHAR(120) NULL,
+  teacher_name     VARCHAR(190) NULL,
+  class_score      DECIMAL(5,2) NULL,
+  exam_score       DECIMAL(5,2) NULL,
+  total            DECIMAL(5,2) NULL,
+  grade            VARCHAR(20)  NULL,
+  remark           VARCHAR(60)  NULL,
+  position         SMALLINT UNSIGNED NULL,
+  sort_order       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at       DATETIME NULL,
+  updated_at       DATETIME NULL,
+  UNIQUE KEY rcs_card_course (report_card_id, course_id),
+  KEY rcs_course_idx (course_id),
+  CONSTRAINT rcs_card   FOREIGN KEY (report_card_id) REFERENCES report_cards (id) ON DELETE CASCADE,
+  CONSTRAINT rcs_course FOREIGN KEY (course_id)      REFERENCES courses (id)      ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Withdrawn report cards keep their old check codes here, so the check page
+-- can still say "Withdrawn" (section 38.5).
+CREATE TABLE report_card_withdrawals (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  report_card_id  BIGINT UNSIGNED NOT NULL,
+  check_code      VARCHAR(16) NOT NULL UNIQUE,
+  reason          VARCHAR(255) NOT NULL,
+  withdrawn_by    BIGINT UNSIGNED NULL,
+  withdrawn_at    DATETIME NOT NULL,
+  KEY rcw_card_idx (report_card_id),
+  CONSTRAINT rcw_card FOREIGN KEY (report_card_id) REFERENCES report_cards (id) ON DELETE CASCADE,
+  CONSTRAINT rcw_user FOREIGN KEY (withdrawn_by)   REFERENCES users (id)        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Certificates (section 38.4). Course and final-year certificates are given by
+-- the platform (issued_by NULL); awards by staff. At most one course certificate
+-- per course and one final-year certificate per student that isn't withdrawn
+-- (checked when giving one). The names are saved as printed.
+CREATE TABLE certificates (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id       BIGINT UNSIGNED NOT NULL,
+  session_id      BIGINT UNSIGNED NULL,
+  student_id      BIGINT UNSIGNED NOT NULL,
+  kind            ENUM('course','final_year','award','vacation') NOT NULL,
+  course_id       BIGINT UNSIGNED NULL,
+  title           VARCHAR(120) NOT NULL,
+  wording         VARCHAR(300) NOT NULL,
+  student_name    VARCHAR(190) NOT NULL,
+  awarded_on      DATE NOT NULL,
+  check_code      VARCHAR(16) NOT NULL UNIQUE,
+  issued_by       BIGINT UNSIGNED NULL,
+  withdrawn_at    DATETIME NULL,
+  withdrawn_by    BIGINT UNSIGNED NULL,
+  withdraw_reason VARCHAR(255) NULL,
+  created_at      DATETIME NULL,
+  updated_at      DATETIME NULL,
+  KEY certificates_student_idx (student_id, kind),
+  KEY certificates_school_idx (school_id, awarded_on),
+  KEY certificates_course_idx (course_id),
+  CONSTRAINT certificates_school    FOREIGN KEY (school_id)    REFERENCES schools (id)           ON DELETE CASCADE,
+  CONSTRAINT certificates_session   FOREIGN KEY (session_id)   REFERENCES academic_sessions (id) ON DELETE SET NULL,
+  CONSTRAINT certificates_student   FOREIGN KEY (student_id)   REFERENCES students (id)          ON DELETE CASCADE,
+  CONSTRAINT certificates_course    FOREIGN KEY (course_id)    REFERENCES courses (id)           ON DELETE SET NULL,
+  CONSTRAINT certificates_issuer    FOREIGN KEY (issued_by)    REFERENCES users (id)             ON DELETE SET NULL,
+  CONSTRAINT certificates_withdrawn FOREIGN KEY (withdrawn_by) REFERENCES users (id)             ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -341,6 +341,12 @@ An official detail that is still **empty** stays open to the school, so a school
 
 **Branding.** A school uploads its logo and picks a **primary colour** (buttons, links, highlights) and optionally a **sidebar colour**, from presets or any colour. The logo replaces the initials badge across the app and the interface uses the school's colours for everyone in that school. Text colours, hover tints and the dark-mode version are worked out automatically so any choice stays readable.
 
+**Who signs the school's documents.** In the same place, the school enters the **head's name** and **title** (for example "Headmaster", "Headmistress", "Principal", "Director"), and uploads the head's **signature** and, if it has one, the **school stamp**. Both are pictures (PNG, JPEG or WebP, 2 MB at most); a signature on white paper works, and a PNG with a clear background prints best. Only people who may change School Settings (*Edit sessions*, `academic_sessions.update`) can see or change them. Each change is recorded in the audit log ("School branding updated", "Signature updated", "Stamp updated", "Signature removed", "Stamp removed").
+
+**On every printed document.** Everything the platform prints or turns into a PDF carries the school's letterhead: its **logo** (or the initials badge when there is none), name, address, phone and email. That covers sign-in slips (section 22.2), transfer slips (section 22.5), gradebook and attendance prints, the assessment mark sheets and results, report cards (section 38.3) and certificates (section 38.4). Report cards and certificates also carry the head's **signature** and the **stamp**, and a **QR code with a check code** (section 38.5). Exports to Excel and CSV keep the school's name in their first row; they have no pictures.
+
+**On the platform's server.** The logo, colours, head's name and title, signature and stamp are kept on the server (`schools.logo_file_id`, `brand_primary`, `brand_sidebar`, and `school_document_settings`). The logo is public, like a letterhead: it shows on the sign-in page and on the document check page. The signature and stamp are not: only the school's own staff and the printed documents see them, and the document check page never shows them.
+
 **Content protection.** Per school:
 
 - **Recording downloads** — off by default: students **watch recordings on the platform only** (no download button, download disabled in the player, a watermark with the student's name).
@@ -2662,6 +2668,101 @@ A percentage is shown as a grade in the school's **grading scheme**: in the grad
 - **Audit.** Each change is recorded as "Grading scheme updated" with the country or school and the grades it now uses.
 - **Data.** `grading_schemes` (one per country or per school: kind, top mark, pass mark) and `grading_bands` (lowest percentage, grade, remark, passing), in `database/schema.sql`. On the server, `GET`/`PUT`/`DELETE grading` for the school on screen and `GET`/`PUT countries/{country}/grading` for platform staff.
 
+## 38.3 Report cards
+
+At the end of each term or semester, every student gets a **report card** (a terminal report) for that session. It is one printed page (two when a student takes many subjects), on the school's letterhead (section 5.3).
+
+```text
+                        [Logo]  ACCRA ACADEMY
+                 P.O. Box 1, Accra · 030 200 0000 · info@school.edu.gh
+                       TERMINAL REPORT · 2026/2027 · Term 1
+
+Name: John Mensah        Student ID: 0030504-260001     Class: 2A1
+Attendance: 58 of 62 days                 Next term begins: 12 Jan 2027
+Position in class: 4th of 42 (only when the school shows positions)
+
+Subject          Class (30)  Exam (70)  Total  Grade  Position  Remark     Teacher's comment
+English              24.0       52.5     76.5   A1        3rd    Excellent  Reads widely; keep it up.
+Mathematics          21.0       44.1     65.1   B3        9th    Good       Show all working.
+Integrated Science   26.4         —      88.0   A1        1st    Excellent  No examination this term.
+...
+Overall average: 71.4%
+
+Conduct: Respectful     Attitude: Hardworking     Interest: Music, football
+Class teacher's remark: A steady term. More effort in Mathematics.
+Head's remark: Good work. Keep it up.
+
+[Signature]  Mrs A. Owusu, Headmistress                 [Stamp]      [QR]  Check: R-7H3Q-9XWD
+```
+
+**What it shows.**
+
+- **Each subject** the student took this session (each course they were registered for), with its teacher:
+  - **Class score**: everything that isn't an examination (quizzes, assignments, tests and projects), as a percentage of their marks, scaled to the school's class share (30 by default).
+  - **Exam score**: the examinations (assessment type *Examination*), scaled to the rest (70 by default).
+  - **Total** out of 100, and the **grade** and **remark** from the school's grading scheme (section 38.2). A subject with no examination this session shows "—" for the exam, and its total is the class score as a percentage. A subject with no marked work at all shows "No marks".
+  - The **subject teacher's comment**.
+  - Work only counts while the student was in that class (section 22.5), as in the gradebook. As in the gradebook, a piece of work counts once it is marked, or once its assessment is closed, when work never handed in counts as 0.
+- **Overall average**: the average of the subject totals (subjects with no marks are left out).
+- **Positions**, only when the school turns them on (School Settings → Report cards → **Show positions**, off by default): the student's place in each subject among the students of their class taking it, and overall by average. Equal totals share a place (1st, 2nd, 2nd, 4th). The card says "of 42".
+- **Attendance**: days present out of school days this session. While class registers aren't kept on the platform, the class teacher types both numbers; once they are (section 40), they're filled in from the registers (present and late count as present) and the class teacher can still correct them.
+- **Conduct**, **attitude** and **interest**: short words or phrases from the class teacher (60 characters each).
+- **Class teacher's remark** and **head's remark** (up to 500 characters each).
+- **Next term begins**: one date for the class, set by the class teacher or the administrator.
+- The **head's signature and name**, the **school stamp**, and the **QR code with its check code** (section 38.5).
+
+**School Settings → Report cards** (people who can change School Settings):
+
+- **Class share**: how much of the total the class score is worth, from 0 to 100 in steps of 5 (default 30; the exam gets the rest). 0 means the exam alone; 100 means class work alone.
+- **Show positions**: off by default.
+- Changing these changes report cards that are still being prepared, never published ones.
+
+**Preparing them** (**Academic → Report Cards**, `/school/report-cards`, and the teacher's **Report Cards** page):
+
+1. Pick the **class** (the session on screen). The page lists its students with each subject's total and grade worked out live from the gradebook, and which comments and remarks are still missing.
+2. **Subject teachers** write a comment for each of their students in their subject (one box per student, with the student's total and grade beside it).
+3. The **class teacher** (section 22, the class's *Class teacher*) fills in conduct, attitude, interest, their remark, attendance and the next term date for their class.
+4. Someone with **Prepare and publish report cards** (`report_cards.manage`; School Administrators have it) writes or checks the head's remarks and **publishes** the class's cards (all, or the students they tick). A missing comment or remark doesn't block publishing; the page warns first.
+
+**Publishing** freezes the card: the scores, grades, positions, average and names are saved as they are that day, and later changes to marks don't move them. Each published card gets its own check code. Students see their own published cards on their **Grades** page, and parents on their ward's page (section 22.3); both can print them or save a PDF.
+
+**Correcting a published card.** An administrator with `report_cards.manage` can **withdraw** a published card with a reason. Its check code then shows as "Withdrawn" on the check page, and the card goes back to being prepared. Publishing it again gives it a **new** check code; the old one stays "Withdrawn".
+
+**Printing.** One card, a whole class (one student per page), or the students ticked. The printed card is the same as the one the student sees.
+
+**Closed sessions.** Cards can be prepared and published after the session has ended, until it is **closed** (section 6). After that they can only be read and printed.
+
+**Audit.** "Report cards published" (class, session and how many), "Report card withdrawn" (student and reason) and "Report card settings updated" are recorded.
+
+**Data.** `report_cards` (one per student per session: status, the class teacher's entries, the head's remark, attendance, next term date, and once published the average, position, class size and check code), `report_card_subjects` (one per subject: the teacher's comment, and once published the scores, grade, remark, position and names as printed), `report_card_withdrawals` (the old check codes of withdrawn cards), and the school's settings in `school_document_settings`, in `database/schema.sql`.
+
+## 38.4 Certificates
+
+Schools give students certificates, printed on the school's letterhead (section 5.3) with the head's signature, the stamp and a QR code with a check code (section 38.5). There are four kinds:
+
+| Kind | When it is given | Wording (the school can't change it) |
+|---|---|---|
+| **Course completion** | Automatically, when a student has finished every lesson in a course (section 30) and, if the school has set a **pass mark for certificates**, their total in it reaches that mark. Checked again whenever their work is marked, so a later mark can earn it. | "has successfully completed *Mathematics, SHS 2*" |
+| **Final-year completion** | Automatically, when a student **graduates** (section 22.4.3), dated with the graduation date. Administrators can also give one to an earlier graduate who has none. | "has completed *SHS 3* at *Accra Academy*, Class of 2027" |
+| **Award** | Given by staff (below), with their own title and wording: best student, most improved, a competition, a prize. | The title and up to 300 characters the giver writes |
+| **Vacation Classes completion** | When a student finishes a Vacation Classes batch (section 49.1.7): from the Vacation Classes workspace, once Vacation Classes run on the platform's server. | "has completed the *December 2026* Vacation Classes in *Mathematics, Science*" |
+
+- **Who gives them.** Course and final-year certificates are given by the platform. Awards are given by anyone with **Give and withdraw certificates** (`certificates.issue`): School Administrators to any student, and teachers to students in their own courses. **School Settings → Report cards → Pass mark for certificates** (blank by default: finishing the lessons is enough).
+- **Where they show.** Students see theirs on a **Certificates** page (and a count on their Grades page), and parents on their ward's page. They can print each one or save a PDF. Staff see a student's certificates on the student's page and all of a school's under **Academic → Certificates**.
+- **Withdrawing.** Whoever gave an award, or a School Administrator for any certificate, can **withdraw** it with a reason. The student no longer sees it, and the check page shows it as "Withdrawn". A withdrawn course or final-year certificate isn't given again automatically; an administrator can **give it again**, with a new check code.
+- **One of each.** A student has at most one course certificate per course and one final-year certificate; awards have no limit.
+- **Notifications.** The student (and, with parent access, their parents) is told in the app and by push when they receive a certificate.
+- **Audit.** "Certificate given" and "Certificate withdrawn" (kind, student, title, reason).
+- **Data.** `certificates` (kind, student, course, title, wording, the names as printed, who gave it, when, the check code, and when and why it was withdrawn), in `database/schema.sql`.
+
+## 38.5 Checking a document
+
+Every report card and certificate carries a **QR code** and a **check code** such as `R-7H3Q-9XWD` (R for report card, C for certificate; letters and digits that can't be mixed up, such as no O and 0, no I and 1).
+
+- Scanning the QR code opens the platform's **check page** (`/check/R-7H3Q-9XWD`), which anyone can open without signing in. Typing the code on `/check` does the same.
+- The page shows the school's name and logo, the kind of document, the student's name, the class or course, the session, the date it was given and whether it is **Valid**, **Withdrawn** (with the date) or **Not found**. For a report card it also shows the overall average, so an altered printout can be spotted. It never shows the signature, the stamp, the student's ID or the rest of the marks.
+- The check page is limited to 30 checks a minute from one address, so codes can't be guessed in bulk.
+
 ---
 
 # 39. Student Performance
@@ -4367,7 +4468,7 @@ The architecture should leave room for:
 - Recommendation engine
 - SCORM
 - H5P
-- Digital certificates
+- Digital certificates beyond the school's own (section 38.4 covers report cards and certificates with QR checks)
 - Payment management
 - School subscriptions
 - SMS notifications
@@ -4705,3 +4806,6 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Messages on real data**: chats, replies, reactions, pins, files, read ticks, mute and hide run on the platform's server. Chats and the open chat are read again every few seconds, and the top bar's message icon shows the unread count. Presence, calls and meetings come with live connections. Platform staff can message school administrators in their countries. Writing in a chat marks what came before as read | 41.2 |
 | Dec 2026 | **Meetings on real data**: asking for a meeting, the free times from a member of staff's meeting hours, accepting, declining, suggesting another time and cancelling run on the platform's server, which checks clashes and tells the other person. Joining an online meeting waits for live connections | 41.2.4 |
 | Dec 2026 | **Forums on real data**: class and subject forums, threads, replies, accepted answers, pin, lock, delete and unread threads run on the platform's server for the students registered for each course, its teacher and school staff. A reply tells whoever started the thread. The teacher's dashboard shows Forum activity | 41.3, 41.3.1 |
+| Dec 2026 | **School branding on the server and on printed documents**: the logo, colours, the head's name, title and signature, and the school stamp are kept on the platform's server. Every printed document carries the school's letterhead, and report cards and certificates also the signature, stamp and a QR check code | 5.3 |
+| Dec 2026 | **Report cards**: a terminal report per student per session, with class and exam scores (class share set by the school, 30 by default), grade, remark, teacher's comment, optional positions, attendance, conduct and remarks. Published cards are frozen and can be withdrawn with a reason. New permission *Prepare and publish report cards*; new tables `report_cards`, `report_card_subjects`, `report_card_withdrawals` and `school_document_settings` | 38.3 |
+| Dec 2026 | **Certificates and document checks**: course completion, final-year completion, awards and Vacation Classes certificates; a public check page for the QR code on every report card and certificate. New permission *Give and withdraw certificates*; new table `certificates` | 38.4, 38.5 |
