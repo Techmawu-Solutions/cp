@@ -4888,5 +4888,20 @@
 "{0} couldn't be uploaded. Try again.":"{0} n'a pas pu être envoyé. Réessayez.",
 "Your message wasn't sent. Try again.":"Votre message n'a pas été envoyé. Réessayez.",
 "That chat couldn't be opened. Try again.":"Cette conversation n'a pas pu être ouverte. Réessayez.",
-"Choose a conversation on the left, or start a new message.":"Choisissez une conversation à gauche, ou commencez un nouveau message."
+"Choose a conversation on the left, or start a new message.":"Choisissez une conversation à gauche, ou commencez un nouveau message.",
+"Your meeting hours weren't saved. Try again.":"Vos heures de rendez-vous n'ont pas été enregistrées. Réessayez.",
+"This account is no longer active, so it can't receive messages.":"Ce compte n'est plus actif et ne peut donc pas recevoir de messages.",
+"Say what the meeting is about.":"Indiquez l'objet de la réunion.",
+"Pick one of the children in this chat.":"Choisissez l'un des enfants de cette conversation.",
+"This meeting is not waiting for your answer.":"Cette réunion n'attend pas votre réponse.",
+"This meeting was not answered in time.":"Cette réunion n'a pas reçu de réponse à temps.",
+"This meeting can no longer be moved.":"Cette réunion ne peut plus être déplacée.",
+"This meeting can no longer be cancelled.":"Cette réunion ne peut plus être annulée.",
+"Pick 15, 20, 30, 45 or 60 minutes.":"Choisissez 15, 20, 30, 45 ou 60 minutes.",
+"Pick a date in the next three months.":"Choisissez une date dans les trois prochains mois.",
+"You already have a meeting at that time.":"Vous avez déjà une réunion à cette heure-là.",
+"Each time needs a day, a start and an end.":"Chaque créneau doit avoir un jour, un début et une fin.",
+"Each time must end after it starts.":"Chaque créneau doit se terminer après son début.",
+"Two times on the same day overlap.":"Deux créneaux du même jour se chevauchent.",
+"Set 21 times at most.":"Définissez 21 créneaux au maximum."
 }

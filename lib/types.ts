@@ -1121,6 +1121,8 @@ export interface ChatMeeting {
   note?: string;
   /** The child a parent's meeting is about. */
   studentId?: ID;
+  /** The child's name, as the server sends it. */
+  studentName?: string;
   startsAt: string;
   minutes: number;
   place: "online" | "school";

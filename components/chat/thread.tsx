@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Bell, BellOff, CalendarClock, CalendarPlus, Clock, Ellipsis, Eye, EyeOff, Info, Languages, Phone, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { CallDialog } from "@/components/chat/call-dialog";
@@ -30,7 +30,6 @@ import { useChatBackend } from "@/lib/chat-backend";
 import { canTranslate, translateText } from "@/lib/chat-translate";
 import { sendMessage } from "@/lib/communication";
 import { fmtDay, fmtTime } from "@/lib/helpers";
-import { useStore } from "@/lib/store";
 import type { ChatAttachment, ChatMeeting, Conversation, ID, Message, User } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -42,8 +41,6 @@ const TRANSLATE_TO = [
   { code: "pt", label: "Português" },
   { code: "es", label: "Español" },
 ];
-/** The server has no meetings yet (5c part 2). */
-const NO_MEETINGS: ChatMeeting[] = [];
 /** Only the newest messages are translated; older ones stay as written. */
 const TRANSLATE_LAST = 60;
 
@@ -57,6 +54,7 @@ export function Thread({
   others,
   conversation,
   messages,
+  meetings,
   wide,
   detailsTab,
   onDetailsTab,
@@ -69,6 +67,8 @@ export function Thread({
   others: User[];
   conversation: Conversation;
   messages: Message[];
+  /** This chat's meetings. */
+  meetings: ChatMeeting[];
   /** Room for the details panel beside the messages. */
   wide: boolean;
   detailsTab: DetailsTab | null;
@@ -81,15 +81,13 @@ export function Thread({
 }) {
   const now = useNow();
   const backend = useChatBackend();
-  const stored = useStore((s) => s.chatMeetings);
-  const meetings = backend.meetings ? stored : NO_MEETINGS;
   const other = others[0]!;
   const presence = backend.presence(other, now, me.id);
   const role = backend.roleName(other);
   const calls = backend.calls && canStartCall(me.roleId);
   const muted = !!conversation.mutedBy?.includes(me.id);
   const hidden = !!conversation.hiddenBy?.includes(me.id);
-  const mine = useMemo(() => meetings.filter((m) => m.conversationId === conversation.id), [meetings, conversation.id]);
+  const mine = backend.meetings ? meetings : [];
   const waitingForMe = mine.filter((m) => m.awaitingId === me.id && meetingPhase(m, now) === "waiting").length;
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);

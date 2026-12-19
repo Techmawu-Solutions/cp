@@ -1797,6 +1797,115 @@ export interface paths {
         patch: operations["me.preferences"];
         trace?: never;
     };
+    "/v1/chat/conversations/{conversationId}/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The meetings in a chat, the newest time first */
+        get: operations["meeting.index"];
+        put?: never;
+        /** Asks the other person in the chat to meet. They accept, decline or suggest another time */
+        post: operations["meeting.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chat/conversations/{conversationId}/meeting-planner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the meeting form needs: the other person's free times when you pick
+         *     from their meeting hours (students and parents do), both people's busy
+         *     times, and the children the meeting can be about. `except` leaves out
+         *     the meeting being moved
+         */
+        get: operations["meeting.planner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chat/meetings/{meetingId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accepts or declines a meeting waiting for your answer, with an optional reason for declining */
+        post: operations["meeting.answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chat/meetings/{meetingId}/time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggests another time, which the other person then answers. Also moves a meeting already agreed */
+        post: operations["meeting.suggest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chat/meetings/{meetingId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancels a meeting that is asked for or agreed, with an optional reason */
+        post: operations["meeting.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chat/meeting-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your meeting hours at the school you work in: weekly times in the school's time ("14:00"), day 0 = Sunday. Null when none are set */
+        get: operations["meeting.hours"];
+        /** Saves your meeting hours at the school you work in (staff only). No times clears them */
+        put: operations["meeting.saveHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/notifications": {
         parameters: {
             query?: never;
@@ -6476,6 +6585,7 @@ export interface operations {
                                 sender_id: string;
                                 body: string;
                                 files: number;
+                                meeting_id: string | null;
                                 sent_at: string;
                             } | null;
                         }[];
@@ -6537,6 +6647,7 @@ export interface operations {
                                 sender_id: string;
                                 body: string;
                                 files: number;
+                                meeting_id: string | null;
                                 sent_at: string;
                             } | null;
                         };
@@ -9769,6 +9880,386 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "meeting.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            conversation_id: string;
+                            requested_by: string;
+                            awaiting_id: string;
+                            title: string;
+                            note: string | null;
+                            student: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            starts_at: string;
+                            minutes: number;
+                            place: string;
+                            status: string;
+                            reason: string | null;
+                            created_at: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "meeting.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    note?: string | null;
+                    student_id?: string | null;
+                    /** Format: date-time */
+                    starts_at: string;
+                    minutes: number;
+                    /** @enum {string} */
+                    place: "online" | "school";
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            conversation_id: string;
+                            requested_by: string;
+                            awaiting_id: string;
+                            title: string;
+                            note: string | null;
+                            student: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            starts_at: string;
+                            minutes: number;
+                            place: string;
+                            status: string;
+                            reason: string | null;
+                            created_at: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "meeting.planner": {
+        parameters: {
+            query?: {
+                except?: string;
+            };
+            header?: never;
+            path: {
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            hours: {
+                                minutes: number;
+                            } | null;
+                            days: {
+                                day: string;
+                                slots: string[];
+                            }[];
+                            busy: {
+                                mine: {
+                                    id: string;
+                                    starts_at: string;
+                                    minutes: number;
+                                }[];
+                                theirs: {
+                                    id: string;
+                                    starts_at: string;
+                                    minutes: number;
+                                }[];
+                            };
+                            children: {
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "meeting.answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meetingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    accept: boolean;
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            conversation_id: string;
+                            requested_by: string;
+                            awaiting_id: string;
+                            title: string;
+                            note: string | null;
+                            student: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            starts_at: string;
+                            minutes: number;
+                            place: string;
+                            status: string;
+                            reason: string | null;
+                            created_at: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "meeting.suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meetingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    starts_at: string;
+                    minutes: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            conversation_id: string;
+                            requested_by: string;
+                            awaiting_id: string;
+                            title: string;
+                            note: string | null;
+                            student: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            starts_at: string;
+                            minutes: number;
+                            place: string;
+                            status: string;
+                            reason: string | null;
+                            created_at: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "meeting.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meetingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            conversation_id: string;
+                            requested_by: string;
+                            awaiting_id: string;
+                            title: string;
+                            note: string | null;
+                            student: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            starts_at: string;
+                            minutes: number;
+                            place: string;
+                            status: string;
+                            reason: string | null;
+                            created_at: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "meeting.hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            minutes: number;
+                            windows: {
+                                day: number;
+                                from: string;
+                                to: string;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    "meeting.saveHours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    windows: {
+                        day: number;
+                        from: string;
+                        to: string;
+                    }[];
+                    minutes: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            minutes: number;
+                            windows: {
+                                day: number;
+                                from: string;
+                                to: string;
+                            }[];
+                        } | null;
                     };
                 };
             };

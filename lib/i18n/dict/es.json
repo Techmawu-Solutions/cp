@@ -4888,5 +4888,20 @@
 "{0} couldn't be uploaded. Try again.":"No se pudo subir {0}. Inténtelo de nuevo.",
 "Your message wasn't sent. Try again.":"Su mensaje no se envió. Inténtelo de nuevo.",
 "That chat couldn't be opened. Try again.":"No se pudo abrir esta conversación. Inténtelo de nuevo.",
-"Choose a conversation on the left, or start a new message.":"Elija una conversación a la izquierda, o empiece un mensaje nuevo."
+"Choose a conversation on the left, or start a new message.":"Elija una conversación a la izquierda, o empiece un mensaje nuevo.",
+"Your meeting hours weren't saved. Try again.":"Su horario de reuniones no se guardó. Inténtelo de nuevo.",
+"This account is no longer active, so it can't receive messages.":"Esta cuenta ya no está activa, así que no puede recibir mensajes.",
+"Say what the meeting is about.":"Indique de qué trata la reunión.",
+"Pick one of the children in this chat.":"Elija a uno de los niños de esta conversación.",
+"This meeting is not waiting for your answer.":"Esta reunión no está esperando su respuesta.",
+"This meeting was not answered in time.":"Esta reunión no se respondió a tiempo.",
+"This meeting can no longer be moved.":"Esta reunión ya no se puede cambiar de hora.",
+"This meeting can no longer be cancelled.":"Esta reunión ya no se puede cancelar.",
+"Pick 15, 20, 30, 45 or 60 minutes.":"Elija 15, 20, 30, 45 o 60 minutos.",
+"Pick a date in the next three months.":"Elija una fecha dentro de los próximos tres meses.",
+"You already have a meeting at that time.":"Ya tiene una reunión a esa hora.",
+"Each time needs a day, a start and an end.":"Cada horario necesita un día, un inicio y un final.",
+"Each time must end after it starts.":"Cada horario debe terminar después de empezar.",
+"Two times on the same day overlap.":"Dos horarios del mismo día se superponen.",
+"Set 21 times at most.":"Defina 21 horarios como máximo."
 }

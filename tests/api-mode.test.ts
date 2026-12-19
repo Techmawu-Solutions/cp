@@ -11,7 +11,7 @@ import { loadState } from "@/lib/sources/load";
 import { toCourse, toItem, toSection, type ApiCourse } from "@/lib/api/courses";
 import { placed } from "@/lib/helpers";
 import { toLearnItem } from "@/lib/api/learn";
-import { toChatEntry, toChatMessage } from "@/lib/api/chat";
+import { toChatEntry, toChatMeeting, toChatMessage } from "@/lib/api/chat";
 import { importRows } from "@/lib/sources/student-import";
 import { studentRecord } from "@/lib/sources/student";
 import { studentQuery } from "@/lib/sources/students";
@@ -424,7 +424,7 @@ describe("chats from the server (spec section 41.2)", () => {
     hidden: false,
     unread: 2,
     last_message_at: "2026-12-19T10:00:00Z",
-    last: { id: "m9", sender_id: "t1", body: "", files: 2, sent_at: "2026-12-19T10:00:00Z" },
+    last: { id: "m9", sender_id: "t1", body: "", files: 2, meeting_id: null, sent_at: "2026-12-19T10:00:00Z" },
   };
   const message = (sender: string, read: boolean) => ({ id: "m1", sender_id: sender, body: "Hello", sent_at: "2026-12-19T09:00:00Z", reply_to_id: null, meeting_id: null, call: null, pinned_at: null, files: [{ id: "f1", name: "Homework.pdf", mime_type: "application/pdf", size_bytes: 10, ready: true }], reactions: [{ user_id: "t1", emoji: "👍" }], read });
 
@@ -453,5 +453,38 @@ describe("chats from the server (spec section 41.2)", () => {
     assert.deepEqual(m.attachments, [{ id: "f1", name: "Homework.pdf", mime: "application/pdf", size: 10, messageId: "m1" }]);
     assert.deepEqual(m.reactions, [{ userId: "t1", emoji: "👍" }]);
     assert.equal(m.replyToId, undefined);
+  });
+
+  test("a meeting posted last shows as one in the chat list", () => {
+    const entry = toChatEntry({ ...chat, last: { ...chat.last, files: 0, meeting_id: "mt1" } }, "me");
+    assert.equal(entry.last?.meetingId, "mt1");
+    assert.equal(entry.last?.attachments, undefined);
+  });
+
+  test("a meeting keeps its child's name, which the reader's browser may not know (spec section 41.2.2)", () => {
+    const meeting = {
+      id: "mt1",
+      conversation_id: "chat1",
+      requested_by: "me",
+      awaiting_id: "t1",
+      title: "Term report",
+      note: null,
+      student: { id: "st1", name: "Ama Mensah" },
+      starts_at: "2027-01-12T12:00:00Z",
+      minutes: 20,
+      place: "school",
+      status: "requested",
+      reason: null,
+      created_at: "2027-01-11T08:00:00Z",
+    };
+    const m = toChatMeeting(meeting, "s1");
+    assert.equal(m.studentId, "st1");
+    assert.equal(m.studentName, "Ama Mensah");
+    assert.equal(m.place, "school");
+    assert.equal(m.status, "requested");
+    assert.equal(m.awaitingId, "t1");
+    assert.equal(m.schoolId, "s1");
+    assert.equal(m.note, undefined);
+    assert.equal(toChatMeeting({ ...meeting, student: null }, "s1").studentName, undefined);
   });
 });

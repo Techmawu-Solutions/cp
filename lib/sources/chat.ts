@@ -3,22 +3,24 @@
 import { useDeferredValue, useMemo } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, unwrap } from "@/lib/api/client";
+import { api, ApiError, unwrap } from "@/lib/api/client";
 import { sendBytes } from "@/lib/api/courses";
 import { API_MODE } from "@/lib/api/mode";
-import { toChatEntry, toChatMessage, toChatUser, type ChatEntry } from "@/lib/api/chat";
+import { toChatEntry, toChatMeeting, toChatMessage, toChatUser, type ChatEntry } from "@/lib/api/chat";
 import { retryUnlessRefused, scope } from "@/lib/api/workspace";
 import { DEMO_CHAT, type ChatBackend } from "@/lib/chat-backend";
 import { messageableUsers, openConversation, useMyConversations } from "@/lib/communication";
 import type { CurrentUser } from "@/lib/session";
 import { loadState, READY, type LoadState } from "@/lib/sources/load";
 import { useStore } from "@/lib/store";
-import type { ID, Message, User } from "@/lib/types";
+import { HOURS, PLANNER } from "@/lib/sources/meetings";
+import type { ChatMeeting, ID, Message, User } from "@/lib/types";
 
 /**
  * Messages (spec section 41.2): the person's chats, the open chat's messages,
  * the people they may start a chat with, and what they do in a chat (the
- * ChatBackend the chat components use). The demo keeps chats in the browser;
+ * ChatBackend the chat components use), with the open chat's meetings. The
+ * demo keeps chats in the browser;
  * on the server they are read every few seconds, since live updates wait for
  * Phase 6.
  */
@@ -31,6 +33,10 @@ export interface Chats {
   messages: Message[];
   /** Reads the messages before the earliest shown, when there are more. */
   older?: () => void;
+  /** The open chat's meetings. */
+  meetings: ChatMeeting[];
+  /** The reader as the chat components know people: by the demo's role ids (role_ and the role's key). */
+  self: User | null;
   contacts: User[];
   /** Opens the chat with this person, starting it if there is none. */
   open(other: User): ID | Promise<ID | undefined>;
@@ -45,10 +51,13 @@ function useDemoChats(me: CurrentUser | null, workspaceId: ID | null, activeId: 
   const db = useStore();
   const convos = useMyConversations();
   const contacts = useMemo(() => (me ? messageableUsers(db, me, workspaceId ?? me.user.schoolId) : []), [db, me, workspaceId]);
+  const meetings = useMemo(() => db.chatMeetings.filter((m) => m.conversationId === activeId), [db.chatMeetings, activeId]);
   return {
     state: READY,
     convos,
     messages: convos.find((c) => c.conversation.id === activeId)?.messages ?? [],
+    meetings,
+    self: me?.user ?? null,
     contacts,
     open: (other) => openConversation(me!.user, other),
     backend: DEMO_CHAT,
@@ -61,10 +70,17 @@ function useDemoChats(me: CurrentUser | null, workspaceId: ID | null, activeId: 
 const LIST = ["chat", "conversations"] as const;
 const UNREAD = ["chat", "unread"] as const;
 const threadKey = (id: ID | null) => ["chat", "messages", id] as const;
+const MEETINGS = ["chat", "meetings"] as const;
 /** The server sends this many messages at a time. */
 const PAGE = 50;
 
 const failed = (e: unknown, fallback: string) => toast.error(e instanceof Error && e.message ? e.message : fallback);
+/** A refused meeting says why: the time taken, a past date, and so on. */
+const refused = (e: unknown, fallback: string) => {
+  const why = e instanceof ApiError ? e.details[0]?.messages?.[0] : undefined;
+  if (why) toast.error(why);
+  else failed(e, fallback);
+};
 
 function useApiChats(me: CurrentUser | null, workspaceId: ID | null, activeId: ID | null, search: string | null): Chats {
   const client = useQueryClient();
@@ -93,6 +109,18 @@ function useApiChats(me: CurrentUser | null, workspaceId: ID | null, activeId: I
     retry: retryUnlessRefused,
   });
   const otherIds = useMemo(() => active?.others.map((o) => o.id) ?? [], [active]);
+  // Read again whenever a meeting is posted, and every so often for answers, which post nothing.
+  const posted = pages.data?.pages[0]?.data.findLast((m) => m.meeting_id)?.id ?? "";
+  const meetingList = useQuery({
+    queryKey: [...MEETINGS, activeId, posted],
+    queryFn: async () => unwrap(api.GET("/v1/chat/conversations/{conversationId}/meetings", { params: { path: { conversationId: activeId! } } })),
+    enabled: !!me && !!activeId,
+    refetchInterval: 15_000,
+    placeholderData: (previous, query) => (query?.queryKey[2] === activeId ? previous : undefined),
+    retry: retryUnlessRefused,
+  });
+  const meetings = useMemo(() => (meetingList.data?.data ?? []).map((m) => toChatMeeting(m, active?.conversation.schoolId ?? null)), [meetingList.data, active]);
+  const self = useMemo(() => (me ? { ...me.user, roleId: me.roles[0] ? `role_${me.roles[0].key}` : me.user.roleId } : null), [me]);
   const messages = useMemo(
     () => [...(pages.data?.pages ?? [])].reverse().flatMap((p) => p.data.map((m) => toChatMessage(m, activeId!, meId, otherIds))),
     [pages.data, activeId, meId, otherIds],
@@ -124,6 +152,22 @@ function useApiChats(me: CurrentUser | null, workspaceId: ID | null, activeId: I
       if (conversationId) void client.invalidateQueries({ queryKey: threadKey(conversationId) });
     };
     const path = (conversationId: ID) => ({ params: { path: { conversationId } } });
+    const meetingPath = (meeting: ChatMeeting) => ({ params: { path: { meetingId: meeting.id } } });
+    const afterMeeting = (conversationId: ID) => {
+      refresh(conversationId);
+      void client.invalidateQueries({ queryKey: MEETINGS });
+      void client.invalidateQueries({ queryKey: PLANNER });
+    };
+    const meetingStep = async (conversationId: ID, step: () => Promise<unknown>) => {
+      try {
+        await step();
+        afterMeeting(conversationId);
+        return true;
+      } catch (e) {
+        refused(e, "That didn't work. Try again.");
+        return false;
+      }
+    };
     return {
       server: true,
       person: (id) => people.get(id)?.user,
@@ -134,7 +178,7 @@ function useApiChats(me: CurrentUser | null, workspaceId: ID | null, activeId: I
       username: (user) => user.username,
       workspace: (schoolId) => (schoolId ? schools.get(schoolId) : undefined),
       calls: false,
-      meetings: false,
+      meetings: true,
       send: async (conversationId, _meId, body, files, replyToId) => {
         try {
           await unwrap(api.POST("/v1/chat/conversations/{conversationId}/messages", { ...path(conversationId), body: { body, reply_to_id: replyToId ?? null, file_ids: files.map((f) => f.id) } }));
@@ -157,6 +201,28 @@ function useApiChats(me: CurrentUser | null, workspaceId: ID | null, activeId: I
         return { id: data.id, name: done.data.name, mime: done.data.mime_type, size: done.data.size_bytes };
       },
       fileUrl: async (file) => (file.messageId ? (await unwrap(api.GET("/v1/chat/messages/{messageId}/files/{fileId}", { params: { path: { messageId: file.messageId, fileId: file.id } } }))).data.url : undefined),
+      requestMeeting: (conversationId, _me, _other, input) =>
+        meetingStep(conversationId, () =>
+          unwrap(
+            api.POST("/v1/chat/conversations/{conversationId}/meetings", {
+              ...path(conversationId),
+              body: { title: input.title, note: input.note || null, student_id: input.studentId || null, starts_at: input.startsAt, minutes: input.minutes, place: input.place },
+            }),
+          ),
+        ),
+      answerMeeting: (meeting, _me, _otherId, accept, reason) => meetingStep(meeting.conversationId, () => unwrap(api.POST("/v1/chat/meetings/{meetingId}/answer", { ...meetingPath(meeting), body: { accept, reason: reason || null } }))),
+      suggestMeetingTime: (meeting, _me, _otherId, startsAt, minutes) => meetingStep(meeting.conversationId, () => unwrap(api.POST("/v1/chat/meetings/{meetingId}/time", { ...meetingPath(meeting), body: { starts_at: startsAt, minutes } }))),
+      cancelMeeting: (meeting, _me, _otherId, reason) => meetingStep(meeting.conversationId, () => unwrap(api.POST("/v1/chat/meetings/{meetingId}/cancel", { ...meetingPath(meeting), body: { reason: reason || null } }))),
+      saveMeetingHours: async (schoolId, _userId, windows, minutes) => {
+        try {
+          await unwrap(api.PUT("/v1/chat/meeting-hours", { body: { windows, minutes }, headers: scope(schoolId) }));
+          void client.invalidateQueries({ queryKey: HOURS });
+          return true;
+        } catch (e) {
+          refused(e, "Your meeting hours weren't saved. Try again.");
+          return false;
+        }
+      },
     };
   }, [client, people, schools, activeId]);
 
@@ -165,6 +231,8 @@ function useApiChats(me: CurrentUser | null, workspaceId: ID | null, activeId: I
     convos,
     messages,
     older: pages.hasNextPage ? () => void pages.fetchNextPage() : undefined,
+    meetings,
+    self,
     contacts: contactUsers,
     open: async (other) => {
       try {

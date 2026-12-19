@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { format } from "date-fns";
 import { CalendarClock, MapPin, Plus, Trash2, Video } from "lucide-react";
 import { toast } from "sonner";
@@ -10,9 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { answerMeeting, cancelMeeting, meetingsOf, requestMeeting, saveMeetingHours, suggestMeetingTime } from "@/lib/communication";
-import { clashingMeeting, freeSlots, isStaffRole, MEETING_MINUTES, meetingHoursProblem, meetingPhase, meetingTimeProblem, type MeetingPhase } from "@/lib/chat";
+import { clashingMeeting, MEETING_MINUTES, meetingHoursProblem, meetingPhase, meetingTimeProblem, type MeetingPhase } from "@/lib/chat";
+import { useChatBackend } from "@/lib/chat-backend";
 import { fmtDay, fmtTime } from "@/lib/helpers";
+import { useMeetingPlanner, useMyMeetingHours, type BusyMeeting } from "@/lib/sources/meetings";
 import { useStore } from "@/lib/store";
 import type { ChatMeeting, ID, MeetingHours, User } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
@@ -28,19 +29,21 @@ export const PHASE: Record<MeetingPhase, { label: string; tone: string }> = {
   cancelled: { label: "Cancelled", tone: "bg-red-500/12 text-red-700 dark:text-red-300" },
 };
 
-/** The children a meeting between these two can be about: a parent's, or those of theirs the teacher teaches. */
-function useChildren(me: User, other: User, schoolId: ID | null) {
-  const links = useStore((s) => s.guardianLinks);
-  const students = useStore((s) => s.students);
-  const parent = me.roleId === "role_guardian" ? me : other.roleId === "role_guardian" ? other : null;
-  return useMemo(() => links.filter((l) => l.guardianUserId === parent?.id && l.schoolId === schoolId).flatMap((l) => students.find((s) => s.id === l.studentId) ?? []), [links, students, parent, schoolId]);
-}
-
 /** A meeting with its state and whatever this person can do about it now. */
 export function MeetingCard({ meeting, me, other, onJoin, onMove, title }: { meeting: ChatMeeting; me: User; other: User; onJoin: () => void; onMove: () => void; /** Who it is with, outside the conversation. */ title?: string }) {
   const now = useNow();
-  const student = useStore((s) => s.students.find((x) => x.id === meeting.studentId));
+  const backend = useChatBackend();
+  // The server names the child; the demo looks them up.
+  const stored = useStore((s) => s.students.find((x) => x.id === meeting.studentId));
+  const student = meeting.studentName ?? (stored ? `${stored.firstName} ${stored.lastName}` : undefined);
   const [ending, setEnding] = useState<"decline" | "cancel" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const step = async (run: () => void | Promise<boolean>) => {
+    setBusy(true);
+    const done = await run();
+    setBusy(false);
+    return done !== false;
+  };
   const phase = meetingPhase(meeting, now);
   const myTurn = phase === "waiting" && meeting.awaitingId === me.id;
   return (
@@ -68,7 +71,7 @@ export function MeetingCard({ meeting, me, other, onJoin, onMove, title }: { mee
             </span>
             {student && (
               <span>
-                About {student.firstName} {student.lastName}
+                About <span data-no-translate>{student}</span>
               </span>
             )}
           </p>
@@ -88,11 +91,11 @@ export function MeetingCard({ meeting, me, other, onJoin, onMove, title }: { mee
       {(phase === "waiting" || phase === "upcoming" || phase === "now") && (
         <div className="mt-3 flex flex-wrap gap-2">
           {myTurn && (
-            <Button size="sm" onClick={() => answerMeeting(meeting, me, other.id, true)}>
+            <Button size="sm" disabled={busy} onClick={() => void step(() => backend.answerMeeting(meeting, me, other.id, true))}>
               Accept
             </Button>
           )}
-          {phase === "now" && meeting.place === "online" && (
+          {backend.calls && phase === "now" && meeting.place === "online" && (
             <Button size="sm" onClick={onJoin}>
               <Video /> Join
             </Button>
@@ -110,10 +113,9 @@ export function MeetingCard({ meeting, me, other, onJoin, onMove, title }: { mee
           decline={ending === "decline"}
           name={other.name}
           onClose={() => setEnding(null)}
-          onDone={(reason) => {
-            if (ending === "decline") answerMeeting(meeting, me, other.id, false, reason);
-            else cancelMeeting(meeting, me, other.id, reason);
-            setEnding(null);
+          onDone={async (reason) => {
+            const done = await step(() => (ending === "decline" ? backend.answerMeeting(meeting, me, other.id, false, reason) : backend.cancelMeeting(meeting, me, other.id, reason)));
+            if (done) setEnding(null);
           }}
         />
       )}
@@ -121,8 +123,9 @@ export function MeetingCard({ meeting, me, other, onJoin, onMove, title }: { mee
   );
 }
 
-function ReasonDialog({ decline, name, onClose, onDone }: { decline: boolean; name: string; onClose: () => void; onDone: (reason: string) => void }) {
+function ReasonDialog({ decline, name, onClose, onDone }: { decline: boolean; name: string; onClose: () => void; onDone: (reason: string) => Promise<void> }) {
   const [reason, setReason] = useState("");
+  const [sending, setSending] = useState(false);
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent>
@@ -137,7 +140,15 @@ function ReasonDialog({ decline, name, onClose, onDone }: { decline: boolean; na
           <Button variant="outline" onClick={onClose}>
             Keep it
           </Button>
-          <Button variant="destructive" onClick={() => onDone(reason)}>
+          <Button
+            variant="destructive"
+            disabled={sending}
+            onClick={async () => {
+              setSending(true);
+              await onDone(reason);
+              setSending(false);
+            }}
+          >
             {decline ? "Decline" : "Cancel meeting"}
           </Button>
         </DialogFooter>
@@ -153,19 +164,15 @@ function ReasonDialog({ decline, name, onClose, onDone }: { decline: boolean; na
  */
 export function MeetingDialog({ conversationId, schoolId, me, other, meeting, onClose }: { conversationId: ID; schoolId: ID | null; me: User; other: User; meeting?: ChatMeeting; onClose: () => void }) {
   const now = useNow();
-  const meetings = useStore((s) => s.chatMeetings);
-  const conversations = useStore((s) => s.conversations);
-  const allHours = useStore((s) => s.meetingHours);
-  const children = useChildren(me, other, schoolId);
+  const backend = useChatBackend();
   // A parent or student picks from the teacher's hours; a member of staff suggests any time.
-  const hours = isStaffRole(me.roleId) ? undefined : allHours.find((h) => h.userId === other.id && h.schoolId === schoolId);
-  const busyMine = useMemo(() => meetingsOf({ chatMeetings: meetings, conversations }, [me.id]), [meetings, conversations, me.id]);
-  const busyTheirs = useMemo(() => meetingsOf({ chatMeetings: meetings, conversations }, [other.id]), [meetings, conversations, other.id]);
-  const days = useMemo(() => (hours ? freeSlots(hours, [...busyMine, ...busyTheirs].filter((m) => m.id !== meeting?.id), now) : []), [hours, busyMine, busyTheirs, meeting, now]);
+  const { ready, hours, days, busyMine, busyTheirs, children } = useMeetingPlanner(conversationId, schoolId, me, other, meeting?.id);
 
   const [title, setTitle] = useState(meeting?.title ?? "");
   const [note, setNote] = useState("");
-  const [studentId, setStudentId] = useState(children[0]?.id ?? "");
+  const [picked, setStudentId] = useState("");
+  const studentId = picked || children[0]?.id || "";
+  const [sending, setSending] = useState(false);
   const [place, setPlace] = useState<ChatMeeting["place"]>(meeting?.place ?? "online");
   const [free, setFree] = useState(false);
   const [slot, setSlot] = useState("");
@@ -177,15 +184,17 @@ export function MeetingDialog({ conversationId, schoolId, me, other, meeting, on
   const fromHours = !!hours && days.length > 0 && !free;
   const startsAt = fromHours ? slot : date && time ? new Date(`${date}T${time}`).toISOString() : "";
   const length = fromHours ? hours.minutes : minutes;
-  const clash = (list: ChatMeeting[]) => !!startsAt && !!clashingMeeting(list, startsAt, length, meeting?.id);
+  const clash = (list: BusyMeeting[]) => !!startsAt && !!clashingMeeting(list, startsAt, length, meeting?.id);
   const timeProblem = (fromHours && !slot ? "Pick one of the free times" : meetingTimeProblem(startsAt, now)) ?? (clash(busyMine) ? "You already have a meeting at that time" : clash(busyTheirs) ? `${other.name} isn't free at that time` : null);
   const titleProblem = title.trim().length >= 3 ? null : "Say what the meeting is about";
 
-  const submit = () => {
+  const submit = async () => {
     setTried(true);
     if (timeProblem || titleProblem) return;
-    if (meeting) suggestMeetingTime(meeting, me, other.id, startsAt, length);
-    else requestMeeting(conversationId, me, other, { title, note, studentId: studentId || undefined, startsAt, minutes: length, place });
+    setSending(true);
+    const done = await (meeting ? backend.suggestMeetingTime(meeting, me, other.id, startsAt, length) : backend.requestMeeting(conversationId, me, other, { title, note, studentId: studentId || undefined, startsAt, minutes: length, place }));
+    setSending(false);
+    if (done === false) return;
     toast.success(meeting ? "New time sent" : "Meeting request sent", { description: `${other.name} will be asked to accept it.` });
     onClose();
   };
@@ -199,7 +208,8 @@ export function MeetingDialog({ conversationId, schoolId, me, other, meeting, on
             With {other.name}. {hours ? "Pick one of their free times." : "They accept the time, or suggest another."}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
+        {!ready && <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>}
+        <div className={cn("space-y-4", !ready && "hidden")}>
           {!meeting && (
             <Field label="What is it about?" required htmlFor="meeting-title" error={tried ? (titleProblem ?? undefined) : undefined}>
               <Input id="meeting-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
@@ -207,7 +217,7 @@ export function MeetingDialog({ conversationId, schoolId, me, other, meeting, on
           )}
           {!meeting && children.length > 0 && (
             <Field label="Child">
-              <AppSelect aria-label="Child" value={studentId} onChange={setStudentId} options={children.map((c) => ({ value: c.id, label: `${c.firstName} ${c.lastName}` }))} />
+              <AppSelect aria-label="Child" value={studentId} onChange={setStudentId} options={children.map((c) => ({ value: c.id, label: c.name }))} />
             </Field>
           )}
           <Field label="When" required error={tried ? (timeProblem ?? undefined) : undefined}>
@@ -269,7 +279,9 @@ export function MeetingDialog({ conversationId, schoolId, me, other, meeting, on
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit}>{meeting ? "Send new time" : "Send request"}</Button>
+          <Button disabled={!ready || sending} onClick={() => void submit()}>
+            {meeting ? "Send new time" : "Send request"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -280,7 +292,24 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 
 /** A member of staff's weekly times for meetings with parents and students. */
 export function MeetingHoursDialog({ me, schoolId, onClose }: { me: User; schoolId: ID; onClose: () => void }) {
-  const saved = useStore((s) => s.meetingHours.find((h) => h.userId === me.id && h.schoolId === schoolId));
+  const { ready, saved } = useMyMeetingHours(me, schoolId);
+  if (!ready)
+    return (
+      <Dialog open onOpenChange={onClose}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Meeting hours</DialogTitle>
+          </DialogHeader>
+          <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
+        </DialogContent>
+      </Dialog>
+    );
+  return <HoursForm me={me} schoolId={schoolId} saved={saved} onClose={onClose} />;
+}
+
+function HoursForm({ me, schoolId, saved, onClose }: { me: User; schoolId: ID; saved?: Pick<MeetingHours, "windows" | "minutes">; onClose: () => void }) {
+  const backend = useChatBackend();
+  const [sending, setSending] = useState(false);
   const [windows, setWindows] = useState<MeetingHours["windows"]>(saved?.windows ?? [{ day: 2, from: "14:00", to: "16:00" }]);
   const [minutes, setMinutes] = useState(saved?.minutes ?? 20);
   const problem = meetingHoursProblem(windows);
@@ -317,9 +346,12 @@ export function MeetingHoursDialog({ me, schoolId, onClose }: { me: User; school
             Cancel
           </Button>
           <Button
-            disabled={!!problem}
-            onClick={() => {
-              saveMeetingHours(schoolId, me.id, windows, minutes);
+            disabled={!!problem || sending}
+            onClick={async () => {
+              setSending(true);
+              const done = await backend.saveMeetingHours(schoolId, me.id, windows, minutes);
+              setSending(false);
+              if (done === false) return;
               toast.success("Meeting hours saved");
               onClose();
             }}

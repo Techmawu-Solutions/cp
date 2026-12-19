@@ -77,10 +77,11 @@ function Messages() {
         {active && active.others.length > 0 ? (
           <Thread
             key={active.conversation.id}
-            me={me.user}
+            me={chats.self ?? me.user}
             others={active.others}
             conversation={active.conversation}
             messages={chats.messages}
+            meetings={chats.meetings}
             older={chats.older}
             wide={wide}
             detailsTab={detailsTab}

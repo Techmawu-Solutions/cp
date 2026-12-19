@@ -2,11 +2,16 @@
 
 import { createContext, useContext } from "react";
 import { canSeeContact, presenceOf, type Presence } from "@/lib/chat";
-import { markConversationRead, reactToMessage, sendMessage, setConversationHidden, setConversationMuted, setMessagePinned } from "@/lib/communication";
+import { answerMeeting, cancelMeeting, markConversationRead, reactToMessage, requestMeeting, saveMeetingHours, sendMessage, setConversationHidden, setConversationMuted, setMessagePinned, suggestMeetingTime } from "@/lib/communication";
 import { registerUpload } from "@/lib/file-registry";
 import { uid } from "@/lib/helpers";
 import { useStore } from "@/lib/store";
-import type { ChatAttachment, ID, Message, User } from "@/lib/types";
+import type { ChatAttachment, ChatMeeting, ID, MeetingHours, Message, User } from "@/lib/types";
+
+export type MeetingInput = Pick<ChatMeeting, "title" | "note" | "studentId" | "startsAt" | "minutes" | "place">;
+
+/** Done, or false when it wasn't (the person has been told why). */
+type Outcome = void | Promise<boolean>;
 
 /**
  * What the chat components (components/chat) need from wherever the chats
@@ -16,7 +21,7 @@ import type { ChatAttachment, ID, Message, User } from "@/lib/types";
  * the demo, exactly as before.
  */
 export interface ChatBackend {
-  /** On the server: no presence, calls or meetings yet (they need live connections, Phase 6). */
+  /** On the server: no presence or calls yet (they need live connections, Phase 6). */
   server: boolean;
   person(id: ID): User | undefined;
   roleName(user: User): string | undefined;
@@ -41,6 +46,12 @@ export interface ChatBackend {
   attach(conversationId: ID, file: File): Promise<ChatAttachment>;
   /** Where a shared file opens. Undefined when it can't. */
   fileUrl?(file: ChatAttachment): Promise<string | undefined>;
+  /** Meetings (spec section 41.2.2): asking for one, answering, another time, calling it off. */
+  requestMeeting(conversationId: ID, me: User, other: User, input: MeetingInput): Outcome;
+  answerMeeting(meeting: ChatMeeting, me: User, otherId: ID, accept: boolean, reason?: string): Outcome;
+  suggestMeetingTime(meeting: ChatMeeting, me: User, otherId: ID, startsAt: string, minutes: number): Outcome;
+  cancelMeeting(meeting: ChatMeeting, me: User, otherId: ID, reason?: string): Outcome;
+  saveMeetingHours(schoolId: ID, userId: ID, windows: MeetingHours["windows"], minutes: number): Outcome;
 }
 
 const store = () => useStore.getState();
@@ -64,6 +75,11 @@ export const DEMO_CHAT: ChatBackend = {
     registerUpload(id, f);
     return { id, name: f.name || "Picture.png", mime: f.type || "application/octet-stream", size: f.size };
   },
+  requestMeeting: (conversationId, me, other, input) => void requestMeeting(conversationId, me, other, input),
+  answerMeeting,
+  suggestMeetingTime,
+  cancelMeeting,
+  saveMeetingHours,
 };
 
 const ChatBackendContext = createContext<ChatBackend>(DEMO_CHAT);
