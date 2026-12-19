@@ -2315,6 +2315,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/live-classes/{live}/participants/{user}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST live-classes/{live}/participants/{user}/mute: mutes someone's microphone (the host) */
+        post: operations["liveClass.mute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/live-classes/{live}/participants/{user}/allow-back": {
         parameters: {
             query?: never;
@@ -12416,6 +12433,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "liveClass.mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The live ID */
+                live: string;
+                /** @description The user ID */
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            muted: number;
+                        };
+                    };
+                };
             };
             404: components["responses"]["ModelNotFoundException"];
         };

@@ -1,0 +1,404 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Hand, LayoutGrid, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, PictureInPicture2, Pin, PinOff, Send, Smile, UserX, Users, Video, VideoOff, Volume2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { refused } from "@/components/live/api-live";
+import { useLiveActions, type LiveRow } from "@/lib/api/live";
+import { attachTrack, type LiveKitRoom, type Person } from "@/lib/live/use-livekit-room";
+import { fmtTime } from "@/lib/helpers";
+import { cn } from "@/lib/utils";
+
+/**
+ * The live classroom's video room on LiveKit (cp spec section 32): the stage
+ * (Speaker or Gallery view, with pinning), everyone's tiles, the toolbar, and
+ * the People and Chat panels. The host's waiting room, controls and ending
+ * sit in the panel beside it (HostPanel in api-classroom).
+ */
+
+const REACTIONS = ["👍", "👏", "❤️", "😂", "😮", "🎉"];
+
+function TrackVideo({ person, screen, className, videoRef }: { person: Person; screen?: boolean; className?: string; videoRef?: React.RefObject<HTMLVideoElement | null> }) {
+  const own = useRef<HTMLVideoElement>(null);
+  const el = videoRef ?? own;
+  const track = (screen ? person.screenPub : person.cameraPub)?.track;
+  useEffect(() => attachTrack(track, el.current), [track, el]);
+  return <video ref={el} autoPlay playsInline muted className={cn("size-full bg-black", screen ? "object-contain" : "object-cover", !screen && person.isLocal && "-scale-x-100", className)} />;
+}
+
+/** Plays everyone else's sound: their microphones and shared screens' audio. */
+export function RoomAudio({ room }: { room: LiveKitRoom }) {
+  return (
+    <>
+      {room.tracks.audio.map((t) => (
+        <AudioTrack key={t.sid} track={t.track} />
+      ))}
+    </>
+  );
+}
+
+function AudioTrack({ track }: { track: Parameters<typeof attachTrack>[0] }) {
+  const el = useRef<HTMLAudioElement>(null);
+  useEffect(() => attachTrack(track, el.current), [track]);
+  return <audio ref={el} autoPlay />;
+}
+
+function Tile({ p, large, pinned, onPin, actions }: { p: Person; large?: boolean; pinned?: boolean; onPin?: () => void; actions?: React.ReactNode }) {
+  return (
+    <div className={cn("group relative overflow-hidden rounded-xl bg-slate-800 ring-1 ring-white/10", p.speaking && "ring-2 ring-emerald-400", large ? "size-full" : "aspect-video")}>
+      {p.camera ? (
+        <TrackVideo person={p} />
+      ) : (
+        <div className="flex size-full items-center justify-center">
+          <UserAvatar name={p.name} size={large ? "xl" : "lg"} />
+        </div>
+      )}
+      <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-black/50 px-2 py-1 text-xs">
+        {p.mic ? <Mic className="size-3.5 text-emerald-300" /> : <MicOff className="size-3.5 text-red-300" />}
+        <span className="min-w-0 flex-1 truncate" data-no-translate>
+          {p.name}
+        </span>
+        {p.isLocal && <span className="text-slate-300">(you)</span>}
+        {p.role === "host" && <span className="rounded bg-white/15 px-1 text-[10px]">Teacher</span>}
+      </div>
+      {p.hand && (
+        <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-xs font-medium text-slate-900">
+          <Hand className="size-3.5" /> Hand raised
+        </span>
+      )}
+      <div className="absolute top-2 right-2 flex gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+        {onPin && (
+          <button onClick={onPin} className="rounded-md bg-black/60 p-1" aria-label={pinned ? "Unpin" : "Pin"}>
+            {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+          </button>
+        )}
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+/** What fills the main view: a shared screen, the pinned person, whoever is speaking, else the teacher. */
+function mainOf(people: Person[], pinned: string | null): { person: Person; screen: boolean } | null {
+  const sharing = people.find((p) => p.screen);
+  if (sharing && !pinned) return { person: sharing, screen: true };
+  const pin = pinned ? people.find((p) => p.identity === pinned) : undefined;
+  if (pin) return { person: pin, screen: false };
+  const speaker = people.find((p) => p.speaking && !p.isLocal);
+  const host = people.find((p) => p.role === "host");
+  const pick = speaker ?? host ?? people.find((p) => !p.isLocal) ?? people[0];
+  return pick ? { person: pick, screen: false } : null;
+}
+
+export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRoom; side?: React.ReactNode }) {
+  const actions = useLiveActions();
+  const host = live.my_role === "host";
+  const [view, setView] = useState<"speaker" | "gallery">("speaker");
+  const [pinned, setPinned] = useState<string | null>(null);
+  const [panel, setPanel] = useState<"people" | "chat" | "host" | null>(host ? "host" : null);
+  const [removing, setRemoving] = useState<Person | null>(null);
+  const [seenChat, setSeenChat] = useState(0);
+  const stage = useRef<HTMLDivElement>(null);
+  const mainVideo = useRef<HTMLVideoElement>(null);
+  const visible = room.people.filter((p) => p.role !== "observer");
+  const main = mainOf(visible, pinned);
+  const unread = panel === "chat" ? 0 : Math.max(0, room.chat.length - seenChat);
+  const raised = visible.filter((p) => p.hand).length;
+  const me = room.me;
+
+  useEffect(() => {
+    if (room.error) {
+      toast.error(room.error);
+      room.clearError();
+    }
+  }, [room]);
+
+  const openPanel = (p: typeof panel) => {
+    if (p === "chat") setSeenChat(room.chat.length);
+    setPanel((cur) => (cur === p ? null : p));
+  };
+
+  const hostMenu = (p: Person) =>
+    host && !p.isLocal ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger className="rounded-md bg-black/60 p-1" aria-label="More">
+          <MoreVertical className="size-3.5" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {p.mic && (
+            <DropdownMenuItem onClick={() => actions.mute(live.id, p.identity).then(() => toast.success("Muted"), (e) => refused(e, "They couldn't be muted."))}>
+              <MicOff /> Mute
+            </DropdownMenuItem>
+          )}
+          {p.hand && (
+            <DropdownMenuItem onClick={() => void room.lowerHand(p.identity)}>
+              <Hand /> Lower hand
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem className="text-red-400" onClick={() => setRemoving(p)}>
+            <UserX /> Remove from class
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ) : null;
+
+  const pip = async () => {
+    const v = mainVideo.current;
+    if (!v || !document.pictureInPictureEnabled) return;
+    if (document.pictureInPictureElement) await document.exitPictureInPicture();
+    else await v.requestPictureInPicture().catch(() => toast.error("Picture-in-picture isn't available for this video."));
+  };
+  const fullscreen = () => (document.fullscreenElement ? void document.exitFullscreen() : void stage.current?.requestFullscreen().catch(() => undefined));
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[1fr_auto]">
+        <div ref={stage} className="relative flex min-h-0 flex-col gap-3 bg-slate-950">
+          {room.audioBlocked && (
+            <button onClick={() => void room.startAudio()} className="flex items-center justify-center gap-2 rounded-lg bg-amber-500/20 px-3 py-2 text-sm text-amber-100">
+              <Volume2 className="size-4" /> Click to turn on the class&apos;s sound
+            </button>
+          )}
+          {room.state === "reconnecting" && <p className="rounded-lg bg-amber-500/15 px-3 py-2 text-center text-sm text-amber-200">Your connection dropped. Reconnecting…</p>}
+          {view === "speaker" && main ? (
+            <>
+              <div className="relative min-h-64 flex-1 overflow-hidden rounded-2xl bg-black">
+                {main.screen || main.person.camera ? (
+                  <TrackVideo person={main.person} screen={main.screen} videoRef={mainVideo} />
+                ) : (
+                  <div className="flex size-full items-center justify-center">
+                    <UserAvatar name={main.person.name} size="xl" />
+                  </div>
+                )}
+                <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-xs" data-no-translate>
+                  {main.person.name}
+                  {main.screen ? " · screen" : ""}
+                </span>
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {visible
+                  .filter((p) => !(p.identity === main.person.identity && !main.screen))
+                  .map((p) => (
+                    <div key={p.identity} className="w-44 shrink-0">
+                      <Tile p={p} pinned={pinned === p.identity} onPin={() => setPinned(pinned === p.identity ? null : p.identity)} actions={hostMenu(p)} />
+                    </div>
+                  ))}
+              </div>
+            </>
+          ) : (
+            <div className="grid flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto md:grid-cols-3 xl:grid-cols-4">
+              {visible.some((p) => p.screen) && (
+                <button onClick={() => (setView("speaker"), setPinned(null))} className="col-span-full rounded-lg bg-blue-500/15 px-3 py-2 text-sm text-blue-200">
+                  Something is being shared — show it
+                </button>
+              )}
+              {visible.map((p) => (
+                <Tile key={p.identity} p={p} pinned={pinned === p.identity} onPin={() => (setPinned(p.identity), setView("speaker"))} actions={hostMenu(p)} />
+              ))}
+            </div>
+          )}
+          {room.reactions.length > 0 && (
+            <div className="pointer-events-none absolute right-3 bottom-3 flex gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-sm">
+              {Object.entries(room.reactions.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.emoji]: (acc[r.emoji] ?? 0) + 1 }), {})).map(([emoji, n]) => (
+                <span key={emoji}>
+                  {emoji} {n > 1 && <span className="text-xs">{n}</span>}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        {panel && (
+          <aside className="fixed inset-0 z-40 flex flex-col bg-slate-950 p-3 lg:static lg:z-auto lg:w-80 lg:p-0">
+            <Button variant="outline" size="sm" className="mb-2 self-start lg:hidden" onClick={() => setPanel(null)}>
+              Back to class
+            </Button>
+            {panel === "host" && side}
+            {panel === "people" && <PeoplePanel room={room} visible={visible} hostMenu={hostMenu} host={host} raised={raised} />}
+            {panel === "chat" && <ChatPanel room={room} host={host} />}
+          </aside>
+        )}
+      </div>
+      <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 px-3 py-2">
+        {me?.role !== "observer" && (
+          <>
+            <Button variant={me?.mic ? "secondary" : "destructive"} size="sm" onClick={() => void room.toggleMic()} disabled={!room.can.mic && !me?.mic} aria-label={me?.mic ? "Mute microphone" : "Unmute microphone"}>
+              {me?.mic ? <Mic /> : <MicOff />}
+              <span className="hidden sm:inline">{me?.mic ? "Mute" : room.can.mic ? "Unmute" : "Muted by teacher"}</span>
+            </Button>
+            <Button variant={me?.camera ? "secondary" : "outline"} size="sm" onClick={() => void room.toggleCamera()} disabled={!room.can.camera && !me?.camera} aria-label={me?.camera ? "Turn camera off" : "Turn camera on"}>
+              {me?.camera ? <Video /> : <VideoOff />}
+              <span className="hidden sm:inline">{me?.camera ? "Stop video" : "Start video"}</span>
+            </Button>
+            {room.can.screen && (
+              <Button variant={me?.screen ? "secondary" : "outline"} size="sm" onClick={() => void room.toggleScreen()}>
+                <MonitorUp /> <span className="hidden sm:inline">{me?.screen ? "Stop sharing" : "Share screen"}</span>
+              </Button>
+            )}
+            {!host && (
+              <Button variant={me?.hand ? "secondary" : "outline"} size="sm" onClick={() => void room.setHand(!me?.hand)}>
+                <Hand /> <span className="hidden sm:inline">{me?.hand ? "Lower hand" : "Raise hand"}</span>
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="outline" size="sm" aria-label="React" />}>
+                <Smile />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="flex gap-1 p-1">
+                {REACTIONS.map((e) => (
+                  <DropdownMenuItem key={e} className="text-lg" onClick={() => void room.react(e)}>
+                    {e}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
+        <Button variant="outline" size="sm" onClick={() => setView(view === "speaker" ? "gallery" : "speaker")}>
+          <LayoutGrid /> <span className="hidden sm:inline">{view === "speaker" ? "Gallery" : "Speaker"}</span>
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => void pip()} aria-label="Picture-in-picture">
+          <PictureInPicture2 />
+        </Button>
+        <Button variant="outline" size="sm" onClick={fullscreen} aria-label="Fullscreen">
+          <Maximize />
+        </Button>
+        <Button variant={panel === "people" ? "secondary" : "outline"} size="sm" onClick={() => openPanel("people")}>
+          <Users /> <span className="hidden sm:inline">People</span> {visible.length}
+          {raised > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-[10px] text-slate-900">{raised}</span>}
+        </Button>
+        <Button variant={panel === "chat" ? "secondary" : "outline"} size="sm" onClick={() => openPanel("chat")}>
+          <MessageSquare /> <span className="hidden sm:inline">Chat</span>
+          {unread > 0 && <span className="rounded-full bg-red-500 px-1.5 text-[10px] text-white">{unread}</span>}
+        </Button>
+        {host && (
+          <Button variant={panel === "host" ? "secondary" : "outline"} size="sm" onClick={() => openPanel("host")}>
+            Class
+          </Button>
+        )}
+      </footer>
+      <ConfirmDialog
+        open={!!removing}
+        onOpenChange={(o) => !o && setRemoving(null)}
+        title="Remove from the class?"
+        description="They leave the class now and can't come back until you let them back in."
+        confirmLabel="Remove"
+        destructive
+        onConfirm={async () => {
+          if (!removing) return;
+          try {
+            await actions.remove(live.id, removing.identity);
+            toast.success("Removed from the class");
+          } catch (e) {
+            refused(e, "They couldn't be removed.");
+          }
+          setRemoving(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function PeoplePanel({ room, visible, hostMenu, host, raised }: { room: LiveKitRoom; visible: Person[]; hostMenu: (p: Person) => React.ReactNode; host: boolean; raised: number }) {
+  const ordered = [...visible].sort((a, b) => Number(b.role === "host") - Number(a.role === "host") || Number(b.hand) - Number(a.hand) || a.name.localeCompare(b.name));
+  return (
+    <section className="flex min-h-0 flex-1 flex-col rounded-2xl bg-slate-900 p-3 ring-1 ring-white/10">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-sm font-semibold">{`In the class (${visible.length})`}</h2>
+        {host && raised > 0 && (
+          <Button size="sm" variant="ghost" onClick={() => void room.lowerHand()}>
+            Lower all hands
+          </Button>
+        )}
+      </div>
+      <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+        {ordered.map((p) => (
+          <li key={p.identity} className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-sm hover:bg-white/5">
+            <UserAvatar name={p.name} size="sm" />
+            <span className="min-w-0 flex-1 truncate" data-no-translate>
+              {p.name}
+            </span>
+            {p.isLocal && <span className="text-xs text-slate-400">(you)</span>}
+            {p.role === "host" && <span className="text-xs text-slate-400">Teacher</span>}
+            {p.hand && <Hand className="size-4 text-amber-300" />}
+            {p.mic ? <Mic className="size-4 text-slate-300" /> : <MicOff className="size-4 text-slate-500" />}
+            {p.camera ? <Video className="size-4 text-slate-300" /> : <VideoOff className="size-4 text-slate-500" />}
+            {hostMenu(p)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ChatPanel({ room, host }: { room: LiveKitRoom; host: boolean }) {
+  const [text, setText] = useState("");
+  const [announce, setAnnounce] = useState(false);
+  const bottom = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [room.chat.length]);
+  const send = () => {
+    if (!text.trim()) return;
+    void room.sendChat(text, announce);
+    setText("");
+  };
+  return (
+    <section className="flex min-h-0 flex-1 flex-col rounded-2xl bg-slate-900 ring-1 ring-white/10">
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3">
+        {room.chat.length === 0 && <p className="text-center text-xs text-slate-400">Messages here are seen by everyone in the class, and aren&apos;t kept after it ends.</p>}
+        {room.chat.map((m) =>
+          m.announcement ? (
+            <div key={m.id} className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-2 text-sm text-amber-100">
+              <p className="mb-0.5 text-[11px] font-semibold text-amber-300">
+                Announcement · <span data-no-translate>{m.name}</span>
+              </p>
+              <span data-no-translate>{m.text}</span>
+            </div>
+          ) : (
+            <div key={m.id} className="text-sm">
+              <p className="text-[11px] text-slate-400">
+                <span data-no-translate>{m.name}</span> · {fmtTime(new Date(m.at).toISOString())}
+              </p>
+              <p className="break-words whitespace-pre-line" data-no-translate>
+                {m.text}
+              </p>
+            </div>
+          ),
+        )}
+        <div ref={bottom} />
+      </div>
+      <div className="space-y-2 border-t border-white/10 p-2">
+        {host && (
+          <label className="flex items-center gap-2 text-xs text-slate-300">
+            <input type="checkbox" checked={announce} onChange={(e) => setAnnounce(e.target.checked)} /> Send as an announcement
+          </label>
+        )}
+        <div className="flex gap-2">
+          <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), send())} placeholder="Message the class" maxLength={2000} />
+          <Button size="icon" onClick={send} aria-label="Send">
+            <Send />
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Shown once the room has let the person go. */
+export function RoomGone({ why, onClose }: { why: "removed" | "elsewhere" | "lost"; onClose: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 text-center">
+      <X className="size-10 text-slate-400" />
+      <h2 className="text-lg font-semibold">{why === "removed" ? "You were removed from this class" : why === "elsewhere" ? "You joined this class somewhere else" : "You lost the connection to the class"}</h2>
+      <p className="max-w-md text-sm text-slate-400">
+        {why === "removed" ? "You can join again when the teacher lets you back in." : why === "elsewhere" ? "This session closed because you joined the class on another device or browser." : "Check your internet connection, then join again."}
+      </p>
+      {why !== "removed" && <Button onClick={onClose}>Join again</Button>}
+    </div>
+  );
+}

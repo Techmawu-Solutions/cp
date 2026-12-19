@@ -23,6 +23,7 @@
     "fflate": "^0.8.3",
     "idb-keyval": "^6.3.0",
     "katex": "^0.18.9",
+    "livekit-client": "2.26.3",
     "lucide-react": "^1.48.0",
     "mathjax-full": "^3.2.2",
     "next": "16.5.1",

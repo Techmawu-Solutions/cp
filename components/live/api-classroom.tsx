@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarClock, Check, ClipboardList, Coffee, Hourglass, Loader2, LogOut, Play, Radio, ShieldAlert, UserCheck, UserX, Users, VideoOff, X } from "lucide-react";
+import { ArrowLeft, CalendarClock, Check, ClipboardList, Coffee, Hourglass, Loader2, LogOut, Mic, MicOff, Play, Radio, ShieldAlert, UserCheck, UserX, Users, Video, VideoOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -17,6 +17,8 @@ import { api, ApiError, unwrap } from "@/lib/api/client";
 import { scope } from "@/lib/api/workspace";
 import { livePageFor, useLiveActions, useLiveClass, useLobby, type JoinAnswer, type LiveRow } from "@/lib/api/live";
 import { useCurrentUser, useScope } from "@/lib/session";
+import { useLiveKitRoom, type RoomChoice } from "@/lib/live/use-livekit-room";
+import { RoomAudio, RoomGone, VideoRoom } from "@/components/live/live-room";
 import { useNow } from "@/lib/use-now";
 import { fmtClock, fmtDateTime } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
@@ -128,6 +130,7 @@ export function ApiLobby({ id }: { id: string }) {
             </p>
           )}
         </div>
+        {live.my_role !== "observer" && (live.status === "live" || host) && <DevicePreview id={id} host={host} />}
         <div className="rounded-2xl bg-slate-900 p-5 ring-1 ring-white/10">
           {live.status === "scheduled" ? (
             host && live.can_start ? (
@@ -167,6 +170,57 @@ export function ApiLobby({ id }: { id: string }) {
   );
 }
 
+/** The camera before joining, and whether to come in with the microphone and camera on. */
+function DevicePreview({ id, host }: { id: string; host: boolean }) {
+  const [choice, setChoice] = useState<RoomChoice>(() => savedChoice(id, host));
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [denied, setDenied] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    sessionStorage.setItem(`classroom:${id}`, JSON.stringify(choice));
+  }, [id, choice]);
+  useEffect(() => {
+    if (!choice.camera) return;
+    let alive = true;
+    let got: MediaStream | null = null;
+    navigator.mediaDevices?.getUserMedia({ video: true }).then(
+      (s) => {
+        got = s;
+        if (alive) setStream(s);
+        else s.getTracks().forEach((t) => t.stop());
+      },
+      () => alive && setDenied(true),
+    );
+    return () => {
+      alive = false;
+      got?.getTracks().forEach((t) => t.stop());
+      setStream(null);
+    };
+  }, [choice.camera]);
+  useEffect(() => {
+    if (video.current) video.current.srcObject = stream;
+  }, [stream]);
+  return (
+    <div className="space-y-3">
+      <div className="relative mx-auto aspect-video w-full max-w-md overflow-hidden rounded-2xl bg-slate-800 ring-1 ring-white/10">
+        {choice.camera && stream ? (
+          <video ref={video} autoPlay playsInline muted className="size-full -scale-x-100 object-cover" />
+        ) : (
+          <p className="flex size-full items-center justify-center p-4 text-center text-sm text-slate-400">{denied ? "Camera unavailable — you can still join and follow along." : "Camera is off"}</p>
+        )}
+      </div>
+      <div className="flex justify-center gap-3">
+        <Button variant={choice.mic ? "secondary" : "destructive"} size="sm" onClick={() => setChoice((c) => ({ ...c, mic: !c.mic }))}>
+          {choice.mic ? <Mic /> : <MicOff />} {choice.mic ? "Microphone on" : "Microphone off"}
+        </Button>
+        <Button variant={choice.camera ? "secondary" : "outline"} size="sm" onClick={() => (setDenied(false), setChoice((c) => ({ ...c, camera: !c.camera })))}>
+          {choice.camera ? <Video /> : <VideoOff />} {choice.camera ? "Camera on" : "Camera off"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /** The room: the class's time and, for its host, the waiting room and controls. */
 export function ApiRoom({ id }: { id: string }) {
   const me = useCurrentUser();
@@ -175,6 +229,7 @@ export function ApiRoom({ id }: { id: string }) {
   const { answer, refusal } = useJoin(id, live);
   const now = useNow(1_000);
   const router = useRouter();
+  const [attempt, setAttempt] = useState(0);
   const notIn = live?.status === "scheduled" || (!!answer && answer.state !== "admitted");
   // Not started, or still waiting to be let in: that happens in the lobby.
   useEffect(() => {
@@ -192,7 +247,7 @@ export function ApiRoom({ id }: { id: string }) {
   const breakLeft = live.paused_until ? Math.max(0, Math.round((Date.parse(live.paused_until) - now) / 1000)) : 0;
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex h-dvh flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-3">
         <span className="flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-semibold text-white">
           <Radio className="size-3.5" /> LIVE
@@ -215,18 +270,67 @@ export function ApiRoom({ id }: { id: string }) {
           <Coffee className="size-4" /> {breakLeft > 0 ? `The class is on a break — back in ${fmtClock(breakLeft)}.` : "The class is on a break."}
         </p>
       )}
-      <div className="grid flex-1 gap-4 p-4 lg:grid-cols-[1fr_22rem]">
-        <div className="flex min-h-72 flex-col items-center justify-center gap-3 rounded-2xl bg-slate-900 p-6 text-center ring-1 ring-white/10">
-          <VideoOff className="size-10 text-slate-500" />
-          {answer?.token ? (
-            <p className="max-w-md text-sm text-slate-400">You&apos;re in the class. Video and audio open on this page in the next update of the live classroom.</p>
-          ) : (
+      {answer?.token && answer.url ? (
+        <ConnectedRoom key={`${answer.token.slice(-12)}-${attempt}`} id={id} live={live} url={answer.url} token={answer.token} onRejoin={() => setAttempt((n) => n + 1)} back={back} />
+      ) : (
+        <div className="grid flex-1 gap-4 p-4 lg:grid-cols-[1fr_22rem]">
+          <div className="flex min-h-72 flex-col items-center justify-center gap-3 rounded-2xl bg-slate-900 p-6 text-center ring-1 ring-white/10">
+            <VideoOff className="size-10 text-slate-500" />
             <p className="max-w-md text-sm text-slate-400">Video for live classes isn&apos;t set up on this platform yet. The class runs on time, and its teacher can manage it here, but there is no video or audio until the platform administrator adds the video service.</p>
-          )}
+          </div>
+          {host && <HostPanel live={live} />}
         </div>
-        {host && <HostPanel live={live} />}
-      </div>
+      )}
     </div>
+  );
+}
+
+/** What the person chose in the lobby: their microphone and camera on or off as they come in. */
+export function savedChoice(id: string, host: boolean): RoomChoice {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(`classroom:${id}`) ?? "null") as Partial<RoomChoice> | null;
+    if (saved) return { mic: !!saved.mic, camera: !!saved.camera };
+  } catch {
+    // Nothing saved: the defaults below.
+  }
+  return { mic: host, camera: true };
+}
+
+/** The class's video room on LiveKit (Phase 6b). */
+function ConnectedRoom({ id, live, url, token, onRejoin, back }: { id: string; live: LiveRow; url: string; token: string; onRejoin: () => void; back: string }) {
+  const router = useRouter();
+  const [choice] = useState(() => savedChoice(id, live.my_role === "host"));
+  const room = useLiveKitRoom(url, token, choice);
+  const ended = room.ending === "ended";
+  useEffect(() => {
+    if (ended) router.replace(`/classroom/${id}/ended`);
+  }, [ended, id, router]);
+  if (room.ending === "removed") return <Screen icon={<UserX className="size-10 text-red-400" />} title="You were removed from this class" back={back}>You can join again when the teacher lets you back in.</Screen>;
+  // Without video the class still runs: its teacher keeps the waiting room, controls and ending.
+  const withoutVideo = (message: React.ReactNode) => (
+    <div className="grid flex-1 gap-4 p-4 lg:grid-cols-[1fr_22rem]">
+      <div className="flex min-h-72 flex-col items-center justify-center gap-3 rounded-2xl bg-slate-900 p-6 text-center ring-1 ring-white/10">{message}</div>
+      {live.my_role === "host" && <HostPanel live={live} />}
+    </div>
+  );
+  if (room.ending === "elsewhere" || room.ending === "lost") return withoutVideo(<RoomGone why={room.ending} onClose={onRejoin} />);
+  if (room.state === "failed")
+    return withoutVideo(
+      <>
+        <VideoOff className="size-10 text-red-400" />
+        <h2 className="font-semibold">The class&apos;s video couldn&apos;t connect</h2>
+        <p className="max-w-md text-sm text-slate-400">Check your internet connection and try again.</p>
+        <Button size="sm" variant="outline" onClick={onRejoin}>
+          Try again
+        </Button>
+      </>,
+    );
+  if (room.state === "connecting" && !room.me) return <Screen icon={<Loader2 className="size-10 animate-spin text-slate-400" />} title="Connecting to the class…" back={back} />;
+  return (
+    <>
+      <RoomAudio room={room} />
+      <VideoRoom live={live} room={room} side={live.my_role === "host" ? <div className="min-h-0 flex-1 overflow-y-auto"><HostPanel live={live} /></div> : undefined} />
+    </>
   );
 }
 
