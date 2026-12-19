@@ -41,11 +41,11 @@ export const usesApi = (area: ApiArea) => AREAS.has(area);
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
 
 /** A school's own pages that have moved to the server. */
-const SCHOOL_PAGES = /^\/school\/(academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
+const SCHOOL_PAGES = /^\/school\/(dashboard|academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
 /** A teacher's pages that have: their courses, what's in them, and their assessments. */
-const TEACHER_PAGES = /^\/teacher\/(subjects|content|class-materials|grades|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
+const TEACHER_PAGES = /^\/teacher\/(dashboard|subjects|content|class-materials|grades|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
 /** A student's subjects, their assignments and quizzes, and the learning area (students learn there; staff preview it). */
-const LEARN_PAGES = /^\/(student\/(subjects|learning|class-materials|assignments|quizzes|grades|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
+const LEARN_PAGES = /^\/(student\/(dashboard|subjects|learning|class-materials|assignments|quizzes|grades|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
 
 /**
  * The pages that already run on the server. In API mode every other page
@@ -55,7 +55,8 @@ const LEARN_PAGES = /^\/(student\/(subjects|learning|class-materials|assignments
 export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = AREAS): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (areas.has("schools")) {
-    // The list, Add School, the import and a school's own page.
+    // The dashboard (a Country Administrator's too), the list, Add School, the import and a school's own page.
+    if (path === "/super-admin/dashboard") return true;
     if (/^\/super-admin\/schools(\/[^/]+)?$/.test(path)) return true;
     // Importing people and the catalogue reach into schools' own records.
     if (areas.has("school") && (path === "/super-admin/import" || path === "/super-admin/catalogue")) return true;

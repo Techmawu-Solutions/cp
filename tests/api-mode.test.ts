@@ -49,7 +49,7 @@ describe("which pages run on the server", () => {
       assert.ok(pageOnServer(path, school), path);
       assert.ok(!pageOnServer(path, schools), path);
     }
-    for (const path of ["/school/dashboard", "/school/promotion", "/school/classes/x/edit", "/school/live-classes", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/dashboard", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/student/dashboard", "/student/tutor", "/student/live", "/learn", "/learn/x/y/z"]) assert.ok(!pageOnServer(path, school), path);
+    for (const path of ["/school/promotion", "/school/classes/x/edit", "/school/live-classes", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/student/tutor", "/student/live", "/learn", "/learn/x/y/z"]) assert.ok(!pageOnServer(path, school), path);
   });
 
   test("importing people, the catalogue, the class library, class materials, grading and content need both the schools and their records", () => {
@@ -59,8 +59,17 @@ describe("which pages run on the server", () => {
     }
   });
 
+  test("the role dashboards run on the server with their areas; a parent's waits for the parent portal", () => {
+    assert.ok(pageOnServer("/super-admin/dashboard", schools));
+    for (const path of ["/school/dashboard", "/teacher/dashboard", "/student/dashboard"]) {
+      assert.ok(pageOnServer(path, parseDataSource("api:school")), path);
+      assert.ok(!pageOnServer(path, schools), path);
+    }
+    assert.ok(!pageOnServer("/parent/dashboard", parseDataSource("api")));
+  });
+
   test("everything else shows the notice instead of demo data", () => {
-    for (const path of ["/super-admin/dashboard", "/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/grading", "/super-admin/content", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/profile", "/"]) assert.ok(!pageOnServer(path, schools), path);
+    for (const path of ["/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/grading", "/super-admin/content", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/profile", "/"]) assert.ok(!pageOnServer(path, schools), path);
   });
 });
 

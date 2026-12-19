@@ -852,6 +852,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/overview: the Super Administrator's dashboard, or a Country Administrator's for their country */
+        get: operations["dashboard.platform"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspace/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET workspace/overview: the school's dashboard for the session on screen */
+        get: operations["dashboard.school"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/teaching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET me/teaching: the signed-in teacher's dashboard for the session on screen */
+        get: operations["dashboard.teaching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/files": {
         parameters: {
             query?: never;
@@ -6580,6 +6631,195 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "dashboard.platform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            country: {
+                                id: string;
+                                code: string;
+                                name: string;
+                                region_label: string;
+                            } | null;
+                            schools: {
+                                total: number;
+                                active: number;
+                                pending: number;
+                                suspended: number;
+                            };
+                            students: number;
+                            teachers: number;
+                            active_users: number;
+                            active_students: number;
+                            courses: number;
+                            assessments: number;
+                            assignments: number;
+                            quizzes: number;
+                            storage_bytes: number;
+                            countries: {
+                                id: string;
+                                code: string;
+                                name: string;
+                                schools: number;
+                                active_schools: number;
+                                students: number;
+                            }[];
+                            regions: {
+                                id: string;
+                                name: string;
+                                schools: number;
+                                students: number;
+                            }[];
+                            pending: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                                logo_color: string;
+                                region: string | null;
+                                district: string | null;
+                            }[];
+                            attention: {
+                                school: {
+                                    id: string;
+                                    name: string;
+                                    short_name: string;
+                                    logo_color: string;
+                                    region: string | null;
+                                    district: string | null;
+                                };
+                                needs: ("pending" | "profile" | "no_admin")[];
+                            }[];
+                            attention_total: number;
+                            daily: {
+                                date: string;
+                                students: number;
+                                teachers: number;
+                                others: number;
+                            }[];
+                            monthly: {
+                                month: string;
+                                value: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "dashboard.school": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            students: number;
+                            students_in_school: number;
+                            teachers: number;
+                            classes: number;
+                            subjects: number;
+                            programmes: number;
+                            enrollments: number;
+                            assessments: number;
+                            active_students: number;
+                            average_score: number | null;
+                            class_fill: {
+                                id: string;
+                                name: string;
+                                students: number;
+                                capacity: number;
+                            }[];
+                            daily: {
+                                date: string;
+                                students: number;
+                                teachers: number;
+                                others: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "dashboard.teaching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            courses: {
+                                id: string;
+                                title: string;
+                                class: {
+                                    id: string;
+                                    name: string;
+                                };
+                                subject: {
+                                    id: string;
+                                    name: string;
+                                    color: string;
+                                };
+                                students: number;
+                            }[];
+                            students: number;
+                            to_grade: number;
+                            waiting: {
+                                id: string;
+                                /** @enum {string} */
+                                status: "submitted" | "late";
+                                submitted_at: string;
+                                assessment: {
+                                    id: string;
+                                    title: string;
+                                };
+                                course: {
+                                    id: string;
+                                    title: string;
+                                };
+                                student: {
+                                    id: string;
+                                    name: string;
+                                    school_username: string | null;
+                                    username: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
         };
     };
     "file.store": {

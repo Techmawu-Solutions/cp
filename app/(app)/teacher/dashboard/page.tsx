@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerTeacherDashboard } from "@/components/dashboard/server-dashboards";
+import { usesApi } from "@/lib/api/mode";
 import { StudentUsernameLine } from "@/components/common/student-name";
 import Link from "next/link";
 import { BookOpen, ClipboardCheck, MessagesSquare, Radio, Users, Video } from "lucide-react";
@@ -17,7 +19,11 @@ import { useNow } from "@/lib/use-now";
 import { isUpcomingOrLive } from "@/lib/live-reports";
 
 /** Teacher dashboard (spec section 28). */
-export default function TeacherDashboard() {
+export default function TeacherDashboardPage() {
+  return usesApi("school") ? <ServerTeacherDashboard /> : <TeacherDashboard />;
+}
+
+function TeacherDashboard() {
   const me = useCurrentUser();
   const t = useTeacherData();
   const forums = useMyForums();

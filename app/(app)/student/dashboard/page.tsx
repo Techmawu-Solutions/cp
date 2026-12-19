@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerStudentDashboard } from "@/components/dashboard/server-dashboards";
+import { usesApi } from "@/lib/api/mode";
 import Link from "next/link";
 import { ArrowRight, CalendarClock, Megaphone, PlayCircle, Radio } from "lucide-react";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +19,11 @@ import { isUpcomingOrLive } from "@/lib/live-reports";
 import { useNow } from "@/lib/use-now";
 
 /** Student learning dashboard (spec section 30). */
-export default function StudentDashboard() {
+export default function StudentDashboardPage() {
+  return usesApi("school") ? <ServerStudentDashboard /> : <StudentDashboard />;
+}
+
+function StudentDashboard() {
   const s = useStudentData();
   const { d } = s;
   // Continue where the student left off: the most-progressed course with something left to do.

@@ -19,6 +19,8 @@ import { byCountry, dailySeries, monthlySeries, platformTotals } from "@/lib/ana
 import { fmtAgo, fmtCompact, fmtNumber, fmtTime, greeting } from "@/lib/helpers";
 import { locationLabel } from "@/lib/data/geography";
 import { CountryDashboard } from "@/components/admin/country-dashboard";
+import { ServerCountryDashboard, ServerPlatformDashboard } from "@/components/dashboard/server-dashboards";
+import { usesApi } from "@/lib/api/mode";
 
 export default function SuperAdminDashboardPage() {
   const me = useCurrentUser();
@@ -30,6 +32,7 @@ export default function SuperAdminDashboardPage() {
   }, [limited, me, router]);
   if (limited) return null;
   // Country administrators get their own country's view (spec section 9.2).
+  if (usesApi("schools")) return me?.countryScope ? <ServerCountryDashboard /> : <ServerPlatformDashboard />;
   return me?.countryScope ? <CountryDashboard countryId={me.countryScope} /> : <SuperAdminDashboard />;
 }
 

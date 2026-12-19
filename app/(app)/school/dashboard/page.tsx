@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerSchoolDashboard } from "@/components/dashboard/server-dashboards";
+import { usesApi } from "@/lib/api/mode";
 import { useMemo } from "react";
 import Link from "next/link";
 import { BookMarked, Layers, Rocket, UserCheck, Users, UserSquare2, Video, Megaphone } from "lucide-react";
@@ -20,7 +22,11 @@ import { useNow } from "@/lib/use-now";
 import { avg, fmtNumber, fmtTime, fmtAgo, greeting } from "@/lib/helpers";
 
 /** School Administrator dashboard (spec section 14). */
-export default function SchoolDashboard() {
+export default function SchoolDashboardPage() {
+  return usesApi("school") ? <ServerSchoolDashboard /> : <SchoolDashboard />;
+}
+
+function SchoolDashboard() {
   const d = useSchoolData();
   const me = useCurrentUser();
   const auditLogs = useStore((s) => s.auditLogs);

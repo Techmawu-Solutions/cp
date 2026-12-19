@@ -4805,5 +4805,16 @@
 "Marks out of {0}, pass from {1}":"Notes sur {0}, admis à partir de {1}",
 "Remove band {0}":"Supprimer la tranche {0}",
 "The pass mark must be above 0 and no more than {0}.":"La note de passage doit être supérieure à 0 et ne pas dépasser {0}.",
-"Use from 2 to {0} bands.":"Utilisez de 2 à {0} tranches."
+"Use from 2 to {0} bands.":"Utilisez de 2 à {0} tranches.",
+"No classes in this session yet.":"Aucune classe dans cette session pour l'instant.",
+"Open classes":"Ouvrir les classes",
+"Students, teachers and school staff who used the platform, last 30 days.":"Élèves, enseignants et personnel des écoles ayant utilisé la plateforme, 30 derniers jours.",
+"this month":"ce mois-ci",
+"You aren't registered for any subjects this session yet.":"Vous n'êtes inscrit à aucune matière dans cette session pour l'instant.",
+"{0} of 6 setup steps complete.":"{0} étapes de configuration sur 6 terminées.",
+"{0} schools pending":"{0} écoles en attente",
+"{0} Students":"{0} élèves",
+"No academic session yet":"Aucune session académique pour l'instant",
+"Add the school year and its sessions, then this dashboard fills in.":"Ajoutez l'année scolaire et ses sessions, puis ce tableau de bord se remplira.",
+"Your school hasn't opened an academic session yet.":"Votre école n'a pas encore ouvert de session académique."
 }

@@ -338,6 +338,8 @@ CREATE TABLE users (
   created_at          DATETIME NULL,
   updated_at          DATETIME NULL,
   KEY users_school_role_idx (school_id, role_id),
+  -- Who was active lately (the dashboards' "active in the last 7 days").
+  KEY users_active_idx (last_active_at),
   CONSTRAINT users_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
   CONSTRAINT users_country FOREIGN KEY (country_id) REFERENCES countries (id),
   CONSTRAINT users_role    FOREIGN KEY (role_id)    REFERENCES roles (id)
@@ -2398,6 +2400,26 @@ INSERT INTO grading_bands (scheme_id, min_percent, label, remark, passing) VALUE
   (1, 45, 'D7', 'Pass', TRUE),
   (1, 40, 'E8', 'Pass', TRUE),
   (1, 0,  'F9', 'Fail', FALSE);
+
+-- How many of a school's people used the platform each day (the dashboards'
+-- activity charts, spec sections 12 and 14). A person counts once a day, on
+-- their first signed-in request of the day (UTC), which is when
+-- users.last_active_at moves to today; the *_month columns count those for
+-- whom it was also the first of the month, so a month's active people are the
+-- sum of its days. Platform staff, who belong to no school, aren't counted.
+CREATE TABLE school_activity_days (
+  school_id      BIGINT UNSIGNED NOT NULL,
+  day            DATE NOT NULL,
+  students       INT UNSIGNED NOT NULL DEFAULT 0,
+  teachers       INT UNSIGNED NOT NULL DEFAULT 0,
+  others         INT UNSIGNED NOT NULL DEFAULT 0,  -- administrators, parents and other staff
+  students_month INT UNSIGNED NOT NULL DEFAULT 0,
+  teachers_month INT UNSIGNED NOT NULL DEFAULT 0,
+  others_month   INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (school_id, day),
+  KEY school_activity_days_day_idx (day),
+  CONSTRAINT school_activity_days_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Katon AI Tutor (spec section 30.3): one chat per student and course, private
 -- to the student. The tutor's knowledge is built from the course on each
