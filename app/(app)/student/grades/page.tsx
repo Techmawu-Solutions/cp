@@ -15,6 +15,7 @@ import { usesApi } from "@/lib/api/mode";
 import { gradeAssessment, gradeSubmission, useApiGrades, windowOf } from "@/lib/api/gradebook";
 import { loadState } from "@/lib/sources/load";
 import { useMyReportCards } from "@/lib/api/report-cards";
+import { useMyCertificates } from "@/lib/api/certificates";
 import { LinkButton } from "@/components/common/link-button";
 import { fmtScore } from "@/components/report-cards/report-card-document";
 
@@ -72,6 +73,7 @@ function ServerGrades() {
       <PageHeader title="Grades" description={session.label} />
       <SessionBanner />
       <MyReportCards />
+      <MyCertificatesCount />
       {overall != null && <OverallCard overall={overall} />}
       {rows.length === 0 && <EmptyState title="No subjects this session" />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -135,6 +137,24 @@ function MyReportCards() {
             </LinkButton>
           </div>
         ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** How many certificates the student has, with the way to them (spec section 38.4). */
+function MyCertificatesCount() {
+  const { schoolId } = useScope();
+  const q = useMyCertificates(schoolId);
+  const n = q.data?.length ?? 0;
+  if (n === 0) return null;
+  return (
+    <Card className="mb-4">
+      <CardContent className="flex flex-wrap items-center gap-3">
+        <p className="flex-1 text-sm">{n === 1 ? "You have 1 certificate." : `You have ${n} certificates.`}</p>
+        <LinkButton href="/student/certificates" size="sm" variant="outline">
+          Certificates
+        </LinkButton>
       </CardContent>
     </Card>
   );

@@ -2753,7 +2753,7 @@ Schools give students certificates, printed on the school's letterhead (section 
 - **One of each.** A student has at most one course certificate per course and one final-year certificate; awards have no limit.
 - **Notifications.** The student (and, with parent access, their parents) is told in the app and by push when they receive a certificate.
 - **Audit.** "Certificate given" and "Certificate withdrawn" (kind, student, title, reason).
-- **Data.** `certificates` (kind, student, course, title, wording, the names as printed, who gave it, when, the check code, and when and why it was withdrawn), in `database/schema.sql`.
+- **Data.** `certificates` (kind, student, course, title, wording, the names as printed, who gave it, when, the check code, and when and why it was withdrawn), in `database/schema.sql`. On the server: `GET certificates` (the school's, or a teacher's own students'), `GET certificates/students?q=` (whom the reader may give an award to), `POST certificates` (an award, or a final-year certificate by hand), `GET certificates/{certificate}` (as printed, with the letterhead, signature and stamp), `POST certificates/{certificate}/withdraw`, `POST certificates/{certificate}/reissue` and `GET me/certificates`. Pages: **Academic → Certificates** (`/school/certificates`), the teacher's **Certificates**, the student's **Certificates** (`/student/certificates`), and one certificate at `/certificates/{certificate}`, printed on a landscape page. Course certificates are checked whenever a lesson or class library material is completed and, with a pass mark set, whenever work is marked or a quiz marks itself.
 
 ## 38.5 Checking a document
 
@@ -2762,6 +2762,7 @@ Every report card and certificate carries a **QR code** and a **check code** suc
 - Scanning the QR code opens the platform's **check page** (`/check/R-7H3Q-9XWD`), which anyone can open without signing in. Typing the code on `/check` does the same.
 - The page shows the school's name and logo, the kind of document, the student's name, the class or course, the session, the date it was given and whether it is **Valid**, **Withdrawn** (with the date) or **Not found**. For a report card it also shows the overall average, so an altered printout can be spotted. It never shows the signature, the stamp, the student's ID or the rest of the marks.
 - The check page is limited to 30 checks a minute from one address, so codes can't be guessed in bulk.
+- On the server: `GET check/{code}` (no sign-in; the code may be typed in lower case or without dashes). Pages `/check` and `/check/{code}`, outside the signed-in area.
 
 ---
 

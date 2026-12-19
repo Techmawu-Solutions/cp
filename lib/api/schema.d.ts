@@ -468,6 +468,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET me/certificates: the signed-in student's certificates, newest first */
+        get: operations["certificate.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET certificates: the school's certificates the reader may see (all, for School Administrators; their own students', for teachers), newest first */
+        get: operations["certificate.index"];
+        put?: never;
+        /** POST certificates: gives an award (title and words of the giver's own), or a final-year certificate to a graduate who has none */
+        post: operations["certificate.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/certificates/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET certificates/students: students the reader may give an award to, by name or student number */
+        get: operations["certificate.students"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/certificates/{certificate}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET certificates/{certificate}: one certificate as printed, with the school's letterhead, signature and stamp */
+        get: operations["certificate.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/certificates/{certificate}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST certificates/{certificate}/withdraw: the student no longer sees it and its check code shows as withdrawn */
+        post: operations["certificate.withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/certificates/{certificate}/reissue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST certificates/{certificate}/reissue: gives a withdrawn certificate again, with a new check code */
+        post: operations["certificate.reissue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/chat/contacts": {
         parameters: {
             query?: never;
@@ -649,6 +752,23 @@ export interface paths {
         };
         /** Where a file sent in a chat opens from, for a few minutes */
         get: operations["chat.file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/check/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET check/{code}: whether a report card or certificate with this check code is valid, withdrawn or not found */
+        get: operations["documents.check"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7051,6 +7171,302 @@ export interface operations {
             };
         };
     };
+    "certificate.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @enum {string} */
+                            kind: "course" | "final_year" | "award" | "vacation";
+                            title: string;
+                            wording: string;
+                            student: {
+                                id: string;
+                                name: string;
+                                student_number: string;
+                            };
+                            student_name: string;
+                            course: {
+                                id: string;
+                                title: string;
+                            } | null;
+                            session: string | null;
+                            awarded_on: string;
+                            check_code: string;
+                            issued_by: string | null;
+                            withdrawn_at: string | null;
+                            withdraw_reason: string | null;
+                            can_withdraw: boolean;
+                            can_reissue: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "certificate.index": {
+        parameters: {
+            query?: {
+                kind?: "course" | "final_year" | "award" | "vacation" | null;
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @enum {string} */
+                            kind: "course" | "final_year" | "award" | "vacation";
+                            title: string;
+                            wording: string;
+                            student: {
+                                id: string;
+                                name: string;
+                                student_number: string;
+                            };
+                            student_name: string;
+                            course: {
+                                id: string;
+                                title: string;
+                            } | null;
+                            session: string | null;
+                            awarded_on: string;
+                            check_code: string;
+                            issued_by: string | null;
+                            withdrawn_at: string | null;
+                            withdraw_reason: string | null;
+                            can_withdraw: boolean;
+                            can_reissue: boolean;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "certificate.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "award" | "final_year";
+                    student_id: string;
+                    title?: string | null;
+                    wording?: string | null;
+                    course_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "certificate.students": {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            student_number: string;
+                            class: string | null;
+                            graduated: boolean;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "certificate.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The certificate ID */
+                certificate: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @enum {string} */
+                            kind: "course" | "final_year" | "award" | "vacation";
+                            title: string;
+                            wording: string;
+                            student: {
+                                id: string;
+                                name: string;
+                                student_number: string;
+                            };
+                            student_name: string;
+                            course: {
+                                id: string;
+                                title: string;
+                            } | null;
+                            session: string | null;
+                            awarded_on: string;
+                            check_code: string;
+                            issued_by: string | null;
+                            withdrawn_at: string | null;
+                            withdraw_reason: string | null;
+                            can_withdraw: boolean;
+                            can_reissue: boolean;
+                            school: {
+                                name: string;
+                                logo_color: string;
+                                logo_url: string | null;
+                                address: string | null;
+                                phone: string | null;
+                                email: string | null;
+                                website: string | null;
+                            };
+                            head: {
+                                name: string | null;
+                                title: string | null;
+                                signature_url: string | null;
+                                stamp_url: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "certificate.withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The certificate ID */
+                certificate: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            withdrawn: boolean;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "certificate.reissue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The certificate ID */
+                certificate: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "chat.contacts": {
         parameters: {
             query?: {
@@ -7583,6 +7999,59 @@ export interface operations {
                             size_bytes: number;
                             expires_in: number;
                         };
+                    };
+                };
+            };
+        };
+    };
+    "documents.check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            status: "valid" | "withdrawn" | "not_found";
+                            code: string;
+                            /** @enum {string|null} */
+                            document: "report_card" | "certificate" | null;
+                            title: string | null;
+                            school: {
+                                name: string;
+                                logo_color: string;
+                                logo_url: string | null;
+                            } | null;
+                            student_name: string | null;
+                            detail: string | null;
+                            session: string | null;
+                            date: string | null;
+                            withdrawn_at: string | null;
+                            average: number | null;
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };

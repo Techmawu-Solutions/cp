@@ -22,6 +22,7 @@ import {
   PlayCircle,
   School,
   ScrollText,
+  Award,
   Settings,
   ShieldCheck,
   UserCog,
@@ -224,15 +225,20 @@ export const NAV: Record<Portal, NavItem[]> = {
       label: "Academic",
       href: "/school/academic-sessions",
       icon: GraduationCap,
-      perm: ["academic_sessions.view", "programmes.view", "classes.view", "subjects.view", "report_cards.manage"],
+      perm: ["academic_sessions.view", "programmes.view", "classes.view", "subjects.view", "report_cards.manage", "certificates.issue"],
       children: [
         { label: "Academic Sessions", href: "/school/academic-sessions", perm: ["academic_sessions.view"] },
         { label: "Programmes", href: "/school/programmes", perm: ["programmes.view"] },
         { label: "Classes", href: "/school/classes", perm: ["classes.view"] },
         { label: "Promotion & Graduation", href: "/school/promotion", perm: ["students.promote"], schoolOnly: true },
         { label: "Subjects", href: "/school/subjects", perm: ["subjects.view"] },
-        // Terminal reports (spec section 38.3), worked out and signed on the server only.
-        ...(API_MODE ? [{ label: "Report Cards", href: "/school/report-cards", perm: ["report_cards.manage"] }] : []),
+        // Terminal reports and certificates (spec sections 38.3 and 38.4), worked out and signed on the server only.
+        ...(API_MODE
+          ? [
+              { label: "Report Cards", href: "/school/report-cards", perm: ["report_cards.manage"] },
+              { label: "Certificates", href: "/school/certificates", perm: ["certificates.issue"] },
+            ]
+          : []),
       ],
     },
     {
@@ -280,7 +286,12 @@ export const NAV: Record<Portal, NavItem[]> = {
       ],
     },
     { label: "Grades", href: "/teacher/grades", icon: FileSpreadsheet },
-    ...(API_MODE ? [{ label: "Report Cards", href: "/teacher/report-cards", icon: ScrollText }] : []),
+    ...(API_MODE
+      ? [
+          { label: "Report Cards", href: "/teacher/report-cards", icon: ScrollText },
+          { label: "Certificates", href: "/teacher/certificates", icon: Award, perm: ["certificates.issue"] },
+        ]
+      : []),
     { label: "Students", href: "/teacher/students", icon: Users },
     { label: "Forums", href: "/forums", icon: MessagesSquare },
     { label: "Messages", href: "/messages", icon: MessageSquare },
@@ -305,6 +316,7 @@ export const NAV: Record<Portal, NavItem[]> = {
       ],
     },
     { label: "Grades", href: "/student/grades", icon: FileSpreadsheet },
+    ...(API_MODE ? [{ label: "Certificates", href: "/student/certificates", icon: Award }] : []),
     { label: "Katon AI Tutor", href: "/student/tutor", icon: Sparkles, aiTutorOnly: true },
     { label: "Explore Beyond Class", href: "/student/explore", icon: Compass },
     { label: "Forums", href: "/forums", icon: MessagesSquare },

@@ -126,6 +126,8 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   group("grading", "Grading", [["manage", "Set grading bands"]]),
   // Report cards (spec section 38.3): class teachers and subject teachers fill in their parts without it.
   group("report_cards", "Report cards", [["manage", "Prepare and publish report cards"]]),
+  // Awards (spec section 38.4): School Administrators to any student, teachers to their own courses' students.
+  group("certificates", "Certificates", [["issue", "Give and withdraw certificates"]]),
   group("analytics", "Analytics", [
     ["school", "School analytics"],
     ["district", "District analytics"],
@@ -183,6 +185,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "class_materials.manage",
     "grading.manage",
     "report_cards.manage",
+    "certificates.issue",
   ],
   teacher: [
     "students.view",
@@ -194,6 +197,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     // Teachers watch recordings on the platform; downloading needs an administrator's permission (spec section 34.2).
     ...pick("live_classes").filter((p) => p !== "live_classes.download_recordings"),
     ...pick("assessments"),
+    "certificates.issue",
   ],
   student: [
     "courses.view",
