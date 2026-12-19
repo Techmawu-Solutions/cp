@@ -2450,6 +2450,20 @@ The planned length (end − start) is shown as the times are chosen, and the lob
 - Joining anyway **closes the older session**, which shows "This session closed because you joined the class on …". A student's time in the older session is kept in their attendance; a teacher's whiteboard carries over to the new session.
 - In production the live video provider enforces this across devices (a second connection with the same identity replaces the first).
 
+### On the platform's server
+
+Live classes run on the platform's server, with their video on LiveKit (LiveKit Cloud by default). The server is the record of each class; the video room follows it.
+
+- **Who is who.** The course's teacher is the class's **host**. Students registered for the course's subject and class are **members**. School staff with "View live classes" (and platform staff) are **observers**: they join unseen and can't publish. Parents, other teachers and students outside the class can't open it.
+- **Tokens.** Joining asks the server, which hands out a LiveKit access token only to someone who may be in the room now: never to a removed person, and to a student only once let in when the waiting room is on. A member's token allows the microphone and camera only as the host's controls allow (**Students can unmute**, **Students can turn on video**); changing a control updates everyone already in the room.
+- **Waiting room.** While a student waits, their lobby asks the server every few seconds; the host sees who is waiting (anyone who stopped asking for 45 seconds has left) and admits or turns away each one, or admits everyone. A student turned away sees "The teacher didn't let you in to this class."
+- **Removal.** A removed person leaves the room and can't come back until the host lets them back in; the class's next part keeps them out too.
+- **Breaks.** The host takes a break of 5, 10 or 15 minutes (1 to 60 on the server); the class's end moves back by the break, and breaks don't count towards anyone's attendance.
+- **Attendance** comes from the video room: LiveKit tells the server when each student joins and leaves. Each stretch is kept; when the class ends, every registered student gets a record: **present**, **late** (first joined more than 10 minutes after the class started, breaks not counted) or **absent**, with their minutes. The host and school staff see the register during the class and after it.
+- **Ending on time.** A server job ends classes at their planned end every minute, whether or not anyone is in them.
+- **Notifications.** Students are told when a class is scheduled, rescheduled, cancelled, continued later (Part n) and when it starts (also by email where they allow it). Live classes also show on the school calendar (section 42) for those who see them.
+- Until the platform's video service is set up, classes can still be scheduled, started, managed and ended, and the pages say there is no video or audio yet.
+
 ---
 
 # 34. Live Class Recording
@@ -4839,3 +4853,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Report cards**: a terminal report per student per session, with class and exam scores (class share set by the school, 30 by default), grade, remark, teacher's comment, optional positions, attendance, conduct and remarks. Published cards are frozen and can be withdrawn with a reason. New permission *Prepare and publish report cards*; new tables `report_cards`, `report_card_subjects`, `report_card_withdrawals` and `school_document_settings` | 38.3 |
 | Dec 2026 | **Certificates and document checks**: course completion, final-year completion, awards and Vacation Classes certificates; a public check page for the QR code on every report card and certificate. New permission *Give and withdraw certificates*; new table `certificates` | 38.4, 38.5 |
 | Dec 2026 | **Announcements, school events and the account language on the server**: course announcements (from the course's teacher) and school announcements (to everyone at the school), with an optional email; the Announcements page and the latest three on dashboards; school events, holidays and examinations added to the calendar by staff; the calendar read from the server (session dates, school events, deadlines); the interface language saved on the account. New permissions *Post school-wide announcements* and *Add and change school events*; new tables `announcements` and `school_events` | 41.4, 42.1, 42.2, 50.2 |
+| Dec 2026 | **Live classes on the server**: scheduling, changing and cancelling; starting from 15 minutes before; breaks; ending by hand, by "continue later" (Part n) or on time by a server job; the waiting room, removal and the host's video and microphone controls; LiveKit tokens by role (host, member, observer); attendance from the video room's join and leave events, with present, late and absent; live classes on the calendar and each course's Live classes tab. Uses the existing tables `live_sessions`, `live_session_pauses`, `live_session_removals`, `attendance_records` and `attendance_segments` | 33.1, 42 |

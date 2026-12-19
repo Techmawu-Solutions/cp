@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiLiveClasses } from "@/components/live/api-live";
+import { usesApi } from "@/lib/api/mode";
 import { Suspense, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +17,21 @@ import { useCurrentUser } from "@/lib/session";
 import type { LiveSession } from "@/lib/types";
 
 export default function TeacherLivePage() {
+  return usesApi("school") ? <ApiTeacherLivePage /> : <DemoTeacherLivePage />;
+}
+
+/** On the server (cpback Phase 6a): the classes from the server; recordings and reports come later. */
+function ApiTeacherLivePage() {
+  return (
+    <>
+      <PageHeader title="Live Classes" description="Schedule, start and review your virtual classes." />
+      <SessionBanner />
+      <ApiLiveClasses />
+    </>
+  );
+}
+
+function DemoTeacherLivePage() {
   const t = useTeacherData();
   const editable = useSessionEditable();
   const me = useCurrentUser();

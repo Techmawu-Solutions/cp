@@ -266,6 +266,8 @@ function ApiCalendar() {
       out.push({ id: e.id, date: parseISO(e.date), title: e.title, kind, own: true, editable: { id: e.id, title: e.title, date: e.date, kind } });
     });
     data.deadlines.forEach((a) => out.push({ id: a.id, date: new Date(a.due_at), time: fmtTime(a.due_at), title: `${a.title} due (${a.subject_code} ${a.class_name})`, kind: "assessment", href: base ? `${base}/assessments/${a.id}` : undefined }));
+    // A teacher's topic: their own words, so never translated.
+    data.live.forEach((l) => out.push({ id: l.id, date: new Date(l.scheduled_at), time: fmtTime(l.scheduled_at), title: `${l.subject_code} ${l.class_name}: ${l.title}`, kind: "live", own: true, href: `/classroom/${l.id}/lobby` }));
     return out.sort((a, b) => a.date.getTime() - b.date.getTime());
   }, [data, base]);
 
@@ -274,7 +276,7 @@ function ApiCalendar() {
 
   return (
     <>
-      <PageHeader title="Calendar" description="Deadlines, session dates and school events." />
+      <PageHeader title="Calendar" description="Live classes, deadlines, session dates and school events." />
       <SessionBanner />
       {canManage && (
         <div className="mb-4 flex justify-end">
@@ -286,7 +288,7 @@ function ApiCalendar() {
       {state.error ? (
         <PageLoading state={state} />
       ) : (
-        <CalendarView month={month} setMonth={setMonth} selected={selected} setSelected={setSelected} events={events} kinds={["assessment", "session", "event", "holiday", "exam"]} onEdit={canManage ? (e) => setEditing(e) : undefined} loading={state.pending} />
+        <CalendarView month={month} setMonth={setMonth} selected={selected} setSelected={setSelected} events={events} kinds={["live", "assessment", "session", "event", "holiday", "exam"]} onEdit={canManage ? (e) => setEditing(e) : undefined} loading={state.pending} />
       )}
       <EventDialog key={editing ? (editing.id ?? `new-${editing.date}`) : "closed"} editing={editing} onClose={() => setEditing(null)} cal={cal} />
     </>

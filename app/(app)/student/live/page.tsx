@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiLiveClasses } from "@/components/live/api-live";
+import { usesApi } from "@/lib/api/mode";
 import { Suspense } from "react";
 import { Radio } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +19,21 @@ import { isUpcomingOrLive } from "@/lib/live-reports";
 import { useNow } from "@/lib/use-now";
 
 export default function StudentLivePage() {
+  return usesApi("school") ? <ApiStudentLivePage /> : <DemoStudentLivePage />;
+}
+
+/** On the server (cpback Phase 6a): the classes from the server; recordings and reports come later. */
+function ApiStudentLivePage() {
+  return (
+    <>
+      <PageHeader title="Live Classes" description="Join your virtual classes." />
+      <SessionBanner />
+      <ApiLiveClasses />
+    </>
+  );
+}
+
+function DemoStudentLivePage() {
   const s = useStudentData();
   const { d } = s;
   const now = useNow();

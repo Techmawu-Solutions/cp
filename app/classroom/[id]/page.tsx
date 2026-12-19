@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiRoom } from "@/components/live/api-classroom";
+import { usesApi } from "@/lib/api/mode";
 import { BackgroundPicker } from "@/components/classroom/background-picker";
 import { NO_BACKGROUND, saveBackground, savedBackground, useBackgroundStream, type BackgroundChoice } from "@/lib/virtual-background";
 import { useRoomPresence } from "@/lib/live-presence";
@@ -92,6 +94,11 @@ import { LanguageSwitcher } from "@/components/common/language-switcher";
 type Panel = "chat" | "people" | "polls" | "breakout" | null;
 
 export default function ClassroomPage() {
+  const { id } = useParams<{ id: string }>();
+  return usesApi("school") ? <ApiRoom id={id} /> : <DemoClassroomPage />;
+}
+
+function DemoClassroomPage() {
   const { id } = useParams<{ id: string }>();
   const ctx = useLiveContext(id);
   const router = useRouter();

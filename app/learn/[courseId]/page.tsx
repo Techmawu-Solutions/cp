@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowRight, CheckCircle2, ChevronDown, Circle, ExternalLink, Library, Megaphone, Radio } from "lucide-react";
 import { CourseAnnouncements } from "@/components/announcements/announcements";
+import { ApiLiveClasses } from "@/components/live/api-live";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/common/empty-state";
@@ -86,9 +87,10 @@ export default function LearnCoursePage() {
                 { value: "course", label: "Course" },
                 { value: "work", label: work.state.pending ? "Assessments" : `Assessments (${mine.length})` },
                 { value: "announcements", label: "Announcements" },
+                { value: "live", label: "Live classes" },
               ]}
             >
-              {(tab) => (tab === "work" ? <StudentWorkList rows={mine} /> : tab === "announcements" ? <CourseAnnouncements courseId={c.course.id} courseTitle={c.course.title} /> : <Sections c={c} />)}
+              {(tab) => (tab === "work" ? <StudentWorkList rows={mine} /> : tab === "announcements" ? <CourseAnnouncements courseId={c.course.id} courseTitle={c.course.title} /> : tab === "live" ? <ApiLiveClasses courseId={c.course.id} /> : <Sections c={c} />)}
             </UrlTabs>
           </Suspense>
         )

@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiLobby } from "@/components/live/api-classroom";
+import { usesApi } from "@/lib/api/mode";
 import { BackgroundPicker } from "@/components/classroom/background-picker";
 import { NO_BACKGROUND, saveBackground, savedBackground, useBackgroundStream, type BackgroundChoice } from "@/lib/virtual-background";
 import { findOtherSession, type OtherSession } from "@/lib/live-presence";
@@ -20,6 +22,11 @@ import { cn } from "@/lib/utils";
 import { useNow } from "@/lib/use-now";
 
 export default function LobbyPage() {
+  const { id } = useParams<{ id: string }>();
+  return usesApi("school") ? <ApiLobby id={id} /> : <DemoLobbyPage />;
+}
+
+function DemoLobbyPage() {
   const { id } = useParams<{ id: string }>();
   const ctx = useLiveContext(id);
   const router = useRouter();

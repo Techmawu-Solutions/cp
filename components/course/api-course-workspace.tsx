@@ -13,6 +13,7 @@ import { UrlTabs } from "@/components/common/url-tabs";
 import { AssessmentsTable } from "@/components/assessment/assessments-table";
 import { ApiGradebook } from "@/components/assessment/api-gradebook";
 import { CourseAnnouncements } from "@/components/announcements/announcements";
+import { ApiLiveClasses } from "@/components/live/api-live";
 import { ApiError } from "@/lib/api/client";
 import { useApiLearnCourse } from "@/lib/api/learn";
 import { useApiCourseSource } from "@/lib/sources/courses";
@@ -70,10 +71,13 @@ export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base:
             { value: "assessments", label: assessments.state.pending ? "Assessments" : `Assessments (${assessments.rows.length})` },
             ...(me?.can("assessments.view") ? [{ value: "grades", label: "Grades" }] : []),
             { value: "announcements", label: "Announcements" },
+            ...(me?.can("live_classes.view") ? [{ value: "live", label: "Live classes" }] : []),
           ]}
         >
           {(tab) =>
-            tab === "announcements" ? (
+            tab === "live" && me?.can("live_classes.view") ? (
+              <ApiLiveClasses courseId={course.id} />
+            ) : tab === "announcements" ? (
               <CourseAnnouncements courseId={course.id} courseTitle={course.title} />
             ) : tab === "grades" && me?.can("assessments.view") ? (
               <ApiGradebook courseId={course.id} title={course.title} editable={canGrade} />

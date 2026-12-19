@@ -52,7 +52,15 @@ describe("which pages run on the server", () => {
       assert.ok(pageOnServer(path, school), path);
       assert.ok(!pageOnServer(path, schools), path);
     }
-    for (const path of ["/school/promotion", "/school/classes/x/edit", "/school/live-classes", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/student/tutor", "/student/live", "/learn", "/learn/x/y/z"]) assert.ok(!pageOnServer(path, school), path);
+    for (const path of ["/school/promotion", "/school/classes/x/edit", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/student/tutor", "/learn", "/learn/x/y/z", "/classroom", "/classroom/x/whiteboard"]) assert.ok(!pageOnServer(path, school), path);
+  });
+
+  test("live classes, their lobby, room and end, once the school's pages have moved", () => {
+    const school = parseDataSource("api:school");
+    for (const path of ["/school/live-classes", "/teacher/live", "/student/live", "/classroom/TGl2ZVNlc3Npb246MQ", "/classroom/TGl2ZVNlc3Npb246MQ/lobby", "/classroom/TGl2ZVNlc3Npb246MQ/ended"]) {
+      assert.ok(pageOnServer(path, school), path);
+      assert.ok(!pageOnServer(path, schools), path);
+    }
   });
 
   test("importing people, the catalogue, the class library, class materials, grading and content need both the schools and their records", () => {

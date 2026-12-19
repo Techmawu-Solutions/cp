@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiLiveClasses } from "@/components/live/api-live";
+import { usesApi } from "@/lib/api/mode";
 import { Suspense, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +16,21 @@ import { useSchoolData } from "@/lib/queries";
 import { useCurrentUser } from "@/lib/session";
 
 export default function SchoolLivePage() {
+  return usesApi("school") ? <ApiSchoolLivePage /> : <DemoSchoolLivePage />;
+}
+
+/** On the server (cpback Phase 6a): the classes from the server; recordings and reports come later. */
+function ApiSchoolLivePage() {
+  return (
+    <RequirePermission perm="live_classes.view">
+      <PageHeader title="Live Classes" description="Every live class at the school: schedule, observe and check attendance." />
+      <SessionBanner />
+      <ApiLiveClasses />
+    </RequirePermission>
+  );
+}
+
+function DemoSchoolLivePage() {
   const d = useSchoolData();
   const me = useCurrentUser();
   const editable = useSessionEditable();

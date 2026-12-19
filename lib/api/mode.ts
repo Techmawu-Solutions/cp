@@ -41,11 +41,11 @@ export const usesApi = (area: ApiArea) => AREAS.has(area);
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
 
 /** A school's own pages that have moved to the server. */
-const SCHOOL_PAGES = /^\/school\/(dashboard|audit-logs|academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|report-cards|certificates|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
+const SCHOOL_PAGES = /^\/school\/(dashboard|live-classes|audit-logs|academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|report-cards|certificates|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
 /** A teacher's pages that have: their courses, what's in them, and their assessments. */
-const TEACHER_PAGES = /^\/teacher\/(dashboard|subjects|content|class-materials|grades|report-cards|certificates|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
+const TEACHER_PAGES = /^\/teacher\/(dashboard|live|subjects|content|class-materials|grades|report-cards|certificates|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
 /** A student's subjects, their assignments and quizzes, and the learning area (students learn there; staff preview it). */
-const LEARN_PAGES = /^\/(student\/(dashboard|subjects|learning|class-materials|assignments|quizzes|grades|certificates|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
+const LEARN_PAGES = /^\/(student\/(dashboard|live|subjects|learning|class-materials|assignments|quizzes|grades|certificates|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
 
 /**
  * The pages that already run on the server. In API mode every other page
@@ -66,6 +66,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
   if (areas.has("school") && /^\/certificates\/[^/]+$/.test(path)) return true;
   // Class and subject forums (spec section 41.3): each course's own, for its class and teacher.
   if (areas.has("school") && /^\/forums(\/[^/]+(\/[^/]+)?)?$/.test(path)) return true;
+  // A live class's lobby, room and end (spec sections 32 and 33): the server decides who may come in.
+  if (areas.has("school") && /^\/classroom\/[^/]+(\/(lobby|ended))?$/.test(path)) return true;
   // Announcements (spec section 41) and the school calendar (section 42): everyone at the school.
   if (areas.has("school") && (path === "/announcements" || path === "/calendar")) return true;
   if (areas.has("schools")) {

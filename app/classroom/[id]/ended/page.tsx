@@ -1,5 +1,7 @@
 "use client";
 
+import { ApiEnded } from "@/components/live/api-classroom";
+import { usesApi } from "@/lib/api/mode";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { CheckCircle2, Download, Loader2, LogOut, PlayCircle, Users } from "lucide-react";
@@ -14,6 +16,11 @@ import { finalizeRecording } from "@/lib/actions";
 import { fmtDateLong, fmtDuration } from "@/lib/helpers";
 
 export default function EndedPage() {
+  const { id } = useParams<{ id: string }>();
+  return usesApi("school") ? <ApiEnded id={id} /> : <DemoEndedPage />;
+}
+
+function DemoEndedPage() {
   return (
     <Suspense fallback={<FullPageLoader />}>
       <Ended />
