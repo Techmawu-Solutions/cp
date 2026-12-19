@@ -15,8 +15,13 @@ import { cn } from "@/lib/utils";
 
 const DEFAULT_PRIMARY = "#0066ff";
 
-/** School admin: logo and interface colours for everyone in the school (spec section 5.2). */
-export function BrandingSettings({ school }: { school: School }) {
+/** Where the branding is kept on the platform's server (spec section 5.3); the demo keeps it in the browser. */
+export interface BrandingBackend {
+  save: (v: { logo: string | undefined; logoChanged: boolean; primary: string | null; sidebar: string | null }) => Promise<void>;
+}
+
+/** School admin: logo and interface colours for everyone in the school (spec section 5.3). */
+export function BrandingSettings({ school, backend }: { school: School; backend?: BrandingBackend }) {
   const [logo, setLogo] = useState(school.logoUrl);
   const [primary, setPrimary] = useState(school.branding?.primary ?? DEFAULT_PRIMARY);
   const [sidebarMode, setSidebarMode] = useState<"default" | "brand" | "custom">(!school.branding?.sidebar ? "default" : school.branding.sidebar === school.branding.primary ? "brand" : "custom");
@@ -25,11 +30,13 @@ export function BrandingSettings({ school }: { school: School }) {
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
+  const acceptFile = backend ? "image/png,image/jpeg,image/webp" : "image/png,image/jpeg,image/webp,image/svg+xml";
   const sidebarHex = sidebarMode === "default" ? undefined : sidebarMode === "brand" ? primary : sidebar;
   const valid = isHex(primary) && (sidebarMode !== "custom" || isHex(sidebar));
 
   const upload = async (file: File) => {
-    if (!/^image\/(png|jpe?g|webp|svg\+xml)$/.test(file.type)) return toast.error("Use a PNG, JPG, WebP or SVG image");
+    // The server takes no SVG: it can carry script.
+    if (backend ? !/^image\/(png|jpe?g|webp)$/.test(file.type) : !/^image\/(png|jpe?g|webp|svg\+xml)$/.test(file.type)) return toast.error(backend ? "Use a PNG, JPG or WebP image" : "Use a PNG, JPG, WebP or SVG image");
     if (file.size > 2 * 1024 * 1024) return toast.error("Logos must be 2 MB or smaller");
     setBusy(true);
     try {
@@ -47,8 +54,17 @@ export function BrandingSettings({ school }: { school: School }) {
 
   const save = () => {
     if (!valid) return toast.error("Enter colours as #rrggbb");
-    const st = useStore.getState();
     const isDefault = primary.toLowerCase() === DEFAULT_PRIMARY && !sidebarHex;
+    if (backend) {
+      setBusy(true);
+      backend
+        .save({ logo, logoChanged: logo !== school.logoUrl, primary: isDefault ? null : primary, sidebar: isDefault ? null : (sidebarHex ?? null) })
+        .then(() => toast.success("Branding saved — everyone in your school now sees it"))
+        .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Branding couldn't be saved"))
+        .finally(() => setBusy(false));
+      return;
+    }
+    const st = useStore.getState();
     st.update("schools", school.id, { logoUrl: logo, branding: isDefault ? undefined : { primary, sidebar: sidebarHex } });
     st.audit({ schoolId: school.id, action: "Branding updated", target: school.name, category: "school" });
     toast.success("Branding saved — everyone in your school now sees it");
@@ -75,7 +91,7 @@ export function BrandingSettings({ school }: { school: School }) {
             <p className="text-sm font-medium">Logo</p>
             <div className="flex flex-wrap items-center gap-3">
               <SchoolLogo name={school.name} color={school.logoColor} src={logo} size="lg" className="border" />
-              <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={(e) => (e.target.files?.[0] && upload(e.target.files[0]), (e.target.value = ""))} />
+              <input ref={input} type="file" accept={acceptFile} className="hidden" onChange={(e) => (e.target.files?.[0] && upload(e.target.files[0]), (e.target.value = ""))} />
               <Button variant="outline" onClick={() => input.current?.click()} disabled={busy}>
                 <ImageUp /> {logo ? "Replace logo" : "Upload logo"}
               </Button>
@@ -85,7 +101,7 @@ export function BrandingSettings({ school }: { school: School }) {
                 </Button>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">PNG, JPG, WebP or SVG, up to 2 MB. A square logo on a transparent or white background looks best.</p>
+            <p className="text-xs text-muted-foreground">{backend ? "PNG, JPG or WebP, up to 2 MB. A square logo on a transparent or white background looks best. It also heads every printed document." : "PNG, JPG, WebP or SVG, up to 2 MB. A square logo on a transparent or white background looks best."}</p>
           </section>
 
           <section className="space-y-2">
@@ -126,7 +142,7 @@ export function BrandingSettings({ school }: { school: School }) {
           </section>
 
           <div className="flex flex-wrap gap-2 border-t pt-4">
-            <Button onClick={save} disabled={!valid}>
+            <Button onClick={save} disabled={!valid || busy}>
               Save branding
             </Button>
             <Button variant="ghost" onClick={reset}>

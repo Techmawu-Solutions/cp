@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import type { SignInSlip } from "@/lib/actions";
 import { ACTIVATION_DAYS } from "@/lib/activation";
 import { useSlipsSource, type IssuedSlips, type SlipTarget } from "@/lib/sources/slips";
+import { SchoolLogo } from "@/components/common/user-avatar";
+import { usePrintSchool } from "@/components/print/letterhead";
 import { useRun } from "@/lib/use-run";
 import { fmtDate, plural } from "@/lib/helpers";
 import type { ID } from "@/lib/types";
@@ -50,7 +52,7 @@ function Slips({ schoolId, target, signedIn, onClose }: { schoolId: ID; target: 
         {issued.texted > 0 && <p className="text-sm text-muted-foreground">{issued.texted === 1 ? "The code was also texted to 1 guardian." : `Codes were also texted to ${issued.texted} guardians.`}</p>}
         <div className="grid max-h-[50vh] gap-3 overflow-y-auto sm:grid-cols-2">
           {issued.slips.slice(0, SHOWN).map((s) => (
-            <Slip key={s.studentId} slip={s} schoolName={schoolName} expiresAt={issued.expiresAt} />
+            <Slip key={s.studentId} slip={s} schoolId={schoolId} schoolName={schoolName} expiresAt={issued.expiresAt} />
           ))}
         </div>
         {issued.slips.length > SHOWN && <p className="text-xs text-muted-foreground">{`Showing the first ${SHOWN}. All ${issued.slips.length} are printed.`}</p>}
@@ -58,7 +60,7 @@ function Slips({ schoolId, target, signedIn, onClose }: { schoolId: ID; target: 
           <div className="print-root">
             <div className="grid grid-cols-2 gap-3">
               {issued.slips.map((s) => (
-                <Slip key={s.studentId} slip={s} schoolName={schoolName} expiresAt={issued.expiresAt} />
+                <Slip key={s.studentId} slip={s} schoolId={schoolId} schoolName={schoolName} expiresAt={issued.expiresAt} />
               ))}
             </div>
           </div>,
@@ -123,15 +125,19 @@ const SHOWN = 20;
 
 const activateUrl = () => `${window.location.origin}/activate`;
 
-function Slip({ slip, schoolName, expiresAt }: { slip: SignInSlip; schoolName: string; expiresAt: string }) {
+function Slip({ slip, schoolId, schoolName, expiresAt }: { slip: SignInSlip; schoolId: ID; schoolName: string; expiresAt: string }) {
   const platform = usePlatformInfo().name;
+  const school = usePrintSchool(schoolId);
   // After the "#", so the code never reaches a server log.
   const link = `${activateUrl()}#${new URLSearchParams({ u: slip.username, c: slip.code })}`;
   return (
     <div className="flex break-inside-avoid gap-3 rounded-lg border border-dashed bg-white p-3 text-slate-900">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[11px] text-slate-600" data-no-translate>
-          {schoolName} · {platform}
+        <p className="flex items-center gap-1.5 text-[11px] text-slate-600" data-no-translate>
+          {school && <SchoolLogo name={school.name} color={school.logoColor} src={school.logoUrl} size="sm" className="size-6 text-[9px]" />}
+          <span className="truncate">
+            {schoolName} · {platform}
+          </span>
         </p>
         <p className="mt-1 font-semibold break-words" data-no-translate>{slip.name}</p>
         <p className="text-xs text-slate-600">{slip.className || "Not in a class"}</p>

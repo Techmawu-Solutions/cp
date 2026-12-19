@@ -80,6 +80,7 @@ export function toSchool(s: ApiSchool): SchoolRow {
     email: s.email ?? "",
     website: s.website ?? undefined,
     logoColor: s.logo_color,
+    logoUrl: s.logo_url ?? undefined,
     status: s.status as SchoolStatus,
     dateOnboarded: s.onboarded_on ?? "",
     sessionStructure: s.session_structure,

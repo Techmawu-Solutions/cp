@@ -5,7 +5,7 @@ import { apiCodes, apiPlace, cpPlace, formErrors, toSchool, type ApiCountry, typ
 import { currentUserFrom, type Me } from "@/lib/api/identity";
 import { fromApi, toPatch } from "@/lib/api/platform-settings";
 import { ApiError, toApiError } from "@/lib/api/client";
-import { scope, sessionsOf } from "@/lib/api/workspace";
+import { scope, sessionsOf, toWorkspaceSchool, type ApiWorkspace } from "@/lib/api/workspace";
 import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import { loadState } from "@/lib/sources/load";
 import { toCourse, toItem, toSection, type ApiCourse } from "@/lib/api/courses";
@@ -137,6 +137,7 @@ const school: ApiSchool = {
   website: null,
   codes: { waec: "0010712", ges_emis: "9876543210" },
   logo_color: "#2563eb",
+  logo_url: null,
   status: "active",
   onboarded_on: "2026-09-01",
   session_structure: "semester",
@@ -177,6 +178,38 @@ describe("schools in cp's own shape", () => {
     assert.deepEqual(row.computed, { students: 812, teachers: 41 });
     assert.equal(row.aiTutor, true);
     assert.deepEqual(row.administrators, [{ id: "VXNlcjoy", name: "Ama Owusu", email: "ama@ridgeview.edu.gh", phone: null, status: "invited", lastActive: null }]);
+  });
+
+  test("the logo and the letterhead come with the school and the workspace (spec section 5.3)", () => {
+    assert.equal(toSchool(school).logoUrl, undefined, "no logo: the initials badge");
+    const logo = "https://classapi.example/api/v1/school-logos/U2Nob29sOjE?v=7";
+    assert.equal(toSchool({ ...school, logo_url: logo }).logoUrl, logo);
+    const workspace = {
+      id: "U2Nob29sOjE",
+      kind: "school",
+      name: "Ridgeview Senior High School",
+      short_name: "RSHS",
+      status: "active",
+      categories: ["SHS"],
+      country: { code: "GH", name: "Ghana", calendar_year: false, dial_code: "+233" },
+      timezone: "Africa/Accra",
+      currency: "GHS",
+      locale: "en",
+      branding: { logo_color: "#2563eb", logo_url: logo, primary: "#1d4ed8", sidebar: null },
+      letterhead: { address: "P.O. Box 1, Accra", phone: "+233200000000", email: "info@ridgeview.edu.gh", website: null },
+      session_structure: "term",
+      progression_model: "cohort",
+      parent_access: false,
+      ai_tutor: false,
+      levels: ["SHS 1", "SHS 2", "SHS 3"],
+      missing_profile: [],
+      active_session: null,
+      viewing_session: null,
+    } as unknown as ApiWorkspace;
+    const mine = toWorkspaceSchool(workspace);
+    assert.equal(mine.logoUrl, logo);
+    assert.deepEqual([mine.address, mine.phone, mine.email, mine.website], ["P.O. Box 1, Accra", "+233200000000", "info@ridgeview.edu.gh", undefined]);
+    assert.deepEqual(mine.branding, { primary: "#1d4ed8", sidebar: undefined });
   });
 
   test("the server's field messages land under cp's form fields", () => {

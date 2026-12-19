@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRightLeft, Check, ChevronsUpDown, FileText, Info, KeyRound, LogIn, Printer, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Letterhead, usePrintSchool } from "@/components/print/letterhead";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -286,10 +287,12 @@ function TransferSlip({ transfer, code }: { transfer: StudentTransfer; code: str
   const student = useStore((s) => s.students.find((x) => x.id === transfer.fromStudentId));
   const from = useStore((s) => s.schools.find((x) => x.id === transfer.fromSchoolId));
   const platform = usePlatformInfo().name;
+  const letterhead = usePrintSchool(transfer.fromSchoolId);
   return (
     <div className="break-inside-avoid rounded-lg border border-dashed bg-white p-4 text-slate-900">
+      {letterhead && <Letterhead school={letterhead} className="mb-3" />}
       <p className="text-[11px] text-slate-600" data-no-translate>
-        {from?.name} · {platform}
+        {from?.name ?? letterhead?.name} · {platform}
       </p>
       <p className="mt-1 text-xs font-medium tracking-wide text-slate-600 uppercase">Transfer slip</p>
       <p className="mt-1 text-lg font-semibold break-words" data-no-translate>

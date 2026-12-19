@@ -432,6 +432,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspace/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET workspace/branding: the colours, logo, head's name and title, signature and stamp */
+        get: operations["branding.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH workspace/branding: the colours (null for the platform's) and the head's name and title */
+        patch: operations["branding.update"];
+        trace?: never;
+    };
+    "/v1/workspace/branding/{picture}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT workspace/branding/{picture}: a new logo, signature or stamp, as a data URL (PNG, JPEG or WebP, 2 MB at most) */
+        put: operations["branding.putPicture"];
+        post?: never;
+        /** DELETE workspace/branding/{picture}: takes the logo, signature or stamp away */
+        delete: operations["branding.destroyPicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/chat/contacts": {
         parameters: {
             query?: never;
@@ -5111,6 +5147,7 @@ export interface components {
                 [key: string]: string;
             };
             logo_color: string;
+            logo_url: string | null;
             /** @enum {string} */
             status: "active" | "suspended" | "pending" | "archived";
             onboarded_on: string | null;
@@ -5683,9 +5720,16 @@ export interface components {
             locale: string;
             branding: {
                 logo_color: string;
-                logo_path: string | null;
+                logo_url: string | null;
                 primary: string | null;
                 sidebar: string | null;
+            };
+            /** @description The school's details for the letterhead on printed documents (cp spec section 5.3). */
+            letterhead: {
+                address: string | null;
+                phone: string | null;
+                email: string | null;
+                website: string | null;
             };
             /** @enum {string} */
             session_structure: "semester" | "term" | "vacation";
@@ -6632,6 +6676,203 @@ export interface operations {
                                 [key: string]: number;
                             };
                             error: string | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "branding.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            primary: string | null;
+                            sidebar: string | null;
+                            head_name: string | null;
+                            head_title: string | null;
+                            logo: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                            signature: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                            stamp: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "branding.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    primary?: string | null;
+                    sidebar?: string | null;
+                    head_name?: string | null;
+                    head_title?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            primary: string | null;
+                            sidebar: string | null;
+                            head_name: string | null;
+                            head_title: string | null;
+                            logo: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                            signature: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                            stamp: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "branding.putPicture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                picture: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    image: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            primary: string | null;
+                            sidebar: string | null;
+                            head_name: string | null;
+                            head_title: string | null;
+                            logo: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                            signature: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                            stamp: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "branding.destroyPicture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                picture: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            primary: string | null;
+                            sidebar: string | null;
+                            head_name: string | null;
+                            head_title: string | null;
+                            logo: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                            signature: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
+                            stamp: {
+                                url: string | null;
+                                /** @enum {string} */
+                                status: "checking" | "ready" | "refused";
+                            } | null;
                         };
                     };
                 };

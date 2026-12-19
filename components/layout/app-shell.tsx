@@ -23,6 +23,7 @@ import { FullPageLoader } from "@/components/common/full-page-loader";
 import { LinkButton } from "@/components/common/link-button";
 import { LiveClassAlerts } from "@/components/classroom/live-class-alerts";
 import { SchoolTheme } from "@/components/school/school-theme";
+import { PrintLetterhead } from "@/components/print/letterhead";
 import { useStore } from "@/lib/store";
 import { vacationLabel } from "@/lib/vacation";
 import { PORTAL_HOME, useCurrentUser, useSessionReady, useTenant, type Portal } from "@/lib/session";
@@ -171,6 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <PrintLetterhead />
           {showMaintenance && (
             <p role="status" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
               The platform is being worked on. Some things may not work for a while.

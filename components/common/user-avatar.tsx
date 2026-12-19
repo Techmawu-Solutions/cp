@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/helpers";
 
@@ -14,13 +17,14 @@ export function UserAvatar({ name, color = "#2563eb", size = "md", className }: 
   );
 }
 
-/** A school's uploaded logo, or its initials on the school colour when it has none. */
+/** A school's uploaded logo, or its initials on the school colour when it has none (or it can't be loaded). */
 export function SchoolLogo({ name, color, src, size = "md", className }: { name: string; color: string; src?: string; size?: "sm" | "md" | "lg"; className?: string }) {
   const sizes = { sm: "size-8 text-xs", md: "size-10 text-sm", lg: "size-14 text-lg" };
-  if (src)
+  const [broken, setBroken] = useState<string | null>(null);
+  if (src && broken !== src)
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- data URL uploaded by the school
-      <img src={src} alt="" className={cn("inline-flex shrink-0 rounded-lg bg-white object-contain", sizes[size], className)} aria-hidden />
+      // eslint-disable-next-line @next/next/no-img-element -- the school's own logo, from the platform or a data URL in the demo
+      <img src={src} alt="" onError={() => setBroken(src)} className={cn("inline-flex shrink-0 rounded-lg bg-white object-contain", sizes[size], className)} aria-hidden />
     );
   return (
     <span className={cn("inline-flex shrink-0 items-center justify-center rounded-lg font-bold text-white", sizes[size], className)} style={{ backgroundColor: color }} aria-hidden>
@@ -28,3 +32,4 @@ export function SchoolLogo({ name, color, src, size = "md", className }: { name:
     </span>
   );
 }
+

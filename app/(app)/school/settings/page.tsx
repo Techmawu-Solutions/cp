@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { SchoolForm } from "@/components/forms/school-form";
 import { BrandingSettings, ContentProtectionSettings } from "@/components/school/branding-settings";
 import { LevelsSettings } from "@/components/school/levels-settings";
+import { ServerBrandingSettings } from "@/components/school/server-branding";
 import { SchoolGradingSettings } from "@/components/assessment/grading-scheme-editor";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { PageLoading } from "@/components/api/load-state";
@@ -17,15 +18,15 @@ import { useRun } from "@/lib/use-run";
 export default function SchoolSettingsPage() {
   const { state, school, takenCodes, save } = useSchoolProfile();
   const [, run] = useRun();
-  // Branding and content rules haven't moved to the server yet.
+  // Content rules haven't moved to the server yet.
   const onServer = usesApi("school");
   if (state.pending || state.error) return <PageLoading state={state} />;
   if (!school) return null;
   return (
     <RequirePermission perm="academic_sessions.update">
-      <PageHeader title="School Settings" description={onServer ? "Your school's profile, class levels and grading." : "Your school's profile, branding, content rules, class levels and grading."} />
+      <PageHeader title="School Settings" description={onServer ? "Your school's profile, branding, who signs its documents, class levels and grading." : "Your school's profile, branding, content rules, class levels and grading."} />
       <div className="space-y-4">
-        {!onServer && <BrandingSettings key={school.id} school={school} />}
+        {onServer ? <ServerBrandingSettings school={school} /> : <BrandingSettings key={school.id} school={school} />}
         {!onServer && <ContentProtectionSettings school={school} />}
         {school.kind !== "vacation" && <LevelsSettings key={`levels-${school.id}`} school={school} canEdit />}
         {school.kind !== "vacation" && <SchoolGradingSettings />}
