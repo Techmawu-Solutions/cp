@@ -7,6 +7,7 @@ import { useTenant } from "@/lib/session";
 import { COUNTRIES, DEFAULT_COUNTRY, countryById, countryIdOf, districtsOf, regionsOf } from "@/lib/data/geography";
 import { suggestYear } from "@/lib/academic-year";
 import { uid } from "@/lib/helpers";
+import { nameFields } from "@/lib/names";
 import { AVATAR_COLORS } from "@/lib/helpers";
 import { assignTeacher, enroll, requirePlatformWide } from "@/lib/actions";
 import { nextStudentNumbers } from "@/lib/students";
@@ -201,6 +202,7 @@ export function homeProfile(db: DB, userId: ID) {
 
 export interface NewStudentInput {
   firstName: string;
+  middleName?: string;
   lastName: string;
   gender: Gender;
   email: string;
@@ -236,7 +238,7 @@ export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?
     homeSchoolName = n.currentSchool.trim() || undefined;
     homeSchoolType = n.currentSchoolType;
     homeSchoolId = n.currentSchoolId;
-    s.insert("users", { id: userId, name: `${n.firstName} ${n.lastName}`, email: n.email.trim(), phone: n.phone, roleId: "role_student", schoolId: school.id, status: "active", avatarColor: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]! });
+    s.insert("users", { id: userId, ...nameFields(n), email: n.email.trim(), phone: n.phone, roleId: "role_student", schoolId: school.id, status: "active", avatarColor: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]! });
     s.setPassword(userId, n.password);
   } else if (userId) {
     const home = homeProfile(s, userId);
@@ -256,6 +258,7 @@ export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?
       schoolId: school.id,
       studentNumber: nextStudentNumbers(school, S().students.filter((x) => x.schoolId === school.id), [new Date().getFullYear()])[0]!,
       firstName: n?.firstName ?? home.student?.firstName ?? user.name.split(" ")[0]!,
+      middleName: n ? n.middleName : home.student?.middleName,
       lastName: n?.lastName ?? home.student?.lastName ?? user.name.split(" ").slice(1).join(" "),
       gender: n?.gender ?? home.student?.gender ?? "F",
       dateOfBirth: n?.dateOfBirth ?? home.student?.dateOfBirth ?? "",

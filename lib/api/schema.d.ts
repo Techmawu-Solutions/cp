@@ -3846,6 +3846,9 @@ export interface components {
         MeResource: {
             id: string;
             name: string;
+            first_name: string;
+            middle_name: string | null;
+            last_name: string;
             email: string | null;
             username: string;
             phone: string | null;
@@ -3906,7 +3909,9 @@ export interface components {
             parent_access?: boolean;
             ai_tutor?: boolean;
             admin: {
-                name: string;
+                first_name: string;
+                middle_name?: string | null;
+                last_name: string;
                 /** Format: email */
                 email: string;
                 phone?: string | null;
@@ -4412,6 +4417,7 @@ export interface components {
          */
         StudentRequest: {
             first_name: string;
+            middle_name?: string | null;
             last_name: string;
             /** @enum {string} */
             gender: "M" | "F";
@@ -4438,6 +4444,7 @@ export interface components {
             school_username: string | null;
             username: string;
             first_name: string;
+            middle_name: string | null;
             last_name: string;
             /** @enum {string} */
             gender: "M" | "F";
@@ -4612,6 +4619,7 @@ export interface components {
             /** @enum {string} */
             title: "Mr." | "Mrs." | "Ms." | "Dr." | "Rev.";
             first_name: string;
+            middle_name?: string | null;
             last_name: string;
             /** @enum {string} */
             gender: "M" | "F";
@@ -4631,6 +4639,7 @@ export interface components {
             /** @enum {string} */
             title: "Mr." | "Mrs." | "Ms." | "Dr." | "Rev.";
             first_name: string;
+            middle_name: string | null;
             last_name: string;
             /** @enum {string} */
             gender: "M" | "F";
@@ -7292,7 +7301,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    name: string;
+                    first_name: string;
+                    middle_name?: string | null;
+                    last_name: string;
                     /** Format: email */
                     email: string;
                     phone?: string | null;
@@ -10182,7 +10193,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    name: string;
+                    first_name: string;
+                    middle_name?: string | null;
+                    last_name: string;
                     /** Format: email */
                     email: string;
                     phone?: string | null;

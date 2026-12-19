@@ -126,6 +126,7 @@ const toRow = (schoolId: ID, s: ApiStudent): StudentRow => ({
 
 export const studentBody = (v: StudentValues) => ({
   first_name: v.firstName.trim(),
+  middle_name: v.middleName?.trim() || null,
   last_name: v.lastName.trim(),
   gender: v.gender,
   date_of_birth: v.dateOfBirth,

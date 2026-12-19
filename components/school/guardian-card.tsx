@@ -1,5 +1,7 @@
 "use client";
 
+import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
+import { joinName, splitName, type NameParts } from "@/lib/names";
 import { useState } from "react";
 import { Mail, Phone, Plus, Unlink, UsersRound } from "lucide-react";
 import { toast } from "sonner";
@@ -94,7 +96,8 @@ export function GuardianCard({ student, guardians }: { student: Student; guardia
 }
 
 function AddGuardianDialog({ open, onOpenChange, studentId, studentFirstName, defaultName, defaultPhone }: { open: boolean; onOpenChange: (o: boolean) => void; studentId: ID; studentFirstName: string; defaultName: string; defaultPhone: string }) {
-  const [name, setName] = useState(defaultName);
+  const [parts, setParts] = useState<NameParts>(() => splitName(defaultName));
+  const name = joinName(parts);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState(defaultPhone);
   const [relationship, setRelationship] = useState<GuardianRelationship>("guardian");
@@ -103,11 +106,11 @@ function AddGuardianDialog({ open, onOpenChange, studentId, studentFirstName, de
   const [busy, run] = useRun();
 
   const submit = async () => {
-    if (name.trim().length < 3) return setError("Enter the parent's full name");
+    if (!parts.firstName.trim() || !parts.lastName.trim()) return setError("Enter the parent's first and last name");
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email — the parent signs in with it");
     await run(async () => {
       try {
-        const { invited } = await add({ name, email, phone, relationship });
+        const { invited } = await add({ ...parts, email, phone, relationship });
         toast.success(invited ? "Parent invited" : "Parent linked", { description: invited ? `${name.trim()} will receive an email to set a password and follow ${studentFirstName}.` : `${name.trim()} can now follow ${studentFirstName} with their existing sign-in.` });
       } catch (e) {
         // The reason belongs in the dialog, beside what was typed.
@@ -128,9 +131,7 @@ function AddGuardianDialog({ open, onOpenChange, studentId, studentFirstName, de
           <DialogDescription>They sign in with this email. A parent who already follows a brother or sister keeps one account.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Full name" htmlFor="g-name" required className="sm:col-span-2">
-            <Input id="g-name" value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
+          <NameFields id="g-name" className="sm:col-span-2" bind={(part) => ({ value: parts[NAME_KEYS[part]] ?? "", onChange: (e) => setParts((p) => ({ ...p, [NAME_KEYS[part]]: e.target.value })) })} />
           <Field label="Email" htmlFor="g-email" required>
             <Input id="g-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>

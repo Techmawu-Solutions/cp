@@ -326,7 +326,12 @@ export interface Role {
 
 export interface User {
   id: ID;
+  /** The parts joined (lib/names.ts), for display and search. Forms ask for the parts. */
   name: string;
+  /** A person's name in parts, as forms ask for it. Absent on older demo records, which have only name. */
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
   /** Absent for students who have none: they start with a sign-in slip instead (spec section 10.1). Never made up. */
   email?: string;
   /**
@@ -381,6 +386,7 @@ export interface Student {
   /** School username: WAEC code, sequence within the admission year and the year, e.g. 0010712-0042-26 (matches the Student ID when that uses the WAEC code). Absent until the school has a WAEC code (spec section 10.1). */
   schoolUsername?: string;
   firstName: string;
+  middleName?: string;
   lastName: string;
   gender: Gender;
   dateOfBirth: string;
@@ -561,6 +567,7 @@ export interface Teacher {
   staffNumber: string;
   title: "Mr." | "Mrs." | "Ms." | "Dr." | "Rev.";
   firstName: string;
+  middleName?: string;
   lastName: string;
   gender: Gender;
   specialization: string;

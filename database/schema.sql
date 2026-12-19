@@ -312,6 +312,11 @@ CREATE TABLE users (
   country_id          BIGINT UNSIGNED NULL,
   -- Every user has exactly one role (spec section 9).
   role_id             BIGINT UNSIGNED NOT NULL,
+  -- A person's name is asked for in parts (first, middle, last); name is the
+  -- three joined, kept in step by the API, for display and search.
+  first_name          VARCHAR(80)  NOT NULL,
+  middle_name         VARCHAR(80)  NULL,
+  last_name           VARCHAR(80)  NOT NULL,
   name                VARCHAR(190) NOT NULL,
   -- NULL for anyone without one, most often students. Never made up: they first
   -- sign in with a one-time code (user_activation_codes).
@@ -510,6 +515,7 @@ CREATE TABLE teachers (
   staff_number            VARCHAR(40) NOT NULL,
   title                   ENUM('Mr.','Mrs.','Ms.','Dr.','Rev.') NOT NULL,
   first_name              VARCHAR(80) NOT NULL,
+  middle_name             VARCHAR(80) NULL,
   last_name               VARCHAR(80) NOT NULL,
   gender                  ENUM('M','F') NOT NULL,
   specialization          VARCHAR(120) NULL,
@@ -580,6 +586,7 @@ CREATE TABLE students (
   -- NULL until the school has a WAEC code, and always outside Ghana (spec section 10.1).
   school_username   VARCHAR(40) NULL UNIQUE,
   first_name        VARCHAR(80) NOT NULL,
+  middle_name       VARCHAR(80) NULL,
   last_name         VARCHAR(80) NOT NULL,
   gender            ENUM('M','F') NOT NULL,
   date_of_birth     DATE NULL,

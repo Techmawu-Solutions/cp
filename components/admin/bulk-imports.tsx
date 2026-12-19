@@ -137,6 +137,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
       previewColumns={[
         ...(rules.ownNumber !== "none" ? [{ key: "student_number", label: "Student number" }] : []),
         { key: "first_name", label: "First name" },
+        { key: "middle_name", label: "Middle name" },
         { key: "last_name", label: "Last name" },
         ...(rules.jhsIndex !== "none" ? [{ key: "jhs_index_number", label: "JHS index" }] : []),
         ...(rules.indexNumber || (rules.mixed && rules.jhsIndex !== "none") ? [{ key: "admission_year", label: "Admitted" }, { key: "index_number", label: "Index number" }] : []),
@@ -182,7 +183,7 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
     <ImportWizard<TeacherRow>
       columns={[...TEACHER_COLUMNS]}
       requiredColumns={["first_name", "last_name", "email"]}
-      aliases={{ first_name: ["firstname", "given_name"], last_name: ["lastname", "surname"], staff_id: ["staff_number", "staff_no", "staffid"], specialization: ["specialisation", "subjects", "subject"], phone: ["phone_number", "mobile", "telephone"] }}
+      aliases={{ first_name: ["firstname", "given_name"], middle_name: ["middlename", "other_names", "othernames"], last_name: ["lastname", "surname"], staff_id: ["staff_number", "staff_no", "staffid"], specialization: ["specialisation", "subjects", "subject"], phone: ["phone_number", "mobile", "telephone"] }}
       validate={validate}
       check={check}
       progress={progress}
@@ -190,6 +191,7 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
       previewColumns={[
         { key: "title", label: "Title" },
         { key: "first_name", label: "First name" },
+        { key: "middle_name", label: "Middle name" },
         { key: "last_name", label: "Last name" },
         { key: "email", label: "Email" },
         { key: "staff_id", label: "Staff ID" },

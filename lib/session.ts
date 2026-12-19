@@ -240,5 +240,5 @@ export function useMyStudent(): Student | null {
   return useMemo(() => students.find((t) => t.userId === me?.user.id && t.schoolId === schoolId) ?? null, [students, me, schoolId]);
 }
 
-export const teacherName = (t: Teacher | undefined | null) => (t ? `${t.title} ${t.firstName} ${t.lastName}` : "Unassigned");
-export const studentName = (s: Student | undefined | null) => (s ? `${s.firstName} ${s.lastName}` : "Unknown");
+export const teacherName = (t: Teacher | undefined | null) => (t ? [t.title, t.firstName, t.middleName, t.lastName].filter(Boolean).join(" ") : "Unassigned");
+export const studentName = (s: Student | undefined | null) => (s ? [s.firstName, s.middleName, s.lastName].filter(Boolean).join(" ") : "Unknown");

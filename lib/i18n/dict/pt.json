@@ -4816,5 +4816,10 @@
 "{0} Students":"{0} alunos",
 "No academic session yet":"Ainda não há sessão académica",
 "Add the school year and its sessions, then this dashboard fills in.":"Adicione o ano letivo e as suas sessões e este painel será preenchido.",
-"Your school hasn't opened an academic session yet.":"A sua escola ainda não abriu uma sessão académica."
+"Your school hasn't opened an academic session yet.":"A sua escola ainda não abriu uma sessão académica.",
+"Middle name":"Nome do meio",
+"Enter the parent's first and last name":"Introduza o nome próprio e o apelido do encarregado",
+"Enter the first name":"Introduza o nome próprio",
+"Enter the last name":"Introduza o apelido",
+"Keep it under 80 characters":"Use menos de 80 caracteres"
 }

@@ -14,6 +14,7 @@ import type { Guardian } from "@/lib/sources/guardians";
 import { loadState, READY, Refused, type LoadState } from "@/lib/sources/load";
 import { sendSignInEmail } from "@/lib/sources/sign-in-email";
 import { classOption, serverForm, studentBody, type ClassOption, type StudentFormInfo } from "@/lib/sources/students";
+import { nameFields } from "@/lib/names";
 import { sessionLabel, teacherName, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { studentRules, takenIndexNumbers } from "@/lib/students";
@@ -143,7 +144,7 @@ function useDemoSource(id: ID): StudentSource {
       const { email, classId, studentNumber, ...rest } = v;
       void [classId, studentNumber];
       st.update("students", id, rest);
-      st.update("users", student!.userId, { name: `${v.firstName} ${v.lastName}`, email: email || undefined });
+      st.update("users", student!.userId, { ...nameFields(v), email: email || undefined });
       st.audit({ schoolId: d.schoolId, action: "Student updated", target: `${v.firstName} ${v.lastName}`, category: "user" });
     },
     signInEmail: user?.email

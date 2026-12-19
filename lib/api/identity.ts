@@ -101,6 +101,9 @@ export function currentUserFrom(me: Me) {
   const user: User = {
     id: me.id,
     name: me.name,
+    firstName: me.first_name,
+    middleName: me.middle_name ?? undefined,
+    lastName: me.last_name,
     email: me.email ?? undefined,
     username: me.username,
     phone: me.phone ?? undefined,

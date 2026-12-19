@@ -1,5 +1,6 @@
 "use client";
 
+import { nameBody, type NameParts } from "@/lib/names";
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { components, paths } from "@/lib/api/schema";
 import { api, ApiError, unwrap } from "@/lib/api/client";
@@ -99,7 +100,9 @@ const FIELD: Record<string, string> = {
   district_id: "districtId",
   short_name: "shortName",
   "codes.waec": "waecCode",
-  "admin.name": "adminName",
+  "admin.first_name": "adminFirstName",
+  "admin.middle_name": "adminMiddleName",
+  "admin.last_name": "adminLastName",
   "admin.email": "adminEmail",
   "admin.phone": "adminPhone",
   "year.name": "yearName",
@@ -226,7 +229,7 @@ export async function onboardSchool(
   countries: ApiCountry[],
   input: ProfileValues & {
     parentAccess: boolean;
-    admin: { name: string; email: string; phone?: string };
+    admin: NameParts & { email: string; phone?: string };
     year: { name: string; startDate: string; endDate: string; structure: "semester" | "term" };
     sessions: { name: string; startDate: string; endDate: string }[];
     activeIndex: number;
@@ -236,7 +239,7 @@ export async function onboardSchool(
   const body = {
     ...profileBody(countries, input),
     parent_access: input.parentAccess,
-    admin: { name: input.admin.name, email: input.admin.email, phone: input.admin.phone || null },
+    admin: { ...nameBody(input.admin), email: input.admin.email, phone: input.admin.phone || null },
     year: { name: input.year.name, start_date: input.year.startDate, end_date: input.year.endDate, structure: input.year.structure },
     sessions: input.sessions.map((s) => ({ name: s.name, start_date: s.startDate, end_date: s.endDate })),
     active_index: input.activeIndex,
@@ -265,6 +268,6 @@ export async function setProgression(client: QueryClient, id: string, model: Pro
   return store(client, (await unwrap(api.PUT("/v1/schools/{school}/progression-model", { params: { path: { school: id } }, body: { model } }))).data);
 }
 
-export async function addAdministrator(client: QueryClient, id: string, admin: { name: string; email: string; phone?: string }) {
-  return store(client, (await unwrap(api.POST("/v1/schools/{school}/administrators", { params: { path: { school: id } }, body: { name: admin.name, email: admin.email, phone: admin.phone || null } }))).data);
+export async function addAdministrator(client: QueryClient, id: string, admin: NameParts & { email: string; phone?: string }) {
+  return store(client, (await unwrap(api.POST("/v1/schools/{school}/administrators", { params: { path: { school: id } }, body: { ...nameBody(admin), email: admin.email, phone: admin.phone || null } }))).data);
 }

@@ -73,6 +73,7 @@ function useDemoSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[
           jhsIndexNumber: (rulesFor(r.class ?? "").jhsIndex !== "none" && jhsOf(r)) || undefined,
           admissionYear: Number(r.admission_year) || new Date().getFullYear(),
           firstName: r.first_name.trim(),
+          middleName: r.middle_name?.trim() || undefined,
           lastName: r.last_name.trim(),
           gender: /^f/i.test(r.gender ?? "") ? "F" : "M",
           dateOfBirth: parseBirthDate(r.date_of_birth) ?? "",
@@ -89,7 +90,7 @@ function useDemoSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[
   };
 }
 
-const COLUMNS: StudentColumn[] = ["student_number", "first_name", "last_name", "gender", "date_of_birth", "admission_year", "jhs_index_number", "class", "guardian_name", "guardian_phone", "email"];
+const COLUMNS: StudentColumn[] = ["student_number", "first_name", "middle_name", "last_name", "gender", "date_of_birth", "admission_year", "jhs_index_number", "class", "guardian_name", "guardian_phone", "email"];
 
 /** Only the columns the server reads, and those with something in them. */
 export function importRows(rows: Partial<StudentRow>[], approved?: ReadonlySet<Partial<StudentRow>>): Record<string, string>[] {

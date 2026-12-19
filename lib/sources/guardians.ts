@@ -1,5 +1,7 @@
 "use client";
 
+import { nameBody } from "@/lib/names";
+import type { NameParts } from "@/lib/names";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addGuardian, removeGuardianLink } from "@/lib/actions";
 import { api, unwrap } from "@/lib/api/client";
@@ -76,8 +78,7 @@ export interface Guardian {
   status: string;
 }
 
-export interface GuardianInput {
-  name: string;
+export interface GuardianInput extends NameParts {
   email: string;
   phone: string;
   relationship: GuardianRelationship;
@@ -103,7 +104,7 @@ function useApiActions(studentId: ID) {
   const headers = schoolId ? scope(schoolId) : {};
   return {
     add: async (v: GuardianInput) => {
-      const { data } = await unwrap(api.POST("/v1/students/{student}/guardians", { params: { path: { student: studentId } }, headers, body: { name: v.name.trim(), email: v.email.trim(), phone: v.phone.trim() || null, relationship: v.relationship } }));
+      const { data } = await unwrap(api.POST("/v1/students/{student}/guardians", { params: { path: { student: studentId } }, headers, body: { ...nameBody(v), email: v.email.trim(), phone: v.phone.trim() || null, relationship: v.relationship } }));
       await refreshSchool(client, schoolId!);
       return { invited: data.account_status === "invited" };
     },

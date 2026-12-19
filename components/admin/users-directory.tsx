@@ -159,7 +159,7 @@ export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: st
               onSubmit={(v) => {
                 const st = useStore.getState();
                 const isCountryAdmin = v.roleId === COUNTRY_ADMIN_ROLE;
-                const payload = { name: v.name, email: v.email || undefined, phone: v.phone, roleId: v.roleId, schoolId: v.schoolId || null, countryId: isCountryAdmin ? v.countryId : undefined, status: v.status };
+                const payload = { name: v.name, firstName: v.firstName, middleName: v.middleName, lastName: v.lastName, email: v.email || undefined, phone: v.phone, roleId: v.roleId, schoolId: v.schoolId || null, countryId: isCountryAdmin ? v.countryId : undefined, status: v.status };
                 if (editing === "new") {
                   st.insert("users", { id: uid("usr"), avatarColor: "#0891b2", ...payload });
                   st.audit({ schoolId: payload.schoolId, action: isCountryAdmin ? "Country administrator added" : "User created", target: `${v.email ? `${v.name} (${v.email})` : v.name}${isCountryAdmin ? ` · ${countryById(v.countryId)?.name}` : ""}`, category: isCountryAdmin ? "rbac" : "user" });

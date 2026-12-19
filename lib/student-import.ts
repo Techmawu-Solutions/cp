@@ -9,7 +9,7 @@ import type { School, Student } from "@/lib/types";
  * have one yet, need enough details to tell pupils apart.
  */
 
-export type StudentColumn = "student_number" | "first_name" | "last_name" | "gender" | "date_of_birth" | "admission_year" | "jhs_index_number" | "class" | "guardian_name" | "guardian_phone" | "email";
+export type StudentColumn = "student_number" | "first_name" | "middle_name" | "last_name" | "gender" | "date_of_birth" | "admission_year" | "jhs_index_number" | "class" | "guardian_name" | "guardian_phone" | "email";
 export type StudentRow = Record<StudentColumn | "index_number", string>;
 
 /** Header names schools commonly use for these columns. */
@@ -19,6 +19,7 @@ export const STUDENT_ALIASES: Record<string, string[]> = {
   admission_year: ["year_of_admission", "admitted", "admission", "year_admitted", "intake_year"],
   date_of_birth: ["dob", "birth_date"],
   first_name: ["firstname", "given_name"],
+  middle_name: ["middlename", "other_names", "othernames", "other_name"],
   last_name: ["lastname", "surname", "family_name"],
   guardian_phone: ["guardian_contact", "guardian_phone_number", "parent_phone"],
 };
@@ -27,6 +28,7 @@ export function studentColumns(rules: StudentRules): StudentColumn[] {
   return [
     ...(rules.ownNumber !== "none" ? (["student_number"] as const) : []),
     "first_name",
+    "middle_name",
     "last_name",
     "gender",
     "date_of_birth",

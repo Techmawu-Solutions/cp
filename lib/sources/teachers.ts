@@ -10,7 +10,8 @@ import { sum } from "@/lib/helpers";
 import { useSchoolData } from "@/lib/queries";
 import { loadState, READY, type LoadState } from "@/lib/sources/load";
 import { sendSignInEmail } from "@/lib/sources/sign-in-email";
-import { useScope } from "@/lib/session";
+import { nameFields } from "@/lib/names";
+import { teacherName, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { ID, Teacher } from "@/lib/types";
 import type { TeacherValues } from "@/components/forms/people-forms";
@@ -55,6 +56,7 @@ const toRow = (schoolId: ID, t: ApiTeacher): TeacherRow => ({ ...toTeacher(schoo
 const teacherBody = (v: TeacherValues) => ({
   title: v.title,
   first_name: v.firstName.trim(),
+  middle_name: v.middleName?.trim() || null,
   last_name: v.lastName.trim(),
   gender: v.gender,
   email: v.email.trim(),
@@ -132,7 +134,7 @@ function useDemoTeacherSource(id: ID): TeacherSource {
       const st = useStore.getState();
       const { email, ...rest } = v;
       st.update("teachers", id, rest);
-      st.update("users", teacher!.userId, { name: `${v.title} ${v.firstName} ${v.lastName}`, email, phone: v.phone });
+      st.update("users", teacher!.userId, { ...nameFields(v), name: teacherName({ ...teacher!, ...v }), email, phone: v.phone });
       st.audit({ schoolId: d.schoolId, action: "Teacher updated", target: `${v.title} ${v.lastName}`, category: "user" });
     },
     setDownloads: (allowed) => {

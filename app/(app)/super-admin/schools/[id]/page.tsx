@@ -384,7 +384,7 @@ function SchoolDetail() {
             onCancel={() => setAdminOpen(false)}
             onSubmit={(v) => {
               const st = useStore.getState();
-              st.insert("users", { id: uid("usr"), name: v.name, email: v.email, phone: v.phone, roleId: v.roleId, schoolId: school.id, status: v.status, avatarColor: "#db2777" });
+              st.insert("users", { id: uid("usr"), name: v.name, firstName: v.firstName, middleName: v.middleName, lastName: v.lastName, email: v.email, phone: v.phone, roleId: v.roleId, schoolId: school.id, status: v.status, avatarColor: "#db2777" });
               st.audit({ schoolId: school.id, action: "School administrator created", target: `${v.name} (${v.email})`, category: "user" });
               setAdminOpen(false);
               toast.success("Administrator created", { description: `Invitation sent to ${v.email}` });

@@ -1,5 +1,7 @@
 "use client";
 
+import { joinName, namePartsSchema } from "@/lib/names";
+import { NameFields } from "@/components/forms/name-fields";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
@@ -60,7 +62,9 @@ const fieldsSchema = z.object({
     }),
     email: z.string().trim().email("Enter a valid email"),
     website: z.union([z.literal(""), z.string().url("Enter a full URL")]),
-    adminName: z.string().trim().min(3, "Enter the administrator's full name"),
+    adminFirstName: namePartsSchema.firstName,
+    adminMiddleName: namePartsSchema.middleName,
+    adminLastName: namePartsSchema.lastName,
     adminEmail: z.string().trim().email("Enter a valid email"),
     adminPhone: z.string().trim().superRefine((v, ctx) => {
       const message = v && phoneProblem(v);
@@ -93,11 +97,14 @@ const schemaFor = (countryId: string, categories: SchoolType[], taken: TakenCode
 
 type Values = z.infer<typeof fieldsSchema>;
 
+/** The administrator's name fields (NameFields). */
+const ADMIN_NAME = { first: "adminFirstName", middle: "adminMiddleName", last: "adminLastName" } as const;
+
 const STEP_FIELDS: (keyof Values)[][] = [
   ["countryId", "regionId", "districtId", "address"],
   ["name", "shortName", "categories", "ownership", "phone", "email", "website", "parentAccess"],
   ["waecCode", "emisCode"],
-  ["adminName", "adminEmail", "adminPhone"],
+  ["adminFirstName", "adminMiddleName", "adminLastName", "adminEmail", "adminPhone"],
   ["yearName", "yearStart", "yearEnd", "structure"],
   ["sessions"],
   [],
@@ -142,7 +149,9 @@ function Wizard() {
       phone: "",
       email: "",
       website: "",
-      adminName: "",
+      adminFirstName: "",
+      adminMiddleName: "",
+      adminLastName: "",
       adminEmail: "",
       adminPhone: "",
       yearName: `${y}/${y + 1}`,
@@ -223,7 +232,7 @@ function Wizard() {
         website: vals.website || undefined,
         waecCode: vals.waecCode,
         emisCode: vals.emisCode,
-        admin: { name: vals.adminName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
+        admin: { firstName: vals.adminFirstName, middleName: vals.adminMiddleName, lastName: vals.adminLastName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
         year: { name: vals.yearName, startDate: vals.yearStart, endDate: vals.yearEnd, structure: vals.structure },
         sessions: vals.sessions,
         activeIndex: vals.activeIndex,
@@ -246,7 +255,7 @@ function Wizard() {
       if (ON_SERVER) return createOnServer(vals);
       const school = onboardSchool({
         school: { name: vals.name, shortName: vals.shortName.toUpperCase(), categories: vals.categories, ownership: vals.ownership, parentAccess: vals.parentAccess, countryId: vals.countryId, waecCode: vals.waecCode, emisCode: vals.emisCode, regionId: vals.regionId, districtId: vals.districtId, address: vals.address, phone: vals.phone, email: vals.email, website: vals.website || undefined },
-        admin: { name: vals.adminName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
+        admin: { firstName: vals.adminFirstName, middleName: vals.adminMiddleName, lastName: vals.adminLastName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
         year: { name: vals.yearName, startDate: vals.yearStart, endDate: vals.yearEnd, structure: vals.structure },
         sessions: vals.sessions,
         activeIndex: vals.activeIndex,
@@ -364,9 +373,12 @@ function Wizard() {
               {step === 3 && (
                 <StepIntro title="School administrator" text="This person manages the school. They'll receive an invitation to set their password.">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Full name" htmlFor="adminName" error={e.adminName?.message} required className="sm:col-span-2">
-                      <Input id="adminName" {...form.register("adminName")} />
-                    </Field>
+                    <NameFields
+                      id="adminName"
+                      className="sm:col-span-2"
+                      bind={(part) => form.register(ADMIN_NAME[part])}
+                      errors={{ first: e.adminFirstName?.message, middle: e.adminMiddleName?.message, last: e.adminLastName?.message }}
+                    />
                     <Field label="Email" htmlFor="adminEmail" error={e.adminEmail?.message} required>
                       <Input id="adminEmail" type="email" {...form.register("adminEmail")} />
                     </Field>
@@ -446,7 +458,7 @@ function Wizard() {
                     <Review label={country.schoolCodeLabel} value={v.emisCode} />
                     <Review label="Location" value={`${districtById(v.districtId)?.name}, ${regionById(v.regionId)?.name}, ${countryById(v.countryId)?.name}`} />
                     <Review label="Contact" value={`${v.phone} · ${v.email}`} />
-                    <Review label="Administrator" value={`${v.adminName} · ${v.adminEmail}`} />
+                    <Review label="Administrator" value={`${joinName({ firstName: v.adminFirstName, middleName: v.adminMiddleName, lastName: v.adminLastName })} · ${v.adminEmail}`} />
                     <Review label="Academic year" value={`${v.yearName} (${fmtDateLong(v.yearStart)} – ${fmtDateLong(v.yearEnd)})`} />
                     <Review label="Sessions" value={v.sessions.map((s, i) => `${s.name}${i === v.activeIndex ? " (active)" : ""}`).join(", ")} />
                     <Review label="Parent access" value={v.parentAccess ? "On — parents can follow their children" : "Off"} />

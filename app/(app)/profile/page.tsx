@@ -9,6 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/page-header";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Field } from "@/components/forms/field";
+import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
+import { nameFields, namePartsOf, type NameParts } from "@/lib/names";
 import { SignInNames } from "@/components/common/sign-in-names";
 import { useStore } from "@/lib/store";
 import { useCurrentUser, useTenant } from "@/lib/session";
@@ -19,7 +21,7 @@ export default function ProfilePage() {
   const me = useCurrentUser();
   const { school } = useTenant();
   const passwords = useStore((s) => s.passwords);
-  const [name, setName] = useState(me?.user.name ?? "");
+  const [name, setName] = useState<NameParts>(() => (me ? namePartsOf(me.user) : { firstName: "", middleName: "", lastName: "" }));
   const [phone, setPhone] = useState(me?.user.phone ?? "");
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -58,9 +60,7 @@ export default function ProfilePage() {
               <CardTitle>Personal details</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Field label="Full name" htmlFor="p-name">
-                <Input id="p-name" value={name} onChange={(e) => setName(e.target.value)} />
-              </Field>
+              <NameFields id="p-name" className="sm:col-span-2" bind={(part) => ({ value: name[NAME_KEYS[part]] ?? "", onChange: (e) => setName({ ...name, [NAME_KEYS[part]]: e.target.value }) })} />
               <Field label="Phone" htmlFor="p-phone">
                 <Input id="p-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </Field>
@@ -69,7 +69,7 @@ export default function ProfilePage() {
               </Field>
             </CardContent>
             <CardFooter className="justify-end">
-              <Button disabled={name.trim().length < 3} onClick={() => (useStore.getState().update("users", u.id, { name: name.trim(), phone: phone.trim() }), toast.success("Profile saved"))}>
+              <Button disabled={!name.firstName.trim() || !name.lastName.trim()} onClick={() => (useStore.getState().update("users", u.id, { ...nameFields(name), phone: phone.trim() }), toast.success("Profile saved"))}>
                 Save
               </Button>
             </CardFooter>

@@ -1,5 +1,6 @@
 "use client";
 
+import { nameFields, type NameParts } from "@/lib/names";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/helpers";
 import { AVATAR_COLORS } from "@/lib/helpers";
@@ -104,7 +105,7 @@ export function sessionNames(type: SessionType): string[] {
 export interface OnboardInput {
   /** Includes `parentAccess`, chosen by the Super Administrator (spec section 22.3). */
   school: Omit<School, "id" | "status" | "dateOnboarded" | "logoColor" | "stats" | "sessionStructure">;
-  admin: { name: string; email: string; phone?: string };
+  admin: NameParts & { email: string; phone?: string };
   year: { name: string; startDate: string; endDate: string; structure: SessionType };
   sessions: { name: string; startDate: string; endDate: string }[];
   activeIndex: number;
@@ -129,7 +130,7 @@ export function onboardSchool(input: OnboardInput): School {
     progressionModel: input.school.progressionModel ?? progressionOf(input.school),
     stats: { students: 0, teachers: 0, activeStudents: 0, activeTeachers: 0, liveClasses: 0, assignments: 0, quizzes: 0, engagement: 0 },
   };
-  const admin: User = { id: uid("usr"), name: input.admin.name, email: input.admin.email, phone: input.admin.phone, roleId: "role_school_admin", schoolId: id, status: "invited", avatarColor: color() };
+  const admin: User = { id: uid("usr"), ...nameFields(input.admin), email: input.admin.email, phone: input.admin.phone, roleId: "role_school_admin", schoolId: id, status: "invited", avatarColor: color() };
   const yearId = uid("ay");
   const s = S();
   s.insert("schools", school);
@@ -268,7 +269,7 @@ export const RELATIONSHIP_LABEL: Record<GuardianRelationship, string> = { mother
  * Links a parent to a student. An existing parent account with the same email is reused,
  * so one parent follows all their children with a single sign-in.
  */
-export function addGuardian(studentId: ID, input: { name: string; email: string; phone?: string; relationship: GuardianRelationship }): { ok: true; invited: boolean } | { ok: false; error: string } {
+export function addGuardian(studentId: ID, input: NameParts & { email: string; phone?: string; relationship: GuardianRelationship }): { ok: true; invited: boolean } | { ok: false; error: string } {
   const s = S();
   const student = s.students.find((x) => x.id === studentId);
   if (!student) return { ok: false, error: "Student not found" };
@@ -279,7 +280,7 @@ export function addGuardian(studentId: ID, input: { name: string; email: string;
   if (user && (user.roleId !== "role_guardian" || user.schoolId !== student.schoolId)) return { ok: false, error: "That email already belongs to another account. Use the parent's own email." };
   const invited = !user;
   if (!user) {
-    user = { id: uid("usr"), name: input.name.trim(), email, phone: input.phone?.trim() || undefined, roleId: "role_guardian", schoolId: student.schoolId, status: "invited", avatarColor: color() };
+    user = { id: uid("usr"), ...nameFields(input), email, phone: input.phone?.trim() || undefined, roleId: "role_guardian", schoolId: student.schoolId, status: "invited", avatarColor: color() };
     s.insert("users", user);
   }
   if (s.guardianLinks.some((l) => l.guardianUserId === user!.id && l.studentId === studentId)) return { ok: false, error: "This parent is already linked to the student" };
@@ -770,6 +771,7 @@ export interface StudentInput {
   jhsIndexNumber?: string;
   admissionYear?: number;
   firstName: string;
+  middleName?: string;
   lastName: string;
   gender: Gender;
   dateOfBirth: string;
@@ -795,8 +797,8 @@ export function createStudents(schoolId: ID, sessionId: ID | null, rows: Student
     const studentId = uid("stu");
     const studentNumber = r.studentNumber?.trim() || generated[i] || uid("STU");
     const indexNumber = rules?.indexNumber && r.jhsIndexNumber && r.admissionYear ? indexNumberOf(r.jhsIndexNumber, r.admissionYear) : undefined;
-    users.push({ id: userId, name: `${r.firstName} ${r.lastName}`, email: r.email?.trim().toLowerCase() || undefined, roleId: "role_student", schoolId, status: "invited", avatarColor: color() });
-    students.push({ id: studentId, userId, schoolId, studentNumber, firstName: r.firstName, lastName: r.lastName, gender: r.gender, dateOfBirth: r.dateOfBirth, guardianName: r.guardianName, guardianPhone: r.guardianPhone, jhsIndexNumber: r.jhsIndexNumber, admissionYear: r.admissionYear, indexNumber, status: "active", createdAt: new Date().toISOString() });
+    users.push({ id: userId, ...nameFields(r), email: r.email?.trim().toLowerCase() || undefined, roleId: "role_student", schoolId, status: "invited", avatarColor: color() });
+    students.push({ id: studentId, userId, schoolId, studentNumber, firstName: r.firstName, middleName: r.middleName?.trim() || undefined, lastName: r.lastName, gender: r.gender, dateOfBirth: r.dateOfBirth, guardianName: r.guardianName, guardianPhone: r.guardianPhone, jhsIndexNumber: r.jhsIndexNumber, admissionYear: r.admissionYear, indexNumber, status: "active", createdAt: new Date().toISOString() });
   });
   s.insertMany("users", users);
   s.insertMany("students", students);
@@ -1019,11 +1021,14 @@ export function unenroll(sessionId: ID, studentIds: ID[], subjectIds: ID[]) {
   return removed;
 }
 
+/** A teacher's account keeps the name parts; the name shown carries the title. */
+const teacherUser = (t: Pick<Teacher, "title" | "firstName" | "middleName" | "lastName">) => ({ ...nameFields(t), name: [t.title, t.firstName, t.middleName, t.lastName].filter(Boolean).join(" ") });
+
 export function createTeacher(schoolId: ID, t: Omit<Teacher, "id" | "userId" | "schoolId"> & { email: string }) {
   const s = S();
   const userId = uid("usr");
   const { email, ...rest } = t;
-  s.insert("users", { id: userId, name: `${t.title} ${t.firstName} ${t.lastName}`, email, phone: t.phone, roleId: "role_teacher", schoolId, status: "invited", avatarColor: color() });
+  s.insert("users", { id: userId, ...teacherUser(t), email, phone: t.phone, roleId: "role_teacher", schoolId, status: "invited", avatarColor: color() });
   const teacher: Teacher = { ...rest, id: uid("tch"), userId, schoolId };
   s.insert("teachers", teacher);
   s.audit({ schoolId, action: "Teacher added", target: `${t.title} ${t.firstName} ${t.lastName}`, category: "user" });
@@ -1038,7 +1043,7 @@ export function createTeachers(schoolId: ID, rows: (Omit<Teacher, "id" | "userId
   const users: User[] = [];
   const teachers: Teacher[] = rows.map(({ email, ...t }) => {
     const userId = uid("usr");
-    users.push({ id: userId, name: `${t.title} ${t.firstName} ${t.lastName}`, email, phone: t.phone, roleId: "role_teacher", schoolId, status: "invited", avatarColor: color() });
+    users.push({ id: userId, ...teacherUser(t), email, phone: t.phone, roleId: "role_teacher", schoolId, status: "invited", avatarColor: color() });
     return { ...t, staffNumber: t.staffNumber?.trim() || `${school?.shortName ?? "STF"}/STF/${String(++next).padStart(3, "0")}`, id: uid("tch"), userId, schoolId };
   });
   s.insertMany("users", users);

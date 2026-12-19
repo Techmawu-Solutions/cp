@@ -172,6 +172,9 @@ describe("the signed-in account", () => {
   const me: Me = {
     id: "VXNlcjox",
     name: "Kofi Boateng",
+    first_name: "Kofi",
+    middle_name: null,
+    last_name: "Boateng",
     email: "kofi@techmawu.com",
     username: "kboateng",
     phone: null,

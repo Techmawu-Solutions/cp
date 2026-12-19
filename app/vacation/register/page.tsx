@@ -15,6 +15,7 @@ import { CATEGORY_LABEL, STUDENT_SCHOOL_LEVELS, categoriesLabel } from "@/lib/sc
 import { SchoolNotListed, SchoolPicker } from "@/components/vacation/school-picker";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
+import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
 import { PAYMENT_LABEL, confirmPayment, homeProfile, isMobileMoney, momoNumberOk, moneyOf, paymentMethodsFor, quote, startRegistration, useVacationCatalogue, useVacationCountry, vacationSchoolOfSession, type NewStudentInput } from "@/lib/vacation";
@@ -336,12 +337,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
             <CardDescription>You&apos;ll use this to join {schoolName}.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
-            <Field label="First name" required>
-              <Input value={n.firstName} onChange={(e) => set("firstName", e.target.value)} />
-            </Field>
-            <Field label="Last name" required>
-              <Input value={n.lastName} onChange={(e) => set("lastName", e.target.value)} />
-            </Field>
+            <NameFields id="vac-name" className="sm:col-span-2" bind={(part) => ({ value: n[NAME_KEYS[part]] ?? "", onChange: (e) => set(NAME_KEYS[part], e.target.value) })} />
             <Field label="Email" required>
               <Input type="email" value={n.email} onChange={(e) => set("email", e.target.value)} />
             </Field>
@@ -388,7 +384,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
                 if (!n.currentSchoolType) return setErr("Select the level of your current school (Basic, JHS or SHS)");
                 if (!n.guardianName.trim() || !/^\+?[\d\s]{9,16}$/.test(n.guardianPhone)) return setErr("Enter your parent/guardian's name and phone");
                 if (n.password.length < 8) return setErr("Password must be at least 8 characters");
-                onReady({ newStudent: { ...n, firstName: n.firstName.trim(), lastName: n.lastName.trim() } });
+                onReady({ newStudent: { ...n, firstName: n.firstName.trim(), middleName: n.middleName?.trim() || undefined, lastName: n.lastName.trim() } });
               }}
             >
               Continue to payment <ArrowRight />

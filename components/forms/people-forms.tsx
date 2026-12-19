@@ -1,5 +1,7 @@
 "use client";
 
+import { namePartsSchema } from "@/lib/names";
+import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -16,8 +18,7 @@ const phone = z.string().trim().regex(/^\+?[\d\s]{9,16}$/, "Enter a valid phone 
 // ------------------------------------------------------------------ StudentForm (spec section 57)
 
 const studentSchema = z.object({
-  firstName: z.string().trim().min(1, "Required"),
-  lastName: z.string().trim().min(1, "Required"),
+  ...namePartsSchema,
   gender: z.enum(["M", "F"]),
   dateOfBirth: z.string().min(1, "Required"),
   admissionYear: z.string().superRefine((v, ctx) => {
@@ -88,6 +89,7 @@ export function StudentForm({
     ),
     defaultValues: {
       firstName: initial?.firstName ?? "",
+      middleName: initial?.middleName ?? "",
       lastName: initial?.lastName ?? "",
       gender: initial?.gender ?? "F",
       dateOfBirth: initial?.dateOfBirth ?? "",
@@ -132,12 +134,7 @@ export function StudentForm({
       noValidate
     >
       <p className={heading}>Student</p>
-      <Field label="First name" htmlFor="sf" error={e.firstName?.message} required>
-        <Input id="sf" autoComplete="off" {...form.register("firstName")} />
-      </Field>
-      <Field label="Last name" htmlFor="sl" error={e.lastName?.message} required>
-        <Input id="sl" autoComplete="off" {...form.register("lastName")} />
-      </Field>
+      <NameFields id="s-name" className="sm:col-span-2" bind={(part) => ({ ...form.register(NAME_KEYS[part]), autoComplete: "off" })} errors={{ first: e.firstName?.message, middle: e.middleName?.message, last: e.lastName?.message }} />
       <Field label="Gender" required>
         <Controller control={form.control} name="gender" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={[{ value: "F", label: "Female" }, { value: "M", label: "Male" }]} />} />
       </Field>
@@ -202,8 +199,7 @@ export function StudentForm({
 
 const teacherSchema = z.object({
   title: z.enum(["Mr.", "Mrs.", "Ms.", "Dr.", "Rev."]),
-  firstName: z.string().trim().min(1, "Required"),
-  lastName: z.string().trim().min(1, "Required"),
+  ...namePartsSchema,
   gender: z.enum(["M", "F"]),
   staffNumber: z.string().trim().min(2, "Required"),
   specialization: z.string().trim().min(2, "e.g. ICT, Mathematics"),
@@ -219,6 +215,7 @@ export function TeacherForm({ initial, takenEmails, onSubmit, onCancel, suggeste
     defaultValues: {
       title: initial?.title ?? "Mr.",
       firstName: initial?.firstName ?? "",
+      middleName: initial?.middleName ?? "",
       lastName: initial?.lastName ?? "",
       gender: initial?.gender ?? "M",
       staffNumber: initial?.staffNumber ?? suggestedNumber ?? "",
@@ -234,12 +231,7 @@ export function TeacherForm({ initial, takenEmails, onSubmit, onCancel, suggeste
       <Field label="Title" className="sm:col-span-2">
         <Controller control={form.control} name="title" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={["Mr.", "Mrs.", "Ms.", "Dr.", "Rev."].map((t) => ({ value: t, label: t }))} />} />
       </Field>
-      <Field label="First name" htmlFor="tf" error={e.firstName?.message} required className="sm:col-span-2">
-        <Input id="tf" {...form.register("firstName")} />
-      </Field>
-      <Field label="Last name" htmlFor="tl" error={e.lastName?.message} required className="sm:col-span-2">
-        <Input id="tl" {...form.register("lastName")} />
-      </Field>
+      <NameFields id="t-name" className="sm:col-span-4" bind={(part) => form.register(NAME_KEYS[part])} errors={{ first: e.firstName?.message, middle: e.middleName?.message, last: e.lastName?.message }} />
       <Field label="Gender" className="sm:col-span-2">
         <Controller control={form.control} name="gender" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={[{ value: "M", label: "Male" }, { value: "F", label: "Female" }]} />} />
       </Field>

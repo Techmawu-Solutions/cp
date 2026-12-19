@@ -37,6 +37,7 @@ export const toTeacher = (schoolId: ID, t: ApiTeacher): Teacher => ({
   staffNumber: t.staff_number,
   title: t.title,
   firstName: t.first_name,
+  middleName: t.middle_name ?? undefined,
   lastName: t.last_name,
   gender: t.gender,
   specialization: t.specialization ?? "",
@@ -53,6 +54,7 @@ export const toStudent = (schoolId: ID, s: ApiStudent): Student => ({
   // Shown under the student's name, so it falls back on the platform username (spec section 10.1).
   schoolUsername: s.school_username ?? s.username,
   firstName: s.first_name,
+  middleName: s.middle_name ?? undefined,
   lastName: s.last_name,
   gender: s.gender,
   dateOfBirth: s.private?.date_of_birth ?? "",

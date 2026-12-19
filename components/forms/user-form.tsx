@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
+import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
+import { nameFields, namePartsOf, namePartsSchema } from "@/lib/names";
 import { PhoneInput } from "@/components/forms/phone-input";
 import { COUNTRY_OPTIONS, countryIdOf } from "@/lib/data/geography";
 import { COUNTRY_ADMIN_ROLE } from "@/lib/country-scope";
@@ -18,7 +20,7 @@ import type { User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const schema = z.object({
-  name: z.string().trim().min(3, "Enter the full name"),
+  ...namePartsSchema,
   email: z.union([z.literal(""), z.string().trim().email("Enter a valid email")]),
   phone: z.string().trim().superRefine((v, ctx) => {
     const message = v && phoneProblem(v);
@@ -32,7 +34,8 @@ const schema = z.object({
 });
 /** Students may have no email: they start with a sign-in slip (spec section 10.1). */
 const STUDENT_ROLE = "role_student";
-export type UserValues = z.infer<typeof schema>;
+/** What the form gives back: the name parts tidied, and the full name they make. */
+export type UserValues = z.infer<typeof schema> & { name: string };
 
 /**
  * UserForm (spec section 57). Each user has exactly one role (spec section 9). School-scoped
@@ -63,7 +66,7 @@ export function UserForm({
   const available = roles.filter((r) => !allowedRoleIds || allowedRoleIds.includes(r.id));
   const scopeOf = (roleId: string) => roles.find((r) => r.id === roleId)?.scope;
 
-  const form = useForm<UserValues>({
+  const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(
       schema
         .refine((v) => !!v.email || v.roleId === STUDENT_ROLE, { message: "Enter a valid email", path: ["email"] })
@@ -72,7 +75,7 @@ export function UserForm({
         .refine((v) => v.roleId !== COUNTRY_ADMIN_ROLE || !!v.countryId, { message: "Choose the country they look after", path: ["countryId"] }),
     ),
     defaultValues: {
-      name: initial?.name ?? "",
+      ...(initial?.name ? namePartsOf({ ...initial, name: initial.name }) : { firstName: "", middleName: "", lastName: "" }),
       email: initial?.email ?? "",
       phone: initial?.phone ?? "",
       roleId: initial?.roleId ?? "",
@@ -89,10 +92,13 @@ export function UserForm({
   const needsSchool = scopeOf(roleId) === "school";
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2" noValidate>
-      <Field label="Full name" htmlFor="u-name" error={e.name?.message} required className="sm:col-span-2">
-        <Input id="u-name" {...form.register("name")} />
-      </Field>
+    <form onSubmit={form.handleSubmit((v) => onSubmit({ ...v, ...nameFields(v) }))} className="grid gap-4 sm:grid-cols-2" noValidate>
+      <NameFields
+        id="u-name"
+        className="sm:col-span-2"
+        bind={(part) => form.register(NAME_KEYS[part])}
+        errors={{ first: e.firstName?.message, middle: e.middleName?.message, last: e.lastName?.message }}
+      />
       <Field label="Email" htmlFor="u-email" error={e.email?.message} required={roleId !== STUDENT_ROLE} hint={roleId === STUDENT_ROLE ? "Optional for students" : undefined}>
         <Input id="u-email" type="email" {...form.register("email")} />
       </Field>

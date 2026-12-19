@@ -11,7 +11,7 @@ import { useStore } from "@/lib/store";
 import type { ID, Teacher } from "@/lib/types";
 import type { ImportIssue } from "@/components/tables/import-wizard";
 
-export const TEACHER_COLUMNS = ["title", "first_name", "last_name", "gender", "email", "phone", "staff_id", "specialization"] as const;
+export const TEACHER_COLUMNS = ["title", "first_name", "middle_name", "last_name", "gender", "email", "phone", "staff_id", "specialization"] as const;
 export type TeacherRow = Record<(typeof TEACHER_COLUMNS)[number], string>;
 
 /** A file of teachers for one school (spec section 23.1): checked and written in the browser, or by the server in the background. */
@@ -63,7 +63,7 @@ function useDemoSource(schoolId: ID): TeacherImportSource {
         schoolId,
         rows.map((r) => {
           const female = /^f/i.test(r.gender ?? "") || /^(mrs|ms)/i.test(r.title ?? "");
-          return { title: titleOf(r.title ?? "") ?? (female ? "Ms." : "Mr."), firstName: r.first_name.trim(), lastName: r.last_name.trim(), gender: female ? "F" : "M", email: r.email.trim().toLowerCase(), phone: r.phone ?? "", staffNumber: r.staff_id, specialization: r.specialization ?? "", status: "active" };
+          return { title: titleOf(r.title ?? "") ?? (female ? "Ms." : "Mr."), firstName: r.first_name.trim(), middleName: r.middle_name?.trim() || undefined, lastName: r.last_name.trim(), gender: female ? "F" : "M", email: r.email.trim().toLowerCase(), phone: r.phone ?? "", staffNumber: r.staff_id, specialization: r.specialization ?? "", status: "active" };
         }),
       );
       return { created: created.length, skipped: 0 };

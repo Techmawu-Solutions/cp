@@ -1,5 +1,7 @@
 "use client";
 
+import { namePartsSchema } from "@/lib/names";
+import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -339,7 +341,7 @@ function Detail({ school }: { school: SchoolRow }) {
 }
 
 const adminSchema = z.object({
-  name: z.string().trim().min(3, "Enter the administrator's full name"),
+  ...namePartsSchema,
   email: z.string().trim().email("Enter a valid email"),
   phone: z.string().trim().superRefine((v, ctx) => {
     const problem = v && phoneProblem(v);
@@ -350,7 +352,7 @@ const adminSchema = z.object({
 /** A new administrator is invited by email to set their password (cpback Passwords::invite). */
 function AdministratorForm({ school, onCancel, onDone }: { school: SchoolRow; onCancel: () => void; onDone: () => void }) {
   const queries = useQueryClient();
-  const form = useForm<z.infer<typeof adminSchema>>({ resolver: zodResolver(adminSchema), defaultValues: { name: "", email: "", phone: "" } });
+  const form = useForm<z.infer<typeof adminSchema>>({ resolver: zodResolver(adminSchema), defaultValues: { firstName: "", middleName: "", lastName: "", email: "", phone: "" } });
   const e = form.formState.errors;
   return (
     <form
@@ -364,9 +366,9 @@ function AdministratorForm({ school, onCancel, onDone }: { school: SchoolRow; on
         } catch (err) {
           const fields = err instanceof ApiError ? err.fieldErrors() : {};
           let shown = false;
-          for (const k of ["name", "email", "phone"] as const) {
-            if (fields[k]) {
-              form.setError(k, { message: fields[k] });
+          for (const [k, server] of [["firstName", "first_name"], ["middleName", "middle_name"], ["lastName", "last_name"], ["email", "email"], ["phone", "phone"]] as const) {
+            if (fields[server]) {
+              form.setError(k, { message: fields[server] });
               shown = true;
             }
           }
@@ -374,9 +376,7 @@ function AdministratorForm({ school, onCancel, onDone }: { school: SchoolRow; on
         }
       })}
     >
-      <Field label="Full name" htmlFor="adminName" error={e.name?.message} required>
-        <Input id="adminName" {...form.register("name")} />
-      </Field>
+      <NameFields id="adminName" bind={(part) => form.register(NAME_KEYS[part])} errors={{ first: e.firstName?.message, middle: e.middleName?.message, last: e.lastName?.message }} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Email" htmlFor="adminEmail" error={e.email?.message} required>
           <Input id="adminEmail" type="email" {...form.register("email")} />
