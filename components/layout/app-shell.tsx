@@ -161,7 +161,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* On phones the language shows as its icon only, leaving room for the school's name. */}
             <LanguageSwitcher className="max-sm:px-1.5 max-sm:[&>span]:hidden" />
             {!API_MODE && <MessageBell />}
-            {!API_MODE && <NotificationBell />}
+            <NotificationBell />
             <UserMenu />
           </div>
         </header>

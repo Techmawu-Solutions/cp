@@ -68,6 +68,13 @@ describe("which pages run on the server", () => {
     assert.ok(!pageOnServer("/parent/dashboard", parseDataSource("api")));
   });
 
+  test("everyone's notifications run on the server, and the Email Outbox with the schools", () => {
+    assert.ok(pageOnServer("/notifications", parseDataSource("api:identity")));
+    assert.ok(pageOnServer("/super-admin/emails", schools));
+    assert.ok(!pageOnServer("/super-admin/emails", parseDataSource("api:school")));
+    assert.ok(!pageOnServer("/notifications", parseDataSource(undefined)));
+  });
+
   test("everything else shows the notice instead of demo data", () => {
     for (const path of ["/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/grading", "/super-admin/content", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/profile", "/"]) assert.ok(!pageOnServer(path, schools), path);
   });

@@ -54,9 +54,11 @@ const LEARN_PAGES = /^\/(student\/(dashboard|subjects|learning|class-materials|a
  */
 export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = AREAS): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
+  // Everyone's notifications (spec section 41).
+  if (areas.size > 0 && path === "/notifications") return true;
   if (areas.has("schools")) {
-    // The dashboard (a Country Administrator's too), the list, Add School, the import and a school's own page.
-    if (path === "/super-admin/dashboard") return true;
+    // The dashboard (a Country Administrator's too), the list, Add School, the import and a school's own page; the Email Outbox.
+    if (path === "/super-admin/dashboard" || path === "/super-admin/emails") return true;
     if (/^\/super-admin\/schools(\/[^/]+)?$/.test(path)) return true;
     // Importing people and the catalogue reach into schools' own records.
     if (areas.has("school") && (path === "/super-admin/import" || path === "/super-admin/catalogue")) return true;

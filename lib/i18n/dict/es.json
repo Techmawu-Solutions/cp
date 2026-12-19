@@ -4821,5 +4821,7 @@
 "Enter the parent's first and last name":"Introduzca el nombre y el apellido del padre o la madre",
 "Enter the first name":"Introduzca el nombre",
 "Enter the last name":"Introduzca el apellido",
-"Keep it under 80 characters":"Use menos de 80 caracteres"
+"Keep it under 80 characters":"Use menos de 80 caracteres",
+"Not sent":"No enviado",
+"Waiting to send":"Pendiente de envío"
 }

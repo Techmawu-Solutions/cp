@@ -92,7 +92,7 @@ export function LearnShell({ children }: { children: React.ReactNode }) {
             <span className="sm:hidden">Live</span>
           </LinkButton>
         )}
-        {!API_MODE && <NotificationBell />}
+        <NotificationBell />
       </header>
       {c.preview && (
         <p className="flex shrink-0 items-center justify-center gap-2 bg-amber-500/15 px-3 py-1.5 text-xs text-amber-900 dark:text-amber-200">

@@ -8,50 +8,50 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/common/empty-state";
 import { AppSelect } from "@/components/common/app-select";
-import { useMyNotifications } from "@/components/layout/notification-bell";
+import { PageLoading } from "@/components/api/load-state";
 import { NOTIFICATION_META } from "@/components/layout/notification-meta";
-import { useStore } from "@/lib/store";
-import { useCurrentUser } from "@/lib/session";
+import { useNotifications, type NotificationFilter } from "@/lib/sources/notifications";
 import { fmtAgo, fmtDateTime } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 
 /** Notifications (spec section 41). */
 export default function NotificationsPage() {
-  const me = useCurrentUser();
-  const items = useMyNotifications();
-  const markRead = useStore((s) => s.markRead);
   const router = useRouter();
-  const [filter, setFilter] = useState("all");
-  if (!me) return null;
-  const shown = items.filter((n) => (filter === "all" ? true : filter === "unread" ? !n.readBy.includes(me.user.id) : n.kind === filter));
-  const unread = items.filter((n) => !n.readBy.includes(me.user.id));
+  const [filter, setFilter] = useState<NotificationFilter>("all");
+  const { state, items: shown, unread, more, markRead } = useNotifications(filter, 50);
 
   return (
     <>
-      <PageHeader
-        title="Notifications"
-        description={`${unread.length} unread`}
-        actions={
-          unread.length > 0 && (
-            <Button variant="outline" onClick={() => markRead(unread.map((n) => n.id))}>
-              <CheckCheck /> Mark all as read
-            </Button>
-          )
-        }
-      />
+      <PageHeader title="Notifications" description={`${unread} unread`} />
+      {unread > 0 && (
+        <div className="mb-4">
+          <Button variant="outline" onClick={() => markRead("all")}>
+            <CheckCheck /> Mark all as read
+          </Button>
+        </div>
+      )}
       <AppSelect
         className="mb-4 sm:w-60"
         value={filter}
-        onChange={setFilter}
-        options={[{ value: "all", label: "All notifications" }, { value: "unread", label: "Unread" }, ...Object.entries(NOTIFICATION_META).map(([k, v]) => ({ value: k, label: v.label }))]}
+        onChange={(v) => setFilter(v as NotificationFilter)}
+        options={[
+          { value: "all", label: "All notifications" },
+          { value: "unread", label: "Unread" },
+          ...Object.entries(NOTIFICATION_META).map(([k, v]) => ({
+            value: k,
+            label: v.label,
+          })),
+        ]}
       />
-      {shown.length === 0 ? (
+      {state.pending || state.error ? (
+        <PageLoading state={state} />
+      ) : shown.length === 0 ? (
         <EmptyState title="No notifications" />
       ) : (
         <Card className="gap-0 p-0">
           {shown.map((n) => {
             const meta = NOTIFICATION_META[n.kind];
-            const isUnread = !n.readBy.includes(me.user.id);
+            const isUnread = !n.read;
             return (
               <button
                 key={n.id}
@@ -79,6 +79,13 @@ export default function NotificationsPage() {
             );
           })}
         </Card>
+      )}
+      {more && (
+        <div className="mt-4 flex justify-center">
+          <Button variant="outline" onClick={more}>
+            Show more
+          </Button>
+        </div>
       )}
     </>
   );

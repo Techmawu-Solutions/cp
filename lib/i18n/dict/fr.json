@@ -4821,5 +4821,7 @@
 "Enter the parent's first and last name":"Saisissez le prénom et le nom du parent",
 "Enter the first name":"Saisissez le prénom",
 "Enter the last name":"Saisissez le nom de famille",
-"Keep it under 80 characters":"Moins de 80 caractères"
+"Keep it under 80 characters":"Moins de 80 caractères",
+"Not sent":"Non envoyé",
+"Waiting to send":"En attente d'envoi"
 }

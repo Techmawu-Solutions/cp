@@ -1806,7 +1806,8 @@ CREATE TABLE notification_reads (
   CONSTRAINT nr_user         FOREIGN KEY (user_id)         REFERENCES users (id)         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Every email the platform sends (the mailer's outbox and history).
+-- Every email the platform sends (the mailer's outbox and history), including
+-- invitations and password links, whose stored body has the link blanked out.
 CREATE TABLE email_outbox (
   id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id    BIGINT UNSIGNED NULL,
@@ -1817,6 +1818,7 @@ CREATE TABLE email_outbox (
   kind       ENUM('assignment','quiz','material','live_upcoming','live_starting','graded','announcement','recording','meeting','system') NOT NULL,
   href       VARCHAR(500) NULL,
   status     ENUM('queued','sent','failed') NOT NULL DEFAULT 'queued',
+  failure    VARCHAR(255) NULL,   -- why the mailer refused it
   queued_at  DATETIME NOT NULL,
   sent_at    DATETIME NULL,
   KEY email_outbox_status_idx (status, queued_at),
