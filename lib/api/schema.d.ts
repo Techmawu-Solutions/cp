@@ -3044,6 +3044,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/report-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET report-cards: the classes (and, for teachers, the courses) the reader prepares report cards for in the session */
+        get: operations["reportCard.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-cards/classes/{class}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET report-cards/classes/{class}: the class's cards, worked out live until published */
+        get: operations["reportCard.sheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-cards/classes/{class}/students/{student}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT report-cards/classes/{class}/students/{student}: the class teacher's entries, or the head's remark. Fields left out stay as they are */
+        put: operations["reportCard.entries"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-cards/classes/{class}/next-term": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT report-cards/classes/{class}/next-term: when the next term begins, for the whole class */
+        put: operations["reportCard.nextTerm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-cards/classes/{class}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST report-cards/classes/{class}/publish: publishes the class's cards still being prepared, or only the students given */
+        post: operations["reportCard.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-cards/courses/{course}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET report-cards/courses/{course}: a subject teacher's comments, with each student's total */
+        get: operations["reportCard.course"];
+        /** PUT report-cards/courses/{course}: saves comments; a blank comment removes one. Published cards are passed over */
+        put: operations["reportCard.comments"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-card-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET report-card-settings: the class share, positions and the pass mark for certificates */
+        get: operations["reportCard.settings"];
+        /** PUT report-card-settings */
+        put: operations["reportCard.saveSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/report-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET me/report-cards: the signed-in student's published report cards, newest first */
+        get: operations["reportCard.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-cards/{reportCard}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET report-cards/{reportCard}: one card as printed, with the school's letterhead, signature and stamp */
+        get: operations["reportCard.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/report-cards/{reportCard}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST report-cards/{reportCard}/withdraw: takes a published card back to be corrected; its check code then shows as withdrawn */
+        post: operations["reportCard.withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/permissions": {
         parameters: {
             query?: never;
@@ -13285,6 +13457,534 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reportCard.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can_manage: boolean;
+                            classes: {
+                                id: string;
+                                name: string;
+                                level: string;
+                                class_teacher: string | null;
+                                is_class_teacher: boolean;
+                                students: number;
+                                published: number;
+                            }[];
+                            courses: {
+                                id: string;
+                                title: string;
+                                subject: string;
+                                class: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "reportCard.sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            class: {
+                                id: string;
+                                name: string;
+                                level: string;
+                                class_teacher: string | null;
+                            };
+                            session: {
+                                id: string;
+                                name: string;
+                                status: string;
+                            };
+                            writable: boolean;
+                            can_manage: boolean;
+                            is_class_teacher: boolean;
+                            settings: {
+                                class_share: number;
+                                show_positions: boolean;
+                            };
+                            next_term_begins: string | null;
+                            students: {
+                                student: {
+                                    id: string;
+                                    name: string;
+                                    student_number: string;
+                                };
+                                card: {
+                                    id: string | null;
+                                    /** @enum {string} */
+                                    status: "draft" | "published";
+                                    conduct: string | null;
+                                    attitude: string | null;
+                                    interest: string | null;
+                                    class_teacher_remark: string | null;
+                                    head_remark: string | null;
+                                    days_present: number | null;
+                                    days_open: number | null;
+                                    next_term_begins: string | null;
+                                    check_code: string | null;
+                                    published_at: string | null;
+                                };
+                                subjects: {
+                                    course_id: string | null;
+                                    subject_name: string;
+                                    teacher_name: string | null;
+                                    class_score: number | null;
+                                    exam_score: number | null;
+                                    total: number | null;
+                                    grade: string | null;
+                                    remark: string | null;
+                                    position: number | null;
+                                    comment: string | null;
+                                }[];
+                                average: number | null;
+                                position: number | null;
+                                missing: string[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "reportCard.entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+                /** @description The student ID */
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    conduct?: string | null;
+                    attitude?: string | null;
+                    interest?: string | null;
+                    class_teacher_remark?: string | null;
+                    head_remark?: string | null;
+                    days_present?: number | null;
+                    days_open?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            saved: boolean;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reportCard.nextTerm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    date: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            cards: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reportCard.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    student_ids?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            published: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reportCard.course": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            course: {
+                                id: string;
+                                title: string;
+                                subject: string;
+                                class: string;
+                            };
+                            writable: boolean;
+                            students: {
+                                student: {
+                                    id: string;
+                                    name: string;
+                                    student_number: string;
+                                };
+                                total: number | null;
+                                grade: string | null;
+                                remark: string | null;
+                                comment: string | null;
+                                published: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "reportCard.comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    comments: {
+                        student_id: string;
+                        comment: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            saved: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reportCard.settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            class_share: number;
+                            show_positions: boolean;
+                            certificate_pass_mark: number | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "reportCard.saveSettings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    class_share?: number;
+                    show_positions?: boolean;
+                    certificate_pass_mark?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            class_share: number;
+                            show_positions: boolean;
+                            certificate_pass_mark: number | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reportCard.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            session: string;
+                            class_name: string | null;
+                            average: number | null;
+                            published_at: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "reportCard.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report card ID */
+                reportCard: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @enum {string} */
+                            status: "draft" | "published";
+                            student: {
+                                id: string;
+                                name: string;
+                                student_number: string;
+                            };
+                            student_name: string;
+                            class_name: string | null;
+                            session: {
+                                name: string;
+                                type: string;
+                            };
+                            class_share: number;
+                            class_size: number | null;
+                            entries: {
+                                id: string | null;
+                                /** @enum {string} */
+                                status: "draft" | "published";
+                                conduct: string | null;
+                                attitude: string | null;
+                                interest: string | null;
+                                class_teacher_remark: string | null;
+                                head_remark: string | null;
+                                days_present: number | null;
+                                days_open: number | null;
+                                next_term_begins: string | null;
+                                check_code: string | null;
+                                published_at: string | null;
+                            };
+                            subjects: {
+                                course_id: string | null;
+                                subject_name: string;
+                                teacher_name: string | null;
+                                class_score: number | null;
+                                exam_score: number | null;
+                                total: number | null;
+                                grade: string | null;
+                                remark: string | null;
+                                position: number | null;
+                                comment: string | null;
+                            }[];
+                            average: number | null;
+                            position: number | null;
+                            check_code: string | null;
+                            published_at: string | null;
+                            withdrawals: {
+                                check_code: string;
+                                reason: string;
+                                withdrawn_at: string;
+                            }[];
+                            can_manage: boolean;
+                            school: {
+                                name: string;
+                                logo_color: string;
+                                logo_url: string | null;
+                                address: string | null;
+                                phone: string | null;
+                                email: string | null;
+                                website: string | null;
+                            };
+                            head: {
+                                name: string | null;
+                                title: string | null;
+                                signature_url: string | null;
+                                stamp_url: string | null;
+                            };
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "reportCard.withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report card ID */
+                reportCard: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            withdrawn: boolean;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };

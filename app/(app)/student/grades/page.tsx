@@ -14,6 +14,9 @@ import { fmtDate } from "@/lib/helpers";
 import { usesApi } from "@/lib/api/mode";
 import { gradeAssessment, gradeSubmission, useApiGrades, windowOf } from "@/lib/api/gradebook";
 import { loadState } from "@/lib/sources/load";
+import { useMyReportCards } from "@/lib/api/report-cards";
+import { LinkButton } from "@/components/common/link-button";
+import { fmtScore } from "@/components/report-cards/report-card-document";
 
 /** Student grades (spec section 64 screen 40). */
 export default function StudentGradesPage() {
@@ -68,6 +71,7 @@ function ServerGrades() {
     <>
       <PageHeader title="Grades" description={session.label} />
       <SessionBanner />
+      <MyReportCards />
       {overall != null && <OverallCard overall={overall} />}
       {rows.length === 0 && <EmptyState title="No subjects this session" />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -100,6 +104,39 @@ function ServerGrades() {
         ))}
       </div>
     </>
+  );
+}
+
+/** The student's published report cards (spec section 38.3), newest first; shown once there is one. */
+function MyReportCards() {
+  const { schoolId } = useScope();
+  const q = useMyReportCards(schoolId);
+  if (!q.data?.length) return null;
+  return (
+    <Card className="mb-4">
+      <CardHeader>
+        <CardTitle>Report cards</CardTitle>
+        <CardDescription>Open one to read or print it.</CardDescription>
+      </CardHeader>
+      <CardContent className="divide-y">
+        {q.data.map((c) => (
+          <div key={c.id} className="flex flex-wrap items-center gap-2 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium" data-no-translate>
+                {c.session}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                <span data-no-translate>{c.class_name ?? ""}</span>
+                {c.average != null ? ` · Average ${fmtScore(c.average)}%` : ""}
+              </p>
+            </div>
+            <LinkButton href={`/report-cards/${c.id}`} size="sm" variant="outline">
+              Open
+            </LinkButton>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
 

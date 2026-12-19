@@ -16,6 +16,7 @@ import { importRows } from "@/lib/sources/student-import";
 import { studentRecord } from "@/lib/sources/student";
 import { studentQuery } from "@/lib/sources/students";
 import type { StudentRow } from "@/lib/student-import";
+import { NAV, type NavItem } from "@/lib/nav";
 
 describe("where the data comes from (NEXT_PUBLIC_DATA_SOURCE)", () => {
   test("nothing set means the in-browser demo, exactly as before", () => {
@@ -93,6 +94,20 @@ describe("which pages run on the server", () => {
     assert.ok(!pageOnServer("/forums/a/b/c", school));
     assert.ok(!pageOnServer("/forums", parseDataSource("api:identity")));
     assert.ok(!pageOnServer("/forums", new Set()));
+  });
+
+  test("report cards run on the server with the school's area; the demo never shows them (spec section 38.3)", () => {
+    const school = parseDataSource("api:school");
+    assert.ok(pageOnServer("/school/report-cards", school));
+    assert.ok(pageOnServer("/teacher/report-cards", school));
+    assert.ok(pageOnServer("/report-cards/UmVwb3J0Q2FyZDox", school));
+    assert.ok(pageOnServer("/report-cards/print", school));
+    assert.ok(!pageOnServer("/report-cards/a/b", school));
+    assert.ok(!pageOnServer("/report-cards/UmVwb3J0Q2FyZDox", parseDataSource("api:identity")));
+    assert.ok(!pageOnServer("/school/report-cards", parseDataSource("api:identity,schools")));
+    // The demo's menus are built without the server, so its links never appear there.
+    const hrefs = (items: NavItem[]): string[] => items.flatMap((i) => [i.href, ...hrefs(i.children ?? [])]);
+    assert.ok(!hrefs([...NAV.school, ...NAV.teacher, ...NAV.student]).some((h) => h.includes("report-cards")));
   });
 
   test("users, roles, permissions and the audit log run on the server with the schools; a school's audit log with its area", () => {

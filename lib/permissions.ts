@@ -124,6 +124,8 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   ]),
   // Grade bands per country, or a school's own (spec section 38.2).
   group("grading", "Grading", [["manage", "Set grading bands"]]),
+  // Report cards (spec section 38.3): class teachers and subject teachers fill in their parts without it.
+  group("report_cards", "Report cards", [["manage", "Prepare and publish report cards"]]),
   group("analytics", "Analytics", [
     ["school", "School analytics"],
     ["district", "District analytics"],
@@ -180,6 +182,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "analytics.school",
     "class_materials.manage",
     "grading.manage",
+    "report_cards.manage",
   ],
   teacher: [
     "students.view",

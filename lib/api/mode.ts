@@ -41,9 +41,9 @@ export const usesApi = (area: ApiArea) => AREAS.has(area);
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
 
 /** A school's own pages that have moved to the server. */
-const SCHOOL_PAGES = /^\/school\/(dashboard|audit-logs|academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
+const SCHOOL_PAGES = /^\/school\/(dashboard|audit-logs|academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|report-cards|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
 /** A teacher's pages that have: their courses, what's in them, and their assessments. */
-const TEACHER_PAGES = /^\/teacher\/(dashboard|subjects|content|class-materials|grades|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
+const TEACHER_PAGES = /^\/teacher\/(dashboard|subjects|content|class-materials|grades|report-cards|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
 /** A student's subjects, their assignments and quizzes, and the learning area (students learn there; staff preview it). */
 const LEARN_PAGES = /^\/(student\/(dashboard|subjects|learning|class-materials|assignments|quizzes|grades|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
 
@@ -61,6 +61,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
   // Everyone's chats (spec section 41.2): the server decides who may write to whom.
   if (areas.size > 0 && path === "/messages") return true;
   // Class and subject forums (spec section 41.3): each course's own, for its class and teacher.
+  // Report cards (spec section 38.3): one to read and print, or a class's to print; the server decides who may.
+  if (areas.has("school") && /^\/report-cards\/[^/]+$/.test(path)) return true;
   if (areas.has("school") && /^\/forums(\/[^/]+(\/[^/]+)?)?$/.test(path)) return true;
   if (areas.has("schools")) {
     // The dashboard (a Country Administrator's too), the list, Add School, the import and a school's own page; the Email Outbox.
