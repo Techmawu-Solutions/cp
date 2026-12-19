@@ -58,6 +58,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
   if (areas.size > 0 && path === "/notifications") return true;
   // Everyone's Preferences: email alerts and this device's push notifications.
   if (areas.size > 0 && path === "/settings") return true;
+  // Everyone's chats (spec section 41.2): the server decides who may write to whom.
+  if (areas.size > 0 && path === "/messages") return true;
   if (areas.has("schools")) {
     // The dashboard (a Country Administrator's too), the list, Add School, the import and a school's own page; the Email Outbox.
     if (path === "/super-admin/dashboard" || path === "/super-admin/emails" || path === "/super-admin/sms" || path === "/super-admin/push") return true;

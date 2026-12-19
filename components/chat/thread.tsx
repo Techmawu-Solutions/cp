@@ -25,12 +25,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { canStartCall, catchUp, isStaffRole, meetingPhase, plainText, presenceOf, startsGroup } from "@/lib/chat";
+import { canStartCall, catchUp, isStaffRole, meetingPhase, plainText, startsGroup } from "@/lib/chat";
+import { useChatBackend } from "@/lib/chat-backend";
 import { canTranslate, translateText } from "@/lib/chat-translate";
-import { markConversationRead, sendMessage, setConversationHidden, setConversationMuted } from "@/lib/communication";
+import { sendMessage } from "@/lib/communication";
 import { fmtDay, fmtTime } from "@/lib/helpers";
 import { useStore } from "@/lib/store";
-import type { ChatMeeting, Conversation, ID, Message, User } from "@/lib/types";
+import type { ChatAttachment, ChatMeeting, Conversation, ID, Message, User } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,8 @@ const TRANSLATE_TO = [
   { code: "pt", label: "Português" },
   { code: "es", label: "Español" },
 ];
+/** The server has no meetings yet (5c part 2). */
+const NO_MEETINGS: ChatMeeting[] = [];
 /** Only the newest messages are translated; older ones stay as written. */
 const TRANSLATE_LAST = 60;
 
@@ -58,6 +61,7 @@ export function Thread({
   detailsTab,
   onDetailsTab,
   allowDownload,
+  older,
   onBack,
   onHidden,
 }: {
@@ -70,16 +74,19 @@ export function Thread({
   detailsTab: DetailsTab | null;
   onDetailsTab: (t: DetailsTab | null) => void;
   allowDownload: boolean;
+  /** Reads earlier messages, when there are more than those shown. */
+  older?: () => void;
   onBack: () => void;
   onHidden: () => void;
 }) {
   const now = useNow();
-  const users = useStore((s) => s.users);
-  const roles = useStore((s) => s.roles);
-  const meetings = useStore((s) => s.chatMeetings);
+  const backend = useChatBackend();
+  const stored = useStore((s) => s.chatMeetings);
+  const meetings = backend.meetings ? stored : NO_MEETINGS;
   const other = others[0]!;
-  const presence = presenceOf(other, now, me.id);
-  const role = roles.find((r) => r.id === other.roleId)?.name;
+  const presence = backend.presence(other, now, me.id);
+  const role = backend.roleName(other);
+  const calls = backend.calls && canStartCall(me.roleId);
   const muted = !!conversation.mutedBy?.includes(me.id);
   const hidden = !!conversation.hiddenBy?.includes(me.id);
   const mine = useMemo(() => meetings.filter((m) => m.conversationId === conversation.id), [meetings, conversation.id]);
@@ -98,14 +105,15 @@ export function Thread({
 
   const unread = messages.some((m) => !m.readBy.includes(me.id));
   useEffect(() => {
-    if (unread) markConversationRead(conversation.id, me.id);
-  }, [unread, conversation.id, me.id]);
+    if (unread) backend.markRead(conversation.id, me.id);
+  }, [unread, conversation.id, me.id, backend]);
 
-  // New messages scroll into view; jumping back up to an older one doesn't.
+  // New messages scroll into view; jumping back up to an older one, or reading earlier ones, doesn't.
+  const newest = messages[messages.length - 1]?.id;
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages.length]);
+  }, [newest]);
 
   // Translates the newest messages into the chosen language, on the device.
   useEffect(() => {
@@ -148,15 +156,16 @@ export function Thread({
     setTimeout(() => setHighlight((h) => (h === id ? null : h)), 2000);
   };
 
-  const nameOf = (id: ID) => (id === me.id ? "You" : (users.find((u) => u.id === id)?.name ?? "Unknown"));
+  const nameOf = (id: ID) => (id === me.id ? "You" : (backend.person(id)?.name ?? "Unknown"));
   // A meeting can be posted more than once (each new time); only the newest post shows the card.
   const latestPost = new Map(messages.filter((m) => m.meetingId).map((m) => [m.meetingId!, m.id]));
   const firstPost = new Map([...messages].reverse().filter((m) => m.meetingId).map((m) => [m.meetingId!, m.id]));
   const disabled = other.status === "disabled" ? "This account is no longer active, so it can't receive messages." : undefined;
 
-  const send = (body: string, files: Message["attachments"]) => {
-    sendMessage(conversation.id, me.id, body, { attachments: files?.length ? files : undefined, replyToId: replyTo?.id });
+  const send = (body: string, files: ChatAttachment[]) => {
+    const sent = backend.send(conversation.id, me.id, body, files, replyTo?.id);
     setReplyTo(null);
+    return sent;
   };
 
   const details = detailsTab && <DetailsPanel me={me} other={other} conversation={conversation} messages={messages} tab={detailsTab} onTab={onDetailsTab} allowDownload={allowDownload} onClose={() => onDetailsTab(null)} onJump={jump} onHidden={onHidden} />;
@@ -181,17 +190,18 @@ export function Thread({
                 {others.map((o) => o.name).join(", ")}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
-                {PRESENCE_LABEL[presence]}
-                {role && ` · ${role}`}
+                {presence && PRESENCE_LABEL[presence]}
+                {role && (presence ? ` · ${role}` : role)}
               </span>
             </span>
           </button>
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            {canStartCall(me.roleId) && (
+            {calls && (
               <Button variant="outline" size="sm" className="hidden border-emerald-600/50 text-emerald-700 hover:text-emerald-700 @md:inline-flex dark:text-emerald-400" onClick={() => setCall({})} disabled={!!disabled} title={`Call ${other.name}`}>
                 <Phone /> <span className="hidden @2xl:inline">Audio</span>
               </Button>
             )}
+            {backend.meetings && (
             <Popover open={meetingsOpen} onOpenChange={setMeetingsOpen}>
               <PopoverTrigger render={<Button variant="outline" size="sm" className="relative" title="Meetings" aria-label={waitingForMe ? `Meetings (${waitingForMe} waiting for your answer)` : "Meetings"} />}>
                 <CalendarClock /> <span className="hidden @2xl:inline">Meetings</span>
@@ -249,6 +259,7 @@ export function Thread({
                 </div>
               </PopoverContent>
             </Popover>
+            )}
             <Button variant={summary ? "secondary" : "ghost"} size="sm" className="hidden @md:inline-flex" onClick={() => setSummary(!summary)} aria-pressed={summary} title="Katon AI · Catch me up">
               <Sparkles className="text-primary" /> <span className="hidden @3xl:inline">Catch me up</span>
             </Button>
@@ -261,7 +272,7 @@ export function Thread({
                 <LanguageChoices value={lang} onChange={chooseLanguage} />
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="ghost" size="icon-sm" className="hidden @md:inline-flex" onClick={() => setConversationMuted(conversation.id, me.id, !muted)} aria-pressed={muted} aria-label={muted ? "Unmute this chat" : "Mute this chat"} title={muted ? "Unmute this chat" : "Mute this chat"}>
+            <Button variant="ghost" size="icon-sm" className="hidden @md:inline-flex" onClick={() => backend.setMuted(conversation.id, me.id, !muted)} aria-pressed={muted} aria-label={muted ? "Unmute this chat" : "Mute this chat"} title={muted ? "Unmute this chat" : "Mute this chat"}>
               {muted ? <BellOff /> : <Bell />}
             </Button>
             <DropdownMenu>
@@ -269,7 +280,7 @@ export function Thread({
                 <Ellipsis />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                {canStartCall(me.roleId) && (
+                {calls && (
                   <DropdownMenuItem disabled={!!disabled} onClick={() => setCall({})}>
                     <Phone className="text-emerald-600" /> Audio call
                   </DropdownMenuItem>
@@ -287,7 +298,7 @@ export function Thread({
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setConversationMuted(conversation.id, me.id, !muted)}>
+                <DropdownMenuItem onClick={() => backend.setMuted(conversation.id, me.id, !muted)}>
                   {muted ? <Bell /> : <BellOff />} {muted ? "Unmute this chat" : "Mute this chat"}
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -301,7 +312,7 @@ export function Thread({
           <div className="flex shrink-0 items-center gap-3 border-b bg-muted/50 px-4 py-2 text-sm">
             <EyeOff className="size-4 shrink-0 text-muted-foreground" />
             <span className="flex-1 text-muted-foreground">You hid this chat, so it isn&apos;t in your chat list.</span>
-            <Button variant="outline" size="sm" onClick={() => (setConversationHidden(conversation.id, me.id, false), toast.success("Back on your list"))}>
+            <Button variant="outline" size="sm" onClick={() => (backend.setHidden(conversation.id, me.id, false), toast.success("Back on your list"))}>
               <Eye /> Show in my list
             </Button>
           </div>
@@ -310,25 +321,32 @@ export function Thread({
         {/* The conversation */}
         <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-2 py-3 sm:px-4">
           {summary && <CatchUpCard messages={messages} me={me} other={other} meetingsWaiting={waitingForMe} onJump={jump} onClose={() => setSummary(false)} />}
+          {older && (
+            <div className="flex justify-center pb-2">
+              <Button variant="ghost" size="sm" onClick={older}>
+                Show earlier messages
+              </Button>
+            </div>
+          )}
           {messages.length === 0 && (
             <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
               <PersonAvatar name={other.name} presence={presence} size="xl" />
               <p className="mt-2 font-semibold" data-no-translate>
                 {other.name}
               </p>
-              <p className="max-w-xs text-sm text-muted-foreground">This is the start of your conversation. Say hello, or schedule a meeting.</p>
+              <p className="max-w-xs text-sm text-muted-foreground">{backend.meetings ? "This is the start of your conversation. Say hello, or schedule a meeting." : "This is the start of your conversation. Say hello."}</p>
             </div>
           )}
           {messages.map((m, i) => {
             const prev = messages[i - 1];
             const newDay = !prev || new Date(prev.sentAt).toDateString() !== new Date(m.sentAt).toDateString();
-            const sender = users.find((u) => u.id === m.senderId);
+            const sender = backend.person(m.senderId);
             return (
               <Fragment key={m.id}>
                 {newDay && <DayMarker iso={m.sentAt} />}
                 {m.call ? (
                   <div id={`m-${m.id}`} className={cn("flex rounded-lg px-1 py-1.5 transition-colors", m.senderId === me.id ? "justify-end" : "justify-start pl-11", highlight === m.id && "bg-accent")}>
-                    <CallCard message={m} meId={me.id} onCall={canStartCall(me.roleId) && !disabled ? () => setCall({}) : undefined} onDetails={() => onDetailsTab("calls")} />
+                    <CallCard message={m} meId={me.id} onCall={calls && !disabled ? () => setCall({}) : undefined} onDetails={backend.calls ? () => onDetailsTab("calls") : undefined} />
                   </div>
                 ) : m.meetingId ? (
                   <MeetingPost
@@ -365,7 +383,7 @@ export function Thread({
           })}
         </div>
 
-        <Composer key={conversation.id} conversationId={conversation.id} disabled={disabled} replyTo={replyTo ?? undefined} replyToName={replyTo ? nameOf(replyTo.senderId) : undefined} onCancelReply={() => setReplyTo(null)} onSend={send} onMeeting={() => setPlanning({})} />
+        <Composer key={conversation.id} conversationId={conversation.id} disabled={disabled} replyTo={replyTo ?? undefined} replyToName={replyTo ? nameOf(replyTo.senderId) : undefined} onCancelReply={() => setReplyTo(null)} onSend={send} onMeeting={backend.meetings ? () => setPlanning({}) : undefined} />
       </div>
 
       {wide ? (
@@ -382,7 +400,7 @@ export function Thread({
       {call && (
         <CallDialog
           name={other.name}
-          presence={presence}
+          presence={presence ?? "offline"}
           meeting={call.meeting?.title}
           onEnd={(result) => {
             setCall(null);

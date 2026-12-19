@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { canSeeContact, isImage, linksIn, plainText, presenceOf } from "@/lib/chat";
-import { setConversationHidden, setMessagePinned } from "@/lib/communication";
+import { isImage, linksIn, plainText } from "@/lib/chat";
+import { useChatBackend } from "@/lib/chat-backend";
 import { countryOf } from "@/lib/data/geography";
 import { fmtClock, fmtDate, fmtDateTime, fmtDay, fmtTime } from "@/lib/helpers";
 import { useStore } from "@/lib/store";
@@ -23,6 +23,7 @@ export type DetailsTab = "about" | "pins" | "files" | "calls";
 
 /** The right-hand panel: who this is, and everything pinned, shared or called in the conversation. */
 export function DetailsPanel({ me, other, conversation, messages, tab, onTab, allowDownload, onClose, onJump, onHidden }: { me: User; other: User; conversation: Conversation; messages: Message[]; tab: DetailsTab; onTab: (t: DetailsTab) => void; allowDownload: boolean; onClose: () => void; onJump: (messageId: ID) => void; onHidden: () => void }) {
+  const { calls } = useChatBackend();
   return (
     <div className="flex h-full flex-col bg-background">
       <div className="flex h-16 shrink-0 items-center justify-between border-b px-4">
@@ -37,7 +38,7 @@ export function DetailsPanel({ me, other, conversation, messages, tab, onTab, al
             <TabsTrigger value="about">About</TabsTrigger>
             <TabsTrigger value="pins">Pins</TabsTrigger>
             <TabsTrigger value="files">Files</TabsTrigger>
-            <TabsTrigger value="calls">Calls</TabsTrigger>
+            {calls && <TabsTrigger value="calls">Calls</TabsTrigger>}
           </TabsList>
         </div>
         <TabsContent value="about" className="overflow-y-auto p-4">
@@ -82,16 +83,19 @@ function useConnection(me: User, other: User, schoolId: ID | null): { label: str
 
 function About({ me, other, conversation, onHidden }: { me: User; other: User; conversation: Conversation; onHidden: () => void }) {
   const now = useNow();
+  const backend = useChatBackend();
   const schools = useStore((s) => s.schools);
-  const roles = useStore((s) => s.roles);
   const users = useStore((s) => s.users);
   const students = useStore((s) => s.students);
-  const school = schools.find((s) => s.id === (conversation.schoolId ?? other.schoolId));
-  const connection = useConnection(me, other, school?.id ?? null);
-  const presence = presenceOf(other, now, me.id);
-  const contact = canSeeContact(me.roleId, other.roleId);
+  // The server names the chat's school; the demo has the school's record, and with it the local time.
+  const school = backend.workspace ? undefined : schools.find((s) => s.id === (conversation.schoolId ?? other.schoolId));
+  const workspace = backend.workspace ? backend.workspace(conversation.schoolId) : school?.name;
+  const linked = useConnection(me, other, school?.id ?? null);
+  const connection = backend.server ? null : linked;
+  const presence = backend.presence(other, now, me.id);
+  const contact = backend.showContact(me, other);
   const timezone = school ? countryOf(school).timezone : null;
-  const username = usernameForUser({ users, students }, other.id, school?.id);
+  const username = backend.username ? backend.username(other) : usernameForUser({ users, students }, other.id, school?.id);
   const hidden = !!conversation.hiddenBy?.includes(me.id);
   const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => toast.success("Copied"));
 
@@ -100,9 +104,9 @@ function About({ me, other, conversation, onHidden }: { me: User; other: User; c
     ...(contact && other.phone ? [{ label: "Phone", value: other.phone, icon: Phone, copy: other.phone }] : []),
     ...(connection?.value ? [connection] : []),
     ...(username ? [{ label: "Username", value: username, copy: username }] : []),
-    ...(school ? [{ label: "Workspace", value: school.name }] : []),
+    ...(workspace ? [{ label: "Workspace", value: workspace }] : []),
     ...(other.createdAt ? [{ label: "Joined", value: fmtDate(other.createdAt) }] : []),
-    ...(other.lastActive && presence !== "online" ? [{ label: "Last seen", value: `${fmtDay(other.lastActive)}, ${fmtTime(other.lastActive)}` }] : []),
+    ...(other.lastActive && presence && presence !== "online" ? [{ label: "Last seen", value: `${fmtDay(other.lastActive)}, ${fmtTime(other.lastActive)}` }] : []),
   ];
   return (
     <div className="space-y-4">
@@ -112,7 +116,13 @@ function About({ me, other, conversation, onHidden }: { me: User; other: User; c
           {other.name}
         </p>
         <p className="text-sm text-muted-foreground">
-          <span>{roles.find((r) => r.id === other.roleId)?.name}</span> · <span>{PRESENCE_LABEL[presence]}</span>
+          <span>{backend.roleName(other)}</span>
+          {presence && (
+            <>
+              {" "}
+              · <span>{PRESENCE_LABEL[presence]}</span>
+            </>
+          )}
         </p>
       </div>
       <dl className="divide-y rounded-xl border">
@@ -147,10 +157,10 @@ function About({ me, other, conversation, onHidden }: { me: User; other: User; c
           variant="outline"
           className="w-full"
           onClick={() => {
-            setConversationHidden(conversation.id, me.id, !hidden);
+            backend.setHidden(conversation.id, me.id, !hidden);
             if (hidden) toast.success("Back on your list");
             else {
-              toast.success("Chat hidden", { description: "Find it again under Hidden chats at the bottom of your chat list.", action: { label: "Undo", onClick: () => setConversationHidden(conversation.id, me.id, false) } });
+              toast.success("Chat hidden", { description: "Find it again under Hidden chats at the bottom of your chat list.", action: { label: "Undo", onClick: () => backend.setHidden(conversation.id, me.id, false) } });
               onHidden();
             }
           }}
@@ -166,6 +176,7 @@ function About({ me, other, conversation, onHidden }: { me: User; other: User; c
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>;
 
 function Pins({ messages, me, other, onJump }: { messages: Message[]; me: User; other: User; onJump: (id: ID) => void }) {
+  const backend = useChatBackend();
   const pins = messages.filter((m) => m.pinnedAt).sort((a, b) => b.pinnedAt!.localeCompare(a.pinnedAt!));
   if (!pins.length) return <Empty>No pinned messages yet. Open a message&apos;s options and choose Pin.</Empty>;
   return (
@@ -180,7 +191,7 @@ function Pins({ messages, me, other, onJump }: { messages: Message[]; me: User; 
               {plainText(m.body) || m.attachments?.map((f) => f.name).join(", ")}
             </span>
           </button>
-          <Button variant="ghost" size="icon-sm" onClick={() => setMessagePinned(m.id, false)} aria-label="Unpin" title="Unpin">
+          <Button variant="ghost" size="icon-sm" onClick={() => backend.setPinned(m.id, false)} aria-label="Unpin" title="Unpin">
             <PinOff />
           </Button>
         </li>

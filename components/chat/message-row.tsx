@@ -8,8 +8,8 @@ import { PersonAvatar } from "@/components/chat/person-avatar";
 import { InlineUsername } from "@/components/common/student-name";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { reactToMessage, setMessagePinned } from "@/lib/communication";
 import { callLabel, plainText } from "@/lib/chat";
+import { useChatBackend } from "@/lib/chat-backend";
 import { fmtClock, fmtTime } from "@/lib/helpers";
 import type { Message, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -82,6 +82,7 @@ export function MessageRow({
   onReply: () => void;
   onJump: (messageId: string) => void;
 }) {
+  const backend = useChatBackend();
   const mine = message.senderId === meId;
   const read = message.readBy.some((x) => x !== message.senderId);
   const name = sender?.name ?? "Unknown";
@@ -134,7 +135,7 @@ export function MessageRow({
             <DropdownMenuContent align={mine ? "end" : "start"} className="w-52">
               <div className="flex items-center justify-between px-1 py-1">
                 {QUICK.map((x) => (
-                  <DropdownMenuItem key={x} className="justify-center px-1.5 text-base" onClick={() => reactToMessage(message, meId, x)} aria-label={`React with ${x}`}>
+                  <DropdownMenuItem key={x} className="justify-center px-1.5 text-base" onClick={() => backend.react(message, meId, x)} aria-label={`React with ${x}`}>
                     {x}
                   </DropdownMenuItem>
                 ))}
@@ -143,7 +144,7 @@ export function MessageRow({
               <DropdownMenuItem onClick={onReply}>
                 <Reply /> Reply
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setMessagePinned(message.id, !message.pinnedAt)}>
+              <DropdownMenuItem onClick={() => backend.setPinned(message.id, !message.pinnedAt)}>
                 {message.pinnedAt ? <PinOff /> : <Pin />} {message.pinnedAt ? "Unpin" : "Pin"}
               </DropdownMenuItem>
               {message.body && (
@@ -160,7 +161,7 @@ export function MessageRow({
               const by = message.reactions!.filter((r) => r.emoji === x);
               const own = by.some((r) => r.userId === meId);
               return (
-                <button key={x} type="button" onClick={() => reactToMessage(message, meId, x)} aria-pressed={own} className={cn("rounded-full border bg-background px-1.5 py-0.5 text-xs shadow-xs", own && "border-primary/50 bg-primary/10")}>
+                <button key={x} type="button" onClick={() => backend.react(message, meId, x)} aria-pressed={own} className={cn("rounded-full border bg-background px-1.5 py-0.5 text-xs shadow-xs", own && "border-primary/50 bg-primary/10")}>
                   {x} {by.length}
                 </button>
               );

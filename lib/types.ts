@@ -1082,6 +1082,8 @@ export interface ChatAttachment {
   name: string;
   mime: string;
   size: number;
+  /** On the server: the message it was sent in, which a file is opened through. */
+  messageId?: ID;
 }
 
 export interface Message {

@@ -4881,5 +4881,12 @@
 "Push Log":"Registro de notificaciones push",
 "They appear here once people turn on device notifications under Preferences.":"Aparecen aquí cuando las personas activan las notificaciones en el dispositivo en Preferencias.",
 "Sent to {0} of {1} devices. Turn device notifications off and on again where it didn't arrive.":"Enviada a {0} de {1} dispositivos. Desactive y vuelva a activar las notificaciones donde no llegó.",
-"Test sent to your {0} devices":"Prueba enviada a sus {0} dispositivos"
+"Test sent to your {0} devices":"Prueba enviada a sus {0} dispositivos",
+"Show earlier messages":"Mostrar mensajes anteriores",
+"This is the start of your conversation. Say hello.":"Este es el inicio de su conversación. Salude.",
+"Uploading":"Subiendo",
+"{0} couldn't be uploaded. Try again.":"No se pudo subir {0}. Inténtelo de nuevo.",
+"Your message wasn't sent. Try again.":"Su mensaje no se envió. Inténtelo de nuevo.",
+"That chat couldn't be opened. Try again.":"No se pudo abrir esta conversación. Inténtelo de nuevo.",
+"Choose a conversation on the left, or start a new message.":"Elija una conversación a la izquierda, o empiece un mensaje nuevo."
 }

@@ -4,19 +4,19 @@ import { useState } from "react";
 import { format, isThisWeek, isToday } from "date-fns";
 import { BellOff, Eye, EyeOff, ListFilter, MessageSquarePlus, Search } from "lucide-react";
 import { toast } from "sonner";
-import { setConversationHidden } from "@/lib/communication";
 import { PersonAvatar } from "@/components/chat/person-avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { presenceOf, previewOf } from "@/lib/chat";
-import type { useMyConversations } from "@/lib/communication";
+import { previewOf } from "@/lib/chat";
+import { useChatBackend } from "@/lib/chat-backend";
+import type { ChatEntry } from "@/lib/sources/chat";
 import type { ID } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
 export type ListFilter = "all" | "unread" | "muted" | "hidden";
-type Convo = ReturnType<typeof useMyConversations>[number];
+type Convo = ChatEntry;
 
 const FILTERS: { value: ListFilter; label: string; empty: string }[] = [
   { value: "all", label: "All chats", empty: "No conversations yet." },
@@ -37,6 +37,7 @@ export const isHidden = (c: Convo, meId: ID) => !!c.conversation.hiddenBy?.inclu
 /** The left column: the person's chats, newest first, with search and the Katon Chat filters. */
 export function ConversationList({ convos, meId, activeId, onOpen, onNew }: { convos: Convo[]; meId: ID; activeId: ID | null; onOpen: (id: ID) => void; onNew: () => void }) {
   const now = useNow();
+  const backend = useChatBackend();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ListFilter>("all");
   const q = query.trim().toLowerCase();
@@ -107,7 +108,7 @@ export function ConversationList({ convos, meId, activeId, onOpen, onNew }: { co
               aria-current={conversation.id === activeId ? "true" : undefined}
               className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2.5 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <PersonAvatar name={others.map((o) => o.name).join(", ") || "?"} presence={one ? presenceOf(one, now, meId) : undefined} />
+              <PersonAvatar name={others.map((o) => o.name).join(", ") || "?"} presence={one ? backend.presence(one, now, meId) : undefined} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2">
                   <span className={cn("truncate text-sm", unread > 0 && !muted ? "font-semibold" : "font-medium")} data-no-translate>
@@ -131,7 +132,7 @@ export function ConversationList({ convos, meId, activeId, onOpen, onNew }: { co
               </span>
             </button>
             {hidden && (
-              <Button variant="ghost" size="sm" className="mr-1.5 shrink-0" onClick={() => (setConversationHidden(conversation.id, meId, false), toast.success("Back on your list"))} aria-label={`Show the chat with ${others.map((o) => o.name).join(", ") || "yourself"} in your list again`} title="Show in my list again">
+              <Button variant="ghost" size="sm" className="mr-1.5 shrink-0" onClick={() => (backend.setHidden(conversation.id, meId, false), toast.success("Back on your list"))} aria-label={`Show the chat with ${others.map((o) => o.name).join(", ") || "yourself"} in your list again`} title="Show in my list again">
                 <Eye /> Show
               </Button>
             )}

@@ -2783,6 +2783,7 @@ Messages are powered by **Katon Chat**, and the Messages page looks and works li
 - **Teachers** message the students they teach, those students' parents and the staff of their school.
 - **Parents** (where the school has parent access, section 22.3) message their children's teachers and the school's administrators.
 - **School administrators** message the staff and parents of their school.
+- **Platform staff** (the Super Administrator and Country Administrators) message the administrators of schools in their countries, and those administrators can answer.
 - Nobody can message anyone in another school.
 
 **The page** fills the screen in three parts:
@@ -2833,6 +2834,16 @@ Anyone in a chat can ask the other person to meet: a parent or a student with a 
 - A call that is not answered within 20 seconds is a missed call. Every call is kept in the chat with its length, and in Details → Calls.
 
 The prototype plays the other side of calls and meetings, and makes the "Catch me up" summary on the device. Translation uses the browser's own on-device translator where it has one (Chrome and Edge on computers) and says so where it hasn't. Katon Chat and Katon AI do all of this for real in production.
+
+### 41.2.4 On the platform's server
+
+The working version keeps chats on the platform's server, which decides who may write to whom by the rules above:
+
+- **Updates:** the chat list is read again every 15 seconds and an open chat every 5 seconds, until live connections arrive (Phase 6). The message icon in the top bar shows the unread count, read every half minute, and opens Messages.
+- **Reading:** opening a chat, or writing in it, marks the other person's messages as read. A chat shows its newest 50 messages; **Show earlier messages** at the top reads the 50 before.
+- **New message** searches the people you may write to on the server, by name or username.
+- **Files** are uploaded as they are picked (a spinner shows on each until it is done), and **Send** waits for them. Pictures and files open from the server for a few minutes at a time. A chat accepts PDF, Word, Excel, CSV, text and Markdown files and PNG, JPEG, GIF and WebP pictures, 25 MB each.
+- **Not yet:** presence (the dot, Online and Last seen), audio calls and the Calls tab, and meetings. They need live connections and arrive with them. A message that couldn't be sent stays in the composer to try again.
 
 ## 41.3 Class & Subject Forums
 
@@ -4679,3 +4690,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Academic Structure, Assessments and Learning Outcomes across schools on real data**: the Super Administrator's three read-only pages load from the server 50 rows at a time. Searching, filtering by school and sorting happen on the server, so the pages still work with thousands of schools. **Academic Structure** lists sessions, programmes, classes and subjects, with student and enrolment counts and an "Active session only" filter. **Assessments** has the list, the results (average, highest, lowest and pass rate as percentages of the marks, with 50% as a pass) and the reports. The reports name at most the best 100 subjects and schools by average, and say how many schools there are in all. **Learning Outcomes** first lists schools with their active session and totals, least done first; selecting a school shows its teachers, and then a teacher's lessons. | 11, 25.2, 35 |
 | Dec 2026 | **Text messages on real data, with an SMS partner per country**: the platform administrator picks each country's SMS partner in Platform Settings → Text messages (SMS), because a partner such as Arkesel serves some countries and not others. Each partner keeps its own sender ID and keys; keys are write-only and shown by their last four characters, and a test text checks them. A country with no partner, or with its partner turned off, keeps its texts in the SMS log as not sent, with the reason. **Sign-in codes can be texted to guardians** when slips are issued on the server, in the country's language, with the code hidden in the log. A new **SMS Log** page under System lists every text, its school, status and reason, filtered by status and kind; only the platform administrator opens it. Delivery reports are checked every five minutes. | 10.1, 49.1.8, 58 |
 | Dec 2026 | **Push notifications on real data**: on the server, each notification in a person's bell also goes as a push notification to every phone or computer where they turned on Device notifications in Preferences, even with Katon360 Classroom closed, in their language. **Preferences now runs on the server**: Email alerts are saved to the account; Device notifications registers this browser, and Send a test reports how many devices got it. Signing out removes the browser. A new **Push Log** under System lists every push per device with its status. Push uses the browser makers' push services, which are the same in every country. | 41, 64 |
+| Dec 2026 | **Messages on real data**: chats, replies, reactions, pins, files, read ticks, mute and hide run on the platform's server. Chats and the open chat are read again every few seconds, and the top bar's message icon shows the unread count. Presence, calls and meetings come with live connections. Platform staff can message school administrators in their countries. Writing in a chat marks what came before as read | 41.2 |

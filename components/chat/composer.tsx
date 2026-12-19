@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Bold, CalendarPlus, Code, FileCode, ImageIcon, Italic, Lightbulb, Link2, List, Paperclip, Plus, Reply, Send, Smile, Sparkles, X } from "lucide-react";
+import { Bold, CalendarPlus, Code, FileCode, ImageIcon, Italic, Lightbulb, Link2, List, Loader2, Paperclip, Plus, Reply, Send, Smile, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formal, plainText, tidy } from "@/lib/chat";
-import { registerUpload } from "@/lib/file-registry";
+import { useChatBackend } from "@/lib/chat-backend";
 import { fmtBytes, uid } from "@/lib/helpers";
 import { IMAGE_ACCEPT } from "@/lib/images";
 import type { ChatAttachment, Message } from "@/lib/types";
@@ -30,9 +30,14 @@ const TOOLS = [
 /** Unsent text of each conversation, so switching between them doesn't lose it. */
 const drafts = new Map<string, string>();
 
-export function Composer({ conversationId, disabled, replyTo, replyToName, onCancelReply, onSend, onMeeting }: { conversationId: string; disabled?: string; replyTo?: Message; replyToName?: string; onCancelReply: () => void; onSend: (body: string, files: ChatAttachment[]) => void; onMeeting: () => void }) {
+/** A file picked to send; on the server it is uploaded before the message can go. */
+type Picked = ChatAttachment & { uploading?: boolean };
+
+/** `onSend` may answer false when the message didn't go, and the composer gives it back. `onMeeting` is left out where meetings aren't offered. */
+export function Composer({ conversationId, disabled, replyTo, replyToName, onCancelReply, onSend, onMeeting }: { conversationId: string; disabled?: string; replyTo?: Message; replyToName?: string; onCancelReply: () => void; onSend: (body: string, files: ChatAttachment[]) => void | Promise<boolean>; onMeeting?: () => void }) {
+  const backend = useChatBackend();
   const [text, setTextState] = useState(() => drafts.get(conversationId) ?? "");
-  const [files, setFiles] = useState<ChatAttachment[]>([]);
+  const [files, setFiles] = useState<Picked[]>([]);
   const [dropping, setDropping] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -49,14 +54,17 @@ export function Composer({ conversationId, disabled, replyTo, replyToName, onCan
     const big = picked.find((f) => f.size > MAX_BYTES);
     if (big) toast.error(`${big.name} is larger than 25 MB`);
     const room = picked.filter((f) => f.size <= MAX_BYTES).slice(0, MAX_FILES - files.length);
-    setFiles((now) => [
-      ...now,
-      ...room.map((f) => {
-        const id = uid("chat");
-        registerUpload(id, f);
-        return { id, name: f.name || "Picture.png", mime: f.type || "application/octet-stream", size: f.size };
-      }),
-    ]);
+    for (const f of room) {
+      const temp = uid("pick");
+      setFiles((now) => [...now, { id: temp, name: f.name || "Picture.png", mime: f.type || "application/octet-stream", size: f.size, uploading: true }]);
+      backend.attach(conversationId, f).then(
+        (sent) => setFiles((now) => now.map((x) => (x.id === temp ? sent : x))),
+        (e: unknown) => {
+          setFiles((now) => now.filter((x) => x.id !== temp));
+          toast.error(e instanceof Error && e.message ? e.message : `${f.name} couldn't be uploaded. Try again.`);
+        },
+      );
+    }
   };
 
   /** Replaces the selection and puts the cursor back where typing continues. */
@@ -81,12 +89,21 @@ export function Composer({ conversationId, disabled, replyTo, replyToName, onCan
     box.current?.focus();
   };
 
-  const canSend = !!text.trim() || files.length > 0;
+  const uploading = files.some((f) => f.uploading);
+  const canSend = (!!text.trim() || files.length > 0) && !uploading;
   const send = () => {
     if (!canSend) return;
-    onSend(text, files);
+    const [body, sent] = [text, files];
+    const result = onSend(body, sent);
     setText("");
     setFiles([]);
+    // The server turned it down: put it back to try again.
+    if (result instanceof Promise)
+      void result.then((ok) => {
+        if (ok) return;
+        setText(body);
+        setFiles(sent);
+      });
   };
 
   const runTool = (label: (typeof TOOLS)[number]["label"]) => {
@@ -131,9 +148,11 @@ export function Composer({ conversationId, disabled, replyTo, replyToName, onCan
               <DropdownMenuItem onClick={() => imageInput.current?.click()}>
                 <ImageIcon /> Share a picture
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={onMeeting}>
-                <CalendarPlus /> Schedule a meeting
-              </DropdownMenuItem>
+              {onMeeting && (
+                <DropdownMenuItem onClick={onMeeting}>
+                  <CalendarPlus /> Schedule a meeting
+                </DropdownMenuItem>
+              )}
               {TOOLS.filter((t) => t.more).map((t) => (
                 <DropdownMenuItem key={t.label} className="sm:hidden" onClick={() => runTool(t.label)}>
                   <t.icon /> {t.label}
@@ -181,7 +200,7 @@ export function Composer({ conversationId, disabled, replyTo, replyToName, onCan
                 <li>Start a line with a dash to make a list.</li>
                 <li>Paste or drop pictures and files into the message.</li>
                 <li>Pin a message to find it again under Details.</li>
-                <li>Need to talk? Schedule a meeting from the plus button.</li>
+                {onMeeting && <li>Need to talk? Schedule a meeting from the plus button.</li>}
               </ul>
             </PopoverContent>
           </Popover>
@@ -205,7 +224,7 @@ export function Composer({ conversationId, disabled, replyTo, replyToName, onCan
           <div className="flex flex-wrap gap-1.5 px-3 pt-2">
             {files.map((f) => (
               <span key={f.id} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border bg-muted/50 py-1 pr-1 pl-2 text-xs">
-                <Paperclip className="size-3 shrink-0" />
+                {f.uploading ? <Loader2 className="size-3 shrink-0 animate-spin" aria-label="Uploading" /> : <Paperclip className="size-3 shrink-0" />}
                 <span className="truncate" data-no-translate>
                   {f.name}
                 </span>

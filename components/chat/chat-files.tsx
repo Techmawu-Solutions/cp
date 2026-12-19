@@ -5,36 +5,52 @@ import { FileText } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DocumentViewer } from "@/components/media/document-viewer";
 import { isImage } from "@/lib/chat";
+import { useChatBackend } from "@/lib/chat-backend";
 import { loadUpload, registerUpload, uploadedUrl } from "@/lib/file-registry";
 import { fmtBytes } from "@/lib/helpers";
 import { makePdf } from "@/lib/sample-pdf";
 import type { ChatAttachment } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/** A shared file's address. Files in the demo conversations have no upload behind them, so they open a sample page. */
-function useChatFile(file: ChatAttachment): string | undefined {
-  const [url, setUrl] = useState(() => uploadedUrl(file.id));
+/**
+ * A shared file's address. Files in the demo conversations have no upload
+ * behind them, so they open a sample page. On the server the address lasts a
+ * few minutes, so it is asked for when a picture is shown or a file opened.
+ */
+function useChatFile(file: ChatAttachment, wanted: boolean): string | undefined {
+  const backend = useChatBackend();
+  const [url, setUrl] = useState(() => (backend.fileUrl ? undefined : uploadedUrl(file.id)));
+  const { id, name, mime, messageId } = file;
   useEffect(() => {
     let live = true;
-    void loadUpload(file.id).then((u) => {
-      const found = u ?? (file.mime === "application/pdf" ? registerUpload(file.id, makePdf([{ text: file.name, size: 18, bold: true }, { text: "A sample file shared in a demo conversation.", gapBefore: 12 }])) : undefined);
-      if (live) setUrl(found);
-    });
+    if (backend.fileUrl) {
+      if (!wanted) return;
+      void backend.fileUrl({ id, name, mime, size: 0, messageId }).then(
+        (u) => live && setUrl(u),
+        () => live && setUrl(undefined),
+      );
+    } else {
+      void loadUpload(id).then((u) => {
+        const found = u ?? (mime === "application/pdf" ? registerUpload(id, makePdf([{ text: name, size: 18, bold: true }, { text: "A sample file shared in a demo conversation.", gapBefore: 12 }])) : undefined);
+        if (live) setUrl(found);
+      });
+    }
     return () => {
       live = false;
     };
-  }, [file]);
+  }, [backend, id, name, mime, messageId, wanted]);
   return url;
 }
 
 /** A picture or file in a message or in Details; opens inside the platform. */
 export function ChatFile({ file, allowDownload, caption, wide }: { file: ChatAttachment; allowDownload: boolean; caption?: string; wide?: boolean }) {
-  const url = useChatFile(file);
+  const { server } = useChatBackend();
   const [open, setOpen] = useState(false);
+  const url = useChatFile(file, isImage(file) || open);
   const picture = isImage(file) && url;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} disabled={!url} className={cn("block overflow-hidden rounded-xl border bg-card text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60", wide ? "w-full" : "max-w-xs")} aria-label={`Open ${file.name}`}>
+      <button type="button" onClick={() => setOpen(true)} disabled={!url && !server} className={cn("block overflow-hidden rounded-xl border bg-card text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60", wide ? "w-full" : "max-w-xs")} aria-label={`Open ${file.name}`}>
         {picture ? (
           // eslint-disable-next-line @next/next/no-img-element -- a picture kept in this browser
           <img src={url} alt={file.name} className={cn("w-full object-cover", wide ? "aspect-square" : "max-h-56")} />
@@ -47,7 +63,7 @@ export function ChatFile({ file, allowDownload, caption, wide }: { file: ChatAtt
               <span className="block truncate text-sm font-medium" data-no-translate>
                 {file.name}
               </span>
-              <span className="block truncate text-xs text-muted-foreground">{url ? (caption ?? fmtBytes(file.size)) : "Not on this device"}</span>
+              <span className="block truncate text-xs text-muted-foreground">{url || server ? (caption ?? fmtBytes(file.size)) : "Not on this device"}</span>
             </span>
           </span>
         )}

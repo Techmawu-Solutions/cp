@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Eye, LogOut, Menu, PanelLeftClose, PanelLeftOpen, ShieldAlert } from "lucide-react";
 import { MessageBell } from "@/components/layout/message-bell";
+import { ApiMessageIcon } from "@/components/api/message-icon";
 import { useUi } from "@/lib/ui-store";
 import { missingProfileFields } from "@/lib/school-profile";
 import { ProfileGate } from "@/components/school/profile-gate";
@@ -164,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="ml-auto flex shrink-0 items-center sm:gap-1">
             {/* On phones the language shows as its icon only, leaving room for the school's name. */}
             <LanguageSwitcher className="max-sm:px-1.5 max-sm:[&>span]:hidden" />
-            {!API_MODE && <MessageBell />}
+            {API_MODE ? <ApiMessageIcon /> : <MessageBell />}
             <NotificationBell />
             <UserMenu />
           </div>

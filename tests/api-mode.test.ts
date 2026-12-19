@@ -11,6 +11,7 @@ import { loadState } from "@/lib/sources/load";
 import { toCourse, toItem, toSection, type ApiCourse } from "@/lib/api/courses";
 import { placed } from "@/lib/helpers";
 import { toLearnItem } from "@/lib/api/learn";
+import { toChatEntry, toChatMessage } from "@/lib/api/chat";
 import { importRows } from "@/lib/sources/student-import";
 import { studentRecord } from "@/lib/sources/student";
 import { studentQuery } from "@/lib/sources/students";
@@ -80,6 +81,10 @@ describe("which pages run on the server", () => {
     assert.ok(pageOnServer("/settings", parseDataSource("api:school")));
     assert.ok(!pageOnServer("/settings", new Set()));
     assert.ok(!pageOnServer("/notifications", parseDataSource(undefined)));
+    // Messages too: the server decides who may write to whom.
+    assert.ok(pageOnServer("/messages", parseDataSource("api:identity")));
+    assert.ok(pageOnServer("/messages/", parseDataSource("api:school")));
+    assert.ok(!pageOnServer("/messages", new Set()));
   });
 
   test("users, roles, permissions and the audit log run on the server with the schools; a school's audit log with its area", () => {
@@ -406,5 +411,47 @@ describe("Platform Settings on the server", () => {
   test("sends only what changed, trimmed", () => {
     assert.deepEqual(toPatch(saved, { ...saved }), {});
     assert.deepEqual(toPatch(saved, { ...saved, platformName: " Katon360 Classroom ", maintenanceMode: true, maxUploadMb: 50 }), { platform_name: "Katon360 Classroom", maintenance_mode: true, max_upload_mb: 50 });
+  });
+});
+
+describe("chats from the server (spec section 41.2)", () => {
+  const person = (id: string, key: string) => ({ id, name: `Person ${id}`, username: `cp${id}`, role: { key, name: key }, portal: key, avatar_color: null, email: null, phone: null });
+  const chat = {
+    id: "chat1",
+    school: { id: "s1", name: "Ridgeview", short_name: "RV" },
+    others: [person("t1", "teacher")],
+    muted: true,
+    hidden: false,
+    unread: 2,
+    last_message_at: "2026-12-19T10:00:00Z",
+    last: { id: "m9", sender_id: "t1", body: "", files: 2, sent_at: "2026-12-19T10:00:00Z" },
+  };
+  const message = (sender: string, read: boolean) => ({ id: "m1", sender_id: sender, body: "Hello", sent_at: "2026-12-19T09:00:00Z", reply_to_id: null, meeting_id: null, call: null, pinned_at: null, files: [{ id: "f1", name: "Homework.pdf", mime_type: "application/pdf", size_bytes: 10, ready: true }], reactions: [{ user_id: "t1", emoji: "👍" }], read });
+
+  test("a chat keeps the reader's mute and hide, and the demo's role ids for lib/chat's rules", () => {
+    const entry = toChatEntry(chat, "me");
+    assert.deepEqual(entry.conversation.participantIds, ["me", "t1"]);
+    assert.deepEqual(entry.conversation.mutedBy, ["me"]);
+    assert.deepEqual(entry.conversation.hiddenBy, []);
+    assert.equal(entry.conversation.schoolId, "s1");
+    assert.equal(entry.others[0]!.roleId, "role_teacher");
+    assert.equal(entry.unread, 2);
+    // Files have no names in the list: the paperclip and the count stand in.
+    assert.equal(entry.last?.attachments?.[0]?.name, "📎 2");
+    assert.equal(toChatEntry({ ...chat, last: null }, "me").last, undefined);
+  });
+
+  test("read ticks: one's own message read by the others, someone else's read by the reader", () => {
+    assert.deepEqual(toChatMessage(message("me", true), "chat1", "me", ["t1"]).readBy, ["me", "t1"]);
+    assert.deepEqual(toChatMessage(message("me", false), "chat1", "me", ["t1"]).readBy, ["me"]);
+    assert.deepEqual(toChatMessage(message("t1", true), "chat1", "me", ["t1"]).readBy, ["t1", "me"]);
+    assert.deepEqual(toChatMessage(message("t1", false), "chat1", "me", ["t1"]).readBy, ["t1"]);
+  });
+
+  test("files open through the message that carries them", () => {
+    const m = toChatMessage(message("t1", true), "chat1", "me", ["t1"]);
+    assert.deepEqual(m.attachments, [{ id: "f1", name: "Homework.pdf", mime: "application/pdf", size: 10, messageId: "m1" }]);
+    assert.deepEqual(m.reactions, [{ userId: "t1", emoji: "👍" }]);
+    assert.equal(m.replyToId, undefined);
   });
 });
