@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BarChart3, BookOpenText, Boxes, Clapperboard, Hand, LayoutGrid, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, PictureInPicture2, Pin, PinOff, Presentation, Send, Smile, UserX, Users, Video, VideoOff, Volume2, X } from "lucide-react";
+import { BarChart3, BookOpenText, Boxes, Clapperboard, Hand, LayoutGrid, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, Paperclip, PictureInPicture2, Pin, PinOff, Presentation, Send, Smile, UserX, Users, Video, VideoOff, Volume2, Wallpaper, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { refused } from "@/components/live/api-live";
-import { HostStageDialogs, useApiStage } from "@/components/live/api-stage";
+import { BoardSaveContext, HostStageDialogs, useApiStage } from "@/components/live/api-stage";
+import { FilesPanel, useLiveFiles } from "@/components/live/api-files";
+import { RoomBackground } from "@/components/live/api-background";
 import { useLiveActions, type LiveRow } from "@/lib/api/live";
 import { attachTrack, type LiveKitRoom, type Person } from "@/lib/live/use-livekit-room";
 import { fmtTime } from "@/lib/helpers";
@@ -103,7 +105,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
   const host = live.my_role === "host";
   const [view, setView] = useState<"speaker" | "gallery">("speaker");
   const [pinned, setPinned] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"people" | "chat" | "host" | "polls" | "breakout" | null>(host ? "host" : null);
+  const [panel, setPanel] = useState<"people" | "chat" | "host" | "polls" | "breakout" | "files" | null>(host ? "host" : null);
   // The main stage (spec section 32): the whiteboard, presenting, a video for everyone, polls, breakout rooms.
   const s = useApiStage(live, room);
   const [presentOpen, setPresentOpen] = useState(false);
@@ -111,6 +113,11 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
   const content = s.board ?? s.shared;
   const [removing, setRemoving] = useState<Person | null>(null);
   const [seenChat, setSeenChat] = useState(0);
+  const [backgroundOpen, setBackgroundOpen] = useState(false);
+  // Files the teacher shares with the class (spec section 32).
+  const files = useLiveFiles(live, room);
+  const [seenFiles, setSeenFiles] = useState(0);
+  const newFiles = panel === "files" ? 0 : Math.max(0, files.files.length - seenFiles);
   const stage = useRef<HTMLDivElement>(null);
   const mainVideo = useRef<HTMLVideoElement>(null);
   const visible = room.people.filter((p) => p.role !== "observer" && (!s.only || s.only.has(p.identity)));
@@ -128,6 +135,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
 
   const openPanel = (p: typeof panel) => {
     if (p === "chat") setSeenChat(room.chat.length);
+    if (p === "files") setSeenFiles(files.files.length);
     setPanel((cur) => (cur === p ? null : p));
   };
 
@@ -164,6 +172,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
   const fullscreen = () => (document.fullscreenElement ? void document.exitFullscreen() : void stage.current?.requestFullscreen().catch(() => undefined));
 
   return (
+    <BoardSaveContext.Provider value={s.boardSave}>
     <div className="flex min-h-0 flex-1 flex-col">
       <RoomAudio room={room} only={s.only} />
       <div className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[1fr_auto]">
@@ -243,6 +252,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
             {panel === "host" && side}
             {panel === "people" && <PeoplePanel room={room} visible={visible} hostMenu={hostMenu} host={host} raised={raised} />}
             {panel === "chat" && <ChatPanel room={room} host={host} />}
+            {panel === "files" && <FilesPanel files={files} host={host} />}
             {panel === "polls" && <section className="dark flex min-h-0 flex-1 flex-col rounded-2xl bg-slate-900 ring-1 ring-white/10">{s.pollPanel}</section>}
             {panel === "breakout" && host && <section className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-2xl bg-white text-slate-900 ring-1 ring-white/10">{s.breakoutSetup(() => setPanel(null))}</section>}
           </aside>
@@ -259,6 +269,11 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
               {me?.camera ? <Video /> : <VideoOff />}
               <span className="hidden sm:inline">{me?.camera ? "Stop video" : "Start video"}</span>
             </Button>
+            {host && (
+              <Button variant="outline" size="sm" onClick={() => setBackgroundOpen(true)} aria-label="Camera background" title="Camera background">
+                <Wallpaper />
+              </Button>
+            )}
             {room.can.screen && (
               <Button variant={me?.screen ? "secondary" : "outline"} size="sm" onClick={() => void room.toggleScreen()}>
                 <MonitorUp /> <span className="hidden sm:inline">{me?.screen ? "Stop sharing" : "Share screen"}</span>
@@ -320,6 +335,10 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
           <MessageSquare /> <span className="hidden sm:inline">Chat</span>
           {unread > 0 && <span className="rounded-full bg-red-500 px-1.5 text-[10px] text-white">{unread}</span>}
         </Button>
+        <Button variant={panel === "files" ? "secondary" : "outline"} size="sm" onClick={() => openPanel("files")}>
+          <Paperclip /> <span className="hidden sm:inline">Files</span>
+          {newFiles > 0 && <span className="rounded-full bg-blue-500 px-1.5 text-[10px] text-white">{newFiles}</span>}
+        </Button>
         {host && (
           <Button variant={panel === "host" ? "secondary" : "outline"} size="sm" onClick={() => openPanel("host")}>
             Class
@@ -331,6 +350,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
           <BarChart3 className="size-4 shrink-0" /> <span className="truncate">New poll: <span data-no-translate>{s.openPoll.question.slice(0, 40)}</span></span>
         </button>
       )}
+      {host && backgroundOpen && <RoomBackground room={room} onClose={() => setBackgroundOpen(false)} />}
       {host && <HostStageDialogs live={live} s={s} presentOpen={presentOpen} setPresentOpen={setPresentOpen} videoOpen={videoOpen} setVideoOpen={setVideoOpen} onShareScreen={room.can.screen ? () => void room.toggleScreen() : undefined} />}
       <ConfirmDialog
         open={!!removing}
@@ -351,6 +371,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
         }}
       />
     </div>
+    </BoardSaveContext.Provider>
   );
 }
 

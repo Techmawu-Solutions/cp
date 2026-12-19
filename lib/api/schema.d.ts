@@ -1413,7 +1413,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** POST files: announces a file. Send its bytes with PUT to `upload.url`, with `upload.headers`, then call `complete`. `purpose` is "document" (the default), "scorm", a SCORM package (.zip) for someone with `scorm.upload`, or "submission", a student's work for an assessment (PDF, .docx, PNG or JPEG) */
+        /** POST files: announces a file. Send its bytes with PUT to `upload.url`, with `upload.headers`, then call `complete`. `purpose` is "document" (the default), "scorm", a SCORM package (.zip) for someone with `scorm.upload`, "submission", a student's work for an assessment (PDF, .docx, PNG or JPEG), or "live", a document or picture a teacher shares in a live class */
         post: operations["file.store"];
         delete?: never;
         options?: never;
@@ -1449,6 +1449,77 @@ export interface paths {
         get: operations["file.show"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/flip-charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET flip-charts: my saved flip charts, last saved first, each with its first page for a thumbnail */
+        get: operations["flipChart.index"];
+        put?: never;
+        /** POST flip-charts: saves the whiteboard as a flip chart. Upload its pictures first (POST board-pictures). `live_class_id` is the class it was saved from (it gives the subject) */
+        post: operations["flipChart.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/flip-charts/{flipChart}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET flip-charts/{flipChart}: one of my flip charts with every page. Pictures are named `file:<id>` in an item's `src`; `pictures` gives each a short-lived address */
+        get: operations["flipChart.show"];
+        put?: never;
+        post?: never;
+        /** DELETE flip-charts/{flipChart}: pages already added to courses stay there */
+        delete: operations["flipChart.destroy"];
+        options?: never;
+        head?: never;
+        /** PATCH flip-charts/{flipChart}: renames it, or saves new pages in place of the old ones (or both) */
+        patch: operations["flipChart.update"];
+        trace?: never;
+    };
+    "/v1/flip-charts/{flipChart}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST flip-charts/{flipChart}/copies: a copy named "… (copy)" */
+        post: operations["flipChart.duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/board-pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST board-pictures: a whiteboard picture (or page background) as a PNG, JPEG, GIF or WebP data URL, 2 MB at most, kept for a flip chart */
+        post: operations["flipChart.picture"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2381,6 +2452,41 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/live-classes/{live}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET live-classes/{live}/files: what the teacher shared, newest first, with short-lived addresses to open and download each */
+        get: operations["liveFile.index"];
+        put?: never;
+        /** POST live-classes/{live}/files: the host shares a file uploaded first (POST files, purpose "live") while the class runs. Sharing one twice keeps one */
+        post: operations["liveFile.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/live-classes/{live}/files/{sharedFile}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE live-classes/{live}/files/{sharedFile}: the host takes a file back */
+        delete: operations["liveFile.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5357,6 +5463,24 @@ export interface components {
             status: "uploading" | "checking" | "ready" | "refused";
         };
         /**
+         * FlipChartRequest
+         * @description PATCH flip-charts/{flipChart}: a new name, or new pages in place of the old ones (or both).
+         *     Pictures are uploaded first (POST board-pictures) and named `file:<id>` in an item's `src`.
+         */
+        FlipChartRequest: {
+            title?: string;
+            /** @description The class it was saved from; it gives the chart its subject. */
+            live_class_id?: string | null;
+            pages?: {
+                background?: {
+                    file_id?: string;
+                    width?: number;
+                    height?: number;
+                    label?: string | null;
+                } | null;
+            }[];
+        };
+        /**
          * ForgotPasswordRequest
          * @description POST auth/forgot-password
          */
@@ -6098,6 +6222,23 @@ export interface components {
             learning_indicators: string[];
             /** @description SCORM packages only (cp spec section 26.2). */
             counts_in_gradebook?: boolean;
+        };
+        /**
+         * StoreFlipChartRequest
+         * @description POST flip-charts: the whiteboard saved as a flip chart.
+         */
+        StoreFlipChartRequest: {
+            title: string;
+            /** @description The class it was saved from; it gives the chart its subject. */
+            live_class_id?: string | null;
+            pages: {
+                background?: {
+                    file_id?: string;
+                    width?: number;
+                    height?: number;
+                    label?: string | null;
+                } | null;
+            }[];
         };
         /**
          * StoreLibraryMaterialRequest
@@ -10222,7 +10363,7 @@ export interface operations {
                     name: string;
                     size_bytes: number;
                     /** @enum {string} */
-                    purpose?: "document" | "scorm" | "submission";
+                    purpose?: "document" | "scorm" | "submission" | "live";
                 };
             };
         };
@@ -10322,6 +10463,364 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "flipChart.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            subject: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            source_live_class_id: string | null;
+                            page_count: number;
+                            updated_at: string | null;
+                            first_page: {
+                                id: string;
+                                strokes: {
+                                    [key: string]: unknown;
+                                }[];
+                                background: {
+                                    file_id: string;
+                                    url: string | null;
+                                    width: number;
+                                    height: number;
+                                    label: string | null;
+                                } | null;
+                                pictures: {
+                                    [key: string]: string;
+                                };
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "flipChart.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreFlipChartRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            subject: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            source_live_class_id: string | null;
+                            page_count: number;
+                            updated_at: string | null;
+                            pages: {
+                                id: string;
+                                strokes: {
+                                    [key: string]: unknown;
+                                }[];
+                                background: {
+                                    file_id: string;
+                                    url: string | null;
+                                    width: number;
+                                    height: number;
+                                    label: string | null;
+                                } | null;
+                                pictures: {
+                                    [key: string]: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "flipChart.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flip chart ID */
+                flipChart: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            subject: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            source_live_class_id: string | null;
+                            page_count: number;
+                            updated_at: string | null;
+                            pages: {
+                                id: string;
+                                strokes: {
+                                    [key: string]: unknown;
+                                }[];
+                                background: {
+                                    file_id: string;
+                                    url: string | null;
+                                    width: number;
+                                    height: number;
+                                    label: string | null;
+                                } | null;
+                                pictures: {
+                                    [key: string]: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "flipChart.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flip chart ID */
+                flipChart: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "flipChart.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flip chart ID */
+                flipChart: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FlipChartRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            subject: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            source_live_class_id: string | null;
+                            page_count: number;
+                            updated_at: string | null;
+                            pages: {
+                                id: string;
+                                strokes: {
+                                    [key: string]: unknown;
+                                }[];
+                                background: {
+                                    file_id: string;
+                                    url: string | null;
+                                    width: number;
+                                    height: number;
+                                    label: string | null;
+                                } | null;
+                                pictures: {
+                                    [key: string]: string;
+                                };
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "flipChart.duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flip chart ID */
+                flipChart: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            subject: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            source_live_class_id: string | null;
+                            page_count: number;
+                            updated_at: string | null;
+                            first_page: {
+                                id: string;
+                                strokes: {
+                                    [key: string]: unknown;
+                                }[];
+                                background: {
+                                    file_id: string;
+                                    url: string | null;
+                                    width: number;
+                                    height: number;
+                                    label: string | null;
+                                } | null;
+                                pictures: {
+                                    [key: string]: string;
+                                };
+                            } | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "flipChart.picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    data_url: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            url: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "forum.index": {
@@ -12686,6 +13185,119 @@ export interface operations {
                         };
                     };
                 };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "liveFile.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The live ID */
+                live: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            mime_type: string;
+                            size_bytes: number;
+                            shared_by: string;
+                            shared_at: string | null;
+                            ready: boolean;
+                            url: string | null;
+                            download: string | null;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "liveFile.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The live ID */
+                live: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    file_id: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            mime_type: string;
+                            size_bytes: number;
+                            shared_by: string;
+                            shared_at: string | null;
+                            ready: boolean;
+                            url: string | null;
+                            download: string | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "liveFile.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The live ID */
+                live: string;
+                /** @description The shared file ID */
+                sharedFile: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             404: components["responses"]["ModelNotFoundException"];
         };

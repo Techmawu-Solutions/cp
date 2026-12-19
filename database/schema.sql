@@ -1657,6 +1657,20 @@ CREATE TABLE live_session_breakouts (
   CONSTRAINT lsb_live FOREIGN KEY (live_session_id) REFERENCES live_sessions (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Files the teacher shared with the class during a live class (section 32): a
+-- worksheet, a reading or a picture everyone in the room can open or download.
+CREATE TABLE live_session_files (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  live_session_id BIGINT UNSIGNED NOT NULL,
+  file_id         BIGINT UNSIGNED NOT NULL,
+  shared_by       BIGINT UNSIGNED NOT NULL,
+  created_at      DATETIME NULL,
+  KEY live_session_files_live_idx (live_session_id),
+  CONSTRAINT lsf_live FOREIGN KEY (live_session_id) REFERENCES live_sessions (id) ON DELETE CASCADE,
+  CONSTRAINT lsf_file FOREIGN KEY (file_id)         REFERENCES files (id)         ON DELETE CASCADE,
+  CONSTRAINT lsf_user FOREIGN KEY (shared_by)       REFERENCES users (id)         ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- People the host removed; they can't rejoin until the host lets them back in.
 CREATE TABLE live_session_removals (
   live_session_id BIGINT UNSIGNED NOT NULL,
@@ -1716,9 +1730,11 @@ CREATE TABLE flip_charts (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Strokes are the whiteboard's own editable items (pen, shapes, text, maths,
--- graphs, pictures) in 0–1 board coordinates, as JSON. A picture item keeps the
--- address of its uploaded file (files) in `src`, with its box in `pts`. A page
--- can sit on a document page or picture (an imported PDF page, a presented slide).
+-- graphs, pictures) in 0–1 board coordinates, as JSON. A picture item keeps its
+-- uploaded file (files, purpose "board") as `file:<file id>` in `src`, with its
+-- box in `pts`; the API swaps in a fresh address when the chart is read, and
+-- lists the page's pictures in flip_chart_pictures. A page can sit on a document
+-- page or picture (an imported PDF page, a presented slide).
 CREATE TABLE flip_chart_pages (
   id                 BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   flip_chart_id      BIGINT UNSIGNED NOT NULL,
@@ -1731,6 +1747,16 @@ CREATE TABLE flip_chart_pages (
   KEY flip_chart_pages_chart_idx (flip_chart_id, position),
   CONSTRAINT fcp_chart      FOREIGN KEY (flip_chart_id)      REFERENCES flip_charts (id) ON DELETE CASCADE,
   CONSTRAINT fcp_background FOREIGN KEY (background_file_id) REFERENCES files (id)       ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The pictures a flip chart page's items show, so a file stays while a page uses it.
+CREATE TABLE flip_chart_pictures (
+  flip_chart_page_id BIGINT UNSIGNED NOT NULL,
+  file_id            BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (flip_chart_page_id, file_id),
+  KEY flip_chart_pictures_file_idx (file_id),
+  CONSTRAINT fcpic_page FOREIGN KEY (flip_chart_page_id) REFERENCES flip_chart_pages (id) ON DELETE CASCADE,
+  CONSTRAINT fcpic_file FOREIGN KEY (file_id)            REFERENCES files (id)            ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------

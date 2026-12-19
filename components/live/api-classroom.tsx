@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { LinkButton } from "@/components/common/link-button";
 import { Field } from "@/components/forms/field";
 import { AttendanceDialog, refused } from "@/components/live/api-live";
@@ -18,7 +17,10 @@ import { scope } from "@/lib/api/workspace";
 import { livePageFor, useLiveActions, useLiveClass, useLobby, type JoinAnswer, type LiveRow } from "@/lib/api/live";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { useLiveKitRoom, type RoomChoice } from "@/lib/live/use-livekit-room";
+import { savedBackground } from "@/lib/virtual-background";
 import { RoomGone, VideoRoom } from "@/components/live/live-room";
+import { BoardSaveContext, type BoardSave } from "@/components/live/api-stage";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useNow } from "@/lib/use-now";
 import { fmtClock, fmtDateTime } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
@@ -299,7 +301,9 @@ export function savedChoice(id: string, host: boolean): RoomChoice {
 /** The class's video room on LiveKit (Phase 6b). */
 function ConnectedRoom({ id, live, url, token, onRejoin, back }: { id: string; live: LiveRow; url: string; token: string; onRejoin: () => void; back: string }) {
   const router = useRouter();
-  const [choice] = useState(() => savedChoice(id, live.my_role === "host"));
+  const userId = useCurrentUser()?.user.id;
+  // The teacher's last camera background comes along (spec section 32).
+  const [choice] = useState<RoomChoice>(() => ({ ...savedChoice(id, live.my_role === "host"), background: live.my_role === "host" && userId ? savedBackground(userId) : undefined }));
   const room = useLiveKitRoom(url, token, choice);
   const ended = room.ending === "ended";
   useEffect(() => {
@@ -336,7 +340,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** The host's waiting room, controls, breaks and the way to end. */
 function HostPanel({ live }: { live: LiveRow }) {
   const actions = useLiveActions();
-  const router = useRouter();
+  // The room's board, when the panel sits beside it (VideoRoom).
+  const board = useContext(BoardSaveContext);
   const lobby = useLobby(live.id, true);
   const [ending, setEnding] = useState(false);
   const [later, setLater] = useState(0);
@@ -435,31 +440,71 @@ function HostPanel({ live }: { live: LiveRow }) {
           End class
         </Button>
       </section>
-      <ConfirmDialog
-        open={ending}
-        onOpenChange={setEnding}
-        title="End this class for everyone?"
-        description="Everyone leaves the room and attendance is summed up."
-        confirmLabel="End class"
-        destructive
-        onConfirm={async () => {
-          try {
-            await actions.end(live.id);
-            router.push(`/classroom/${live.id}/ended`);
-          } catch (e) {
-            refused(e, "The class couldn't end.");
-          }
-          setEnding(false);
-        }}
-      />
-      {later > 0 && <ContinueLaterDialog key={later} live={live} onClose={() => setLater(0)} />}
+      {ending && <EndClassDialog live={live} board={board} onClose={() => setEnding(false)} />}
+      {later > 0 && <ContinueLaterDialog key={later} live={live} board={board} onClose={() => setLater(0)} />}
       {register && <AttendanceDialog live={live} onClose={() => setRegister(false)} />}
     </aside>
   );
 }
 
+/** "Save the whiteboard as a flip chart" at the end of class (spec section 32). The pages go to the course either way. */
+function KeepChart({ board, keep, onKeep }: { board: BoardSave | null; keep: boolean; onKeep: (keep: boolean) => void }) {
+  if (!board?.hasContent) return null;
+  return (
+    <label className="flex items-start gap-2 text-sm">
+      <Checkbox checked={keep} onCheckedChange={(c) => onKeep(!!c)} className="mt-0.5" />
+      <span>
+        {board.chartTitle ? `Save changes to the flip chart “${board.chartTitle}”` : "Save the whiteboard as a flip chart for reuse"}
+        <span className="block text-xs text-muted-foreground">Keeps every page editable in Live Classes → Flip charts. The pages are also added to the course as images either way.</span>
+      </span>
+    </label>
+  );
+}
+
+/** Ends the class for everyone, saving the whiteboard to the course first. */
+function EndClassDialog({ live, board, onClose }: { live: LiveRow; board: BoardSave | null; onClose: () => void }) {
+  const actions = useLiveActions();
+  const router = useRouter();
+  const [keep, setKeep] = useState(true);
+  const [busy, setBusy] = useState(false);
+  // A second try after a refusal doesn't save the board twice.
+  const saved = useRef(false);
+  const end = async () => {
+    setBusy(true);
+    if (!saved.current) await board?.save(keep);
+    saved.current = true;
+    try {
+      await actions.end(live.id);
+      router.push(`/classroom/${live.id}/ended`);
+    } catch (e) {
+      refused(e, "The class couldn't end.");
+      setBusy(false);
+      onClose();
+    }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>End this class for everyone?</DialogTitle>
+          <DialogDescription>Everyone leaves the room and attendance is summed up.{board?.hasContent ? " The whiteboard's pages are added to the course." : ""}</DialogDescription>
+        </DialogHeader>
+        <KeepChart board={board} keep={keep} onKeep={setKeep} />
+        <DialogFooter>
+          <Button variant="outline" disabled={busy} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button className="bg-red-600 text-white hover:bg-red-500" disabled={busy} onClick={() => void end()}>
+            {busy && <Loader2 className="animate-spin" />} End class
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** Ends this sitting as a part and schedules the next one, for the same students. */
-function ContinueLaterDialog({ live, onClose }: { live: LiveRow; onClose: () => void }) {
+function ContinueLaterDialog({ live, board, onClose }: { live: LiveRow; board: BoardSave | null; onClose: () => void }) {
   const actions = useLiveActions();
   const router = useRouter();
   const [initial] = useState(() => new Date(Date.now() + 24 * 3600_000));
@@ -467,10 +512,14 @@ function ContinueLaterDialog({ live, onClose }: { live: LiveRow; onClose: () => 
   const [time, setTime] = useState(`${pad(new Date(live.scheduled_at).getHours())}:${pad(new Date(live.scheduled_at).getMinutes())}`);
   const [length, setLength] = useState(live.duration_minutes);
   const [busy, setBusy] = useState(false);
+  const [keep, setKeep] = useState(true);
+  const saved = useRef(false);
   const submit = async () => {
     const at = new Date(`${date}T${time}`);
     if (Number.isNaN(at.getTime()) || at.getTime() < Date.now()) return toast.error("Pick a time in the future");
     setBusy(true);
+    if (!saved.current) await board?.save(keep);
+    saved.current = true;
     try {
       await actions.continueLater(live.id, at.toISOString(), length);
       toast.success("The next part is scheduled", { description: "Students have been told when it is." });
@@ -498,6 +547,7 @@ function ContinueLaterDialog({ live, onClose }: { live: LiveRow; onClose: () => 
             <Input id="cll" type="number" min={10} max={360} step={5} value={length} onChange={(e) => setLength(Number(e.target.value) || 0)} />
           </Field>
         </div>
+        <KeepChart board={board} keep={keep} onKeep={setKeep} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Cancel

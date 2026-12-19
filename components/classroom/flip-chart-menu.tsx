@@ -12,7 +12,18 @@ import { useStore } from "@/lib/store";
 import { fmtAgo } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 import { pageHasContent } from "@/lib/board";
-import type { BoardPage, FlipChart } from "@/lib/types";
+import type { BoardPage } from "@/lib/types";
+
+/** A saved flip chart to choose from. */
+export interface FlipChartChoice {
+  id: string;
+  title: string;
+  pageCount: number;
+  subject: string | null;
+  updatedAt: string;
+  /** Its first page, for a thumbnail. */
+  thumb: BoardPage | null;
+}
 
 export interface FlipChartActions {
   /** The saved flip chart this board came from, if any. */
@@ -20,7 +31,9 @@ export interface FlipChartActions {
   pages: BoardPage[];
   defaultTitle: string;
   onSave: (title: string, asNew: boolean) => void;
-  onOpen: (chart: FlipChart, opts: { replace: boolean; keepPrivate: boolean }) => void;
+  /** Saved flip charts to choose from; left out, the demo's own are listed. */
+  charts?: FlipChartChoice[];
+  onOpen: (chart: FlipChartChoice, opts: { replace: boolean; keepPrivate: boolean }) => void;
   onAddToCourse: () => void;
   onDownloadPdf: () => void;
 }
@@ -107,7 +120,12 @@ function OpenDialog({ actions, onClose }: { actions: FlipChartActions; onClose: 
   const userId = useStore((s) => s.userId);
   const all = useStore((s) => s.flipCharts);
   const subjects = useStore((s) => s.subjects);
-  const charts = all.filter((f) => f.ownerUserId === userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const charts: FlipChartChoice[] =
+    actions.charts ??
+    all
+      .filter((f) => f.ownerUserId === userId)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((f) => ({ id: f.id, title: f.title, pageCount: f.pages.length, subject: subjects.find((x) => x.id === f.subjectId)?.name ?? null, updatedAt: f.updatedAt, thumb: f.pages[0] ?? null }));
   const [picked, setPicked] = useState<string | null>(charts[0]?.id ?? null);
   const boardHasContent = actions.pages.some(pageHasContent);
   const [replace, setReplace] = useState(!boardHasContent);
@@ -127,12 +145,14 @@ function OpenDialog({ actions, onClose }: { actions: FlipChartActions; onClose: 
             {charts.map((c) => (
               <button key={c.id} type="button" onClick={() => setPicked(c.id)} className={cn("flex items-center gap-3 rounded-lg border p-2 text-left transition-colors", picked === c.id ? "border-primary bg-primary/5 ring-2 ring-primary/30" : "hover:bg-muted")} aria-pressed={picked === c.id}>
                 <div className="w-24 shrink-0 overflow-hidden rounded border">
-                  <PageThumb strokes={c.pages[0]?.strokes ?? []} background={c.pages[0]?.background} />
+                  <PageThumb strokes={c.thumb?.strokes ?? []} background={c.thumb?.background} />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{c.title}</p>
+                  <p className="truncate font-medium" data-no-translate>
+                    {c.title}
+                  </p>
                   <p className="text-xs text-muted-foreground">
-                    {c.pages.length} page{c.pages.length === 1 ? "" : "s"} · {subjects.find((x) => x.id === c.subjectId)?.name ?? "No subject"}
+                    {c.pageCount} page{c.pageCount === 1 ? "" : "s"} · {c.subject ?? "No subject"}
                   </p>
                   <p className="text-xs text-muted-foreground">Saved {fmtAgo(c.updatedAt)}</p>
                 </div>

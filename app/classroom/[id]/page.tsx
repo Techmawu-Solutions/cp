@@ -663,7 +663,9 @@ function Room({ liveId }: { liveId: string }) {
       const saved = saveChart(title, asNew);
       if (saved) toast.success(`Saved “${saved.title}”`, { description: `${saved.pages.length} page${saved.pages.length === 1 ? "" : "s"} in Live Classes → Flip charts, ready to open in any class.` });
     },
-    onOpen: (chart, opts) => {
+    onOpen: (choice, opts) => {
+      const chart = useStore.getState().flipCharts.find((c) => c.id === choice.id);
+      if (!chart) return;
       stage.loadPages(chart.pages, { ...opts, chart: { id: chart.id, title: chart.title } });
       toast.success(`Opened “${chart.title}”`, { description: opts.replace ? "Students see its first page." : opts.keepPrivate ? "Its pages are private — show a page when you're ready." : "Its pages follow the page you're on." });
     },

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/page-header";
 import { UrlTabs } from "@/components/common/url-tabs";
 import { FlipChartLibrary } from "@/components/classroom/flip-chart-library";
+import { ApiFlipChartLibrary } from "@/components/live/api-flip-charts";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { LiveAttendanceTable, LiveSessionsTable, RecordingsGrid } from "@/components/classroom/live-tables";
 import { ScheduleLiveDialog } from "@/components/classroom/schedule-live-dialog";
@@ -31,8 +32,8 @@ function ApiTeacherLivePage() {
       <PageHeader title="Live Classes" description="Schedule, start and review your virtual classes." />
       <SessionBanner />
       <Suspense>
-        <UrlTabs tabs={[{ value: "sessions", label: "Sessions" }, ...(canRecordings ? [{ value: "recordings", label: "Recordings" }] : []), { value: "reports", label: "Reports" }]}>
-          {(tab) => (tab === "recordings" && canRecordings ? <ApiRecordingsGrid /> : tab === "reports" ? <ApiLiveReports /> : <ApiLiveClasses />)}
+        <UrlTabs tabs={[{ value: "sessions", label: "Sessions" }, ...(canRecordings ? [{ value: "recordings", label: "Recordings" }] : []), { value: "reports", label: "Reports" }, { value: "flipcharts", label: "Flip charts" }]}>
+          {(tab) => (tab === "recordings" && canRecordings ? <ApiRecordingsGrid /> : tab === "reports" ? <ApiLiveReports /> : tab === "flipcharts" ? <ApiFlipChartLibrary /> : <ApiLiveClasses />)}
         </UrlTabs>
       </Suspense>
     </>

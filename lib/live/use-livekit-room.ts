@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Participant, RemoteTrack, Room, Track, TrackPublication } from "livekit-client";
+import type { LocalVideoTrack, Participant, RemoteTrack, Room, Track, TrackPublication } from "livekit-client";
+import { backgroundProcessor } from "@/lib/live/background-processor";
+import { NO_BACKGROUND, type BackgroundChoice } from "@/lib/virtual-background";
 
 /**
  * A live class's video room on LiveKit (cp spec sections 31 and 32, cpback
@@ -76,6 +78,8 @@ const PACKET_LIMIT = 14_000;
 export interface RoomChoice {
   mic: boolean;
   camera: boolean;
+  /** The camera background to start with (spec section 32): the teacher's last one. */
+  background?: BackgroundChoice;
 }
 
 export function useLiveKitRoom(url: string | null, token: string | null, choice: RoomChoice) {
@@ -90,6 +94,24 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
   const [error, setError] = useState<string | null>(null);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const choiceRef = useRef(choice);
+  // The camera background (spec section 32), put back on the camera whenever it starts.
+  const backgroundRef = useRef<BackgroundChoice>(NO_BACKGROUND);
+  /** Puts the chosen background on the published camera, or takes it off. Answers with what went wrong, if anything. */
+  const applyBackground = useCallback(async (room: Room, cameraSource: Track.Source): Promise<string | null> => {
+    const track = room.localParticipant.getTrackPublication(cameraSource)?.track as LocalVideoTrack | undefined;
+    if (!track) return null;
+    const choice = backgroundRef.current;
+    try {
+      if (choice.kind === "none") {
+        if (track.getProcessor()) await track.stopProcessor();
+      } else await track.setProcessor(backgroundProcessor(choice));
+      return null;
+    } catch {
+      backgroundRef.current = NO_BACKGROUND;
+      await track.stopProcessor().catch(() => undefined);
+      return "Background effects couldn't start on this device. Your normal camera is shown.";
+    }
+  }, []);
   // Other parts of the class (the stage, polls) listen for their own topics.
   const listeners = useRef(new Map<string, Set<DataListener>>());
   const dispatch = useCallback((topic: string, text: string, from: Sender) => listeners.current.get(topic)?.forEach((fn) => fn(text, from)), []);
@@ -181,10 +203,17 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
         const allowed = r.localParticipant.permissions;
         const sources = allowed?.canPublishSources ?? [];
         const may = (s: number) => !!allowed?.canPublish && (sources.length === 0 || sources.includes(s));
-        const { mic, camera } = choiceRef.current;
+        const { mic, camera, background } = choiceRef.current;
+        backgroundRef.current = background ?? NO_BACKGROUND;
         // TrackSource: 1 camera, 2 microphone.
         if (mic && may(2)) await r.localParticipant.setMicrophoneEnabled(true).catch(() => setError("Your microphone couldn't start. Check the browser's permission."));
-        if (camera && may(1)) await r.localParticipant.setCameraEnabled(true).catch(() => setError("Your camera couldn't start. Check the browser's permission."));
+        if (camera && may(1)) {
+          await r.localParticipant.setCameraEnabled(true).catch(() => setError("Your camera couldn't start. Check the browser's permission."));
+          if (backgroundRef.current.kind !== "none") {
+            const failed = await applyBackground(r, LK.Track.Source.Camera);
+            if (failed) setError(failed);
+          }
+        }
         bump();
       } catch {
         if (alive) setState("failed");
@@ -195,7 +224,7 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
       void current?.disconnect();
       setConn(null);
     };
-  }, [url, token, bump, dispatch]);
+  }, [url, token, bump, dispatch, applyBackground]);
 
   // Reactions fade after a few seconds.
   useEffect(() => {
@@ -312,7 +341,26 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
     toggleCamera: async () => {
       if (!r) return;
       await r.localParticipant.setCameraEnabled(!r.localParticipant.isCameraEnabled).catch(() => setError("Your camera couldn't start. Check the browser's permission."));
+      // A camera started for the first time has no background yet.
+      const cam = r.localParticipant.getTrackPublication(LK!.Track.Source.Camera)?.track as LocalVideoTrack | undefined;
+      if (cam && !cam.getProcessor() && backgroundRef.current.kind !== "none") {
+        const failed = await applyBackground(r, LK!.Track.Source.Camera);
+        if (failed) setError(failed);
+      }
       bump();
+    },
+    /** The camera background (spec section 32): kept for when the camera starts, applied now if it's on. */
+    setBackground: async (choice: BackgroundChoice): Promise<string | null> => {
+      backgroundRef.current = choice;
+      if (!r || !LK) return null;
+      const failed = await applyBackground(r, LK.Track.Source.Camera);
+      bump();
+      return failed;
+    },
+    /** What the camera is sending now (with its background), for a preview. */
+    cameraPreview: (): MediaStream | null => {
+      const t = r && LK ? r.localParticipant.getTrackPublication(LK.Track.Source.Camera)?.track?.mediaStreamTrack : undefined;
+      return t ? new MediaStream([t]) : null;
     },
     /** Shares a screen, window or tab with its sound where the browser allows it (spec section 32.1). */
     toggleScreen: async () => {

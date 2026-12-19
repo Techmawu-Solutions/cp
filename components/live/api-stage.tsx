@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,11 +9,16 @@ import { SharedVideoStage } from "@/components/classroom/shared-video";
 import { PlayVideoDialog } from "@/components/classroom/play-video-dialog";
 import { DocImportDialog, type CourseFile } from "@/components/classroom/doc-import-dialog";
 import { PollPanel } from "@/components/classroom/poll-panel";
+import { downloadFlipChartPdf, flipChartImages } from "@/components/classroom/flip-chart-files";
+import type { FlipChartActions } from "@/components/classroom/flip-chart-menu";
+import { refused } from "@/components/live/api-live";
 import { BreakoutChooser, BreakoutOverview, BreakoutRoomBar, BreakoutSetup, type Member } from "@/components/classroom/breakout";
 import { canDraw, roomOf, useStageSync, visiblePageId, type Breakout } from "@/components/classroom/stage-sync";
 import type { Poll } from "@/components/classroom/use-classroom";
 import { api, unwrap } from "@/lib/api/client";
 import { useApiCourse } from "@/lib/api/courses";
+import { thumbPage, titledPages, useFlipChartActions, useFlipCharts } from "@/lib/api/flip-charts";
+import { pageHasContent } from "@/lib/board";
 import { useLiveActions, type LiveRow } from "@/lib/api/live";
 import { scope } from "@/lib/api/workspace";
 import { liveKitStageTransport } from "@/lib/live/stage-transport";
@@ -23,7 +28,7 @@ import { expectedPosition, videoAt, type SharedVideo } from "@/lib/shared-video"
 import { useScope } from "@/lib/session";
 import { useNow } from "@/lib/use-now";
 import { uid } from "@/lib/helpers";
-import type { PageBackground } from "@/lib/types";
+import type { BoardPage, PageBackground } from "@/lib/types";
 
 /**
  * The class's main stage on the platform's video service (cp spec section 32,
@@ -103,6 +108,8 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
   const stage = useStageSync({ liveId: live.id, selfId: me, isHost: host, transport });
   const polls = useLivePolls(room, host);
   const actions = useLiveActions();
+  const savedCharts = useFlipCharts(host);
+  const chartActions = useFlipChartActions();
   const now = useNow(1000);
 
   const whiteboard = stage.state.mode === "whiteboard";
@@ -154,7 +161,18 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
     } catch {
       /* the round still ended; it just won't show on the class report */
     }
-    toast.success("Everyone is back in the main room");
+    // Each group's whiteboard goes to the course, as in the demo (spec section 32).
+    const withBoards = bo.rooms.filter((r) => (bo.boards[r.id]?.length ?? 0) > 0);
+    let saved = 0;
+    if (withBoards.length) {
+      try {
+        const images = await flipChartImages(withBoards.map((r) => ({ id: r.id, strokes: bo.boards[r.id]! })));
+        saved = await chartActions.addToCourse(live.course.id, withBoards.map((r, i) => ({ title: `${r.name} whiteboard — ${live.title}`, image: images[i]! })), `From the live class on ${today()}.`);
+      } catch {
+        toast.error("The group whiteboards couldn't be saved to the course.");
+      }
+    }
+    toast.success("Everyone is back in the main room", { description: saved ? `${saved} group whiteboard${saved === 1 ? "" : "s"} saved to the course.` : undefined });
   };
   const boStatus = bo?.status;
   const boEnds = bo?.endsAt ? Date.parse(bo.endsAt) : null;
@@ -261,6 +279,74 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
     if (stage.state.pages.some((p) => p.strokes.length || p.background)) toast.message("Board hidden — your pages are kept", { description: "Tap Whiteboard to show them again." });
   };
 
+  // ---------------------------------------------------------------- flip charts (spec section 32)
+  const chartTitle = stage.state.chart?.title ?? live.title.replace(/\s*\(Part \d+\)$/, "");
+  const saveChart = async (title: string, asNew = false) => {
+    const saved = await chartActions.save({ id: asNew ? undefined : stage.state.chart?.id, title, liveId: live.id, pages: stage.state.pages });
+    stage.setChart({ id: saved.id, title: saved.title });
+    return saved;
+  };
+  const addPagesToCourse = async (pages: BoardPage[]) => {
+    const images = await flipChartImages(pages);
+    return chartActions.addToCourse(live.course.id, titledPages(`Whiteboard — ${chartTitle}`, images), `From the live class on ${today()}.`);
+  };
+  /** In a few steps with a toast that shows how far it got. */
+  const busy = async (loading: string, fallback: string, work: (id: string | number) => Promise<void>) => {
+    const id = toast.loading(loading);
+    try {
+      await work(id);
+    } catch (e) {
+      toast.dismiss(id);
+      refused(e, fallback);
+    }
+  };
+  const flipChart: FlipChartActions = {
+    chart: stage.state.chart ?? null,
+    pages: stage.state.pages,
+    defaultTitle: chartTitle,
+    charts: savedCharts.charts.map((c) => ({ id: c.id, title: c.title, pageCount: c.page_count, subject: c.subject?.name ?? null, updatedAt: c.updated_at ?? "", thumb: thumbPage(c.first_page) })),
+    onSave: (title, asNew) =>
+      void busy("Saving the flip chart…", "The flip chart couldn't be saved. Try again.", async (id) => {
+        const saved = await saveChart(title, asNew);
+        toast.success(`Saved “${saved.title}”`, { id, description: `${saved.page_count} page${saved.page_count === 1 ? "" : "s"} in Live Classes → Flip charts, ready to open in any class.` });
+      }),
+    onOpen: (choice, opts) =>
+      void busy(`Opening “${choice.title}”…`, "The flip chart couldn't be opened. Try again.", async (id) => {
+        const { chart, pages } = await chartActions.open(choice.id);
+        stage.loadPages(pages, { ...opts, chart: { id: chart.id, title: chart.title } });
+        toast.success(`Opened “${chart.title}”`, { id, description: opts.replace ? "Students see its first page." : opts.keepPrivate ? "Its pages are private — show a page when you're ready." : "Its pages follow the page you're on." });
+      }),
+    onAddToCourse: () =>
+      void busy("Adding the pages to the course…", "The pages couldn't be added to the course. Try again.", async (id) => {
+        const n = await addPagesToCourse(stage.state.pages);
+        if (n) toast.success(`${n} page${n === 1 ? "" : "s"} added to the course`, { id });
+        else toast.message("No pages were added", { id, description: "The course needs a section first." });
+      }),
+    onDownloadPdf: () =>
+      void busy("Making the PDF…", "The PDF couldn't be made. Try again.", async (id) => {
+        const n = await downloadFlipChartPdf(stage.state.pages, chartTitle);
+        toast.success(`Downloaded ${n} page${n === 1 ? "" : "s"} as PDF`, { id });
+      }),
+  };
+  /** At the end of class: the board's pages go to the course, and to its flip chart when the teacher keeps it. */
+  const saveBoard = async (keepChart: boolean) => {
+    if (!stage.state.pages.some(pageHasContent)) return;
+    if (keepChart) {
+      try {
+        const saved = await saveChart(chartTitle);
+        toast.success(`Flip chart “${saved.title}” saved`, { description: "Open it from the whiteboard in any class." });
+      } catch (e) {
+        refused(e, "The flip chart couldn't be saved.");
+      }
+    }
+    try {
+      const n = await addPagesToCourse(stage.state.pages);
+      if (n) toast.success("Whiteboard saved to the course", { description: `${n} page${n === 1 ? "" : "s"} added for students to look back at.` });
+    } catch (e) {
+      refused(e, "The whiteboard couldn't be saved to the course.");
+    }
+  };
+
   const board = activeRoom && bo ? (
     <Whiteboard label={`${activeRoom.name}'s whiteboard — everyone in the room can draw`} strokes={bo.boards[activeRoom.id] ?? []} selfId={me} canDraw onStroke={(st) => stage.drawStroke(st, activeRoom.id)} onUndo={() => stage.undo(activeRoom.id)} onRemove={(id) => stage.removeItem(id, activeRoom.id)} />
   ) : whiteboard ? (
@@ -297,6 +383,7 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
                 toast.message(id ? `Students now see page ${n}` : "Students follow your page again");
               },
               onClear: stage.clearPage,
+              flipChart,
               courseFiles: [],
               onImport: (backgrounds, keepPrivate) => {
                 stage.loadPages(
@@ -394,8 +481,22 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
     present,
     playVideo,
     stopVideo,
+    /** What the end of class saves: whether the board has pages, its flip chart, and the save itself. */
+    boardSave: { hasContent: stage.state.pages.some(pageHasContent), chartTitle: stage.state.chart?.title ?? null, save: saveBoard } satisfies BoardSave,
   };
 }
+
+/** What ending the class saves from the board, for the host's End class dialogs beside the room. */
+export interface BoardSave {
+  hasContent: boolean;
+  /** The flip chart the board was opened from, if any. */
+  chartTitle: string | null;
+  save: (keepChart: boolean) => Promise<void>;
+}
+
+export const BoardSaveContext = createContext<BoardSave | null>(null);
+
+const today = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export type ApiStage = ReturnType<typeof useApiStage>;
 
