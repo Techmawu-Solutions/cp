@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CalendarClock, CalendarPlus, ClipboardList, Radio, VideoOff, XCircle } from "lucide-react";
+import { BarChart3, CalendarClock, CalendarPlus, ClipboardList, Film, Loader2, Radio, VideoOff, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -197,10 +197,25 @@ export function ApiLiveClasses({ courseId }: { courseId?: string }) {
                       </Button>
                     )}
                     {(s === "scheduled" || s === "due") && change}
+                    {s === "ended" && l.recording?.status === "ready" && (
+                      <LinkButton size="sm" variant="outline" href={`/recordings/${l.recording.id}`}>
+                        <Film /> Recording
+                      </LinkButton>
+                    )}
+                    {s === "ended" && l.recording?.status === "processing" && (
+                      <span className="inline-flex items-center gap-1.5 self-center text-xs text-muted-foreground">
+                        <Loader2 className="size-3.5 animate-spin" /> Processing recording
+                      </span>
+                    )}
                     {l.my_role !== "member" && (s === "live" || s === "ended") && (
                       <Button size="sm" variant="outline" onClick={() => setRegister(l)}>
                         <ClipboardList /> Attendance
                       </Button>
+                    )}
+                    {l.my_role !== "member" && s === "ended" && (
+                      <LinkButton size="sm" variant="ghost" href={`/live-report/${l.id}`}>
+                        <BarChart3 /> Report
+                      </LinkButton>
                     )}
                   </div>
                 );

@@ -5199,5 +5199,15 @@
 "Your camera couldn't start. Check the browser's permission.":"Tu cámara no pudo iniciarse. Revisa el permiso del navegador.",
 "Your connection dropped. Reconnecting…":"Se cortó tu conexión. Reconectando…",
 "Your microphone couldn't start. Check the browser's permission.":"Tu micrófono no pudo iniciarse. Revisa el permiso del navegador.",
-"In the class ({0})":"En la clase ({0})"
+"In the class ({0})":"En la clase ({0})",
+"Breaks":"Descansos",
+"No recording matches your search.":"Ninguna grabación coincide con su búsqueda.",
+"Only the class's teacher and school staff see its report.":"Solo el docente de la clase y el personal de la escuela ven su informe.",
+"Parts of this lesson":"Partes de esta lección",
+"Processing recording":"Procesando la grabación",
+"Recorded":"Grabado el",
+"Recording isn't set up on this platform yet, so live classes aren't recorded.":"La grabación aún no está configurada en esta plataforma, así que las clases en vivo no se graban.",
+"The recording couldn't be opened":"No se pudo abrir la grabación",
+"Try again in a moment.":"Vuelva a intentarlo en un momento.",
+"Views":"Visualizaciones"
 }

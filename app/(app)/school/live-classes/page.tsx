@@ -1,6 +1,8 @@
 "use client";
 
 import { ApiLiveClasses } from "@/components/live/api-live";
+import { ApiRecordingsGrid } from "@/components/live/api-recordings";
+import { ApiLiveReports } from "@/components/live/api-reports";
 import { usesApi } from "@/lib/api/mode";
 import { Suspense, useState } from "react";
 import { CalendarPlus } from "lucide-react";
@@ -19,13 +21,19 @@ export default function SchoolLivePage() {
   return usesApi("school") ? <ApiSchoolLivePage /> : <DemoSchoolLivePage />;
 }
 
-/** On the server (cpback Phase 6a): the classes from the server; recordings and reports come later. */
+/** On the server (cpback Phase 6): every class, the recordings and the delivery and attendance reports. */
 function ApiSchoolLivePage() {
+  const me = useCurrentUser();
+  const canRecordings = !!me?.can("live_classes.recordings");
   return (
     <RequirePermission perm="live_classes.view">
       <PageHeader title="Live Classes" description="Every live class at the school: schedule, observe and check attendance." />
       <SessionBanner />
-      <ApiLiveClasses />
+      <Suspense>
+        <UrlTabs tabs={[{ value: "sessions", label: "Sessions" }, ...(canRecordings ? [{ value: "recordings", label: "Recordings" }] : []), { value: "reports", label: "Reports" }]}>
+          {(tab) => (tab === "recordings" && canRecordings ? <ApiRecordingsGrid /> : tab === "reports" ? <ApiLiveReports /> : <ApiLiveClasses />)}
+        </UrlTabs>
+      </Suspense>
     </RequirePermission>
   );
 }

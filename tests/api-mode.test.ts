@@ -57,7 +57,7 @@ describe("which pages run on the server", () => {
 
   test("live classes, their lobby, room and end, once the school's pages have moved", () => {
     const school = parseDataSource("api:school");
-    for (const path of ["/school/live-classes", "/teacher/live", "/student/live", "/classroom/TGl2ZVNlc3Npb246MQ", "/classroom/TGl2ZVNlc3Npb246MQ/lobby", "/classroom/TGl2ZVNlc3Npb246MQ/ended"]) {
+    for (const path of ["/school/live-classes", "/teacher/live", "/student/live", "/classroom/TGl2ZVNlc3Npb246MQ", "/classroom/TGl2ZVNlc3Npb246MQ/lobby", "/classroom/TGl2ZVNlc3Npb246MQ/ended", "/recordings/UmVjb3JkaW5nOjE", "/live-report/TGl2ZVNlc3Npb246MQ"]) {
       assert.ok(pageOnServer(path, school), path);
       assert.ok(!pageOnServer(path, schools), path);
     }

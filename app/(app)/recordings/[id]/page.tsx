@@ -11,12 +11,19 @@ import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
 import { VideoPlayer } from "@/components/media/video-player";
 import { useStore } from "@/lib/store";
+import { usesApi } from "@/lib/api/mode";
+import { ApiRecordingView } from "@/components/live/api-recordings";
 import { useCurrentUser } from "@/lib/session";
 import { useCanDownloadRecording } from "@/lib/recording-access";
 import { fmtDateLong, fmtDuration, fmtTime } from "@/lib/helpers";
 
-/** Recording player (spec section 34) — picture-in-picture supported. */
+/** Recording player (spec section 34) — picture-in-picture supported. On the server, the recording plays from a signed address. */
 export default function RecordingPage() {
+  const { id } = useParams<{ id: string }>();
+  return usesApi("school") ? <ApiRecordingView id={id} /> : <DemoRecordingPage />;
+}
+
+function DemoRecordingPage() {
   const { id } = useParams<{ id: string }>();
   const db = useStore();
   const me = useCurrentUser();

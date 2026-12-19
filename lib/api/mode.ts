@@ -68,6 +68,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
   if (areas.has("school") && /^\/forums(\/[^/]+(\/[^/]+)?)?$/.test(path)) return true;
   // A live class's lobby, room and end (spec sections 32 and 33): the server decides who may come in.
   if (areas.has("school") && /^\/classroom\/[^/]+(\/(lobby|ended))?$/.test(path)) return true;
+  // A class recording (spec section 34) and one class's report (section 40.1).
+  if (areas.has("school") && /^\/(recordings|live-report)\/[^/]+$/.test(path)) return true;
   // Announcements (spec section 41) and the school calendar (section 42): everyone at the school.
   if (areas.has("school") && (path === "/announcements" || path === "/calendar")) return true;
   if (areas.has("schools")) {

@@ -2386,6 +2386,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/live-classes/{live}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET live-classes/{live}/report: one class's times, parts, breaks and each student's time in the room */
+        get: operations["liveReport.forClass"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/live-reports/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET live-reports/teachers: each teacher's delivery in the period (`week`, `month`, `term` or `year`; default `term`) */
+        get: operations["liveReport.teachers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/live-reports/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET live-reports/students: each student's live class attendance in the period. `class_id` narrows it to one class */
+        get: operations["liveReport.students"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -3579,6 +3630,57 @@ export interface paths {
         get: operations["push.log"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET recordings: the session's recordings the reader may watch, newest first. `course_id` narrows it to one course */
+        get: operations["recording.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recordings/{recording}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET recordings/{recording}: one recording */
+        get: operations["recording.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recordings/{recording}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST recordings/{recording}/open: addresses to play it from (and to download it, when the reader may), good for the recording's length and a margin. Counts a view */
+        post: operations["recording.open"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11935,10 +12037,15 @@ export interface operations {
                             can_change: boolean;
                             can_start: boolean;
                             can_end: boolean;
+                            recording: {
+                                id: string;
+                                status: string;
+                            } | null;
                         }[];
                         meta: {
                             now: string;
                             video_ready: boolean;
+                            recording_on: boolean;
                         };
                     };
                 };
@@ -12040,10 +12147,15 @@ export interface operations {
                             can_change: boolean;
                             can_start: boolean;
                             can_end: boolean;
+                            recording: {
+                                id: string;
+                                status: string;
+                            } | null;
                         };
                         meta: {
                             now: string;
                             video_ready: boolean;
+                            recording_on: boolean;
                         };
                     };
                 };
@@ -12564,6 +12676,153 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "liveReport.forClass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The live ID */
+                live: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            scheduled_at: string;
+                            started_at: string | null;
+                            ended_at: string | null;
+                            planned_minutes: number;
+                            minutes_taught: number;
+                            late_start_minutes: number | null;
+                            parts: {
+                                id: string;
+                                part: number;
+                                title: string;
+                                status: string;
+                                scheduled_at: string;
+                            }[];
+                            breaks: {
+                                from: string;
+                                to: string;
+                            }[];
+                            students: {
+                                id: string;
+                                name: string;
+                                status: string;
+                                minutes: number;
+                                stretches: {
+                                    from: string;
+                                    to: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "liveReport.teachers": {
+        parameters: {
+            query?: {
+                period?: "week" | "month" | "term" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            teacher: {
+                                id: string;
+                                name: string;
+                            };
+                            due: number;
+                            held: number;
+                            not_held: number;
+                            cancelled: number;
+                            delivery_rate: number | null;
+                            on_time_rate: number | null;
+                            average_late_minutes: number | null;
+                            minutes_taught: number;
+                            minutes_planned: number;
+                            attendance_rate: number | null;
+                        }[];
+                        meta: {
+                            period: string;
+                            from: string;
+                            to: string;
+                            on_time_minutes: number;
+                            trend: {
+                                week: string;
+                                held: number;
+                                not_held: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "liveReport.students": {
+        parameters: {
+            query?: {
+                period?: "week" | "month" | "term" | "year";
+                class_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            student: {
+                                id: string;
+                                name: string;
+                                student_number: string;
+                            };
+                            expected: number;
+                            attended: number;
+                            late: number;
+                            attendance_rate: number | null;
+                            minutes: number;
+                            average_minutes: number | null;
+                            average_share: number | null;
+                            minutes_per_week: number;
+                        }[];
+                        meta: {
+                            period: string;
+                            from: string;
+                            to: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     me: {
@@ -15346,6 +15605,141 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "recording.index": {
+        parameters: {
+            query?: {
+                course_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            live_class_id: string;
+                            course: {
+                                id: string;
+                                title: string;
+                            };
+                            subject: {
+                                name: string;
+                                code: string;
+                                color: string;
+                            };
+                            class: string;
+                            teacher: string;
+                            recorded_on: string;
+                            duration_seconds: number;
+                            size_mb: number;
+                            status: string;
+                            views: number;
+                            can_download: boolean;
+                        }[];
+                        meta: {
+                            recording_on: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "recording.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The recording ID */
+                recording: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            live_class_id: string;
+                            course: {
+                                id: string;
+                                title: string;
+                            };
+                            subject: {
+                                name: string;
+                                code: string;
+                                color: string;
+                            };
+                            class: string;
+                            teacher: string;
+                            recorded_on: string;
+                            duration_seconds: number;
+                            size_mb: number;
+                            status: string;
+                            views: number;
+                            can_download: boolean;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "recording.open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The recording ID */
+                recording: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            play: string;
+                            download: string | null;
+                            until: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "reportCard.index": {

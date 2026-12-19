@@ -14,6 +14,7 @@ import { AssessmentsTable } from "@/components/assessment/assessments-table";
 import { ApiGradebook } from "@/components/assessment/api-gradebook";
 import { CourseAnnouncements } from "@/components/announcements/announcements";
 import { ApiLiveClasses } from "@/components/live/api-live";
+import { CourseRecordings } from "@/components/live/api-recordings";
 import { ApiError } from "@/lib/api/client";
 import { useApiLearnCourse } from "@/lib/api/learn";
 import { useApiCourseSource } from "@/lib/sources/courses";
@@ -76,7 +77,10 @@ export function ApiCourseWorkspace({ courseId, base }: { courseId: string; base:
         >
           {(tab) =>
             tab === "live" && me?.can("live_classes.view") ? (
-              <ApiLiveClasses courseId={course.id} />
+              <>
+                <ApiLiveClasses courseId={course.id} />
+                <CourseRecordings courseId={course.id} />
+              </>
             ) : tab === "announcements" ? (
               <CourseAnnouncements courseId={course.id} courseTitle={course.title} />
             ) : tab === "grades" && me?.can("assessments.view") ? (

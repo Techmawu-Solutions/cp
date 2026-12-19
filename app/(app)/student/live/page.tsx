@@ -1,6 +1,9 @@
 "use client";
 
 import { ApiLiveClasses } from "@/components/live/api-live";
+import { ApiRecordingsGrid } from "@/components/live/api-recordings";
+import { ApiStudentLiveSummary } from "@/components/live/api-reports";
+import { useCurrentUser } from "@/lib/session";
 import { usesApi } from "@/lib/api/mode";
 import { Suspense } from "react";
 import { Radio } from "lucide-react";
@@ -22,13 +25,20 @@ export default function StudentLivePage() {
   return usesApi("school") ? <ApiStudentLivePage /> : <DemoStudentLivePage />;
 }
 
-/** On the server (cpback Phase 6a): the classes from the server; recordings and reports come later. */
+/** On the server (cpback Phase 6): the classes, the student's own attendance and the class recordings. */
 function ApiStudentLivePage() {
+  const me = useCurrentUser();
+  const canRecordings = !!me?.can("live_classes.recordings");
   return (
     <>
       <PageHeader title="Live Classes" description="Join your virtual classes." />
       <SessionBanner />
-      <ApiLiveClasses />
+      <ApiStudentLiveSummary />
+      <Suspense>
+        <UrlTabs tabs={[{ value: "sessions", label: "Sessions" }, ...(canRecordings ? [{ value: "recordings", label: "Recordings" }] : [])]}>
+          {(tab) => (tab === "recordings" && canRecordings ? <ApiRecordingsGrid /> : <ApiLiveClasses />)}
+        </UrlTabs>
+      </Suspense>
     </>
   );
 }

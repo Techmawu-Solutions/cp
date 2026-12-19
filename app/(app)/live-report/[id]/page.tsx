@@ -17,6 +17,8 @@ import { DataTable } from "@/components/tables/data-table";
 import { ExportButton } from "@/components/tables/export-button";
 import { OutcomeBadge } from "@/components/classroom/live-reports";
 import { useStore } from "@/lib/store";
+import { usesApi } from "@/lib/api/mode";
+import { ApiClassReportPage } from "@/components/live/api-reports";
 import { useCurrentUser, useMyTeacher } from "@/lib/session";
 import { useNow } from "@/lib/use-now";
 import { fmtDateLong, fmtTime } from "@/lib/helpers";
@@ -26,6 +28,10 @@ import { cn } from "@/lib/utils";
 
 /** One live class: was it held, when it started and ended, and each student's time in the room (spec section 40). */
 export default function LiveReportPage() {
+  return usesApi("school") ? <ApiClassReportPage /> : <DemoLiveReportPage />;
+}
+
+function DemoLiveReportPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const now = useNow();
