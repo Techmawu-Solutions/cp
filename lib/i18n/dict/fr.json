@@ -4833,5 +4833,6 @@
 "An invitation was sent to {0}.":"Une invitation a été envoyée à {0}.",
 "Nothing matches these filters.":"Rien ne correspond à ces filtres.",
 "Nothing recorded":"Rien d'enregistré",
-"Nothing recorded yet":"Rien d'enregistré pour l'instant"
+"Nothing recorded yet":"Rien d'enregistré pour l'instant",
+"The platform is being worked on. Some things may not work for a while.":"La plateforme est en maintenance. Certaines fonctions peuvent ne pas marcher pendant un moment."
 }

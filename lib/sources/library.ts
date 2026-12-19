@@ -17,6 +17,7 @@ import { loadState, READY, type LoadState } from "@/lib/sources/load";
 import { useCurrentUser } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { ID, LibraryMaterial, LibraryTopic } from "@/lib/types";
+import { usePlatformInfo } from "@/lib/sources/platform";
 
 /*
  * The Super Administrator's Learning Materials page (spec section 25.3): the
@@ -127,6 +128,7 @@ function useDemoLibrary(_countryId: ID | null, subject: ID, level: string): Libr
 const KEY = "library";
 
 function useApiLibrary(countryId: ID | null, subject: ID, level: string): LibrarySource {
+  const { maxUploadMb } = usePlatformInfo();
   const client = useQueryClient();
   const catalogue = usePlatformCatalogue(countryId);
   const countries = useApiCountries();
@@ -184,7 +186,7 @@ function useApiLibrary(countryId: ID | null, subject: ID, level: string): Librar
       materialsOf,
       reach: list.data?.reach ?? { schools: 0, classes: 0, students: 0 },
       coverage: (coverage.data ?? []).map((r) => ({ subjectId: r.catalogue_subject.id, subjectName: r.catalogue_subject.name, countryId: cpCountry(r.catalogue_subject.country_id), level: r.level_code, n: r.materials })),
-      maxUploadMb: null,
+      maxUploadMb,
       saveTopic: async (existing, v) => {
         const draft = { title: v.title, description: v.description || null, published: v.published };
         if (existing) await unwrap(api.PATCH("/v1/platform/library/topics/{libraryTopic}", { params: { path: { libraryTopic: existing.id } }, body: draft }));
@@ -238,5 +240,5 @@ function useApiLibrary(countryId: ID | null, subject: ID, level: string): Librar
         await refresh();
       },
     };
-  }, [list, coverage, catalogue.subjects, countries.data, picked, client, subject, level]);
+  }, [list, coverage, catalogue.subjects, countries.data, picked, client, subject, level, maxUploadMb]);
 }

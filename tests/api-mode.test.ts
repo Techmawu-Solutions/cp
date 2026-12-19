@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import { API_MODE, pageOnServer, parseDataSource } from "@/lib/api/mode";
 import { apiCodes, apiPlace, cpPlace, formErrors, toSchool, type ApiCountry, type ApiSchool } from "@/lib/api/schools";
 import { currentUserFrom, type Me } from "@/lib/api/identity";
+import { fromApi, toPatch } from "@/lib/api/platform-settings";
 import { ApiError, toApiError } from "@/lib/api/client";
 import { scope, sessionsOf } from "@/lib/api/workspace";
 import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
@@ -76,7 +77,7 @@ describe("which pages run on the server", () => {
   });
 
   test("users, roles, permissions and the audit log run on the server with the schools; a school's audit log with its area", () => {
-    for (const path of ["/super-admin/users", "/super-admin/administrators", "/super-admin/country-administrators", "/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/audit-logs"]) {
+    for (const path of ["/super-admin/users", "/super-admin/administrators", "/super-admin/country-administrators", "/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/audit-logs", "/super-admin/settings"]) {
       assert.ok(pageOnServer(path, schools), path);
       assert.ok(!pageOnServer(path, identityOnly), path);
     }
@@ -205,6 +206,7 @@ describe("the signed-in account", () => {
     country_scope: { id: "Q291bnRyeTox", code: "GH", name: "Ghana" },
     workspaces: [],
     two_factor: { enabled: false, required: true },
+    platform: { name: "Katon360 Classroom", support_email: "info@techmawu.com", max_upload_mb: 200, maintenance_mode: false, mooc_recommendations: true },
   };
 
   test("reads like cp's current user, with the country as cp's own id", () => {
@@ -379,5 +381,20 @@ describe("the learning area on the server", () => {
     assert.equal(item.fileSize, 2048);
     assert.equal(item.body, undefined);
     assert.equal(toLearnItem("c1", { ...listed, type: "text", file: null }, 0, "Read this").body, "Read this");
+  });
+});
+
+describe("Platform Settings on the server", () => {
+  const saved = fromApi({ platform_name: "Katon360 Classroom", support_email: "info@techmawu.com", default_session_structure: "semester", allow_self_registration: false, maintenance_mode: false, max_upload_mb: 200, recording_retention_days: 365, mooc_recommendations: true, updated_at: null });
+
+  test("reads the server's names as cp's", () => {
+    assert.equal(saved.platformName, "Katon360 Classroom");
+    assert.equal(saved.defaultSessionStructure, "semester");
+    assert.equal(saved.maxUploadMb, 200);
+  });
+
+  test("sends only what changed, trimmed", () => {
+    assert.deepEqual(toPatch(saved, { ...saved }), {});
+    assert.deepEqual(toPatch(saved, { ...saved, platformName: " Katon360 Classroom ", maintenanceMode: true, maxUploadMb: 50 }), { platform_name: "Katon360 Classroom", maintenance_mode: true, max_upload_mb: 50 });
   });
 });

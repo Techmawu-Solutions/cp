@@ -14,8 +14,8 @@ import { ACTIVATION_DAYS } from "@/lib/activation";
 import { useSlipsSource, type IssuedSlips, type SlipTarget } from "@/lib/sources/slips";
 import { useRun } from "@/lib/use-run";
 import { fmtDate, plural } from "@/lib/helpers";
-import { useStore } from "@/lib/store";
 import type { ID } from "@/lib/types";
+import { usePlatformInfo } from "@/lib/sources/platform";
 
 /**
  * Sign-in slips (spec section 10.1): one-time codes for students who can't be
@@ -124,7 +124,7 @@ const SHOWN = 20;
 const activateUrl = () => `${window.location.origin}/activate`;
 
 function Slip({ slip, schoolName, expiresAt }: { slip: SignInSlip; schoolName: string; expiresAt: string }) {
-  const platform = useStore((s) => s.settings.platformName);
+  const platform = usePlatformInfo().name;
   // After the "#", so the code never reaches a server log.
   const link = `${activateUrl()}#${new URLSearchParams({ u: slip.username, c: slip.code })}`;
   return (

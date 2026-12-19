@@ -16,6 +16,7 @@ import { useCurrentUser, useMyStudent, useMyTeacher, useScope } from "@/lib/sess
 import { useStore } from "@/lib/store";
 import { subjectCode } from "@/lib/mooc";
 import type { ClassMaterial, ClassMaterialType, ID, Subject } from "@/lib/types";
+import { usePlatformInfo } from "@/lib/sources/platform";
 
 /*
  * Class materials (spec section 25.4): videos, documents and links for chosen
@@ -343,6 +344,7 @@ const body = (d: MaterialDraft, fileId: ID | null) => ({
 });
 
 function useApiSchoolMaterials(): SchoolMaterialsSource {
+  const { maxUploadMb } = usePlatformInfo();
   const client = useQueryClient();
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
@@ -364,7 +366,7 @@ function useApiSchoolMaterials(): SchoolMaterialsSource {
       materials: (data?.data ?? []).map((m) => fromApi(m as ApiMaterial)),
       classes: data?.classes ?? [],
       subjects: data?.subjects ?? [],
-      maxUploadMb: null,
+      maxUploadMb,
       save: async (existing, d, file, onProgress) => {
         const fileId = file ? await uploadFile(schoolId!, sessionId, file, onProgress) : null;
         if (existing) await unwrap(api.PATCH("/v1/class-materials/{classMaterial}", { params: { path: { classMaterial: existing.id } }, headers, body: body(d, fileId) }));
@@ -380,7 +382,7 @@ function useApiSchoolMaterials(): SchoolMaterialsSource {
         await refresh();
       },
     };
-  }, [list, client, schoolId, sessionId, editable]);
+  }, [list, client, schoolId, sessionId, editable, maxUploadMb]);
 }
 
 /** The server's id for one of cp's countries. */
@@ -393,6 +395,7 @@ function useServerCountry(countryId: ID): ID | undefined {
 const COUNTRY_KEY = "class-materials";
 
 function useApiCountryMaterials(countryId: ID): CountryMaterialsSource {
+  const { maxUploadMb } = usePlatformInfo();
   const client = useQueryClient();
   const country = useServerCountry(countryId);
   const list = useQuery({
@@ -414,7 +417,7 @@ function useApiCountryMaterials(countryId: ID): CountryMaterialsSource {
       materials: (list.data?.data ?? []).map((m) => fromApi(m as ApiMaterial)),
       subjects: list.data?.subjects ?? [],
       schools: schools.data ?? [],
-      maxUploadMb: null,
+      maxUploadMb,
       save: async (existing, d, file, onProgress) => {
         let fileId: ID | null = null;
         if (file) {
@@ -433,7 +436,7 @@ function useApiCountryMaterials(countryId: ID): CountryMaterialsSource {
         await refresh();
       },
     };
-  }, [list, schools, client, country]);
+  }, [list, schools, client, country, maxUploadMb]);
 }
 
 function useApiCountryClasses(countryId: ID, schoolIds: ID[]): { state: LoadState; classes: MaterialClass[] } {

@@ -10,8 +10,8 @@ import { LinkButton } from "@/components/common/link-button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useStudentData } from "@/lib/student";
-import { useStore } from "@/lib/store";
 import { MOOC_NAME, catalogueSubjectName, levelCode, moocCourseUrl, moocLessonUrl, recommendMooc, subjectCode, type MoocRecommendation } from "@/lib/mooc";
+import { usePlatformInfo } from "@/lib/sources/platform";
 
 /**
  * The student's Katon360 Classroom Open recommendations (spec section 49.2): their own
@@ -19,7 +19,7 @@ import { MOOC_NAME, catalogueSubjectName, levelCode, moocCourseUrl, moocLessonUr
  */
 export function useMoocRecommendations() {
   const s = useStudentData();
-  const enabled = useStore((st) => st.settings.moocRecommendations !== false);
+  const enabled = usePlatformInfo().moocRecommendations;
   const { d, student, courses, classId } = s;
   return useMemo(() => {
     const cls = d.byId.class.get(classId ?? "");

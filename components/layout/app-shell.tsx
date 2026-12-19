@@ -30,6 +30,7 @@ import { NotOnServer } from "@/components/api/not-on-server";
 import { requiredPermissions } from "@/lib/route-permissions";
 import { outsideCountry, platformWideFor } from "@/lib/country-scope";
 import { countryById } from "@/lib/data/geography";
+import { usePlatformInfo } from "@/lib/sources/platform";
 
 const PORTAL_PREFIX: [string, Portal][] = [
   ["/super-admin", "super-admin"],
@@ -60,6 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navigatingTo = useUi((s) => s.navigatingTo);
   const setNavigatingTo = useUi((s) => s.setNavigatingTo);
   const profileIncomplete = useProfileIncomplete();
+  const platform = usePlatformInfo();
   useEffect(() => {
     if (hydrated && !me) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [hydrated, me, pathname, router]);
@@ -99,6 +101,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // The list is for the Super Administrator's note, which isn't on the server yet; there the workspace only says that something is missing.
   const missing = school && !API_MODE && navPortal === "school" ? missingProfileFields(school) : [];
   const mustCompleteProfile = profileIncomplete && navPortal === "school" && me.roles.some((r) => r.key === "school_admin") && pathPortal !== null;
+  // Maintenance mode (Platform Settings, spec section 4) shows a banner to everyone but administrators.
+  const showMaintenance = platform.maintenanceMode && me.portal !== "super-admin" && !me.roles.some((r) => r.key === "school_admin");
 
   return (
     <div className="flex min-h-screen">
@@ -166,6 +170,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {showMaintenance && (
+            <p role="status" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
+              The platform is being worked on. Some things may not work for a while.
+            </p>
+          )}
           {canEnterSchool && API_MODE && profileIncomplete && (
             <p className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">This school&apos;s profile is incomplete. Its administrator will be asked to complete it on sign-in.</p>
           )}

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { useStore } from "@/lib/store";
+import { usePlatformInfo } from "@/lib/sources/platform";
 
 /** The platform name the wordmark spells out; a renamed platform shows its own name beside the emblem. */
 const WORDMARK_NAME = "Katon360 Classroom";
@@ -24,7 +24,7 @@ const PLATE = "rounded-xl bg-white text-katon-navy shadow-xs ring-1 ring-black/5
  * or the emblem alone where space is short.
  */
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
-  const name = useStore((s) => s.settings.platformName);
+  const name = usePlatformInfo().name;
   if (compact)
     return (
       <span role="img" aria-label={name} className={cn(PLATE, "flex size-10 shrink-0 items-center justify-center p-1", className)}>

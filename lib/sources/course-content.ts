@@ -19,6 +19,7 @@ import { useStore } from "@/lib/store";
 import type { ContentItem, ContentType, Course, CourseModule, ID, SectionLabel } from "@/lib/types";
 import { contentMeta } from "@/components/course/content-meta";
 import type { Visibility } from "@/components/course/publish-control";
+import { usePlatformInfo } from "@/lib/sources/platform";
 
 export interface SectionValues {
   title: string;
@@ -212,6 +213,7 @@ function useDemoCourseContentSource(course: Course): CourseContentSource {
 const visibilityBody = (v: Visibility) => ({ published: v.published, available_from: v.published ? (v.availableFrom ?? null) : null });
 
 function useApiCourseContentSource(course: Course): CourseContentSource {
+  const { maxUploadMb } = usePlatformInfo();
   // The course's own school: the Super Administrator adds SCORM packages from outside it (spec section 26.2).
   const here = useScope();
   const schoolId = course.schoolId || here.schoolId;
@@ -269,7 +271,7 @@ function useApiCourseContentSource(course: Course): CourseContentSource {
     questionsOn: (itemId) => counts.get(itemId) ?? 0,
     notifies: false,
     videoQuestions: true,
-    maxUploadMb: null,
+    maxUploadMb,
     setLabel: (label) => write(() => unwrap(api.PATCH("/v1/courses/{course}", { params: { path: { course: course.id } }, headers, body: { section_label: label } }))),
     saveSection: (section, v) => {
       const body = { title: v.title.trim(), description: v.description.trim() || null, ...visibilityBody(v.visibility) };

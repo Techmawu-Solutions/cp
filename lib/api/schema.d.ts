@@ -2139,6 +2139,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The settings as saved */
+        get: operations["platformSettings.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes any of the settings; leave out what stays the same */
+        patch: operations["platformSettings.update"];
+        trace?: never;
+    };
     "/v1/platform/users": {
         parameters: {
             query?: never;
@@ -4035,6 +4053,14 @@ export interface components {
             two_factor: {
                 enabled: boolean;
                 required: boolean;
+            };
+            /** @description Platform Settings every page needs (cp spec section 4): the name, support address, upload limit and the maintenance banner. */
+            platform: {
+                name: string;
+                support_email: string;
+                max_upload_mb: number;
+                maintenance_mode: boolean;
+                mooc_recommendations: boolean;
             };
         };
         /**
@@ -9834,6 +9860,84 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "platformSettings.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            platform_name: string;
+                            support_email: string;
+                            default_session_structure: string;
+                            allow_self_registration: boolean;
+                            maintenance_mode: boolean;
+                            max_upload_mb: number;
+                            recording_retention_days: number;
+                            mooc_recommendations: boolean;
+                            updated_at: string | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platformSettings.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    platform_name?: string;
+                    /** Format: email */
+                    support_email?: string;
+                    /** @enum {string} */
+                    default_session_structure?: "semester" | "term";
+                    allow_self_registration?: boolean;
+                    maintenance_mode?: boolean;
+                    max_upload_mb?: number;
+                    recording_retention_days?: number;
+                    mooc_recommendations?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            platform_name: string;
+                            support_email: string;
+                            default_session_structure: string;
+                            allow_self_registration: boolean;
+                            maintenance_mode: boolean;
+                            max_upload_mb: number;
+                            recording_retention_days: number;
+                            mooc_recommendations: boolean;
+                            updated_at: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "platformUser.index": {

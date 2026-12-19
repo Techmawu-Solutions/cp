@@ -28,6 +28,7 @@ import { useRun } from "@/lib/use-run";
 import { useStore } from "@/lib/store";
 import { acceptTransfer, cancelTransfer, findTransfer, reissueTransferCode, transferOf, transferOut, TRANSFER_DAYS, TRANSFER_TRIES } from "@/lib/transfers";
 import type { Student, StudentTransfer, TranscriptSession } from "@/lib/types";
+import { usePlatformInfo } from "@/lib/sources/platform";
 
 /**
  * Moving students (spec sections 22.5 and 22.6): to another class during the
@@ -284,7 +285,7 @@ function SlipView({ transfer, code, title, onClose }: { transfer: StudentTransfe
 function TransferSlip({ transfer, code }: { transfer: StudentTransfer; code: string }) {
   const student = useStore((s) => s.students.find((x) => x.id === transfer.fromStudentId));
   const from = useStore((s) => s.schools.find((x) => x.id === transfer.fromSchoolId));
-  const platform = useStore((s) => s.settings.platformName);
+  const platform = usePlatformInfo().name;
   return (
     <div className="break-inside-avoid rounded-lg border border-dashed bg-white p-4 text-slate-900">
       <p className="text-[11px] text-slate-600" data-no-translate>
