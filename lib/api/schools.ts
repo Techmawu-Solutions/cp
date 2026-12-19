@@ -133,8 +133,8 @@ export function useApiCountries() {
   });
 }
 
-/** Every school the viewer can reach, read a page (100) at a time. */
-export function useApiSchools() {
+/** Every school the viewer can reach, read a page (100) at a time. `wanted` false asks nothing (a school's own pages). */
+export function useApiSchools(wanted = true) {
   return useQuery({
     queryKey: ["schools"],
     queryFn: async () => {
@@ -147,7 +147,7 @@ export function useApiSchools() {
       } while (cursor);
       return rows;
     },
-    enabled: usesApi("schools"),
+    enabled: usesApi("schools") && wanted,
   });
 }
 

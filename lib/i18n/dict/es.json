@@ -4823,5 +4823,15 @@
 "Enter the last name":"Introduzca el apellido",
 "Keep it under 80 characters":"Use menos de 80 caracteres",
 "Not sent":"No enviado",
-"Waiting to send":"Pendiente de envío"
+"Waiting to send":"Pendiente de envío",
+"Each user has one role. Change it with Edit; students, teachers and parents keep theirs, which follow their records.":"Cada usuario tiene un rol. Cámbielo con Editar; los estudiantes, docentes y padres conservan el suyo, que sigue sus registros.",
+"Send invitation again":"Enviar la invitación de nuevo",
+"Send password reset link":"Enviar enlace para restablecer la contraseña",
+"Students, teachers and parents keep their role and school here: change those on their school's pages.":"Los estudiantes, docentes y padres conservan aquí su rol y escuela: cámbielos en las páginas de su escuela.",
+"{0} disabled":"{0} desactivado",
+"{0} enabled":"{0} activado",
+"An invitation was sent to {0}.":"Se envió una invitación a {0}.",
+"Nothing matches these filters.":"Nada coincide con estos filtros.",
+"Nothing recorded":"Nada registrado",
+"Nothing recorded yet":"Aún no hay nada registrado"
 }

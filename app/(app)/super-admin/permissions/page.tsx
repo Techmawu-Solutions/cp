@@ -11,8 +11,10 @@ import { PageHeader } from "@/components/common/page-header";
 import { AppSelect } from "@/components/common/app-select";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { PermissionChecklist } from "@/components/admin/role-editor";
-import { useStore } from "@/lib/store";
+import { PageLoading } from "@/components/api/load-state";
 import { ALL_PERMISSIONS } from "@/lib/permissions";
+import { ApiError } from "@/lib/api/client";
+import { useRoles } from "@/lib/sources/roles";
 import { cn } from "@/lib/utils";
 
 export default function PermissionsPage() {
@@ -27,8 +29,7 @@ export default function PermissionsPage() {
 
 /** Select a role, then tick the permissions it should have (spec section 9). */
 function Permissions() {
-  const roles = useStore((s) => s.roles);
-  const users = useStore((s) => s.users);
+  const { state, roles, usersWith, savePermissions } = useRoles();
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -48,13 +49,18 @@ function Permissions() {
   };
   const save = () => {
     if (!role) return;
-    const added = [...draft].filter((p) => !role.permissions.includes(p));
-    const removed = role.permissions.filter((p) => !draft.has(p));
-    const st = useStore.getState();
-    st.update("roles", role.id, { permissions: [...draft] });
-    st.audit({ schoolId: null, action: "Permission modified", target: `${role.name}: +${added.length} / −${removed.length}`, category: "rbac" });
-    toast.success(`${role.name} permissions saved`);
+    savePermissions(role, [...draft]).then(
+      () => toast.success(`${role.name} permissions saved`),
+      (e: unknown) => toast.error(e instanceof ApiError ? e.message : "Something went wrong. Try again."),
+    );
   };
+  // The roles arrive after the page opens on the server: the draft starts from them once they're here.
+  const [seeded, setSeeded] = useState(!!role);
+  if (!seeded && role) {
+    setSeeded(true);
+    setDraft(new Set(role.permissions));
+  }
+  if (state.pending || state.error) return <PageLoading state={state} />;
 
   return (
     <>
@@ -87,7 +93,7 @@ function Permissions() {
                 )}
               </CardTitle>
               <CardDescription>
-                {users.filter((u) => u.roleId === role.id).length} users · {draft.size}/{ALL_PERMISSIONS.length} permissions selected
+                {usersWith(role)} users · {draft.size}/{ALL_PERMISSIONS.length} permissions selected
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

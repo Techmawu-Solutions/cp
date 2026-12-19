@@ -13,10 +13,13 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { LinkButton } from "@/components/common/link-button";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { RoleDetailsForm } from "@/components/admin/role-editor";
-import { useStore } from "@/lib/store";
+import { PageLoading } from "@/components/api/load-state";
 import { ALL_PERMISSIONS, PERMISSION_GROUPS } from "@/lib/permissions";
-import { uid } from "@/lib/helpers";
+import { ApiError } from "@/lib/api/client";
+import { useRoles } from "@/lib/sources/roles";
 import type { Role } from "@/lib/types";
+
+const problem = (e: unknown) => toast.error(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 
 export default function RolesPage() {
   return (
@@ -28,12 +31,10 @@ export default function RolesPage() {
 
 /** Roles (spec section 9). Each user holds exactly one role; permissions are set per role. */
 function Roles() {
-  const roles = useStore((s) => s.roles);
-  const users = useStore((s) => s.users);
+  const { state, roles, usersWith: count, create, update, remove } = useRoles();
   const router = useRouter();
   const [editing, setEditing] = useState<Role | "new" | null>(null);
   const [deleting, setDeleting] = useState<Role | null>(null);
-  const count = (r: Role) => users.filter((u) => u.roleId === r.id).length;
 
   return (
     <>
@@ -47,6 +48,7 @@ function Roles() {
           </Button>
         }
       />
+      {(state.pending || state.error) && <PageLoading state={state} />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {roles.map((r) => (
           <Card key={r.id}>
@@ -113,21 +115,20 @@ function Roles() {
               roles={roles}
               existingNames={roles.filter((r) => editing === "new" || r.id !== editing.id).map((r) => r.name)}
               onCancel={() => setEditing(null)}
-              onSave={(d) => {
-                const st = useStore.getState();
-                if (editing === "new") {
-                  const id = uid("role");
-                  const permissions = roles.find((r) => r.id === d.copyFrom)?.permissions ?? [];
-                  st.insert("roles", { id, key: d.name.toLowerCase().replace(/[^a-z]+/g, "_"), system: false, name: d.name, description: d.description, scope: d.scope, permissions: [...permissions] });
-                  st.audit({ schoolId: null, action: "Role created", target: d.name, category: "rbac" });
-                  toast.success(`Role "${d.name}" created — now choose its permissions`);
-                  router.push(`/super-admin/permissions?role=${id}`);
-                } else {
-                  st.update("roles", editing.id, editing.system ? { description: d.description } : { name: d.name, description: d.description, scope: d.scope });
-                  st.audit({ schoolId: null, action: "Role updated", target: d.name, category: "rbac" });
-                  toast.success("Role updated");
+              onSave={async (d) => {
+                try {
+                  if (editing === "new") {
+                    const id = await create(d);
+                    toast.success(`Role "${d.name}" created — now choose its permissions`);
+                    router.push(`/super-admin/permissions?role=${id}`);
+                  } else {
+                    await update(editing, d);
+                    toast.success("Role updated");
+                  }
+                  setEditing(null);
+                } catch (e) {
+                  problem(e);
                 }
-                setEditing(null);
               }}
             />
           )}
@@ -144,10 +145,7 @@ function Roles() {
         onConfirm={() => {
           if (!deleting) return;
           if (count(deleting) > 0) return toast.error(`Reassign the ${count(deleting)} users with this role first`);
-          const st = useStore.getState();
-          st.remove("roles", deleting.id);
-          st.audit({ schoolId: null, action: "Role deleted", target: deleting.name, category: "rbac" });
-          toast.success("Role deleted");
+          remove(deleting).then(() => toast.success("Role deleted"), problem);
         }}
       />
     </>

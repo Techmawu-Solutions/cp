@@ -4823,5 +4823,15 @@
 "Enter the last name":"Saisissez le nom de famille",
 "Keep it under 80 characters":"Moins de 80 caractères",
 "Not sent":"Non envoyé",
-"Waiting to send":"En attente d'envoi"
+"Waiting to send":"En attente d'envoi",
+"Each user has one role. Change it with Edit; students, teachers and parents keep theirs, which follow their records.":"Chaque utilisateur a un seul rôle. Modifiez-le avec Modifier ; les élèves, les enseignants et les parents gardent le leur, qui suit leur dossier.",
+"Send invitation again":"Renvoyer l'invitation",
+"Send password reset link":"Envoyer un lien de réinitialisation",
+"Students, teachers and parents keep their role and school here: change those on their school's pages.":"Les élèves, les enseignants et les parents gardent ici leur rôle et leur école : modifiez-les sur les pages de leur école.",
+"{0} disabled":"{0} désactivé",
+"{0} enabled":"{0} activé",
+"An invitation was sent to {0}.":"Une invitation a été envoyée à {0}.",
+"Nothing matches these filters.":"Rien ne correspond à ces filtres.",
+"Nothing recorded":"Rien d'enregistré",
+"Nothing recorded yet":"Rien d'enregistré pour l'instant"
 }

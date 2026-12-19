@@ -2139,6 +2139,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A page of accounts, searched, filtered and sorted on the server */
+        get: operations["platformUser.index"];
+        put?: never;
+        /** Adds staff and invites them by email */
+        post: operations["platformUser.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/users/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The roles on these pages, and which the viewer may give here */
+        get: operations["platformUser.roles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/users/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes a person's details, role or place */
+        patch: operations["platformUser.update"];
+        trace?: never;
+    };
+    "/v1/platform/users/{user}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Enables or disables an account */
+        put: operations["platformUser.status"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/users/{user}/password-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends an invitation again, or a password reset link */
+        post: operations["platformUser.passwordLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/programmes": {
         parameters: {
             query?: never;
@@ -4031,6 +4117,21 @@ export interface components {
             password: string;
             code?: string | null;
         };
+        /**
+         * PlatformUserRequest
+         * @description POST platform/users and PATCH platform/users/{user} (cp UserForm).
+         */
+        PlatformUserRequest: {
+            first_name: string;
+            middle_name?: string | null;
+            last_name: string;
+            /** Format: email */
+            email: string;
+            phone?: string | null;
+            role_id: string;
+            school_id?: string | null;
+            country_id?: string | null;
+        };
         /** ProgrammeResource */
         ProgrammeResource: {
             id: string;
@@ -5316,7 +5417,10 @@ export interface operations {
                 school_id?: string;
                 category?: "school" | "user" | "academic" | "rbac" | "lms" | "assessment" | "live" | "system";
                 q?: string;
+                /** @description The last this many days. */
+                days?: number;
                 per_page?: number;
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -9730,6 +9834,226 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "platformUser.index": {
+        parameters: {
+            query?: {
+                role?: string;
+                school_id?: string;
+                status?: "active" | "invited" | "disabled";
+                q?: string;
+                sort?: "name" | "role" | "school" | "status" | "last_active" | "-name" | "-role" | "-school" | "-status" | "-last_active";
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            first_name: string;
+                            middle_name: string | null;
+                            last_name: string;
+                            name: string;
+                            email: string | null;
+                            username: string;
+                            phone: string | null;
+                            role: {
+                                id: string;
+                                key: string;
+                                name: string;
+                                scope: string;
+                            };
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            } | null;
+                            country_id: string | null;
+                            status: string;
+                            last_active_at: string | null;
+                            avatar_color: string;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformUser.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformUser.roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            key: string;
+                            name: string;
+                            scope: string;
+                            assignable: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "platformUser.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformUserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            first_name: string;
+                            middle_name: string | null;
+                            last_name: string;
+                            name: string;
+                            email: string | null;
+                            username: string;
+                            phone: string | null;
+                            role: {
+                                id: string;
+                                key: string;
+                                name: string;
+                                scope: string;
+                            };
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            } | null;
+                            country_id: string | null;
+                            status: string;
+                            last_active_at: string | null;
+                            avatar_color: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformUser.status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            status: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformUser.passwordLink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "programme.index": {

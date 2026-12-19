@@ -28,7 +28,7 @@ import { PORTAL_HOME, useCurrentUser, useSessionReady, useTenant, type Portal } 
 import { API_MODE, pageOnServer, usesApi } from "@/lib/api/mode";
 import { NotOnServer } from "@/components/api/not-on-server";
 import { requiredPermissions } from "@/lib/route-permissions";
-import { outsideCountry } from "@/lib/country-scope";
+import { outsideCountry, platformWideFor } from "@/lib/country-scope";
 import { countryById } from "@/lib/data/geography";
 
 const PORTAL_PREFIX: [string, Portal][] = [
@@ -90,8 +90,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const needed = requiredPermissions(pathname);
   const lacksPermission = !denied && !!needed && !me.can(needed);
   // Country administrators: platform-wide pages and other countries' schools are refused by address too (spec section 9.2).
-  // On the server, the server itself refuses other countries' schools.
-  const otherCountry = !denied && !API_MODE && outsideCountry(pathname, me.countryScope, schools);
+  // On the server, the server itself refuses other countries' schools; platform-wide pages stay closed here too.
+  const otherCountry = !denied && (API_MODE ? platformWideFor(pathname, me.countryScope) : outsideCountry(pathname, me.countryScope, schools));
   // On the server, only the pages that have moved there open; the rest would show demo data (cpback BACKEND_PLAN.md section 17).
   const notOnServer = API_MODE && !denied && !pageOnServer(pathname);
   const navPortal: Portal = canEnterSchool ? "school" : me.portal;

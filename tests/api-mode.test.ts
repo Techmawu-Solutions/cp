@@ -75,6 +75,16 @@ describe("which pages run on the server", () => {
     assert.ok(!pageOnServer("/notifications", parseDataSource(undefined)));
   });
 
+  test("users, roles, permissions and the audit log run on the server with the schools; a school's audit log with its area", () => {
+    for (const path of ["/super-admin/users", "/super-admin/administrators", "/super-admin/country-administrators", "/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/audit-logs"]) {
+      assert.ok(pageOnServer(path, schools), path);
+      assert.ok(!pageOnServer(path, identityOnly), path);
+    }
+    assert.ok(pageOnServer("/school/audit-logs", parseDataSource("api:school")));
+    assert.ok(!pageOnServer("/school/audit-logs", schools));
+    assert.ok(!pageOnServer("/super-admin/users/x", schools));
+  });
+
   test("everything else shows the notice instead of demo data", () => {
     for (const path of ["/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/grading", "/super-admin/content", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/profile", "/"]) assert.ok(!pageOnServer(path, schools), path);
   });

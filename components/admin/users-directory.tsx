@@ -20,10 +20,15 @@ import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import type { Student, User } from "@/lib/types";
 import { COUNTRY_ADMIN_ROLE, schoolInCountry } from "@/lib/country-scope";
 import { countryById } from "@/lib/data/geography";
+import { usesApi } from "@/lib/api/mode";
+import { ServerUsersDirectory } from "@/components/api/server-users-directory";
+
+/** The user pages: on the server once the schools have moved there, otherwise the demo's. */
+export const UsersDirectory = usesApi("schools") ? ServerUsersDirectory : DemoUsersDirectory;
 
 const TITLES: Record<string, string> = { student: "Students", teacher: "Teachers", school_admin: "Administrators", country_admin: "Country Administrators" };
 
-export function UsersDirectory({ onlyRole, title, description }: { onlyRole?: string; title?: string; description?: string }) {
+function DemoUsersDirectory({ onlyRole, title, description }: { onlyRole?: string; title?: string; description?: string }) {
   const params = useSearchParams();
   const roleKey = onlyRole ?? params.get("role") ?? "";
   const users = useStore((s) => s.users);

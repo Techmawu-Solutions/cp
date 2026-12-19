@@ -78,6 +78,17 @@ export function outsideCountry(path: string, countryId: ID | null, schools: Pick
   return PLATFORM_WIDE.some((p) => under(clean, p));
 }
 
+/**
+ * The part of that rule that needs no school list: platform-wide pages. On
+ * the server the server itself refuses other countries' schools and places.
+ */
+export function platformWideFor(path: string, countryId: ID | null): boolean {
+  if (!countryId) return false;
+  const clean = path.split(/[?#]/)[0]!;
+  if (under(clean, `/super-admin/analytics/countries/${countryId}`)) return false;
+  return PLATFORM_WIDE.some((p) => under(clean, p));
+}
+
 /** Thrown by actions when a country administrator reaches outside their country. */
 export class OutsideCountryError extends Error {
   constructor() {

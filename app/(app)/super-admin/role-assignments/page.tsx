@@ -1,5 +1,7 @@
 "use client";
 
+import { usesApi } from "@/lib/api/mode";
+import { ServerUsersDirectory } from "@/components/api/server-users-directory";
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { UserCog } from "lucide-react";
@@ -21,7 +23,11 @@ export default function RoleAssignmentsPage() {
   return (
     <RequirePermission perm="users.update">
       <Suspense>
-        <Assignments />
+        {usesApi("schools") ? (
+          <ServerUsersDirectory title="Role Assignments" description="Each user has one role. Change it with Edit; students, teachers and parents keep theirs, which follow their records." />
+        ) : (
+          <Assignments />
+        )}
       </Suspense>
     </RequirePermission>
   );

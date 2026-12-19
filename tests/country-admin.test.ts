@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { COUNTRY_ADMIN_ROLE, countryScopeOf, logsInCountry, outsideCountry, schoolInCountry } from "@/lib/country-scope";
+import { COUNTRY_ADMIN_ROLE, countryScopeOf, logsInCountry, outsideCountry, platformWideFor, schoolInCountry } from "@/lib/country-scope";
 import { countryIdOf, districtsOf, regionsOf } from "@/lib/data/geography";
 import { createSeed } from "@/lib/data/seed";
 import { filterNav, FIXED_ORDER, NAV } from "@/lib/nav";
@@ -64,6 +64,12 @@ describe("pages a country administrator may open", () => {
     for (const p of ["/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/settings", "/super-admin/emails", "/super-admin/users", "/super-admin/country-administrators", "/super-admin/catalogue", "/super-admin/content", "/super-admin/vacation", "/super-admin/analytics/countries"]) {
       assert.ok(!open(p), p);
     }
+  });
+
+  test("on the server, platform-wide pages stay closed by address; schools are the server's to refuse", () => {
+    for (const path of ["/super-admin/roles", "/super-admin/permissions", "/super-admin/role-assignments", "/super-admin/users", "/super-admin/country-administrators", "/super-admin/emails"]) assert.ok(platformWideFor(path, "gh"), path);
+    for (const path of ["/super-admin/administrators", "/super-admin/audit-logs", "/super-admin/schools", "/super-admin/schools/U2Nob29sOjE", "/super-admin/analytics/countries/gh", "/super-admin/dashboard"]) assert.ok(!platformWideFor(path, "gh"), path);
+    assert.ok(!platformWideFor("/super-admin/roles", null));
   });
 
   test("the platform administrator is not limited", () => {
