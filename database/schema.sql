@@ -2240,11 +2240,17 @@ CREATE TABLE vacation_registrations (
   user_id          BIGINT UNSIGNED NOT NULL,
   -- The student record inside the vacation workspace.
   student_id       BIGINT UNSIGNED NOT NULL,
-  class_id         BIGINT UNSIGNED NOT NULL,
+  -- Empty until the student is placed (spec section 49.1.4.2).
+  class_id         BIGINT UNSIGNED NULL,
   bundle_id        BIGINT UNSIGNED NULL,
   amount_minor     BIGINT UNSIGNED NOT NULL,   -- in minor units of currency
   currency         CHAR(3) NOT NULL,
   status           ENUM('awaiting_payment','paid','cancelled','refunded') NOT NULL DEFAULT 'awaiting_payment',
+  -- A paid student asks for a refund; granting it takes them out of the class (spec section 49.1.4.3).
+  refund_requested_at DATETIME NULL,
+  refund_reason    VARCHAR(300) NULL,
+  refunded_at      DATETIME NULL,
+  refunded_by      BIGINT UNSIGNED NULL,
   -- 'existing' = already had an account; 'new' = registered here.
   source           ENUM('existing','new') NOT NULL,
   -- The student's current school: picked from the list (home_school_id), or
@@ -2265,7 +2271,26 @@ CREATE TABLE vacation_registrations (
   CONSTRAINT vr_class   FOREIGN KEY (class_id)       REFERENCES classes (id),
   CONSTRAINT vr_bundle  FOREIGN KEY (bundle_id)      REFERENCES vacation_bundles (id) ON DELETE SET NULL,
   CONSTRAINT vr_home    FOREIGN KEY (home_school_id) REFERENCES schools (id)          ON DELETE SET NULL,
-  CONSTRAINT vr_bulk    FOREIGN KEY (bulk_order_id)  REFERENCES vacation_bulk_orders (id) ON DELETE SET NULL
+  CONSTRAINT vr_bulk    FOREIGN KEY (bulk_order_id)  REFERENCES vacation_bulk_orders (id) ON DELETE SET NULL,
+  CONSTRAINT vr_refunder FOREIGN KEY (refunded_by)   REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A join code for one paid student who was not placed automatically (spec section 49.1.4.2).
+-- The code is stored hashed. It belongs to that registration alone.
+CREATE TABLE vacation_join_codes (
+  id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  registration_id  BIGINT UNSIGNED NOT NULL,
+  student_id       BIGINT UNSIGNED NOT NULL,
+  class_id         BIGINT UNSIGNED NOT NULL,
+  code_hash        CHAR(64) NOT NULL,
+  issued_at        DATETIME NOT NULL,
+  used_at          DATETIME NULL,
+  revoked_at       DATETIME NULL,
+  UNIQUE KEY vacation_join_codes_registration (registration_id),
+  UNIQUE KEY vacation_join_codes_hash (code_hash),
+  CONSTRAINT vjc_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id) ON DELETE CASCADE,
+  CONSTRAINT vjc_student      FOREIGN KEY (student_id)      REFERENCES students (id),
+  CONSTRAINT vjc_class        FOREIGN KEY (class_id)        REFERENCES classes (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE vacation_registration_subjects (
@@ -2346,7 +2371,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- -----------------------------------------------------------------------------
 
 INSERT INTO platform_settings (id, platform_name, support_email) VALUES (1, 'Katon360 Classroom', 'support@katon360classroom.com');
--- Platform usernames start at cp1000001 (spec section 10.1).
+-- Platform usernames start at KTNC1000001 (spec section 10.1). Older cp names keep working.
 INSERT INTO sequences (name, last_value) VALUES ('platform_username', 1000000);
 
 -- Ghana, the first country, and its two kinds of school code (spec section 10.1).

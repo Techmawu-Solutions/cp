@@ -1,6 +1,6 @@
 # Database schema
 
-[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 115 tables and 313 foreign keys (MariaDB 10.11).
+[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 127 tables and 349 foreign keys (MariaDB 10.11).
 
 ```bash
 mysql -u root -e "CREATE DATABASE classroom_lms CHARACTER SET utf8mb4"
@@ -33,7 +33,7 @@ The shared live demo (spec section 65.1) keeps its data in cpback's own `demo_*`
 
 | Who | Signs in with | Column |
 |---|---|---|
-| Everyone | Platform username (`cp` + number, never changes) | `users.username` (unique) |
+| Everyone | Platform username (`KTNC` + number, never changes; older `cp` names keep working) | `users.username` (unique) |
 | Everyone with an email | Email | `users.email` (unique) |
 | Students at schools with a WAEC code | School username `WAECCODE-NNNN-YY` | `students.school_username` (unique) |
 | Teachers | Staff ID | `teachers.staff_number` (unique within a school; the password picks the account if two schools share one) |
@@ -114,6 +114,7 @@ erDiagram
   flip_charts ||--o{ flip_chart_pages : has
   vacation_bundles ||--o{ vacation_registrations : "bought as"
   vacation_registrations ||--o{ payments : "paid by"
+  vacation_registrations ||--o| vacation_join_codes : "personal join code"
   vacation_bulk_orders ||--o{ vacation_registrations : "groups"
   vacation_bulk_orders ||--o{ payments : "paid at once by"
 ```
@@ -134,7 +135,7 @@ erDiagram
 | Live classroom | `live_sessions`, `live_session_pauses`, `live_session_breakouts`, `live_session_removals`, `recordings`, `flip_charts`, `flip_chart_pages` |
 | Attendance | `attendance_records`, `attendance_segments` |
 | Communication | `notifications`, `notification_reads`, `email_outbox`, `sms_outbox`, `conversations`, `conversation_participants`, `messages`, `message_reads`, `message_attachments`, `message_reactions`, `chat_meetings`, `meeting_hours`, `meeting_hour_windows`, `forum_threads`, `forum_posts`, `forum_thread_reads`, `announcements`, `school_events` |
-| Vacation Classes | `vacation_prices`, `vacation_price_classes`, `vacation_bundles`, `vacation_bundle_classes`, `vacation_bundle_subjects`, `vacation_bulk_orders`, `vacation_registrations`, `vacation_registration_subjects`, `payments` |
+| Vacation Classes | `vacation_prices`, `vacation_price_classes`, `vacation_bundles`, `vacation_bundle_classes`, `vacation_bundle_subjects`, `vacation_bulk_orders`, `vacation_registrations`, `vacation_registration_subjects`, `vacation_join_codes`, `payments` |
 | Audit | `audit_logs` |
 
 ## From the prototype's store to tables
@@ -214,7 +215,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `flipCharts[].pages` | `flip_chart_pages` (strokes as JSON) |
 | `vacationPrices[].classIds` | `vacation_price_classes` |
 | `vacationBundles` (`classIds`, `subjectIds`) | `vacation_bundle_classes`, `vacation_bundle_subjects` |
-| `vacationRegistrations` (`subjectIds`, `payment`) | `vacation_registration_subjects`, `payments` |
+| `vacationRegistrations` (`subjectIds`, `payment`) | `vacation_registration_subjects`, `payments`; a personal join code is `vacation_join_codes` (spec section 49.1.4.2) |
 | `vacationBulkOrders` (`registrationIds`, `payment`) | `vacation_bulk_orders`, `vacation_registrations.bulk_order_id`, `payments.bulk_order_id` (spec section 49.1.4.1) |
 | `settings.vacationCountries` | `countries.vacation_classes` (spec section 49.1.0) |
 | Uploaded files (data URLs and IndexedDB in the prototype) | `files`, referenced by `file_id` columns |
