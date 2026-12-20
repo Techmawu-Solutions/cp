@@ -13,10 +13,20 @@ const MAX_W = 1600;
 
 type PdfDoc = import("pdfjs-dist").PDFDocumentProxy;
 
+/** Signed file addresses live on the API origin; fetch them so the board can draw them. */
+async function remoteBytes(url: string): Promise<ArrayBuffer> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("The file couldn't be opened.");
+  return res.arrayBuffer();
+}
+
+const localUrl = (url: string) => url.startsWith("data:") || url.startsWith("blob:");
+
 export async function openPdf(source: ArrayBuffer | string): Promise<PdfDoc> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
-  return pdfjs.getDocument(typeof source === "string" ? { url: source } : { data: new Uint8Array(source) }).promise;
+  const data = typeof source === "string" ? (localUrl(source) ? source : await remoteBytes(source)) : source;
+  return pdfjs.getDocument(typeof data === "string" ? { url: data } : { data: new Uint8Array(data) }).promise;
 }
 
 const jpeg = (c: HTMLCanvasElement) => c.toDataURL("image/jpeg", 0.85);
@@ -69,7 +79,8 @@ export async function pdfBackgrounds(doc: PdfDoc, opts: { from: number; to: numb
 
 /** A picture (photo of a worksheet, diagram, screenshot) as a background, scaled down if very large. */
 export async function imageBackground(src: Blob | string, name: string): Promise<PageBackground> {
-  const url = typeof src === "string" ? src : URL.createObjectURL(src);
+  const local = typeof src === "string" && !localUrl(src) ? new Blob([await remoteBytes(src)]) : src;
+  const url = typeof local === "string" ? local : URL.createObjectURL(local);
   const img = new Image();
   img.src = url;
   await img.decode();
@@ -81,6 +92,6 @@ export async function imageBackground(src: Blob | string, name: string): Promise
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, c.width, c.height);
   ctx.drawImage(img, 0, 0, c.width, c.height);
-  if (typeof src !== "string") URL.revokeObjectURL(url);
+  if (typeof local !== "string") URL.revokeObjectURL(url);
   return { url: jpeg(c), w: c.width, h: c.height, label: name };
 }

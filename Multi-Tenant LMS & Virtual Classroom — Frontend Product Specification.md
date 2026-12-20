@@ -2289,7 +2289,7 @@ Time in a breakout room counts as time in class. The recording covers the main r
 | Source | Formats |
 |---|---|
 | A lesson from this course | The course's text lessons (drawn onto 16:9 pages; long lessons flow onto several pages) |
-| A document from this course | The course's PDFs and pictures |
+| A document from this course | The course's PDFs and pictures. On the server these files open from a short-lived address, and the board draws them so the teacher can write on them. |
 | A file from the computer | **PDF, JPG, PNG, GIF, WebP** |
 | A video | **Play a video** opens the video pop-up (section 32.3) |
 
@@ -4867,3 +4867,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **Live class recordings and accountability reports on the server**: classes recorded through LiveKit into file storage, a recordings library and player with signed, time-limited playback and the download rules of 34.2, a retention clean-up; teachers' delivery, students' attendance and each class's report, for a week, month, term or semester, or year | 31, 34, 40.1 |
 | Dec 2026 | **The classroom's stage on the server's video room**: whiteboard and flip-chart pages, presenting, a video for everyone, polls and breakout rooms (groups hear only themselves; rounds kept for the class report) | 31, 32, 40.1 |
 | Dec 2026 | **Whiteboards, flip charts, files and camera backgrounds on the server**: the board (and each breakout group's) saved to the course at the end of class, saved flip charts with their pictures (library and the whiteboard's Flip chart menu), files shared in class through a Files panel, and the teacher's camera background on the video room | 31, 32 |
+| 20 Dec 2026 | **Live classroom tried against a real LiveKit server**: joining, video and sound, the waiting room, the whiteboard, presenting a course document, a shared video, polls, breakout rooms, files, the teacher's camera background, saving the board to the course, and attendance from the video room. Presenting a course document now opens the file from its short-lived address so the board can draw it. | 32.2 |
