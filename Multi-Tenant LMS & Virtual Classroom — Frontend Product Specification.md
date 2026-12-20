@@ -994,6 +994,8 @@ Platform Overview
 └─────────────────┘
 ```
 
+After sign-in, the Super Administrator and a Country Administrator open this dashboard.
+
 The **Countries** card counts the countries with at least one active school and lists their codes. It opens Country Analytics. The "Students by country" chart below compares enrolment across countries and links to Global Analytics.
 
 Additional cards:
@@ -1032,6 +1034,8 @@ They cannot access another school's data.
 ---
 
 # 14. School Administrator Dashboard
+
+After sign-in, a School Administrator opens this dashboard.
 
 ```text
 School Dashboard
@@ -4403,7 +4407,7 @@ Besides the public demo on Vercel, the same product runs as a **working version*
 
 The working version moves onto real data one part at a time. The first parts are signing in, the Super Administrator's schools, imports and catalogue, and most of the School Administrator's portal.
 
-- **Signing in** uses real accounts: the same sign-in names as section 10.1, then a code from an authenticator app for accounts with two-step sign-in. Forgotten-password and invitation links lead to a page where the person chooses their password. There are no demo accounts, no demo account switcher and no "Reset demo data".
+- **Signing in** uses real accounts: the same sign-in names as section 10.1, then a code from an authenticator app for accounts with two-step sign-in. Forgotten-password and invitation links lead to a page where the person chooses their password. There are no demo accounts, no demo account switcher and no "Reset demo data". After sign-in, the Super Administrator and a Country Administrator open the Super Admin dashboard, and a School Administrator opens the school dashboard.
 - **Two-step sign-in.** The Super Administrator and Country Administrators must turn it on before they can do anything else: they confirm their password, scan a code with an authenticator app, type the code it shows, and save ten one-time recovery codes. Everyone else can turn it on from the account menu.
 - **Schools.** The Super Administrator, and Country Administrators for their own country, see the school list, add schools, and open a school to edit its profile, change its status, set parent access, Katon AI Tutor and progression, add administrators and read its activity. They also import schools from a file (section 5.1): the whole file is checked first, and checked again when the country, categories or school type chosen for it change. Analytics come later.
 - **Opening a school's workspace.** The Super Administrator can open any school and work in it as its administrator would, with a bar across the top saying which school it is and **Exit school**. Country Administrators can't (section 9.2). A school with missing details says so there.
@@ -4870,3 +4874,4 @@ The prototype and this specification are updated together; each change to the pr
 | 20 Dec 2026 | **Live classroom tried against a real LiveKit server**: joining, video and sound, the waiting room, the whiteboard, presenting a course document, a shared video, polls, breakout rooms, files, the teacher's camera background, saving the board to the course, and attendance from the video room. Presenting a course document now opens the file from its short-lived address so the board can draw it. | 32.2 |
 | 20 Dec 2026 | **Guardian SMS alerts for Vacation Classes live sessions, on the server**: a parent is texted when their child hasn't joined a class that has started, and when the child leaves before the end and doesn't come back. At most one text of each kind per student per class. The waiting room counts as joined; nothing is sent during a break, after the class ends, or for a student the teacher removed. Texts go through the country's SMS partner. Uses the existing `sms_outbox` unique key and the school's Guardian Alerts switches. | 49.1.8 |
 | 20 Dec 2026 | **Vacation Classes country switch on the server**: the Super Administrator turns Vacation Classes on or off per country on the Vacation Classes page. The first time a country is turned on, its own workspace and current academic year are created. Turning it off hides the country and keeps the workspace and its records. Country administrators cannot use the switch. | 49.1.0 |
+| 20 Dec 2026 | **Dashboards after sign-in on real data**: the Super Administrator, a Country Administrator and a School Administrator open their dashboards after signing in, as in the demo. | 12, 14, 65.2.1 |

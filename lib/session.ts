@@ -12,9 +12,8 @@ import { countryScopeOf } from "@/lib/country-scope";
 export type Portal = "super-admin" | "school" | "teacher" | "student" | "parent";
 
 export const PORTAL_HOME: Record<Portal, string> = {
-  // On the server, the Super Admin starts on the first screen that runs there (cpback BACKEND_PLAN.md section 22).
-  "super-admin": usesApi("schools") ? "/super-admin/schools" : "/super-admin/dashboard",
-  school: usesApi("school") ? "/school/classes" : "/school/dashboard",
+  "super-admin": "/super-admin/dashboard",
+  school: "/school/dashboard",
   teacher: "/teacher/dashboard",
   student: "/student/dashboard",
   parent: "/parent/dashboard",
