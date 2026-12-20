@@ -3454,7 +3454,7 @@ Vacation students study from home, so their parents and guardians get a text mes
 
 **In production**
 
-- A server job sends the texts from the live video provider's join and leave events, so they go out even if the teacher's device loses its connection.
+- A server job, every minute, sends the texts from the live video provider's join and leave events, so they go out even if the teacher's device loses its connection. The job uses the same rules as the table above, including the school's Guardian Alerts switches.
 - Texts go through **the SMS partner of the school's country**, which the platform administrator sets in Platform Settings (Arkesel in Ghana, another partner where Arkesel isn't available). A country with no partner keeps its texts in the SMS log as not sent, with the reason. Delivery status is recorded in the SMS log.
 - The prototype runs the check from the teacher's classroom every 20 seconds, and keeps the texts in an outbox.
 
@@ -4868,3 +4868,4 @@ The prototype and this specification are updated together; each change to the pr
 | Dec 2026 | **The classroom's stage on the server's video room**: whiteboard and flip-chart pages, presenting, a video for everyone, polls and breakout rooms (groups hear only themselves; rounds kept for the class report) | 31, 32, 40.1 |
 | Dec 2026 | **Whiteboards, flip charts, files and camera backgrounds on the server**: the board (and each breakout group's) saved to the course at the end of class, saved flip charts with their pictures (library and the whiteboard's Flip chart menu), files shared in class through a Files panel, and the teacher's camera background on the video room | 31, 32 |
 | 20 Dec 2026 | **Live classroom tried against a real LiveKit server**: joining, video and sound, the waiting room, the whiteboard, presenting a course document, a shared video, polls, breakout rooms, files, the teacher's camera background, saving the board to the course, and attendance from the video room. Presenting a course document now opens the file from its short-lived address so the board can draw it. | 32.2 |
+| 20 Dec 2026 | **Guardian SMS alerts for Vacation Classes live sessions, on the server**: a parent is texted when their child hasn't joined a class that has started, and when the child leaves before the end and doesn't come back. At most one text of each kind per student per class. The waiting room counts as joined; nothing is sent during a break, after the class ends, or for a student the teacher removed. Texts go through the country's SMS partner. Uses the existing `sms_outbox` unique key and the school's Guardian Alerts switches. | 49.1.8 |
