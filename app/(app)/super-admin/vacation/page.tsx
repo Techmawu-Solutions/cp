@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Banknote, ExternalLink, LogIn, Sun, UserCheck, Users } from "lucide-react";
@@ -13,11 +13,16 @@ import { EmptyState } from "@/components/common/empty-state";
 import { StatusBadge } from "@/components/common/status-badge";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { PageLoading } from "@/components/api/load-state";
 import { RequirePermission } from "@/components/layout/app-shell";
+import { ApiError } from "@/lib/api/client";
+import { usesApi } from "@/lib/api/mode";
+import { useServerVacationClasses, type VacationCountryRow } from "@/lib/api/vacation-classes";
+import { loadState } from "@/lib/sources/load";
 import { useStore } from "@/lib/store";
 import { useUi } from "@/lib/ui-store";
 import { COUNTRIES, countryIdOf } from "@/lib/data/geography";
-import { moneyOf, setVacationCountry, vacationCountryIds, vacationSchools } from "@/lib/vacation";
+import { fmtMoney, moneyOf, setVacationCountry, vacationCountryIds, vacationSchools } from "@/lib/vacation";
 import { fmtDate } from "@/lib/helpers";
 import type { Country, School } from "@/lib/types";
 
@@ -27,6 +32,14 @@ import type { Country, School } from "@/lib/types";
  * and each such country has its own vacation workspace.
  */
 export default function SuperAdminVacationPage() {
+  return (
+    <RequirePermission perm="schools.view">
+      {usesApi("schools") ? <ServerVacation /> : <DemoVacation />}
+    </RequirePermission>
+  );
+}
+
+function DemoVacation() {
   const db = useStore();
   const router = useRouter();
   const pickLanding = useUi((s) => s.setVacationCountry);
@@ -56,7 +69,7 @@ export default function SuperAdminVacationPage() {
 
   const school = workspaceOf(shown);
   return (
-    <RequirePermission perm="schools.view">
+    <>
       <PageHeader
         title="Vacation Classes"
         description="Paid vacation programme open to students from any school, or none. It runs per country, each with its own workspace, batches and prices."
@@ -112,7 +125,7 @@ export default function SuperAdminVacationPage() {
           setTurningOff(null);
         }}
       />
-    </RequirePermission>
+    </>
   );
 }
 
@@ -183,6 +196,169 @@ function Workspace({ school, running, enter, onLanding }: { school: School; runn
           Teacher matching
         </Button>
       </div>
+    </section>
+  );
+}
+
+function ServerVacation() {
+  const { query, set } = useServerVacationClasses();
+  const state = loadState(true, query);
+  const ensuring = useRef(false);
+  const rows = query.data;
+
+  // Ghana is on in the reference data before anyone opens this page: create a missing workspace.
+  useEffect(() => {
+    if (!rows || ensuring.current) return;
+    const missing = rows.filter((r) => r.enabled && !r.workspace);
+    if (!missing.length) return;
+    ensuring.current = true;
+    void Promise.all(missing.map((r) => set.mutateAsync({ countryId: r.country.id, enabled: true })))
+      .catch((e: unknown) => toast.error(e instanceof ApiError ? e.message : "Something went wrong. Try again."))
+      .finally(() => {
+        ensuring.current = false;
+      });
+  }, [rows, set]);
+
+  if (state.pending || state.error || !rows) return <PageLoading state={state} />;
+  return <ServerVacationReady rows={rows} saving={set.isPending} onSet={(countryId, enabled) => set.mutateAsync({ countryId, enabled })} />;
+}
+
+function ServerVacationReady({
+  rows,
+  saving,
+  onSet,
+}: {
+  rows: VacationCountryRow[];
+  saving: boolean;
+  onSet: (countryId: string, enabled: boolean) => Promise<unknown>;
+}) {
+  const router = useRouter();
+  const withWorkspace = rows.filter((r) => r.workspace);
+  const [shown, setShown] = useState<string>(withWorkspace.find((r) => r.enabled)?.country.id ?? withWorkspace[0]?.country.id ?? rows[0]?.country.id ?? "");
+  const [turningOff, setTurningOff] = useState<VacationCountryRow | null>(null);
+  const countries = [...rows].sort((a, b) => Number(!!b.workspace) - Number(!!a.workspace) || a.country.name.localeCompare(b.country.name));
+  const current = rows.find((r) => r.country.id === shown) ?? withWorkspace[0];
+
+  const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
+  const toggle = (row: VacationCountryRow, value: boolean) => {
+    if (!value) return setTurningOff(row);
+    const created = !row.workspace;
+    void onSet(row.country.id, true)
+      .then(() => {
+        setShown(row.country.id);
+        toast.success(`Vacation Classes is on in ${row.country.name}`, { description: created ? "Its workspace is ready. Open it to add a coordinator, then set up the first batch." : "It's back on the public page and taking registrations." });
+      })
+      .catch(fail);
+  };
+
+  const enter = (schoolId: string) => {
+    useStore.getState().setActingSchool(schoolId);
+    router.push("/school/dashboard");
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="Vacation Classes"
+        description="Paid vacation programme open to students from any school, or none. It runs per country, each with its own workspace, batches and prices."
+      />
+      <Card>
+        <CardHeader>
+          <CardTitle>Where it runs</CardTitle>
+          <CardDescription>Turn it on in a country to offer it there. Turning it off takes the country off the public page and stops new registrations; batches already paid for run to the end, and nothing is deleted.</CardDescription>
+        </CardHeader>
+        <CardContent className="divide-y p-0">
+          {countries.map((row) => {
+            const w = row.workspace;
+            return (
+              <div key={row.country.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{row.country.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {!w ? "Not set up" : `${w.paid_students} paid students · ${fmtMoney(w.revenue_minor / 100, row.country.currency)}`}
+                    {w && !row.enabled && " · Off"}
+                  </p>
+                </div>
+                {w && (
+                  <Button variant="outline" size="sm" onClick={() => setShown(row.country.id)} disabled={shown === row.country.id}>
+                    {shown === row.country.id ? "Shown below" : "Show"}
+                  </Button>
+                )}
+                <Switch checked={row.enabled} disabled={saving} onCheckedChange={(v) => toggle(row, v)} aria-label={`Vacation Classes in ${row.country.name}`} />
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      {!current?.workspace ? (
+        <EmptyState icon={Sun} title="No vacation workspace yet" description="Turn Vacation Classes on in a country to create its workspace." className="mt-6" />
+      ) : (
+        <ServerWorkspace row={current} enter={enter} />
+      )}
+
+      <ConfirmDialog
+        open={!!turningOff}
+        onOpenChange={(o) => !o && setTurningOff(null)}
+        title={`Turn off Vacation Classes in ${turningOff?.country.name ?? ""}?`}
+        description="It leaves the public page and stops taking registrations. Students who already paid keep their classes until the batch ends. The workspace and its records stay, and you can turn it back on at any time."
+        confirmLabel="Turn off"
+        destructive
+        onConfirm={() => {
+          if (!turningOff) return;
+          void onSet(turningOff.country.id, false)
+            .then(() => toast.success(`Vacation Classes is off in ${turningOff.country.name}`))
+            .catch(fail);
+          setTurningOff(null);
+        }}
+      />
+    </>
+  );
+}
+
+function ServerWorkspace({ row, enter }: { row: VacationCountryRow; enter: (schoolId: string) => void }) {
+  const w = row.workspace;
+  if (!w) return null;
+  const money = (n: number) => fmtMoney(n, row.country.currency);
+  return (
+    <section className="mt-6">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-semibold">{`Vacation Classes in ${row.country.name}`}</h2>
+        <StatusBadge tone={row.enabled ? "green" : "gray"}>{row.enabled ? "Running" : "Off"}</StatusBadge>
+      </div>
+      {usesApi("school") && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          <Button onClick={() => enter(w.id)}>
+            <LogIn /> Open workspace
+          </Button>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Registrations" value={w.registrations} icon={Users} />
+        <StatCard label="Paid students" value={w.paid_students} icon={UserCheck} tone="green" />
+        <StatCard label="Revenue" value={money(w.revenue_minor / 100)} icon={Banknote} tone="teal" />
+        <StatCard label="Teachers" value={w.teachers} icon={Sun} tone="amber" />
+      </div>
+      <Card className="mt-4">
+        <CardHeader>
+          <CardTitle>Batches</CardTitle>
+          <CardDescription>Set up new batches from the workspace&apos;s Batches page.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 md:grid-cols-2">
+          {w.sessions.length === 0 && <p className="text-sm text-muted-foreground">No batches yet.</p>}
+          {w.sessions.map((s) => (
+            <div key={s.id} className="rounded-lg border p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold">{s.name}</p>
+                <StatusBadge status={s.status} />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {fmtDate(s.start_date)} – {fmtDate(s.end_date)}
+              </p>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
     </section>
   );
 }

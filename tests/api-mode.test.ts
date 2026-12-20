@@ -86,6 +86,8 @@ describe("which pages run on the server", () => {
     assert.ok(pageOnServer("/super-admin/sms", schools));
     assert.ok(!pageOnServer("/super-admin/sms", parseDataSource("api:school")));
     assert.ok(pageOnServer("/super-admin/push", schools));
+    assert.ok(pageOnServer("/super-admin/vacation", schools));
+    assert.ok(!pageOnServer("/super-admin/vacation", parseDataSource("api:school")));
     // Preferences (email alerts, device notifications) run on the server for everyone signed in.
     assert.ok(pageOnServer("/settings", parseDataSource("api:school")));
     assert.ok(!pageOnServer("/settings", new Set()));

@@ -4962,6 +4962,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/countries/{country}/vacation-classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT countries/{country}/vacation-classes: turns Vacation Classes on or off.
+         *     The first time on, the country's workspace is created. Off never deletes
+         */
+        put: operations["vacationCountry.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/vacation-classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/vacation-classes: every country, whether Vacation Classes run there, and its workspace */
+        get: operations["vacationCountry.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspace": {
         parameters: {
             query?: never;
@@ -6185,6 +6222,13 @@ export interface components {
             /** Format: date-time */
             available_from?: string | null;
             with_content: boolean;
+        };
+        /**
+         * SetVacationCountryRequest
+         * @description PUT countries/{country}/vacation-classes (cp spec section 49.1.0).
+         */
+        SetVacationCountryRequest: {
+            enabled: boolean;
         };
         /**
          * StoreClassMaterialRequest
@@ -19191,6 +19235,105 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationCountry.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The country ID */
+                country: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetVacationCountryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            country: {
+                                id: string;
+                                code: string;
+                                name: string;
+                                currency: string;
+                            };
+                            enabled: boolean;
+                            workspace: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                                teachers: number;
+                                registrations: number;
+                                paid_students: number;
+                                revenue_minor: number;
+                                sessions: {
+                                    id: string;
+                                    name: string;
+                                    start_date: string;
+                                    end_date: string;
+                                    status: string;
+                                }[];
+                            } | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationCountry.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            country: {
+                                id: string;
+                                code: string;
+                                name: string;
+                                currency: string;
+                            };
+                            enabled: boolean;
+                            workspace: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                                teachers: number;
+                                registrations: number;
+                                paid_students: number;
+                                revenue_minor: number;
+                                sessions: {
+                                    id: string;
+                                    name: string;
+                                    start_date: string;
+                                    end_date: string;
+                                    status: string;
+                                }[];
+                            } | null;
+                        }[];
+                    };
+                };
+            };
         };
     };
     "workspace.show": {
