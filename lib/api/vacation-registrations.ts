@@ -1,0 +1,44 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, unwrap } from "@/lib/api/client";
+import { usesApi } from "@/lib/api/mode";
+import { refreshSchool, retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
+import type { VacationRegistrationRow } from "@/lib/api/vacation-public";
+import type { ID } from "@/lib/types";
+
+/** Coordinator registrations and payments on the server (spec section 49.1.6). */
+
+export function useServerVacationRegistrations(schoolId: ID | null, sessionId: ID | null) {
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: schoolKey(schoolId, "vacation-registrations", sessionId),
+    queryFn: async () => (await unwrap(api.GET("/v1/vacation/registrations", { headers: scope(schoolId!, sessionId) }))).data as VacationRegistrationRow[],
+    enabled: usesApi("school") && !!schoolId && !!sessionId,
+    retry: retryUnlessRefused,
+  });
+  const refresh = () => {
+    if (schoolId) {
+      void client.invalidateQueries({ queryKey: schoolKey(schoolId, "vacation-registrations") });
+      void refreshSchool(client, schoolId);
+    }
+  };
+  const cancel = useMutation({
+    mutationFn: async (id: string) => (await unwrap(api.POST("/v1/vacation/registrations/{registration}/cancel", { params: { path: { registration: id } }, headers: scope(schoolId!, sessionId) }))).data,
+    onSuccess: refresh,
+  });
+  const cash = useMutation({
+    mutationFn: async (id: string) => (await unwrap(api.POST("/v1/vacation/registrations/{registration}/cash", { params: { path: { registration: id } }, headers: scope(schoolId!, sessionId) }))).data as VacationRegistrationRow,
+    onSuccess: refresh,
+  });
+  const refund = useMutation({
+    mutationFn: async ({ id, grant }: { id: string; grant: boolean }) =>
+      (await unwrap(api.POST("/v1/vacation/registrations/{registration}/refund", { params: { path: { registration: id } }, headers: scope(schoolId!, sessionId), body: { grant } }))).data,
+    onSuccess: refresh,
+  });
+  const joinCode = useMutation({
+    mutationFn: async (id: string) => (await unwrap(api.POST("/v1/vacation/registrations/{registration}/join-code", { params: { path: { registration: id } }, headers: scope(schoolId!, sessionId) }))).data as VacationRegistrationRow,
+    onSuccess: refresh,
+  });
+  return { query, cancel, cash, refund, joinCode };
+}

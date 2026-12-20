@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { ArrowRight, CalendarDays, CheckCircle2, ChevronDown, CreditCard, GraduationCap, MonitorPlay, Star, UserPlus, Video } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +11,8 @@ import { EmptyState } from "@/components/common/empty-state";
 import { useStore } from "@/lib/store";
 import { PAYMENT_LABEL, paymentMethodsFor, quote, useVacationCatalogue, useVacationCountry } from "@/lib/vacation";
 import { VacationCountryPicker } from "@/components/vacation/country-picker";
+import { ServerVacationLanding } from "@/components/vacation/server-landing";
+import { API_MODE } from "@/lib/api/mode";
 import { fmtDateLong } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +25,16 @@ const faq = (payWith: string) => [
 ];
 
 export default function VacationLandingPage() {
+  return API_MODE ? (
+    <Suspense>
+      <ServerVacationLanding />
+    </Suspense>
+  ) : (
+    <DemoVacationLanding />
+  );
+}
+
+function DemoVacationLanding() {
   const { country, countries } = useVacationCountry();
   const v = useVacationCatalogue(country?.id);
   const db = useStore();

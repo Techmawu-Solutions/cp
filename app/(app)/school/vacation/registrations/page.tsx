@@ -19,6 +19,8 @@ import { useStore } from "@/lib/store";
 import { PAYMENT_LABEL, cancelRegistration, confirmPayment, useVacationMoney } from "@/lib/vacation";
 import { fmtDateTime } from "@/lib/helpers";
 import type { VacationRegistration } from "@/lib/types";
+import { usesApi } from "@/lib/api/mode";
+import { ServerRegistrations } from "@/components/vacation/server-registrations";
 
 const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiting payment"], cancelled: ["cancelled", "Cancelled"], refunded: ["archived", "Refunded"] } as const;
 
@@ -26,7 +28,7 @@ const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiti
 export default function VacationRegistrationsPage() {
   return (
     <VacationGuard>
-      <Registrations />
+      {usesApi("school") ? <ServerRegistrations /> : <Registrations />}
     </VacationGuard>
   );
 }

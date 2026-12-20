@@ -1,0 +1,103 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Field } from "@/components/forms/field";
+import { StatusBadge } from "@/components/common/status-badge";
+import { PageLoading } from "@/components/api/load-state";
+import { LinkButton } from "@/components/common/link-button";
+import { useCurrentUser } from "@/lib/session";
+import { ApiError } from "@/lib/api/client";
+import { requestVacationRefund, useMyVacationRegistrations } from "@/lib/api/vacation-public";
+import { PAYMENT_LABEL, fmtMoney } from "@/lib/vacation";
+import { loadState } from "@/lib/sources/load";
+import { fmtDateTime } from "@/lib/helpers";
+import type { PaymentMethod } from "@/lib/types";
+
+const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiting payment"], cancelled: ["cancelled", "Cancelled"], refunded: ["archived", "Refunded"] } as const;
+
+/** The signed-in student's vacation registrations, with a refund request (spec section 49.1.4.3). */
+export function ServerVacationMine() {
+  const me = useCurrentUser();
+  const query = useMyVacationRegistrations(!!me && me.portal === "student");
+  const state = loadState(true, query);
+  const [reason, setReason] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+
+  if (!me)
+    return (
+      <main className="mx-auto max-w-lg px-4 py-12">
+        <p className="mb-4 text-muted-foreground">Sign in to see your Vacation Classes registrations.</p>
+        <LinkButton href="/login?next=/vacation/mine">Sign in</LinkButton>
+      </main>
+    );
+  if (me.portal !== "student")
+    return (
+      <main className="mx-auto max-w-lg px-4 py-12">
+        <p className="text-muted-foreground">This page is for students.</p>
+      </main>
+    );
+  if (state.pending || state.error) return <div className="p-8"><PageLoading state={state} /></div>;
+
+  const rows = query.data ?? [];
+  return (
+    <main className="mx-auto max-w-3xl space-y-4 px-4 py-8">
+      <h1 className="text-2xl font-bold">My Vacation Classes</h1>
+      {rows.length === 0 && <p className="text-muted-foreground">You haven&apos;t registered for a vacation batch yet.</p>}
+      {rows.map((r) => {
+        const st = STATUS[r.status as keyof typeof STATUS] ?? ["pending", r.status];
+        return (
+          <Card key={r.id}>
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between gap-2">
+                <span>{r.bundle_name ?? `${r.subject_names.length} subjects`}</span>
+                <StatusBadge status={st[0]}>{st[1]}</StatusBadge>
+              </CardTitle>
+              <CardDescription>
+                {fmtMoney(r.amount_minor / 100, r.currency)} · {r.class_name ?? (r.join_code_waiting ? "Waiting for your join code" : "No class yet")} · {fmtDateTime(r.created_at)}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <p>{r.subject_names.join(", ")}</p>
+              {r.payment && <p className="text-muted-foreground">{PAYMENT_LABEL[r.payment.method as PaymentMethod]} · {r.payment.reference}</p>}
+              {r.join_code_waiting && (
+                <LinkButton href="/vacation/join" variant="outline" size="sm">
+                  Enter join code
+                </LinkButton>
+              )}
+              {r.status === "paid" && !r.refund_requested_at && (
+                <div className="space-y-2 border-t pt-3">
+                  <Field label="Ask for a refund" hint="The coordinator decides. If it is granted, you leave the vacation class. Records stay.">
+                    <Textarea rows={2} value={reason[r.id] ?? ""} onChange={(e) => setReason((x) => ({ ...x, [r.id]: e.target.value }))} />
+                  </Field>
+                  <Button
+                    variant="outline"
+                    disabled={busy === r.id}
+                    onClick={async () => {
+                      setBusy(r.id);
+                      try {
+                        await requestVacationRefund(r.id, reason[r.id]?.trim() || undefined);
+                        toast.success("Refund requested");
+                        void query.refetch();
+                      } catch (e) {
+                        toast.error(e instanceof ApiError ? e.message : "The refund couldn't be requested.");
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
+                  >
+                    Request refund
+                  </Button>
+                </div>
+              )}
+              {r.refund_requested_at && r.status === "paid" && <p className="text-muted-foreground">Refund requested. The coordinator will grant or refuse it.</p>}
+            </CardContent>
+          </Card>
+        );
+      })}
+    </main>
+  );
+}

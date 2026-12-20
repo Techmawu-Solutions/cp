@@ -2863,6 +2863,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/webhooks/payments/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST webhooks/payments/{provider} */
+        post: operations["billing.paymentWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/academic/sessions": {
         parameters: {
             query?: never;
@@ -5136,6 +5153,228 @@ export interface paths {
         patch: operations["vacationPricing.updateBundle"];
         trace?: never;
     };
+    "/v1/vacation/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/countries: countries where Vacation Classes is on */
+        get: operations["vacationPublic.countries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/catalogue: the open batch, prices and payment methods of one country */
+        get: operations["vacationPublic.catalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/schools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/schools: active schools of that country, optionally at one level */
+        get: operations["vacationPublic.schools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/registrations */
+        get: operations["vacationRegistration.index"];
+        put?: never;
+        /** POST vacation/registrations: start a registration awaiting payment */
+        post: operations["vacationPublic.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/mine: the signed-in student's registrations */
+        get: operations["vacationPublic.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/registrations/{registration}: the student's own receipt, or a coordinator's view */
+        get: operations["vacationPublic.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/registrations/{registration}/pay */
+        post: operations["vacationPublic.pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}/refund-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/registrations/{registration}/refund-request */
+        post: operations["vacationPublic.requestRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/join: the signed-in student uses their personal code */
+        post: operations["vacationPublic.join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/registrations/{registration}/cancel */
+        post: operations["vacationRegistration.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}/cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/registrations/{registration}/cash */
+        post: operations["vacationRegistration.cash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/registrations/{registration}/refund */
+        post: operations["vacationRegistration.refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}/join-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/registrations/{registration}/join-code */
+        post: operations["vacationRegistration.joinCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspace": {
         parameters: {
             query?: never;
@@ -5638,6 +5877,13 @@ export interface components {
                 end_date: string;
             }[];
         };
+        /**
+         * DecideRefundRequest
+         * @description POST vacation/registrations/{registration}/refund
+         */
+        DecideRefundRequest: {
+            grant: boolean;
+        };
         /** FileResource */
         FileResource: {
             id: string;
@@ -5783,6 +6029,13 @@ export interface components {
                 has_transcript: boolean;
             };
             interactions: components["schemas"]["InteractionResource"][];
+        };
+        /**
+         * JoinVacationRequest
+         * @description POST vacation/join
+         */
+        JoinVacationRequest: {
+            code: string;
         };
         /** LearnCourseResource */
         LearnCourseResource: {
@@ -6088,6 +6341,16 @@ export interface components {
             code?: string | null;
         };
         /**
+         * PayRegistrationRequest
+         * @description POST vacation/registrations/{registration}/pay
+         */
+        PayRegistrationRequest: {
+            /** @enum {string} */
+            method: "momo_mtn" | "momo_telecel" | "momo_airteltigo" | "mpesa" | "emola" | "mkesh" | "card";
+            phone?: string | null;
+            card_last4?: string | null;
+        };
+        /**
          * PlatformUserRequest
          * @description POST platform/users and PATCH platform/users/{user} (cp UserForm).
          */
@@ -6178,6 +6441,13 @@ export interface components {
                 left: string;
                 right: string;
             }[] | null;
+        };
+        /**
+         * RefundRequest
+         * @description POST vacation/registrations/{registration}/refund-request
+         */
+        RefundRequest: {
+            reason?: string | null;
         };
         /**
          * ResetPasswordRequest
@@ -6418,6 +6688,35 @@ export interface components {
             copy_subjects?: boolean;
             copy_pricing?: boolean;
             copy_bundles?: boolean;
+        };
+        /**
+         * StartRegistrationRequest
+         * @description POST vacation/registrations (cp spec section 49.1.4).
+         */
+        StartRegistrationRequest: {
+            country: string;
+            class_id: string;
+            bundle_id?: string | null;
+            subject_ids?: string[];
+            new_student?: {
+                first_name?: string;
+                middle_name?: string | null;
+                last_name?: string;
+                /** @enum {string} */
+                gender?: "M" | "F";
+                /** Format: date-time */
+                date_of_birth?: string | null;
+                /** Format: email */
+                email?: string;
+                phone?: string;
+                /** @enum {string} */
+                home_school_type?: "Primary" | "JHS" | "SHS";
+                home_school_id?: string | null;
+                home_school_name?: string | null;
+                guardian_name?: string;
+                guardian_phone?: string;
+                password?: string;
+            } | null;
         };
         /**
          * StoreClassMaterialRequest
@@ -14426,6 +14725,50 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "billing.paymentWebhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reference: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "platformAcademic.sessions": {
         parameters: {
             query?: never;
@@ -19963,6 +20306,724 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPublic.countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            code: string;
+                            name: string;
+                            currency: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationPublic.catalogue": {
+        parameters: {
+            query: {
+                country: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            country: {
+                                code: string;
+                                name: string;
+                                currency: string;
+                            };
+                            school: {
+                                id: string;
+                                name: string;
+                            };
+                            session: {
+                                id: string;
+                                name: string;
+                                start_date: string;
+                                end_date: string;
+                            };
+                            currency: string;
+                            payment_methods: string[];
+                            classes: {
+                                id: string;
+                                name: string;
+                                level: string;
+                                capacity: number;
+                            }[];
+                            subjects: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                color: string | null;
+                            }[];
+                            prices: {
+                                subject_id: string;
+                                fee_minor: number;
+                                class_ids: string[];
+                            }[];
+                            bundles: {
+                                id: string;
+                                name: string;
+                                description: string;
+                                price_minor: number;
+                                class_ids: string[];
+                                subject_ids: string[];
+                                active: boolean;
+                                featured: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationPublic.schools": {
+        parameters: {
+            query: {
+                country: string;
+                level?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            categories: string[];
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationRegistration.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            session_id: string;
+                            user_id: string;
+                            student_id: string;
+                            name: string;
+                            username: string | null;
+                            email: string | null;
+                            class_id: string | null;
+                            class_name: string | null;
+                            bundle_id: string | null;
+                            bundle_name: string | null;
+                            subject_ids: string[];
+                            subject_names: string[];
+                            amount_minor: number;
+                            currency: string;
+                            status: string;
+                            source: string;
+                            home_school_id: string | null;
+                            home_school_name: string | null;
+                            home_school_type: string | null;
+                            refund_requested_at: string | null;
+                            refund_reason: string | null;
+                            refunded_at: string | null;
+                            created_at: string;
+                            placed: boolean;
+                            join_code_waiting: boolean;
+                            join_code: string | null;
+                            payment: {
+                                method: string;
+                                reference: string;
+                                status: string;
+                                phone: string | null;
+                                last4: string | null;
+                                paid_at: string | null;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "vacationPublic.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartRegistrationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            session_id: string;
+                            user_id: string;
+                            student_id: string;
+                            name: string;
+                            username: string | null;
+                            email: string | null;
+                            class_id: string | null;
+                            class_name: string | null;
+                            bundle_id: string | null;
+                            bundle_name: string | null;
+                            subject_ids: string[];
+                            subject_names: string[];
+                            amount_minor: number;
+                            currency: string;
+                            status: string;
+                            source: string;
+                            home_school_id: string | null;
+                            home_school_name: string | null;
+                            home_school_type: string | null;
+                            refund_requested_at: string | null;
+                            refund_reason: string | null;
+                            refunded_at: string | null;
+                            created_at: string;
+                            placed: boolean;
+                            join_code_waiting: boolean;
+                            join_code: string | null;
+                            payment: {
+                                method: string;
+                                reference: string;
+                                status: string;
+                                phone: string | null;
+                                last4: string | null;
+                                paid_at: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationPublic.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            session_id: string;
+                            user_id: string;
+                            student_id: string;
+                            name: string;
+                            username: string | null;
+                            email: string | null;
+                            class_id: string | null;
+                            class_name: string | null;
+                            bundle_id: string | null;
+                            bundle_name: string | null;
+                            subject_ids: string[];
+                            subject_names: string[];
+                            amount_minor: number;
+                            currency: string;
+                            status: string;
+                            source: string;
+                            home_school_id: string | null;
+                            home_school_name: string | null;
+                            home_school_type: string | null;
+                            refund_requested_at: string | null;
+                            refund_reason: string | null;
+                            refunded_at: string | null;
+                            created_at: string;
+                            placed: boolean;
+                            join_code_waiting: boolean;
+                            join_code: string | null;
+                            payment: {
+                                method: string;
+                                reference: string;
+                                status: string;
+                                phone: string | null;
+                                last4: string | null;
+                                paid_at: string | null;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "vacationPublic.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            session_id: string;
+                            user_id: string;
+                            student_id: string;
+                            name: string;
+                            username: string | null;
+                            email: string | null;
+                            class_id: string | null;
+                            class_name: string | null;
+                            bundle_id: string | null;
+                            bundle_name: string | null;
+                            subject_ids: string[];
+                            subject_names: string[];
+                            amount_minor: number;
+                            currency: string;
+                            status: string;
+                            source: string;
+                            home_school_id: string | null;
+                            home_school_name: string | null;
+                            home_school_type: string | null;
+                            refund_requested_at: string | null;
+                            refund_reason: string | null;
+                            refunded_at: string | null;
+                            created_at: string;
+                            placed: boolean;
+                            join_code_waiting: boolean;
+                            join_code: string | null;
+                            payment: {
+                                method: string;
+                                reference: string;
+                                status: string;
+                                phone: string | null;
+                                last4: string | null;
+                                paid_at: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationPublic.pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRegistrationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            session_id: string;
+                            user_id: string;
+                            student_id: string;
+                            name: string;
+                            username: string | null;
+                            email: string | null;
+                            class_id: string | null;
+                            class_name: string | null;
+                            bundle_id: string | null;
+                            bundle_name: string | null;
+                            subject_ids: string[];
+                            subject_names: string[];
+                            amount_minor: number;
+                            currency: string;
+                            status: string;
+                            source: string;
+                            home_school_id: string | null;
+                            home_school_name: string | null;
+                            home_school_type: string | null;
+                            refund_requested_at: string | null;
+                            refund_reason: string | null;
+                            refunded_at: string | null;
+                            created_at: string;
+                            placed: boolean;
+                            join_code_waiting: boolean;
+                            join_code: string | null;
+                            payment_status: string;
+                            payment: {
+                                method: string;
+                                reference: string;
+                                status: string;
+                                phone: string | null;
+                                last4: string | null;
+                                paid_at: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPublic.requestRefund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RefundRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            session_id: string;
+                            user_id: string;
+                            student_id: string;
+                            name: string;
+                            username: string | null;
+                            email: string | null;
+                            class_id: string | null;
+                            class_name: string | null;
+                            bundle_id: string | null;
+                            bundle_name: string | null;
+                            subject_ids: string[];
+                            subject_names: string[];
+                            amount_minor: number;
+                            currency: string;
+                            status: string;
+                            source: string;
+                            home_school_id: string | null;
+                            home_school_name: string | null;
+                            home_school_type: string | null;
+                            refund_requested_at: string | null;
+                            refund_reason: string | null;
+                            refunded_at: string | null;
+                            created_at: string;
+                            placed: boolean;
+                            join_code_waiting: boolean;
+                            join_code: string | null;
+                            payment: {
+                                method: string;
+                                reference: string;
+                                status: string;
+                                phone: string | null;
+                                last4: string | null;
+                                paid_at: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPublic.join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinVacationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            session_id: string;
+                            user_id: string;
+                            student_id: string;
+                            name: string;
+                            username: string | null;
+                            email: string | null;
+                            class_id: string | null;
+                            class_name: string | null;
+                            bundle_id: string | null;
+                            bundle_name: string | null;
+                            subject_ids: string[];
+                            subject_names: string[];
+                            amount_minor: number;
+                            currency: string;
+                            status: string;
+                            source: string;
+                            home_school_id: string | null;
+                            home_school_name: string | null;
+                            home_school_type: string | null;
+                            refund_requested_at: string | null;
+                            refund_reason: string | null;
+                            refunded_at: string | null;
+                            created_at: string;
+                            placed: boolean;
+                            join_code_waiting: boolean;
+                            join_code: string | null;
+                            payment: {
+                                method: string;
+                                reference: string;
+                                status: string;
+                                phone: string | null;
+                                last4: string | null;
+                                paid_at: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationRegistration.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            status: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationRegistration.cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            status: string;
+                            placed: boolean;
+                            join_code: string | null;
+                            join_code_waiting: boolean;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationRegistration.refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideRefundRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            status: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationRegistration.joinCode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            join_code: string | null;
+                            join_code_waiting: boolean;
+                        };
+                    };
+                };
+            };
         };
     };
     "workspace.show": {

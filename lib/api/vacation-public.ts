@@ -1,0 +1,164 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, ApiError, unwrap } from "@/lib/api/client";
+import { API_MODE } from "@/lib/api/mode";
+import { ME_KEY } from "@/lib/api/identity";
+import { retryUnlessRefused } from "@/lib/api/workspace";
+import type { PaymentMethod } from "@/lib/types";
+
+/** Public Vacation Classes catalogue, registration and payment (spec sections 49.1.0 and 49.1.4). */
+
+export type VacationCountryRow = { code: string; name: string; currency: string };
+export type VacationCataloguePage = {
+  country: VacationCountryRow;
+  school: { id: string; name: string };
+  session: { id: string; name: string; start_date: string; end_date: string };
+  currency: string;
+  payment_methods: PaymentMethod[];
+  classes: { id: string; name: string; level: string; capacity: number }[];
+  subjects: { id: string; name: string; code: string; color: string | null }[];
+  prices: { subject_id: string; fee_minor: number; class_ids: string[] }[];
+  bundles: { id: string; name: string; description: string; price_minor: number; class_ids: string[]; subject_ids: string[]; active: boolean; featured: boolean }[];
+};
+export type VacationSchoolRow = { id: string; name: string; categories: string[] };
+export type VacationRegistrationRow = {
+  id: string;
+  session_id: string;
+  user_id: string;
+  student_id: string;
+  name: string;
+  username: string | null;
+  email: string | null;
+  class_id: string | null;
+  class_name: string | null;
+  bundle_id: string | null;
+  bundle_name: string | null;
+  subject_ids: string[];
+  subject_names: string[];
+  amount_minor: number;
+  currency: string;
+  status: string;
+  source: string;
+  home_school_id: string | null;
+  home_school_name: string | null;
+  home_school_type: string | null;
+  refund_requested_at: string | null;
+  refund_reason: string | null;
+  refunded_at: string | null;
+  created_at: string;
+  placed: boolean;
+  join_code_waiting: boolean;
+  join_code: string | null;
+  payment_status?: string;
+  payment: { method: string; reference: string; status: string; phone: string | null; last4: string | null; paid_at: string | null } | null;
+};
+
+const COUNTRY_KEY = "vacation-country";
+
+export function storedVacationCountry(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(COUNTRY_KEY);
+}
+
+export function storeVacationCountry(code: string) {
+  window.localStorage.setItem(COUNTRY_KEY, code.toUpperCase());
+}
+
+export function useVacationCountries() {
+  return useQuery({
+    queryKey: ["vacation-countries"],
+    queryFn: async () => (await unwrap(api.GET("/v1/vacation/countries"))).data as VacationCountryRow[],
+    enabled: API_MODE,
+    retry: retryUnlessRefused,
+  });
+}
+
+export function useVacationCatalogue(country: string | null) {
+  return useQuery({
+    queryKey: ["vacation-catalogue", country],
+    queryFn: async () => {
+      try {
+        return (await unwrap(api.GET("/v1/vacation/catalogue", { params: { query: { country: country! } } }))).data as VacationCataloguePage;
+      } catch (e) {
+        if (e instanceof ApiError && (e.status === 404 || e.status === 409)) return null;
+        throw e;
+      }
+    },
+    enabled: API_MODE && !!country,
+    retry: retryUnlessRefused,
+  });
+}
+
+export function useVacationSchools(country: string | null, level: string | null) {
+  return useQuery({
+    queryKey: ["vacation-schools", country, level],
+    queryFn: async () => (await unwrap(api.GET("/v1/vacation/schools", { params: { query: { country: country!, ...(level ? { level } : {}) } } }))).data as VacationSchoolRow[],
+    enabled: API_MODE && !!country && !!level,
+    retry: retryUnlessRefused,
+  });
+}
+
+export function useMyVacationRegistrations(enabled: boolean) {
+  return useQuery({
+    queryKey: ["vacation-mine"],
+    queryFn: async () => (await unwrap(api.GET("/v1/vacation/mine"))).data as VacationRegistrationRow[],
+    enabled: API_MODE && enabled,
+    retry: retryUnlessRefused,
+  });
+}
+
+const idempotency = () => ({ "Idempotency-Key": crypto.randomUUID() });
+
+export async function startVacationRegistration(body: {
+  country: string;
+  class_id: string;
+  bundle_id?: string | null;
+  subject_ids?: string[];
+  new_student?: {
+    first_name: string;
+    middle_name?: string | null;
+    last_name: string;
+    gender: "M" | "F";
+    date_of_birth?: string | null;
+    email: string;
+    phone: string;
+    home_school_type: "Primary" | "JHS" | "SHS";
+    home_school_id?: string | null;
+    home_school_name?: string | null;
+    guardian_name: string;
+    guardian_phone: string;
+    password: string;
+  };
+}): Promise<VacationRegistrationRow> {
+  const res = await unwrap(api.POST("/v1/vacation/registrations", { headers: idempotency(), body }));
+  return (res as { data: VacationRegistrationRow }).data;
+}
+
+export async function payVacationRegistration(id: string, body: { method: Exclude<PaymentMethod, "cash">; phone?: string | null; card_last4?: string | null }): Promise<VacationRegistrationRow> {
+  return (await unwrap(api.POST("/v1/vacation/registrations/{registration}/pay", { params: { path: { registration: id } }, headers: idempotency(), body }))).data as VacationRegistrationRow;
+}
+
+export async function joinVacationWithCode(code: string): Promise<VacationRegistrationRow> {
+  return (await unwrap(api.POST("/v1/vacation/join", { body: { code } }))).data as VacationRegistrationRow;
+}
+
+export async function requestVacationRefund(id: string, reason?: string): Promise<VacationRegistrationRow> {
+  return (await unwrap(api.POST("/v1/vacation/registrations/{registration}/refund-request", { params: { path: { registration: id } }, body: reason ? { reason } : {} }))).data as VacationRegistrationRow;
+}
+
+export function useRefreshMe() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: ME_KEY });
+}
+
+export function usePayVacation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: { method: Exclude<PaymentMethod, "cash">; phone?: string | null; card_last4?: string | null } }) => payVacationRegistration(id, body),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["vacation-mine"] });
+      void client.invalidateQueries({ queryKey: ME_KEY });
+    },
+  });
+}

@@ -14,17 +14,29 @@ import { countryOf } from "@/lib/data/geography";
  * - Staff ID (teachers): collected from the teacher (Teacher.staffNumber).
  */
 
-export const PLATFORM_USERNAME_PREFIX = "cp";
+export const PLATFORM_USERNAME_PREFIX = "KTNC";
+/** Usernames already issued with the old prefix keep working (spec section 10.1). */
+export const LEGACY_PLATFORM_USERNAME_PREFIX = "cp";
 const PLATFORM_BASE = 1_000_000;
 
 export const isValidWaec = (code: string | undefined) => /^\d{7}$/.test(code ?? "");
 
-/** Next free platform usernames, continuing from the highest one issued. */
+const platformNumber = (username: string | undefined) => {
+  if (!username) return null;
+  for (const prefix of [PLATFORM_USERNAME_PREFIX, LEGACY_PLATFORM_USERNAME_PREFIX]) {
+    if (!username.startsWith(prefix)) continue;
+    const n = Number(username.slice(prefix.length));
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+};
+
+/** Next free platform usernames, continuing from the highest one issued. New names use KTNC. */
 export function nextPlatformUsernames(users: Pick<User, "username">[], count: number): string[] {
   let max = PLATFORM_BASE;
   for (const u of users) {
-    const n = Number(u.username?.slice(PLATFORM_USERNAME_PREFIX.length));
-    if (u.username?.startsWith(PLATFORM_USERNAME_PREFIX) && Number.isFinite(n) && n > max) max = n;
+    const n = platformNumber(u.username);
+    if (n !== null && n > max) max = n;
   }
   return Array.from({ length: count }, (_, i) => `${PLATFORM_USERNAME_PREFIX}${max + i + 1}`);
 }

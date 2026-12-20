@@ -22,11 +22,15 @@ import { PAYMENT_LABEL, confirmPayment, homeProfile, isMobileMoney, momoNumberOk
 import { countryById, countryIdOf } from "@/lib/data/geography";
 import type { PaymentMethod, SchoolType, VacationRegistration } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { API_MODE } from "@/lib/api/mode";
+import { ServerVacationRegister } from "@/components/vacation/server-register";
 
 const STEPS = ["Level", "Subjects", "Account", "Payment", "Done"] as const;
 
 export default function VacationRegisterPage() {
-  return (
+  return API_MODE ? (
+    <ServerVacationRegister />
+  ) : (
     <Suspense>
       <Register />
     </Suspense>

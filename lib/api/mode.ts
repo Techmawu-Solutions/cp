@@ -41,7 +41,7 @@ export const usesApi = (area: ApiArea) => AREAS.has(area);
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
 
 /** A school's own pages that have moved to the server. */
-const SCHOOL_PAGES = /^\/school\/(dashboard|live-classes|audit-logs|academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|report-cards|certificates|vacation\/(batches|pricing)|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
+const SCHOOL_PAGES = /^\/school\/(dashboard|live-classes|audit-logs|academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|report-cards|certificates|vacation\/(batches|pricing|registrations)|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
 /** A teacher's pages that have: their courses, what's in them, and their assessments. */
 const TEACHER_PAGES = /^\/teacher\/(dashboard|live|subjects|content|class-materials|grades|report-cards|certificates|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
 /** A student's subjects, their assignments and quizzes, and the learning area (students learn there; staff preview it). */
@@ -54,6 +54,8 @@ const LEARN_PAGES = /^\/(student\/(dashboard|live|subjects|learning|class-materi
  */
 export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = AREAS): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
+  // Public Vacation Classes: landing, register, join with a personal code, and a student's own registrations.
+  if (areas.size > 0 && /^\/vacation(\/(register|join|mine))?$/.test(path)) return true;
   // Everyone's notifications (spec section 41).
   if (areas.size > 0 && path === "/notifications") return true;
   // Everyone's Preferences: email alerts and this device's push notifications.

@@ -56,6 +56,13 @@ describe("which pages run on the server", () => {
     assert.ok(!pageOnServer("/school/vacation/batches", schools));
     assert.ok(pageOnServer("/school/vacation/pricing", school));
     assert.ok(!pageOnServer("/school/vacation/pricing", schools));
+    assert.ok(pageOnServer("/school/vacation/registrations", school));
+    assert.ok(!pageOnServer("/school/vacation/registrations", schools));
+    assert.ok(pageOnServer("/vacation", parseDataSource("api")));
+    assert.ok(pageOnServer("/vacation/register", parseDataSource("api")));
+    assert.ok(pageOnServer("/vacation/join", parseDataSource("api")));
+    assert.ok(pageOnServer("/vacation/mine", parseDataSource("api:identity")));
+    assert.ok(!pageOnServer("/vacation", new Set()));
     for (const path of ["/school/promotion", "/school/vacation", "/school/classes/x/edit", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/student/tutor", "/learn", "/learn/x/y/z", "/classroom", "/classroom/x/whiteboard"]) assert.ok(!pageOnServer(path, school), path);
   });
 
