@@ -56,6 +56,7 @@ Read `../cpback/BACKEND_PLAN.md` section 0.1 first: it says what is done and wha
 3. Local accounts (password `password`): teacher `cp1000008`, student `cp1000009`, school administrator `0010712`.
 4. Afterwards: restore cpback's `.env`, run `config:clear`, stop the servers you started, delete `.next-check`.
 5. Don't run cpback's test suite while its `.env` is changed: a sign-in test reads it.
+6. For the live classroom, also start the local LiveKit server (see cpback's `AGENTS.md`, "Testing the live classroom against a real LiveKit server").
 
 Demo mode: `NEXT_DIST_DIR=.next-demo npx next dev -p 3006`. On the sign-in page, open the demo accounts list and click a person. Sign-in is per browser tab.
 
