@@ -1,0 +1,285 @@
+"use client";
+
+import { useState } from "react";
+import { Pencil, Plus, Star } from "lucide-react";
+import { toast } from "sonner";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PageHeader } from "@/components/common/page-header";
+import { Field } from "@/components/forms/field";
+import { PageLoading } from "@/components/api/load-state";
+import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
+import { ApiError } from "@/lib/api/client";
+import { useServerVacationPricing, type VacationBundleRow, type VacationPricingPage } from "@/lib/api/vacation-pricing";
+import { useScope } from "@/lib/session";
+import { fmtMoney } from "@/lib/vacation";
+import { loadState } from "@/lib/sources/load";
+
+const major = (minor: number) => minor / 100;
+const minor = (amount: number) => Math.round(amount * 100);
+
+/** Subject fees and bundles for the selected vacation session, on the server (spec section 49.1.3). */
+export function ServerPricing() {
+  const { schoolId, sessionId, session } = useScope();
+  const editable = useSessionEditable();
+  const { query, savePrice, createBundle, updateBundle } = useServerVacationPricing(schoolId, sessionId);
+  const state = loadState(true, query);
+  const [editing, setEditing] = useState<VacationBundleRow | "new" | null>(null);
+  const page = query.data;
+  const money = (n: number) => fmtMoney(n, page?.currency ?? "GHS");
+
+  if (state.pending || state.error) return <PageLoading state={state} />;
+  if (!page) return <PageLoading state={state} />;
+
+  const setFee = async (subjectId: string, name: string, fee: number) => {
+    try {
+      await savePrice.mutateAsync({ subjectId, body: { fee_minor: minor(fee) } });
+      toast.success(`${name}: ${money(fee)}`);
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "The fee couldn't be saved.");
+    }
+  };
+  const toggleClass = async (subjectId: string, classId: string, on: boolean) => {
+    const p = page.prices.find((x) => x.subject_id === subjectId);
+    if (!p) return;
+    const class_ids = on ? [...p.class_ids, classId] : p.class_ids.filter((c) => c !== classId);
+    try {
+      await savePrice.mutateAsync({ subjectId, body: { fee_minor: p.fee_minor, class_ids } });
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "The fee couldn't be saved.");
+    }
+  };
+
+  return (
+    <>
+      <SessionBanner />
+      <PageHeader title="Bundles & Pricing" description={`What students pay for ${session.label}. Subjects come from the catalogue — add more on the Subjects page.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Bundles & Pricing" }]} />
+
+      <Card className="mb-4">
+        <CardHeader>
+          <CardTitle>Subject fees</CardTitle>
+          <CardDescription>Fee per subject and the levels it&apos;s offered to. Changes apply to new registrations.</CardDescription>
+        </CardHeader>
+        <CardContent className="overflow-x-auto p-0">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead className="bg-muted/40 text-xs text-muted-foreground uppercase">
+              <tr>
+                <th className="px-4 py-2 text-left font-medium">Subject</th>
+                <th className="px-4 py-2 text-left font-medium">{`Fee (${page.currency})`}</th>
+                {page.classes.map((c) => (
+                  <th key={c.id} className="px-2 py-2 text-center font-medium">
+                    {c.level}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {page.subjects.map((s) => {
+                const p = page.prices.find((x) => x.subject_id === s.id);
+                return (
+                  <tr key={s.id} className="border-t">
+                    <td className="px-4 py-2 font-medium" data-no-translate>
+                      {s.name}
+                    </td>
+                    <td className="px-4 py-2">
+                      <Input
+                        key={`${s.id}-${p?.fee_minor ?? ""}`}
+                        type="number"
+                        min={0}
+                        className="h-8 w-28"
+                        disabled={!editable}
+                        defaultValue={p ? major(p.fee_minor) : ""}
+                        placeholder="Not offered"
+                        onBlur={(e) => e.target.value && Number(e.target.value) !== (p ? major(p.fee_minor) : undefined) && void setFee(s.id, s.name, Number(e.target.value))}
+                      />
+                    </td>
+                    {page.classes.map((c) => (
+                      <td key={c.id} className="px-2 py-2 text-center">
+                        <Checkbox disabled={!editable || !p} checked={!!p?.class_ids.includes(c.id)} onCheckedChange={(on) => void toggleClass(s.id, c.id, !!on)} aria-label={`${s.name} for ${c.name}`} />
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Bundles</h2>
+        {editable && (
+          <Button onClick={() => setEditing("new")}>
+            <Plus /> New bundle
+          </Button>
+        )}
+      </div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {page.bundles.map((b) => {
+          const saving = bundleSaving(page, b);
+          return (
+            <Card key={b.id} className={b.active ? "" : "opacity-60"}>
+              <CardContent className="space-y-2">
+                <div className="flex items-start gap-2">
+                  <p className="flex-1 font-semibold" data-no-translate>
+                    {b.name}
+                  </p>
+                  {b.featured && <Star className="size-4 fill-primary/60 text-primary/60" />}
+                  {!b.active && <Badge variant="outline">Hidden</Badge>}
+                </div>
+                <p className="text-xs text-muted-foreground">{b.class_ids.length ? b.class_ids.map((id) => page.classes.find((c) => c.id === id)?.name).join(", ") : "All levels"}</p>
+                <p className="text-sm" data-no-translate>
+                  {b.subject_ids.map((id) => page.subjects.find((s) => s.id === id)?.name).join(" · ")}
+                </p>
+                <div className="flex items-end justify-between border-t pt-2">
+                  <span>
+                    <span className="text-xl font-bold">{money(major(b.price_minor))}</span>
+                    {saving > 0 && <span className="ml-2 text-xs text-emerald-700 dark:text-emerald-400">{`saves ${money(major(saving))}`}</span>}
+                  </span>
+                  {editable && (
+                    <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
+                      <Pencil /> Edit
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+      <BundleDialog
+        value={editing}
+        page={page}
+        money={money}
+        pending={createBundle.isPending || updateBundle.isPending}
+        onSave={async (body, id) => {
+          if (id) await updateBundle.mutateAsync({ id, body });
+          else await createBundle.mutateAsync(body);
+        }}
+        onClose={() => setEditing(null)}
+      />
+    </>
+  );
+}
+
+function bundleSaving(page: VacationPricingPage, b: VacationBundleRow) {
+  const full = b.subject_ids.reduce((t, id) => t + (page.prices.find((p) => p.subject_id === id)?.fee_minor ?? 0), 0);
+  return full - b.price_minor;
+}
+
+function BundleDialog({
+  value,
+  page,
+  money,
+  pending,
+  onSave,
+  onClose,
+}: {
+  value: VacationBundleRow | "new" | null;
+  page: VacationPricingPage;
+  money: (n: number) => string;
+  pending: boolean;
+  onSave: (body: { name: string; description: string; price_minor: number; class_ids: string[]; subject_ids: string[]; active: boolean; featured: boolean }, id?: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState({ name: "", description: "", classIds: [] as string[], subjectIds: [] as string[], price: 0, active: true, featured: false });
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const key = value === "new" ? "new" : value?.id ?? null;
+  if (key !== loaded) {
+    setLoaded(key);
+    setDraft(
+      value && value !== "new"
+        ? { name: value.name, description: value.description, classIds: value.class_ids, subjectIds: value.subject_ids, price: major(value.price_minor), active: value.active, featured: value.featured }
+        : { name: "", description: "", classIds: [], subjectIds: [], price: 0, active: true, featured: false },
+    );
+  }
+  const full = draft.subjectIds.reduce((t, id) => t + major(page.prices.find((p) => p.subject_id === id)?.fee_minor ?? 0), 0);
+  const toggle = (k: "classIds" | "subjectIds", id: string, on: boolean) => setDraft({ ...draft, [k]: on ? [...draft[k], id] : draft[k].filter((x) => x !== id) });
+  const valid = draft.name.trim().length >= 3 && draft.subjectIds.length >= 2 && draft.price > 0;
+
+  return (
+    <Dialog open={value !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{value === "new" ? "New bundle" : "Edit bundle"}</DialogTitle>
+          <DialogDescription>A set of subjects sold for one price.</DialogDescription>
+        </DialogHeader>
+        <div className="grid max-h-[60vh] gap-3 overflow-y-auto pr-1">
+          <Field label="Name" required>
+            <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. WASSCE Science Bundle" />
+          </Field>
+          <Field label="Description">
+            <Textarea rows={2} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+          </Field>
+          <Field label="Levels" hint="None ticked = available to every level">
+            <div className="grid grid-cols-2 gap-1.5">
+              {page.classes.map((c) => (
+                <label key={c.id} className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={draft.classIds.includes(c.id)} onCheckedChange={(on) => toggle("classIds", c.id, !!on)} /> <span data-no-translate>{c.name}</span>
+                </label>
+              ))}
+            </div>
+          </Field>
+          <Field label="Subjects (at least 2)" required>
+            <div className="grid grid-cols-2 gap-1.5">
+              {page.subjects.map((s) => (
+                <label key={s.id} className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={draft.subjectIds.includes(s.id)} onCheckedChange={(on) => toggle("subjectIds", s.id, !!on)} /> <span data-no-translate>{s.name}</span>
+                </label>
+              ))}
+            </div>
+          </Field>
+          <Field label={`Bundle price (${page.currency})`} required hint={`Subjects bought separately: ${money(full)}${draft.price > 0 && draft.price < full ? ` — students save ${money(full - draft.price)}` : ""}`}>
+            <Input type="number" min={1} value={draft.price || ""} onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })} className="w-40" />
+          </Field>
+          <label className="flex items-center justify-between text-sm">
+            Show on the landing page
+            <Switch checked={draft.active} onCheckedChange={(v) => setDraft({ ...draft, active: v })} />
+          </label>
+          <label className="flex items-center justify-between text-sm">
+            Mark as popular
+            <Switch checked={draft.featured} onCheckedChange={(v) => setDraft({ ...draft, featured: v })} />
+          </label>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            disabled={!valid || pending}
+            onClick={() => {
+              void (async () => {
+                try {
+                  await onSave(
+                    {
+                      name: draft.name.trim(),
+                      description: draft.description,
+                      price_minor: minor(draft.price),
+                      class_ids: draft.classIds,
+                      subject_ids: draft.subjectIds,
+                      active: draft.active,
+                      featured: draft.featured,
+                    },
+                    value && value !== "new" ? value.id : undefined,
+                  );
+                  toast.success("Bundle saved");
+                  onClose();
+                } catch (e) {
+                  toast.error(e instanceof ApiError ? e.message : "The bundle couldn't be saved.");
+                }
+              })();
+            }}
+          >
+            Save bundle
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -26,7 +26,7 @@ import { loadState } from "@/lib/sources/load";
 const STATE_TONE: Record<BatchState, Tone> = { upcoming: "blue", registration: "violet", running: "green", ended: "amber", closed: "gray" };
 
 const LIFECYCLE = [
-  ["Set up", "Copy classes and subjects from the last batch."],
+  ["Set up", "Copy classes, subjects, prices and bundles from the last batch."],
   ["Registration", "Students register and pay; returning students keep their account."],
   ["Running", "Teachers are matched, live classes and assessments run."],
   ["Close", "Unpaid registrations cancelled, teachers released, reports sent."],
@@ -333,7 +333,7 @@ function SetupDialog({
   const [opens, setOpens] = useState(existing?.registration_opens ?? "");
   const [closes, setCloses] = useState(existing?.registration_closes ?? "");
   const [from, setFrom] = useState(sources[0]?.id ?? "none");
-  const [copy, setCopy] = useState({ classes: true, subjects: true });
+  const [copy, setCopy] = useState({ classes: true, subjects: true, pricing: true, bundles: true });
   const problem = !name.trim()
     ? "Give the batch a name."
     : !startDate || !endDate
@@ -361,6 +361,8 @@ function SetupDialog({
           copy_from_session_id: from === "none" ? null : from,
           copy_classes: copy.classes,
           copy_subjects: copy.subjects,
+          copy_pricing: copy.pricing && copy.subjects,
+          copy_bundles: copy.bundles && copy.subjects,
         },
         existing?.id,
       );
@@ -412,8 +414,13 @@ function SetupDialog({
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox checked={copy.subjects} disabled={from === "none"} onCheckedChange={(c) => setCopy({ ...copy, subjects: !!c })} /> Subjects
               </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={copy.pricing && copy.subjects} disabled={from === "none" || !copy.subjects} onCheckedChange={(c) => setCopy({ ...copy, pricing: !!c })} /> Subject prices
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={copy.bundles && copy.subjects} disabled={from === "none" || !copy.subjects} onCheckedChange={(c) => setCopy({ ...copy, bundles: !!c })} /> Bundles
+              </label>
             </div>
-            <p className="pt-1 text-xs text-muted-foreground">Subject prices and bundles are copied in a later step.</p>
             <p className="flex items-center gap-1.5 pt-1 text-xs text-muted-foreground">
               <Users className="size-3.5" /> Students, enrolments, teacher assignments and results are never copied.
             </p>

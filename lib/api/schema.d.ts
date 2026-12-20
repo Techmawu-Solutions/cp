@@ -5068,6 +5068,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/pricing: subjects, classes, fees and bundles of the session on screen */
+        get: operations["vacationPricing.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/prices/{subject}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT vacation/prices/{subject}: the subject's fee, and optionally the classes it is offered to */
+        put: operations["vacationPricing.savePrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/bundles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/bundles: a new bundle in the session on screen */
+        post: operations["vacationPricing.storeBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/bundles/{bundle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH vacation/bundles/{bundle}: change a bundle, including hiding it from the landing page */
+        patch: operations["vacationPricing.updateBundle"];
+        trace?: never;
+    };
     "/v1/workspace": {
         parameters: {
             query?: never;
@@ -6152,6 +6220,19 @@ export interface components {
             users_count?: number;
         };
         /**
+         * SaveBundleRequest
+         * @description POST vacation/bundles and PATCH vacation/bundles/{bundle} (cp spec section 49.1.3).
+         */
+        SaveBundleRequest: {
+            name: string;
+            description?: string | null;
+            price_minor: number;
+            class_ids: string[];
+            subject_ids: string[];
+            active: boolean;
+            featured: boolean;
+        };
+        /**
          * SaveDraftRequest
          * @description The whole draft in one save: PUT interaction-sets/{set}.
          */
@@ -6186,6 +6267,14 @@ export interface components {
                     feedback?: string | null;
                 }[];
             }[];
+        };
+        /**
+         * SavePriceRequest
+         * @description PUT vacation/prices/{subject} (cp spec section 49.1.3).
+         */
+        SavePriceRequest: {
+            fee_minor: number;
+            class_ids?: string[];
         };
         /** SchoolResource */
         SchoolResource: {
@@ -6327,6 +6416,8 @@ export interface components {
             copy_from_session_id?: string | null;
             copy_classes?: boolean;
             copy_subjects?: boolean;
+            copy_pricing?: boolean;
+            copy_bundles?: boolean;
         };
         /**
          * StoreClassMaterialRequest
@@ -19714,6 +19805,164 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "vacationPricing.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            currency: string;
+                            session_id: string;
+                            subjects: {
+                                id: string;
+                                name: string;
+                            }[];
+                            classes: {
+                                id: string;
+                                name: string;
+                                level: string;
+                            }[];
+                            prices: {
+                                id: string;
+                                subject_id: string;
+                                fee_minor: number;
+                                class_ids: string[];
+                            }[];
+                            bundles: {
+                                id: string;
+                                name: string;
+                                description: string;
+                                price_minor: number;
+                                class_ids: string[];
+                                subject_ids: string[];
+                                active: boolean;
+                                featured: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationPricing.savePrice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The subject ID */
+                subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePriceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            subject_id: string;
+                            fee_minor: number;
+                            class_ids: string[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPricing.storeBundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBundleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            description: string;
+                            price_minor: number;
+                            class_ids: string[];
+                            subject_ids: string[];
+                            active: boolean;
+                            featured: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPricing.updateBundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The bundle ID */
+                bundle: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBundleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            description: string;
+                            price_minor: number;
+                            class_ids: string[];
+                            subject_ids: string[];
+                            active: boolean;
+                            featured: boolean;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "workspace.show": {

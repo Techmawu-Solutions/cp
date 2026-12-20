@@ -14,6 +14,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PageHeader } from "@/components/common/page-header";
 import { Field } from "@/components/forms/field";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
+import { ServerPricing } from "@/components/vacation/server-pricing";
+import { usesApi } from "@/lib/api/mode";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
 import { useVacationMoney, quote } from "@/lib/vacation";
@@ -24,7 +26,7 @@ import type { VacationBundle } from "@/lib/types";
 export default function VacationPricingPage() {
   return (
     <VacationGuard>
-      <Pricing />
+      {usesApi("school") ? <ServerPricing /> : <Pricing />}
     </VacationGuard>
   );
 }
