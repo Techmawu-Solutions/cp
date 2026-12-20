@@ -13,6 +13,8 @@ import { AppSelect } from "@/components/common/app-select";
 import { PageHeader } from "@/components/common/page-header";
 import { StatusBadge, type Tone } from "@/components/common/status-badge";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
+import { ServerBatches } from "@/components/vacation/server-batches";
+import { usesApi } from "@/lib/api/mode";
 import { useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
@@ -35,7 +37,7 @@ const LIFECYCLE = [
 export default function VacationBatchesPage() {
   return (
     <VacationGuard>
-      <Batches />
+      {usesApi("school") ? <ServerBatches /> : <Batches />}
     </VacationGuard>
   );
 }

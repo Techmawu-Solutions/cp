@@ -52,7 +52,9 @@ describe("which pages run on the server", () => {
       assert.ok(pageOnServer(path, school), path);
       assert.ok(!pageOnServer(path, schools), path);
     }
-    for (const path of ["/school/promotion", "/school/classes/x/edit", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/student/tutor", "/learn", "/learn/x/y/z", "/classroom", "/classroom/x/whiteboard"]) assert.ok(!pageOnServer(path, school), path);
+    assert.ok(pageOnServer("/school/vacation/batches", school));
+    assert.ok(!pageOnServer("/school/vacation/batches", schools));
+    for (const path of ["/school/promotion", "/school/vacation", "/school/vacation/pricing", "/school/classes/x/edit", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/student/tutor", "/learn", "/learn/x/y/z", "/classroom", "/classroom/x/whiteboard"]) assert.ok(!pageOnServer(path, school), path);
   });
 
   test("live classes, their lobby, room and end, once the school's pages have moved", () => {

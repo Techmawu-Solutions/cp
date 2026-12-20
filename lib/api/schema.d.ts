@@ -4962,6 +4962,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/batches: every batch of this vacation workspace, newest first */
+        get: operations["vacationBatch.index"];
+        put?: never;
+        /** POST vacation/batches: the next batch, optionally copying classes and subjects */
+        post: operations["vacationBatch.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/batches/{batch}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH vacation/batches/{batch}: fill an empty batch, or change its name and dates */
+        patch: operations["vacationBatch.update"];
+        trace?: never;
+    };
+    "/v1/vacation/batches/{batch}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/batches/{batch}/close: the batch becomes read-only. Nothing is deleted */
+        post: operations["vacationBatch.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/batches/{batch}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/batches/{batch}/record: the three sheets of the batch record */
+        get: operations["vacationBatch.record"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/countries/{country}/vacation-classes": {
         parameters: {
             query?: never;
@@ -5385,6 +5454,17 @@ export interface components {
                 };
                 students_count: number;
             }[];
+        };
+        /**
+         * CloseBatchRequest
+         * @description POST vacation/batches/{batch}/close (cp spec section 49.1.7).
+         */
+        CloseBatchRequest: {
+            /** @enum {integer|null} */
+            access_days?: "30" | "60" | "90" | null;
+            send_reports: boolean;
+            invite_to_session_id?: string | null;
+            deactivate_non_returning: boolean;
         };
         /**
          * ContentItemRequest
@@ -6231,6 +6311,24 @@ export interface components {
             enabled: boolean;
         };
         /**
+         * SetupBatchRequest
+         * @description POST vacation/batches and PATCH vacation/batches/{batch} (cp spec section 49.1.7).
+         */
+        SetupBatchRequest: {
+            name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            /** Format: date */
+            registration_opens?: string | null;
+            /** Format: date */
+            registration_closes?: string | null;
+            copy_from_session_id?: string | null;
+            copy_classes?: boolean;
+            copy_subjects?: boolean;
+        };
+        /**
          * StoreClassMaterialRequest
          * @description POST class-materials and platform/class-materials.
          */
@@ -6731,6 +6829,7 @@ export interface components {
                 name: string;
                 calendar_year: boolean;
                 dial_code: string;
+                vacation_classes: boolean;
             };
             timezone: string;
             currency: string;
@@ -19235,6 +19334,287 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationBatch.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            number: number;
+                            name: string;
+                            start_date: string;
+                            end_date: string;
+                            status: string;
+                            state: string;
+                            registration_opens: string | null;
+                            registration_closes: string | null;
+                            empty: boolean;
+                            classes: number;
+                            subjects: number;
+                            summary: {
+                                students: number;
+                                returning: number;
+                                awaiting_payment: number;
+                                revenue_minor: number;
+                                teachers: number;
+                                classes_held: number;
+                                classes_scheduled_after_end: number;
+                                ungraded: number;
+                                attendance_rate: number | null;
+                                average_score: number | null;
+                            };
+                            closeout: {
+                                closed_at: string;
+                                closed_by: string;
+                                access_until: string | null;
+                                students_completed: number;
+                                unpaid_cancelled: number;
+                                teachers_released: number;
+                                teachers_deactivated: number;
+                                reports_sent: boolean;
+                                invited_to: {
+                                    id: string;
+                                    name: string;
+                                } | null;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "vacationBatch.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupBatchRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            number: number;
+                            name: string;
+                            start_date: string;
+                            end_date: string;
+                            status: string;
+                            state: string;
+                            registration_opens: string | null;
+                            registration_closes: string | null;
+                            empty: boolean;
+                            classes: number;
+                            subjects: number;
+                            summary: {
+                                students: number;
+                                returning: number;
+                                awaiting_payment: number;
+                                revenue_minor: number;
+                                teachers: number;
+                                classes_held: number;
+                                classes_scheduled_after_end: number;
+                                ungraded: number;
+                                attendance_rate: number | null;
+                                average_score: number | null;
+                            };
+                            closeout: null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationBatch.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupBatchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            number: number;
+                            name: string;
+                            start_date: string;
+                            end_date: string;
+                            status: string;
+                            state: string;
+                            registration_opens: string | null;
+                            registration_closes: string | null;
+                            empty: boolean;
+                            classes: number;
+                            subjects: number;
+                            summary: {
+                                students: number;
+                                returning: number;
+                                awaiting_payment: number;
+                                revenue_minor: number;
+                                teachers: number;
+                                classes_held: number;
+                                classes_scheduled_after_end: number;
+                                ungraded: number;
+                                attendance_rate: number | null;
+                                average_score: number | null;
+                            };
+                            closeout: {
+                                closed_at: string;
+                                closed_by: string;
+                                access_until: string | null;
+                                students_completed: number;
+                                unpaid_cancelled: number;
+                                teachers_released: number;
+                                teachers_deactivated: number;
+                                reports_sent: boolean;
+                                invited_to: {
+                                    id: string;
+                                    name: string;
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationBatch.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseBatchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            number: number;
+                            name: string;
+                            start_date: string;
+                            end_date: string;
+                            status: string;
+                            state: string;
+                            registration_opens: string | null;
+                            registration_closes: string | null;
+                            empty: boolean;
+                            classes: number;
+                            subjects: number;
+                            summary: {
+                                students: number;
+                                returning: number;
+                                awaiting_payment: number;
+                                revenue_minor: number;
+                                teachers: number;
+                                classes_held: number;
+                                classes_scheduled_after_end: number;
+                                ungraded: number;
+                                attendance_rate: number | null;
+                                average_score: number | null;
+                            };
+                            closeout: {
+                                closed_at: string;
+                                closed_by: string;
+                                access_until: string | null;
+                                students_completed: number;
+                                unpaid_cancelled: number;
+                                teachers_released: number;
+                                teachers_deactivated: number;
+                                reports_sent: boolean;
+                                invited_to: {
+                                    id: string;
+                                    name: string;
+                                } | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationBatch.record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sheets: {
+                                name: string;
+                                header: string[];
+                                rows: (string | number | null)[][];
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "vacationCountry.update": {
