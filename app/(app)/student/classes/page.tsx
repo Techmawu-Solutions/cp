@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerStudentClassesPage } from "@/components/api/remaining-pages";
+import { usesApi } from "@/lib/api/mode";
 import Link from "next/link";
 import { Users, UserSquare2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +16,10 @@ import { cn } from "@/lib/utils";
 
 /** Student: My Classes (spec section 64 screen 35). */
 export default function StudentClassesPage() {
+  return usesApi("school") ? <ServerStudentClassesPage /> : <DemoStudentClassesPage />;
+}
+
+function DemoStudentClassesPage() {
   const s = useStudentData();
   const { d } = s;
   const { byCourse } = useLiveNow();

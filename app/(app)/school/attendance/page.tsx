@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerAttendancePage } from "@/components/api/remaining-pages";
+import { usesApi } from "@/lib/api/mode";
 import { Suspense, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/common/page-header";
@@ -13,6 +15,10 @@ import { useSchoolData } from "@/lib/queries";
 
 /** Attendance for physical classes, live classes and course activity (spec section 40). */
 export default function SchoolAttendancePage() {
+  return usesApi("school") ? <ServerAttendancePage /> : <DemoSchoolAttendancePage />;
+}
+
+function DemoSchoolAttendancePage() {
   const d = useSchoolData();
   const editable = useSessionEditable();
   const summary = useMemo(

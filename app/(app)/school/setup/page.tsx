@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerSetupPage } from "@/components/api/remaining-pages";
+import { usesApi } from "@/lib/api/mode";
 import Link from "next/link";
 import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,6 +13,10 @@ import { cn } from "@/lib/utils";
 
 /** School setup workflow (spec section 62), with live completion state. */
 export default function SetupPage() {
+  return usesApi("school") ? <ServerSetupPage /> : <DemoSetupPage />;
+}
+
+function DemoSetupPage() {
   const d = useSchoolData();
   const placed = new Set(d.placements.map((p) => p.studentId));
   const steps = [

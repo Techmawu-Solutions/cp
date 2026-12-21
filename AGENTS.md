@@ -53,7 +53,7 @@ Read `../cpback/BACKEND_PLAN.md` section 0.1 first: it says what is done and wha
 ## Trying API mode in a browser
 1. In cpback: back up `.env`, then append `SANCTUM_STATEFUL_DOMAINS=localhost:3005`, `CORS_ALLOWED_ORIGINS=http://localhost:3005` and `APP_URL=http://localhost:8010`. Run `php artisan config:clear` and `php artisan serve --port=8010`.
 2. Here: `NEXT_DIST_DIR=.next-check NEXT_PUBLIC_DATA_SOURCE=api NEXT_PUBLIC_API_URL=http://localhost:8010 npx next dev -p 3005`.
-3. Local accounts (password `password`): teacher `cp1000008`, student `cp1000009`, school administrator `0010712`.
+3. Local accounts (password `password`): teacher `KTNC1000008`, student `KTNC1000009`, school administrator `0010712`.
 4. Afterwards: restore cpback's `.env`, run `config:clear`, stop the servers you started, delete `.next-check`.
 5. Don't run cpback's test suite while its `.env` is changed: a sign-in test reads it.
 6. For the live classroom, also start the local LiveKit server (see cpback's `AGENTS.md`, "Testing the live classroom against a real LiveKit server").

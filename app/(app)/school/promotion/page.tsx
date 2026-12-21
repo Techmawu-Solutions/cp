@@ -14,6 +14,8 @@ import { LinkButton } from "@/components/common/link-button";
 import { Field } from "@/components/forms/field";
 import { GraduationFields, graduationDetails, graduationForm, type GraduationForm } from "@/components/academic/graduation";
 import { RequirePermission } from "@/components/layout/app-shell";
+import { ServerPromotion } from "@/components/academic/server-promotion";
+import { usesApi } from "@/lib/api/mode";
 import { useStore } from "@/lib/store";
 import { sessionLabel, studentName, useScope } from "@/lib/session";
 import { applyPromotion, copyStructure, undoPromotion } from "@/lib/actions";
@@ -39,7 +41,7 @@ import { cn } from "@/lib/utils";
 export default function PromotionPage() {
   return (
     <RequirePermission perm="students.promote">
-      <Promotion />
+      {usesApi("school") ? <ServerPromotion /> : <Promotion />}
     </RequirePermission>
   );
 }

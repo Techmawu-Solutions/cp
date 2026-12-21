@@ -67,6 +67,9 @@ export const toStudent = (schoolId: ID, s: ApiStudent): Student => ({
   graduatedOn: s.private?.graduated_on ?? undefined,
   cohortLabel: s.private?.cohort_label ?? undefined,
   alumniAccessUntil: s.private?.alumni_access_until ?? undefined,
+  transferredOn: s.transferred_on ?? undefined,
+  transferOutId: s.transfer_out?.id,
+  transferInId: s.transfer_in?.id,
   createdAt: "",
 });
 

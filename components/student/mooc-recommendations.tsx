@@ -12,25 +12,84 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useStudentData } from "@/lib/student";
 import { MOOC_NAME, catalogueSubjectName, levelCode, moocCourseUrl, moocLessonUrl, recommendMooc, subjectCode, type MoocRecommendation } from "@/lib/mooc";
 import { usePlatformInfo } from "@/lib/sources/platform";
+import { usesApi } from "@/lib/api/mode";
+import { asRecommendation, useApiRecommendations, useSaveSubjectInterests } from "@/lib/api/recommendations";
+import { useScope } from "@/lib/session";
+import { loadState, READY, type LoadState } from "@/lib/sources/load";
+import { useStore } from "@/lib/store";
+import { toast } from "sonner";
 
 /**
  * The student's Katon360 Classroom Open recommendations (spec section 49.2): their own
  * subjects (minus hidden ones) plus extra interests, at their class level.
  */
-export function useMoocRecommendations() {
+export interface MoocRecommendationsView {
+  enabled: boolean;
+  student: boolean;
+  level: string | null;
+  subjects: { code: string; name: string }[];
+  interests: string[];
+  hidden: string[];
+  recs: MoocRecommendation[];
+  state: LoadState;
+  save: (patch: { moocInterests?: string[]; moocHidden?: string[] }) => void;
+}
+
+function useDemoMoocRecommendations(): MoocRecommendationsView {
   const s = useStudentData();
   const enabled = usePlatformInfo().moocRecommendations;
   const { d, student, courses, classId } = s;
   return useMemo(() => {
     const cls = d.byId.class.get(classId ?? "");
-    const level = levelCode(cls?.level) ?? levelCode(cls?.name);
+    const level = levelCode(cls?.level) ?? levelCode(cls?.name) ?? null;
     const subjects = [...new Map(courses.map((c) => d.byId.subject.get(c.subjectId)).filter((x) => !!x).map((x) => [subjectCode(x!), x!.name])).entries()].map(([code, name]) => ({ code, name }));
     const interests = student?.moocInterests ?? [];
     const hidden = student?.moocHidden ?? [];
     const recs = recommendMooc({ subjects: subjects.map((x) => x.code), interests, hidden, level, limit: 24 });
-    return { enabled: enabled && !!student, student, level, subjects, interests, hidden, recs };
+    return {
+      enabled: enabled && !!student,
+      student: !!student,
+      level,
+      subjects,
+      interests,
+      hidden,
+      recs,
+      state: READY,
+      save: (patch) => {
+        if (student) useStore.getState().update("students", student.id, patch);
+      },
+    };
   }, [d, student, courses, classId, enabled]);
 }
+
+function useApiMoocRecommendations(): MoocRecommendationsView {
+  const { schoolId, sessionId } = useScope();
+  const q = useApiRecommendations(schoolId, sessionId);
+  const saveMut = useSaveSubjectInterests(schoolId, sessionId);
+  const data = q.data;
+  return useMemo(() => {
+    const recs = (data?.items ?? []).map(asRecommendation);
+    return {
+      enabled: !!data?.enabled,
+      student: true,
+      level: data?.level ?? null,
+      subjects: data?.subjects ?? [],
+      interests: data?.interests ?? [],
+      hidden: data?.hidden ?? [],
+      recs,
+      state: loadState(!!schoolId && !!sessionId, q),
+      save: (patch) => {
+        if (!data) return;
+        saveMut.mutate(
+          { interests: patch.moocInterests ?? data.interests, hidden: patch.moocHidden ?? data.hidden },
+          { onError: (e) => toast.error(e instanceof Error ? e.message : "That didn't work. Try again.") },
+        );
+      },
+    };
+  }, [data, q, saveMut, schoolId, sessionId]);
+}
+
+export const useMoocRecommendations: () => MoocRecommendationsView = usesApi("school") ? useApiMoocRecommendations : useDemoMoocRecommendations;
 
 /** One recommended course, with the reason it was recommended. */
 export function MoocCourseTile({ rec, onOpen }: { rec: MoocRecommendation; onOpen: () => void }) {
@@ -49,7 +108,7 @@ export function MoocCourseTile({ rec, onOpen }: { rec: MoocRecommendation; onOpe
         </Badge>
         {c.offline && (
           <Badge variant="outline">
-            <Download /> Offline · {c.sizeMb} MB
+            <Download /> {c.sizeMb ? <>Offline · {c.sizeMb} MB</> : "Offline"}
           </Badge>
         )}
         {c.exam && <Badge variant="outline">{c.exam}</Badge>}

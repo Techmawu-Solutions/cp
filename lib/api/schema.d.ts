@@ -503,6 +503,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET attendance: one class's physical register for a day */
+        get: operations["attendance.show"];
+        /** PUT attendance: saves the day's physical register */
+        put: operations["attendance.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attendance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET attendance/summary: each class's physical and live attendance rate this session */
+        get: operations["attendance.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attendance/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET attendance/live: live-class attendance this session */
+        get: operations["attendance.live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -1105,6 +1157,23 @@ export interface paths {
         patch: operations["class.update"];
         trace?: never;
     };
+    "/v1/classes/{class}/enrolments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET classes/{class}/enrolments: the class's subject registration board */
+        get: operations["class.enrolments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/classes/{class}/subjects": {
         parameters: {
             query?: never;
@@ -1522,6 +1591,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspace/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET workspace/setup: the setup guide's steps for the session on screen */
+        get: operations["dashboard.setup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/teaching": {
         parameters: {
             query?: never;
@@ -1531,6 +1617,40 @@ export interface paths {
         };
         /** GET me/teaching: the signed-in teacher's dashboard for the session on screen */
         get: operations["dashboard.teaching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/teaching-students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET me/teaching-students: everyone the teacher teaches this session */
+        get: operations["dashboard.teachingStudents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/class": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET me/class: the signed-in student's class this session */
+        get: operations["dashboard.myClass"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1549,7 +1669,7 @@ export interface paths {
         /** Your devices that take push notifications, most recently used first */
         get: operations["device.index"];
         put?: never;
-        /** Registers this browser's push subscription (`PushSubscription.toJSON()`): its endpoint and keys */
+        /** Registers this browser's push subscription (`PushSubscription.toJSON()`), or the mobile app's FCM token (`platform`, `token`, optional `label`) */
         post: operations["device.store"];
         delete?: never;
         options?: never;
@@ -3775,6 +3895,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/live: live classes in every school, a page at a time */
+        get: operations["platformLive.sessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/recordings */
+        get: operations["platformLive.recordings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/attendance */
+        get: operations["platformLive.attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/live-reports/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/live-reports/teachers */
+        get: operations["platformLive.teachers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/live-reports/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/live-reports/students */
+        get: operations["platformLive.students"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/learning-outcomes": {
         parameters: {
             query?: never;
@@ -4016,6 +4221,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/promotion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET promotion: the school's sessions, class levels and past promotions */
+        get: operations["promotion.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/promotion/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET promotion/plan: the classes of both sessions and the current students to place */
+        get: operations["promotion.plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/promotion-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST promotion-runs: applies the plan in the background */
+        post: operations["promotion.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/promotion-runs/{promotionRun}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST promotion-runs/{run}/undo: while the target session is still upcoming */
+        post: operations["promotion.undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/graduate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST students/graduate: a final-year class before the year ends */
+        post: operations["promotion.graduate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/{student}/reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST students/{student}/reinstate: undoes a graduation or a leaving */
+        post: operations["promotion.reinstate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/push-outbox": {
         parameters: {
             query?: never;
@@ -4026,6 +4333,40 @@ export interface paths {
         /** The push log, newest first */
         get: operations["push.log"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET me/recommendations: subject-matched Open courses. No student identity is sent to Open */
+        get: operations["recommendations.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/subject-interests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT me/subject-interests: `{ interests: string[], hidden: string[] }` */
+        put: operations["recommendations.interests"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5149,6 +5490,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sync/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET sync/changes: a student's courses, lessons, progress, work, live classes and notifications since a cursor */
+        get: operations["sync.changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/teachers": {
         parameters: {
             query?: never;
@@ -5230,6 +5588,163 @@ export interface paths {
         /** PUT teachers/{teacher}/recording-downloads */
         put: operations["teacher.recordingDownloads"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transfers/schools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET transfers/schools: other active schools in this school's country */
+        get: operations["transfer.schools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/{student}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST students/{student}/transfers: releases the student and returns the code once */
+        post: operations["transfer.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transfers/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST transfers/find */
+        post: operations["transfer.find"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transfers/{transfer}/reissue-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST transfers/{transfer}/reissue-code */
+        post: operations["transfer.reissue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transfers/{transfer}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST transfers/{transfer}/cancel */
+        post: operations["transfer.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transfers/{transfer}/admit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST transfers/{transfer}/admit */
+        post: operations["transfer.admit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tutor/chats/{course}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET tutor/chats/{course}: the student's chat, intake and learner picture */
+        get: operations["tutor.show"];
+        put?: never;
+        post?: never;
+        /** DELETE tutor/chats/{course}: Start over */
+        delete: operations["tutor.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tutor/intake/{course}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT tutor/intake/{course}: how the student likes to learn */
+        put: operations["tutor.intake"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tutor/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST tutor/messages: `{ course_id, message }` or `{ course_id, opening: true }`.
+         *     The chat history is read from the database, not taken from the request
+         */
+        post: operations["tutor.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6076,6 +6591,45 @@ export interface components {
             sessions: components["schemas"]["AcademicSessionResource"][];
         };
         /**
+         * AdmitTransferRequest
+         * @description POST transfers/{transfer}/admit (cp spec section 22.6.2).
+         */
+        AdmitTransferRequest: {
+            class_id: string;
+            /** Format: date */
+            start_date: string;
+        };
+        /**
+         * ApplyPromotionRequest
+         * @description POST promotion-runs (cp spec section 22.4). Whether the sessions, classes
+         *     and students fit together is checked by ApplyPromotion.
+         */
+        ApplyPromotionRequest: {
+            from_session_id: string;
+            to_session_id: string;
+            rows: {
+                student_id: string;
+                from_class_id: string;
+                /** @enum {string} */
+                outcome: "promote" | "repeat" | "graduate" | "leave";
+                to_class_id?: string | null;
+            }[];
+            /** Format: date */
+            graduated_on?: string | null;
+            cohort_label?: string | null;
+            /** Format: date */
+            alumni_access_until?: string | null;
+        };
+        /**
+         * AskTutorRequest
+         * @description POST tutor/messages (cp spec section 30.3).
+         */
+        AskTutorRequest: {
+            course_id: string;
+            message?: string | null;
+            opening?: boolean;
+        };
+        /**
          * AssessmentRequest
          * @description POST courses/{course}/assessments and PUT assessments/{assessment}: the
          *     builder's whole form (cp BuilderValues). A question's `image` and each of
@@ -6510,6 +7064,15 @@ export interface components {
             status: "uploading" | "checking" | "ready" | "refused";
         };
         /**
+         * FindTransferRequest
+         * @description POST transfers/find (cp spec section 22.6.2).
+         */
+        FindTransferRequest: {
+            code: string;
+            /** Format: date */
+            date_of_birth: string;
+        };
+        /**
          * FlipChartRequest
          * @description PATCH flip-charts/{flipChart}: a new name, or new pages in place of the old ones (or both).
          *     Pictures are uploaded first (POST board-pictures) and named `file:<id>` in an item's `src`.
@@ -6552,6 +7115,18 @@ export interface components {
                 remark?: string | null;
                 passing: boolean;
             }[];
+        };
+        /**
+         * GraduateStudentsRequest
+         * @description POST students/graduate (cp spec section 22.4.3).
+         */
+        GraduateStudentsRequest: {
+            student_ids: string[];
+            /** Format: date */
+            graduated_on: string;
+            cohort_label: string;
+            /** Format: date */
+            alumni_access_until?: string | null;
         };
         /**
          * ImportSchoolsRequest
@@ -7103,6 +7678,23 @@ export interface components {
             reason?: string | null;
         };
         /**
+         * RegisterDeviceRequest
+         * @description POST me/devices: this browser's Web Push subscription, or the mobile app's
+         *     FCM token. Both shapes are listed so the API document has each field.
+         */
+        RegisterDeviceRequest: {
+            /** Format: uri */
+            endpoint?: string;
+            keys?: {
+                p256dh?: string;
+                auth?: string;
+            };
+            /** @enum {string} */
+            platform?: "android" | "ios";
+            token?: string;
+            label?: string | null;
+        };
+        /**
          * ResetPasswordRequest
          * @description POST auth/reset-password: from a reset link or an invitation.
          */
@@ -7212,6 +7804,19 @@ export interface components {
             unit?: string | null;
             description?: string | null;
             active?: boolean;
+        };
+        /**
+         * SaveIntakeRequest
+         * @description PUT tutor/intake/{course} (cp spec section 30.3.1).
+         */
+        SaveIntakeRequest: {
+            /** @enum {string} */
+            style: "steps" | "examples" | "short";
+            /** @enum {string} */
+            goal: "lessons" | "work" | "exams" | "ahead";
+            /** @enum {string} */
+            confidence: "hard" | "okay" | "confident";
+            struggles?: string | null;
         };
         /**
          * SavePriceRequest
@@ -7683,6 +8288,61 @@ export interface components {
                 account_status: string;
                 last_active_at: string | null;
             }[];
+            transferred_on: string | null;
+            transfer_out?: {
+                id: string;
+                from_school_id: string;
+                from_school_name: string;
+                from_student_id: string;
+                to_school_id: string | null;
+                to_school_name: string;
+                to_student_id: string | null;
+                transferred_on: string;
+                reason: string | null;
+                last_class_name: string | null;
+                status: string;
+                code_expires_at: string;
+                code_state: string;
+                attempts: number;
+                accepted_at: string | null;
+                transcript: {
+                    session: string;
+                    class_name: string;
+                    live_attendance: number | null;
+                    subjects: {
+                        name: string;
+                        percent: number | null;
+                        grade: string | null;
+                    }[];
+                }[] | null;
+            } | null;
+            transfer_in?: {
+                id: string;
+                from_school_id: string;
+                from_school_name: string;
+                from_student_id: string;
+                to_school_id: string | null;
+                to_school_name: string;
+                to_student_id: string | null;
+                transferred_on: string;
+                reason: string | null;
+                last_class_name: string | null;
+                status: string;
+                code_expires_at: string;
+                code_state: string;
+                attempts: number;
+                accepted_at: string | null;
+                transcript: {
+                    session: string;
+                    class_name: string;
+                    live_attendance: number | null;
+                    subjects: {
+                        name: string;
+                        percent: number | null;
+                        grade: string | null;
+                    }[];
+                }[] | null;
+            } | null;
         };
         /** StudentWorkResource */
         StudentWorkResource: {
@@ -7847,6 +8507,18 @@ export interface components {
                     name: string;
                 };
             }[];
+        };
+        /**
+         * TransferOutRequest
+         * @description POST students/{student}/transfers (cp spec section 22.6.1).
+         */
+        TransferOutRequest: {
+            /** Format: date */
+            transferred_on: string;
+            to_school_id?: string | null;
+            to_school_name?: string | null;
+            reason?: string | null;
+            include_transcript: boolean;
         };
         /**
          * UpdateSchoolRequest
@@ -8846,6 +9518,148 @@ export interface operations {
                     "application/json": {
                         /** @description Error overview. */
                         message: string;
+                    };
+                };
+            };
+        };
+    };
+    "attendance.show": {
+        parameters: {
+            query: {
+                class_id: string;
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            class: {
+                                id: string;
+                                name: string;
+                            };
+                            date: string;
+                            students: {
+                                id: string;
+                                first_name: string;
+                                middle_name: string | null;
+                                last_name: string;
+                                student_number: string;
+                                school_username: string | null;
+                                username: string;
+                                status: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "attendance.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    class_id: string;
+                    /** Format: date */
+                    date: string;
+                    marks: {
+                        student_id: string;
+                        /** @enum {string} */
+                        status: "present" | "late" | "absent" | "excused";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            saved: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "attendance.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            physical: number;
+                            live: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "attendance.live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            student: {
+                                id: string;
+                                name: string;
+                                student_number: string;
+                            };
+                            class: string;
+                            live: {
+                                id: string;
+                                title: string;
+                            } | null;
+                            date: string;
+                            join_time: string | null;
+                            leave_time: string | null;
+                            minutes: number;
+                            status: string;
+                        }[];
                     };
                 };
             };
@@ -10692,6 +11506,53 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "class.enrolments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            class: {
+                                id: string;
+                                name: string;
+                                programme: string;
+                            };
+                            subjects: {
+                                id: string;
+                                name: string;
+                                code: string;
+                                color: string;
+                            }[];
+                            students: {
+                                id: string;
+                                first_name: string;
+                                middle_name: string | null;
+                                last_name: string;
+                                student_number: string;
+                                school_username: string | null;
+                                username: string;
+                                subject_ids: string[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "class.addSubject": {
         parameters: {
             query?: never;
@@ -11664,6 +12525,44 @@ export interface operations {
             };
         };
     };
+    "dashboard.setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            years: number;
+                            session: {
+                                id: string;
+                                name: string;
+                                label: string;
+                            } | null;
+                            programmes: number;
+                            classes: number;
+                            subjects: number;
+                            teachers: number;
+                            students: number;
+                            placed: number;
+                            teaching: number;
+                            enrollments: number;
+                            courses: number;
+                            teaching_started: boolean;
+                        };
+                    };
+                };
+            };
+        };
+    };
     "dashboard.teaching": {
         parameters: {
             query?: never;
@@ -11680,6 +12579,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            teacher_id: string;
                             courses: {
                                 id: string;
                                 title: string;
@@ -11692,6 +12592,12 @@ export interface operations {
                                     name: string;
                                     color: string;
                                 };
+                                students: number;
+                            }[];
+                            form_classes: {
+                                id: string;
+                                name: string;
+                                programme: string;
                                 students: number;
                             }[];
                             students: number;
@@ -11716,6 +12622,88 @@ export interface operations {
                                     username: string;
                                 };
                             }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "dashboard.teachingStudents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            courses: {
+                                id: string;
+                                class: {
+                                    id: string;
+                                    name: string;
+                                };
+                                subject: {
+                                    id: string;
+                                    name: string;
+                                    code: string;
+                                    color: string;
+                                };
+                            }[];
+                            students: {
+                                id: string;
+                                user_id: string;
+                                first_name: string;
+                                middle_name: string | null;
+                                last_name: string;
+                                student_number: string;
+                                school_username: string | null;
+                                username: string;
+                                class: {
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                course_ids: string[];
+                                average: number | null;
+                                last_active_at: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "dashboard.myClass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            class: {
+                                id: string;
+                                name: string;
+                                level: string;
+                                programme: string;
+                                class_teacher: string | null;
+                                students: number;
+                            } | null;
                         };
                     };
                 };
@@ -11756,16 +12744,9 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": {
-                    /** Format: uri */
-                    endpoint: string;
-                    keys: {
-                        p256dh: string;
-                        auth: string;
-                    };
-                };
+                "application/json": components["schemas"]["RegisterDeviceRequest"];
             };
         };
         responses: {
@@ -17361,6 +18342,257 @@ export interface operations {
             };
         };
     };
+    "platformLive.sessions": {
+        parameters: {
+            query?: {
+                school_id?: string;
+                status?: "scheduled" | "live" | "ended" | "cancelled";
+                q?: string;
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            course: string;
+                            subject: string;
+                            class: string;
+                            teacher: string;
+                            scheduled_at: string;
+                            duration_minutes: number;
+                            status: string;
+                            started_at: string | null;
+                            ended_at: string | null;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLive.recordings": {
+        parameters: {
+            query?: {
+                school_id?: string;
+                q?: string;
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            live_class_id: string;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            subject: {
+                                name: string;
+                                code: string;
+                                color: string;
+                            };
+                            class: string;
+                            teacher: string;
+                            recorded_on: string;
+                            duration_seconds: number;
+                            size_mb: number;
+                            status: string;
+                            views: number;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLive.attendance": {
+        parameters: {
+            query?: {
+                school_id?: string;
+                q?: string;
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            school: {
+                                id: string;
+                                name: string;
+                                short_name: string;
+                            };
+                            student: {
+                                id: string;
+                                name: string;
+                                student_number: string;
+                            };
+                            class: string;
+                            live: {
+                                id: string;
+                                title: string;
+                            } | null;
+                            date: string;
+                            join_time: string | null;
+                            leave_time: string | null;
+                            minutes: number;
+                            status: string;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLive.teachers": {
+        parameters: {
+            query?: {
+                period?: "week" | "month" | "term" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            teacher: {
+                                id: string;
+                                name: string;
+                            };
+                            school: string;
+                            due: number;
+                            held: number;
+                            not_held: number;
+                            cancelled: number;
+                            delivery_rate: number | null;
+                            on_time_rate: number | null;
+                            average_late_minutes: number | null;
+                            minutes_taught: number;
+                            minutes_planned: number;
+                            attendance_rate: number | null;
+                        }[];
+                        meta: {
+                            period: string;
+                            from: string;
+                            to: string;
+                            on_time_minutes: number;
+                            trend: {
+                                week: string;
+                                held: number;
+                                not_held: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformLive.students": {
+        parameters: {
+            query?: {
+                period?: "week" | "month" | "term" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            student: {
+                                id: string;
+                                name: string;
+                                student_number: string;
+                            };
+                            school: string;
+                            expected: number;
+                            attended: number;
+                            late: number;
+                            attendance_rate: number | null;
+                            minutes: number;
+                            average_minutes: number | null;
+                            minutes_per_week: number;
+                        }[];
+                        meta: {
+                            period: string;
+                            from: string;
+                            to: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "platformOutcome.index": {
         parameters: {
             query?: {
@@ -17981,6 +19213,181 @@ export interface operations {
             };
         };
     };
+    "promotion.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            kind: string;
+                            progression: string;
+                            levels: string[];
+                            sessions: {
+                                [key: string]: unknown;
+                            }[];
+                            runs: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "promotion.plan": {
+        parameters: {
+            query: {
+                from_session_id: string;
+                to_session_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            from_classes: {
+                                [key: string]: unknown;
+                            }[];
+                            to_classes: {
+                                [key: string]: unknown;
+                            }[];
+                            students: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "promotion.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyPromotionRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            task_id: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "promotion.undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The promotion run ID */
+                promotionRun: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "promotion.graduate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GraduateStudentsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            graduated: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "promotion.reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `StudentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "push.log": {
         parameters: {
             query?: {
@@ -18026,6 +19433,70 @@ export interface operations {
                         }[];
                         meta: {
                             next_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "recommendations.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            enabled: boolean;
+                            level: string | null;
+                            subjects: unknown[];
+                            interests: unknown[];
+                            hidden: unknown[];
+                            items: unknown[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "recommendations.interests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    interests: string[];
+                    hidden: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            enabled: boolean;
+                            level: string | null;
+                            subjects: unknown[];
+                            interests: unknown[];
+                            hidden: unknown[];
+                            items: unknown[];
                         };
                     };
                 };
@@ -20741,6 +22212,42 @@ export interface operations {
             };
         };
     };
+    "sync.changes": {
+        parameters: {
+            query?: {
+                since?: number;
+                types?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            cursor: number;
+                            more: boolean;
+                            changes: {
+                                type: string;
+                                id: string;
+                                op: string;
+                                record: {
+                                    [key: string]: unknown;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "teacher.index": {
         parameters: {
             query?: never;
@@ -20952,6 +22459,437 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "transfer.schools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            district: string | null;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "transfer.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferOutRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            code: string;
+                            transfer: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "transfer.find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindTransferRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            transfer: {
+                                [key: string]: unknown;
+                            };
+                            student: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "transfer.reissue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The transfer ID */
+                transfer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            code: string;
+                            transfer: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "transfer.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The transfer ID */
+                transfer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `StudentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "transfer.admit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The transfer ID */
+                transfer: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmitTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description `StudentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StudentResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tutor.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            course_id: string;
+                            subject: string;
+                            level: string;
+                            closed: boolean;
+                            profile: {
+                                style: string;
+                                goal: string;
+                            } | null;
+                            chat: {
+                                id: string;
+                                confidence: string | null;
+                                struggles: string | null;
+                            } | null;
+                            learner: {
+                                style: string | null;
+                                goal: string | null;
+                                confidence: string | null;
+                                struggles: string | null;
+                                lessonsDone: number;
+                                lessonsTotal: number;
+                                nextLessonId: string | null;
+                                average: number | null;
+                                marked: number;
+                                missed: unknown[];
+                                dueSoon: unknown[];
+                            };
+                            messages: {
+                                id: string;
+                                role: string;
+                                text: string;
+                                kind: string | null;
+                                refs: {
+                                    kind: string;
+                                    id: string;
+                                    title: string;
+                                    href?: string;
+                                }[];
+                                engine: string | null;
+                                created_at: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tutor.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "tutor.intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The course ID */
+                course: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveIntakeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            course_id: string;
+                            subject: string;
+                            level: string;
+                            closed: boolean;
+                            profile: {
+                                style: string;
+                                goal: string;
+                            } | null;
+                            chat: {
+                                id: string;
+                                confidence: string | null;
+                                struggles: string | null;
+                            } | null;
+                            learner: {
+                                style: string | null;
+                                goal: string | null;
+                                confidence: string | null;
+                                struggles: string | null;
+                                lessonsDone: number;
+                                lessonsTotal: number;
+                                nextLessonId: string | null;
+                                average: number | null;
+                                marked: number;
+                                missed: unknown[];
+                                dueSoon: unknown[];
+                            };
+                            messages: {
+                                id: string;
+                                role: string;
+                                text: string;
+                                kind: string | null;
+                                refs: {
+                                    kind: string;
+                                    id: string;
+                                    title: string;
+                                    href?: string;
+                                }[];
+                                engine: string | null;
+                                created_at: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "tutor.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskTutorRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            reply: {
+                                id: string;
+                                role: string;
+                                text: string;
+                                kind: string;
+                                refs: string;
+                                engine: string;
+                                created_at: string | null;
+                            };
+                            chat: {
+                                course_id: string;
+                                subject: string;
+                                level: string;
+                                closed: boolean;
+                                profile: {
+                                    style: string;
+                                    goal: string;
+                                } | null;
+                                chat: {
+                                    id: string;
+                                    confidence: string | null;
+                                    struggles: string | null;
+                                } | null;
+                                learner: {
+                                    style: string | null;
+                                    goal: string | null;
+                                    confidence: string | null;
+                                    struggles: string | null;
+                                    lessonsDone: number;
+                                    lessonsTotal: number;
+                                    nextLessonId: string | null;
+                                    average: number | null;
+                                    marked: number;
+                                    missed: unknown[];
+                                    dueSoon: unknown[];
+                                };
+                                messages: {
+                                    id: string;
+                                    role: string;
+                                    text: string;
+                                    kind: string | null;
+                                    refs: {
+                                        kind: string;
+                                        id: string;
+                                        title: string;
+                                        href?: string;
+                                    }[];
+                                    engine: string | null;
+                                    created_at: string | null;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "vacationBatch.index": {

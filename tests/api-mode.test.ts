@@ -48,7 +48,7 @@ describe("which pages run on the server", () => {
 
   test("a school's own pages, once they have moved", () => {
     const school = parseDataSource("api:school");
-    for (const path of ["/school/academic-sessions", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ", "/school/teachers", "/school/teachers/VGVhY2hlcjox", "/school/students", "/school/students/import", "/school/students/U3R1ZGVudDox", "/school/parents", "/school/settings", "/school/courses", "/school/courses/Q291cnNlOjE", "/school/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/school/learning-outcomes", "/teacher/subjects", "/teacher/content", "/teacher/courses/Q291cnNlOjE", "/teacher/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/teacher/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ/interactive", "/school/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ/interactive", "/student/subjects", "/student/learning", "/school/class-materials", "/teacher/class-materials", "/student/class-materials", "/learn/Q291cnNlOjE", "/learn/Q291cnNlOjE/Q29udGVudEl0ZW06MQ", "/teacher/assessments", "/teacher/assessments/new", "/teacher/assessments/QXNzZXNzbWVudDox", "/school/assessments", "/school/assessments/QXNzZXNzbWVudDox", "/student/assignments", "/student/quizzes", "/student/assessments/QXNzZXNzbWVudDox", "/teacher/grades", "/school/grades", "/student/grades"]) {
+    for (const path of ["/school/academic-sessions", "/school/promotion", "/school/programmes", "/school/subjects", "/school/classes/", "/school/classes/U2Nob29sQ2xhc3M6MQ", "/school/teachers", "/school/teachers/VGVhY2hlcjox", "/school/students", "/school/students/import", "/school/students/U3R1ZGVudDox", "/school/parents", "/school/settings", "/school/courses", "/school/courses/Q291cnNlOjE", "/school/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/school/learning-outcomes", "/teacher/subjects", "/teacher/content", "/teacher/courses/Q291cnNlOjE", "/teacher/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ", "/teacher/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ/interactive", "/school/courses/Q291cnNlOjE/items/Q29udGVudEl0ZW06MQ/interactive", "/student/subjects", "/student/learning", "/school/class-materials", "/teacher/class-materials", "/student/class-materials", "/learn/Q291cnNlOjE", "/learn/Q291cnNlOjE/Q29udGVudEl0ZW06MQ", "/teacher/assessments", "/teacher/assessments/new", "/teacher/assessments/QXNzZXNzbWVudDox", "/school/assessments", "/school/assessments/QXNzZXNzbWVudDox", "/student/assignments", "/student/quizzes", "/student/assessments/QXNzZXNzbWVudDox", "/teacher/grades", "/school/grades", "/student/grades"]) {
       assert.ok(pageOnServer(path, school), path);
       assert.ok(!pageOnServer(path, schools), path);
     }
@@ -83,7 +83,15 @@ describe("which pages run on the server", () => {
     assert.ok(pageOnServer("/vacation/join", parseDataSource("api")));
     assert.ok(pageOnServer("/vacation/mine", parseDataSource("api:identity")));
     assert.ok(!pageOnServer("/vacation", new Set()));
-    for (const path of ["/school/promotion", "/school/classes/x/edit", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/student/tutor", "/learn", "/learn/x/y/z", "/classroom", "/classroom/x/whiteboard"]) assert.ok(!pageOnServer(path, school), path);
+    for (const path of ["/school/classes/x/edit", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/learn", "/learn/x/y/z", "/classroom", "/classroom/x/whiteboard"]) assert.ok(!pageOnServer(path, school), path);
+    assert.ok(pageOnServer("/student/tutor", school));
+    assert.ok(pageOnServer("/student/explore", school));
+    assert.ok(!pageOnServer("/student/tutor", schools));
+    assert.ok(!pageOnServer("/student/explore", schools));
+    for (const path of ["/school/setup", "/school/enrolments", "/school/attendance", "/teacher/classes", "/teacher/students", "/teacher/academic-sessions", "/student/classes", "/student/academic-sessions"]) {
+      assert.ok(pageOnServer(path, school), path);
+      assert.ok(!pageOnServer(path, schools), path);
+    }
   });
 
   test("live classes, their lobby, room and end, once the school's pages have moved", () => {
@@ -107,6 +115,9 @@ describe("which pages run on the server", () => {
       assert.ok(pageOnServer(path, api), path);
       assert.ok(!pageOnServer(path, parseDataSource("api:schools")), path);
     }
+    assert.ok(pageOnServer("/super-admin/live", api));
+    assert.ok(pageOnServer("/super-admin/live", schools));
+    assert.ok(!pageOnServer("/super-admin/live", parseDataSource("api:school")));
   });
 
   test("the role dashboards run on the server with their areas, the parent portal included", () => {

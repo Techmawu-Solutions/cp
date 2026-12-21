@@ -16,6 +16,7 @@ import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { GradePill } from "@/components/assessment/gradebook";
 import { LatestAnnouncements } from "@/components/announcements/announcements";
+import { MoocRecommendationsCard } from "@/components/student/mooc-recommendations";
 import { dayLabel, monthLabel, useApiPlatformOverview, useApiRecentActivity, useApiSchoolOverview, useApiTeaching, type ApiPlatformOverview } from "@/lib/api/dashboards";
 import { labelWord } from "@/lib/data/geography";
 import { loadState } from "@/lib/sources/load";
@@ -626,6 +627,7 @@ export function ServerStudentDashboard() {
           </CardContent>
         </Card>
         <LatestAnnouncements />
+        <MoocRecommendationsCard className="lg:col-span-3" />
       </div>
     </>
   );

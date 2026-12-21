@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerTeacherStudentsPage } from "@/components/api/remaining-pages";
+import { usesApi } from "@/lib/api/mode";
 import { StudentName, useStudentUsername } from "@/components/common/student-name";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -19,6 +21,10 @@ import { fmtAgo } from "@/lib/helpers";
 import type { Student } from "@/lib/types";
 
 export default function TeacherStudentsPage() {
+  return usesApi("school") ? <ServerTeacherStudentsPage /> : <DemoTeacherStudentsPage />;
+}
+
+function DemoTeacherStudentsPage() {
   const t = useTeacherData();
   const me = useCurrentUser();
   const router = useRouter();

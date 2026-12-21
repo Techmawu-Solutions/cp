@@ -5405,5 +5405,16 @@
   "Select one to see its schools.": "Choisissez-en un pour voir ses établissements.",
   "· capital: {0}": "· capitale : {0}",
   "{0}{1}{2} · {3} schools": "{0}{1}{2} · {3} établissements",
-  "Platform usage across {0}. Select one to drill down.": "Usage de la plateforme dans {0}. Choisissez-en un pour descendre."
+  "Platform usage across {0}. Select one to drill down.": "Usage de la plateforme dans {0}. Choisissez-en un pour descendre.",
+  "The transfer couldn't be saved.": "Le transfert n'a pas pu être enregistré.",
+  "A new code couldn't be issued.": "Un nouveau code n'a pas pu être émis.",
+  "The transfer couldn't be cancelled.": "Le transfert n'a pas pu être annulé.",
+  "That transfer couldn't be found.": "Ce transfert est introuvable.",
+  "The student couldn't be admitted.": "L'élève n'a pas pu être admis.",
+  "The tutor answers from your lessons. No AI model is connected yet.": "Le tuteur répond à partir de vos leçons. Aucun modèle d'IA n'est encore connecté.",
+  "All schools": "Tous les établissements",
+  "No live-class attendance yet": "Pas encore de présence en classe virtuelle",
+  "The registrations couldn't be changed.": "Les inscriptions n'ont pas pu être modifiées.",
+  "That chat couldn't be opened.": "Cette conversation n'a pas pu être ouverte.",
+  "The register couldn't be saved.": "Le registre n'a pas pu être enregistré."
 }

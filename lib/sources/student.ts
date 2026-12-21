@@ -53,6 +53,8 @@ export interface StudentSource {
   update: (v: StudentValues) => unknown;
   /** Sends a link to choose a password. Answers with what to tell the administrator. */
   signInEmail: { label: string; send: () => Promise<string>; note?: string } | null;
+  transferOut?: import("@/lib/api/transfers").ApiTransfer | null;
+  transferIn?: import("@/lib/api/transfers").ApiTransfer | null;
 }
 
 export const useStudentSource: (id: ID) => StudentSource = usesApi("school") ? useApiSource : useDemoSource;
@@ -204,6 +206,8 @@ function useApiSource(id: ID): StudentSource {
       await refreshSchool(client, schoolId!);
     },
     signInEmail: data?.private?.email && data.account_status !== "disabled" ? sendSignInEmail(schoolId!, data.user_id, data.account_status === "invited") : null,
+    transferOut: (data?.transfer_out as import("@/lib/api/transfers").ApiTransfer | null | undefined) ?? null,
+    transferIn: (data?.transfer_in as import("@/lib/api/transfers").ApiTransfer | null | undefined) ?? null,
   };
 }
 

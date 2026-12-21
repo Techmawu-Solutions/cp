@@ -23,7 +23,6 @@ import { GraduateClassDialog } from "@/components/academic/graduation";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { PageLoading } from "@/components/api/load-state";
-import { usesApi } from "@/lib/api/mode";
 import { useClassCandidates, useClassSource, type ClassSource, type RosterRow } from "@/lib/sources/classes";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { useRun } from "@/lib/use-run";
@@ -69,7 +68,7 @@ function ClassDetail() {
           editable && (
             <>
               {/* Final-year students often leave after their exams, before the year ends (spec section 22.4). */}
-              {me?.can("students.promote") && !usesApi("school") && d.school && d.school.kind !== "vacation" && progressionOf(d.school) === "cohort" && isFinalLevel(levelsOf(d.school), cls.level) && roster.some((s) => s.status === "active") && (
+              {me?.can("students.promote") && d.school && d.school.kind !== "vacation" && progressionOf(d.school) === "cohort" && isFinalLevel(levelsOf(d.school), cls.level) && roster.some((s) => s.status === "active") && (
                 <Button variant="outline" onClick={() => setGraduating(true)}>
                   <GraduationCap /> Graduate class
                 </Button>

@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerEnrolmentsPage } from "@/components/api/remaining-pages";
+import { usesApi } from "@/lib/api/mode";
 import { StudentName } from "@/components/common/student-name";
 import { useMemo, useState } from "react";
 import { UserCheck, UserX } from "lucide-react";
@@ -23,7 +25,9 @@ import { cn } from "@/lib/utils";
  * an entire class, or a bulk selection; remove registrations.
  */
 export default function EnrolmentsPage() {
-  return (
+  return usesApi("school") ? (
+    <ServerEnrolmentsPage />
+  ) : (
     <RequirePermission perm="subjects.assign">
       <Enrolments />
     </RequirePermission>

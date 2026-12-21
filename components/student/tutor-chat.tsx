@@ -23,7 +23,7 @@ import type { Course, TutorMessage } from "@/lib/types";
 import type { TutorConfidence, TutorGoal, TutorStyle } from "@/lib/tutor/types";
 import { cn } from "@/lib/utils";
 
-const STARTERS = [
+export const STARTERS = [
   { icon: BookOpen, label: "Explain a topic", text: "Explain " },
   { icon: Lightbulb, label: "Help with my work", text: "Help me with question 1 of " },
   { icon: ClipboardList, label: "Quiz me", text: "Quiz me" },
@@ -295,7 +295,7 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
  * Before tutoring starts (spec section 30.3.1): a few quick questions, and what else the
  * tutor will use, so the student sees everything it knows about them.
  */
-function IntakeCard({
+export function IntakeCard({
   subject,
   level,
   initial,
@@ -374,7 +374,7 @@ function IntakeCard({
   );
 }
 
-function Bubble({ m }: { m: TutorMessage }) {
+export function Bubble({ m }: { m: Pick<TutorMessage, "role" | "text" | "refs"> }) {
   if (m.role === "student")
     return (
       <div className="flex justify-end">

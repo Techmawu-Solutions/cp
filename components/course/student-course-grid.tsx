@@ -10,7 +10,6 @@ import { useLiveNow } from "@/lib/live";
 import { LiveBadge } from "@/components/classroom/live-badge";
 import { LinkButton } from "@/components/common/link-button";
 import { cn } from "@/lib/utils";
-import { API_MODE } from "@/lib/api/mode";
 import { PageLoading } from "@/components/api/load-state";
 import type { LearningSource } from "@/lib/sources/learning";
 
@@ -55,8 +54,7 @@ export function StudentCourseGrid({ source, showContinue }: { source: LearningSo
                   <span className="truncate">Next: {p.next.title}</span> <ArrowRight className="size-3.5 shrink-0" />
                 </Link>
               )}
-              {/* The tutor isn't on the server yet. */}
-              {school?.aiTutor && !API_MODE && (
+              {school?.aiTutor && (
                 <Link href={`/student/tutor?course=${c.id}`} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary hover:underline">
                   <Sparkles className="size-3.5 shrink-0" /> Ask Katon AI Tutor
                 </Link>

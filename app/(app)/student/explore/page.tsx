@@ -9,9 +9,9 @@ import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/common/empty-state";
 import { AppSelect } from "@/components/common/app-select";
 import { MoocCourseTile, MoocPreviewDialog, useMoocRecommendations } from "@/components/student/mooc-recommendations";
+import { PageLoading } from "@/components/api/load-state";
 import { CATALOGUE_SUBJECTS } from "@/lib/data/catalogue";
 import { MOOC_NAME, catalogueSubjectName, type MoocRecommendation } from "@/lib/mooc";
-import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,7 +24,7 @@ export default function StudentExplorePage() {
   const [open, setOpen] = useState<MoocRecommendation | null>(null);
   const [adding, setAdding] = useState("");
 
-  const save = (patch: { moocInterests?: string[]; moocHidden?: string[] }) => m.student && useStore.getState().update("students", m.student.id, patch);
+  const save = (patch: { moocInterests?: string[]; moocHidden?: string[] }) => m.student && m.save(patch);
   const toggleHidden = (code: string) => {
     const hidden = m.hidden.includes(code) ? m.hidden.filter((c) => c !== code) : [...m.hidden, code];
     save({ moocHidden: hidden });
@@ -40,6 +40,14 @@ export default function StudentExplorePage() {
   const chips = [...m.subjects.filter((s) => !m.hidden.includes(s.code)).map((s) => ({ code: s.code, name: s.name })), ...m.interests.map((c) => ({ code: c, name: catalogueSubjectName(c) }))];
   const shown = filter === "all" ? m.recs : m.recs.filter((r) => r.subject === filter);
   const canAdd = CATALOGUE_SUBJECTS.filter((c) => c.active && !m.subjects.some((s) => s.code === c.code) && !m.interests.includes(c.code));
+
+  if (m.state.pending || m.state.error)
+    return (
+      <>
+        <PageHeader title="Explore Beyond Class" breadcrumbs={[{ label: "Explore" }]} />
+        <PageLoading state={m.state} />
+      </>
+    );
 
   if (!m.enabled)
     return (

@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerTeacherClassesPage } from "@/components/api/remaining-pages";
+import { usesApi } from "@/lib/api/mode";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +17,10 @@ import { LiveBadge } from "@/components/classroom/live-badge";
 
 /** Teacher: My Classes — the classes taught, plus the register for form classes. */
 export default function TeacherClassesPage() {
+  return usesApi("school") ? <ServerTeacherClassesPage /> : <DemoTeacherClassesPage />;
+}
+
+function DemoTeacherClassesPage() {
   const t = useTeacherData();
   const editable = useSessionEditable();
   const { d } = t;

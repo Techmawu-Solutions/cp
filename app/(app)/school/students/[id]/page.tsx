@@ -29,6 +29,9 @@ import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import { GuardianCard } from "@/components/school/guardian-card";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { reinstateStudent } from "@/lib/actions";
+import { api, unwrap } from "@/lib/api/client";
+import { refreshSchool, scope } from "@/lib/api/workspace";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSessionEditable } from "@/components/academic/session-banner";
 import { ChangeClassDialog, TransferInCard, TransferOutCard, TransferOutDialog } from "@/components/school/student-moves";
 
@@ -43,8 +46,9 @@ export default function StudentDetailPage() {
 function StudentDetail() {
   const { id } = useParams<{ id: string }>();
   const { session } = useScope();
-  const { state, student, issuedUsername, platformUsername, email, avatarColor, avatarUrl, lastActive, cls, subjects, history, guardians, learning, form, update, signInEmail } = useStudentSource(id);
+  const { state, student, issuedUsername, platformUsername, email, avatarColor, avatarUrl, lastActive, cls, subjects, history, guardians, learning, form, update, signInEmail, transferOut, transferIn } = useStudentSource(id);
   const [busy, run] = useRun();
+  const client = useQueryClient();
   const me = useCurrentUser();
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
@@ -63,7 +67,6 @@ function StudentDetail() {
   const rate = (xs: typeof attendance) => (xs.length ? (xs.filter((a) => a.status === "present" || a.status === "late").length / xs.length) * 100 : 0);
   const marks = subjects.flatMap((s) => (s.overall != null ? [s.overall] : []));
   const avgOverall = marks.length ? marks.reduce((a, b) => a + b, 0) / marks.length : null;
-  // Transfers and leavers haven't moved to the server yet.
   const onServer = usesApi("school");
 
   return (
@@ -89,7 +92,7 @@ function StudentDetail() {
                 <ArrowRightLeft /> Change class
               </Button>
             )}
-            {!onServer && me?.can("students.transfer") && student.status === "active" && (
+            {me?.can("students.transfer") && student.status === "active" && (
               <Button variant="outline" onClick={() => setTransferring(true)}>
                 <ArrowRightLeft /> Transfer out
               </Button>
@@ -109,7 +112,7 @@ function StudentDetail() {
                 <Pencil /> Edit
               </Button>
             )}
-            {!onServer && me?.can("students.promote") && student.status !== "active" && student.status !== "transferred" && (
+            {me?.can("students.promote") && student.status !== "active" && student.status !== "transferred" && (
               <Button variant="outline" onClick={() => setReinstating(true)}>
                 <RotateCcw /> Reinstate
               </Button>
@@ -149,8 +152,8 @@ function StudentDetail() {
               </div>
             </CardContent>
           </Card>
-          {!onServer && <TransferOutCard student={student} />}
-          {!onServer && <TransferInCard student={student} />}
+          <TransferOutCard student={student} server={onServer ? transferOut : undefined} />
+          <TransferInCard student={student} server={onServer ? transferIn : undefined} />
           <SignInNames userId={student.userId} person={{ username: platformUsername, email, schoolUsername: issuedUsername }} />
           <LinkButton href={`/profile/${student.userId}`} variant="outline" size="sm">
             View profile page
@@ -280,7 +283,7 @@ function StudentDetail() {
         </DialogContent>
       </Dialog>
       <ChangeClassDialog student={student} cls={cls} open={changing} onOpenChange={setChanging} />
-      {!onServer && <TransferOutDialog student={student} open={transferring} onOpenChange={setTransferring} />}
+      <TransferOutDialog student={student} open={transferring} onOpenChange={setTransferring} />
       <SignInSlipsDialog open={slipOpen} onOpenChange={setSlipOpen} schoolId={student.schoolId} target={{ ids: [student.id] }} />
       <ConfirmDialog
         open={reinstating}
@@ -288,10 +291,15 @@ function StudentDetail() {
         title={`Reinstate ${studentName(student)}?`}
         description={student.status === "graduated" ? "The graduation is removed and the student becomes a current student again, able to sign in. Place them in a class for the session they return to." : "The student becomes a current student again and can sign in. Place them in a class for the session they return to."}
         confirmLabel="Reinstate"
-        onConfirm={() => {
-          reinstateStudent(student.id);
-          toast.success(`${studentName(student)} reinstated`);
-        }}
+        onConfirm={() =>
+          run(async () => {
+            if (usesApi("school")) {
+              await unwrap(api.POST("/v1/students/{student}/reinstate", { params: { path: { student: student.id } }, headers: scope(student.schoolId) }));
+              await refreshSchool(client, student.schoolId);
+            } else reinstateStudent(student.id);
+            toast.success(`${studentName(student)} reinstated`);
+          })
+        }
       />
     </>
   );

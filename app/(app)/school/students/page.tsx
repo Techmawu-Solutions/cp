@@ -22,7 +22,6 @@ import { SchoolUsernameBanner } from "@/components/school/username-banner";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { PageLoading } from "@/components/api/load-state";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { usesApi } from "@/lib/api/mode";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { slipCount, type SlipTarget } from "@/lib/sources/slips";
 import { useStudentsSource } from "@/lib/sources/students";
@@ -87,8 +86,7 @@ function Students() {
                   <Upload /> Import
                 </LinkButton>
               )}
-              {/* Transfers haven't moved to the server yet. */}
-              {!usesApi("school") && me?.can("students.transfer") && (
+              {me?.can("students.transfer") && (
                 <Button variant="outline" onClick={() => setAdmitting(true)}>
                   <LogIn /> Admit transfer student
                 </Button>

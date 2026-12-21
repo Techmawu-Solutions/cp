@@ -41,11 +41,11 @@ export const usesApi = (area: ApiArea) => AREAS.has(area);
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
 
 /** A school's own pages that have moved to the server. */
-const SCHOOL_PAGES = /^\/school\/(dashboard|analytics|live-classes|audit-logs|academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|report-cards|certificates|vacation-register|vacation(?:\/(batches|pricing|registrations|incentives|matching|alerts))?|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
+const SCHOOL_PAGES = /^\/school\/(dashboard|analytics|live-classes|audit-logs|academic-sessions|promotion|programmes|subjects|parents|settings|setup|enrolments|attendance|learning-outcomes|class-materials|grades|report-cards|certificates|vacation-register|vacation(?:\/(batches|pricing|registrations|incentives|matching|alerts))?|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
 /** A teacher's pages that have: their courses, what's in them, and their assessments. */
-const TEACHER_PAGES = /^\/teacher\/(dashboard|analytics|live|subjects|content|class-materials|grades|report-cards|certificates|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
+const TEACHER_PAGES = /^\/teacher\/(dashboard|analytics|live|subjects|content|class-materials|grades|report-cards|certificates|classes|students|academic-sessions|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
 /** A student's subjects, their assignments and quizzes, and the learning area (students learn there; staff preview it). */
-const LEARN_PAGES = /^\/(student\/(dashboard|live|subjects|learning|class-materials|assignments|quizzes|grades|certificates|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
+const LEARN_PAGES = /^\/(student\/(dashboard|live|subjects|learning|class-materials|assignments|quizzes|grades|certificates|tutor|explore|classes|academic-sessions|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
 
 /**
  * The pages that already run on the server. In API mode every other page
@@ -98,6 +98,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
     if (areas.has("school") && path === "/super-admin/content") return true;
     // Analytics (spec sections 43–49): rollups for every country, or one country for a Country Administrator.
     if (areas.has("school") && /^\/super-admin\/analytics(\/(countries|regions|districts|schools)(\/[^/]+)?)?$/.test(path)) return true;
+    // Live classes, recordings and attendance across every school (spec sections 31 to 40).
+    if (path === "/super-admin/live") return true;
   }
   return areas.has("school") && (SCHOOL_PAGES.test(path) || TEACHER_PAGES.test(path) || LEARN_PAGES.test(path));
 }

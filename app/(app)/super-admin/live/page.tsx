@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerPlatformLivePage } from "@/components/api/remaining-pages";
+import { usesApi } from "@/lib/api/mode";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/common/page-header";
 import { UrlTabs } from "@/components/common/url-tabs";
@@ -9,6 +11,10 @@ import { PlatformLiveReports } from "@/components/classroom/live-reports";
 import { useStore } from "@/lib/store";
 
 export default function PlatformLivePage() {
+  return usesApi("schools") ? <ServerPlatformLivePage /> : <DemoPlatformLivePage />;
+}
+
+function DemoPlatformLivePage() {
   return (
     <RequirePermission perm="live_classes.view">
       <PageHeader title="Live Classroom" description="Live sessions, recordings and attendance across all schools." breadcrumbs={[{ label: "Live Classroom" }]} />
