@@ -10,9 +10,26 @@ import type { ID } from "@/lib/types";
 /** A number from a country that isn't on the platform: kept as typed, with its own code. */
 export const OTHER = "other";
 
+/**
+ * A number written with its country code but no plus sign ("233 24 555 0110", as lists and templates show it),
+ * given its plus back. Only when it starts with a platform country's code and the rest is that country's length,
+ * so a local number is never mistaken for one. Anything else comes back as it was.
+ */
+export function withPlus(value: string): string {
+  const v = value.trim();
+  if (!/^\d[\d\s]*$/.test(v)) return value;
+  const digits = v.replace(/\s/g, "");
+  const country = COUNTRIES.find((c) => {
+    const code = c.dialCode.slice(1);
+    const rest = digits.length - code.length;
+    return digits.startsWith(code) && rest >= c.phoneDigits[0] && rest <= c.phoneDigits[1];
+  });
+  return country ? `+${v}` : value;
+}
+
 /** Splits a number into its country and the part after the dialling code. A number without a code belongs to `fallback`. */
 export function splitPhone(value: string, fallback: ID | undefined): { countryId: ID | typeof OTHER; national: string } {
-  const v = value.trimStart().replace(/^00(?=[1-9])/, "+");
+  const v = withPlus(value.trimStart().replace(/^00(?=[1-9])/, "+"));
   if (!v.startsWith("+")) return { countryId: countryById(fallback)?.id ?? DEFAULT_COUNTRY, national: v };
   const country = COUNTRIES.find((c) => v.replace(/\s/g, "").startsWith(c.dialCode));
   if (!country) return { countryId: OTHER, national: v };
@@ -33,6 +50,11 @@ export function joinPhone(countryId: ID | typeof OTHER, national: string): strin
 export function redial(value: string, from: ID, to: ID): string {
   const { countryId, national } = splitPhone(value, from);
   return countryId === from ? joinPhone(to, national) : value;
+}
+
+/** Lists and templates show the country code without a plus sign (e.g. "233 24 555 0101"). */
+export function displayPhone(value: string | null | undefined): string {
+  return (value ?? "").trim().replace(/^\+/, "");
 }
 
 /** What is wrong with a phone number, or null. */

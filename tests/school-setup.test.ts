@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { COUNTRIES, countryById, countryIdOf } from "@/lib/data/geography";
 import { createSeed } from "@/lib/data/seed";
-import { joinPhone, phoneProblem, redial, splitPhone } from "@/lib/phone";
+import { displayPhone, joinPhone, phoneProblem, redial, splitPhone, withPlus } from "@/lib/phone";
+import { generatedStaffId, nextStaffSeq } from "@/lib/staff-id";
 import { categoryOfLevel, defaultLadder, defaultOutcome, finalLevelOf, ladderAfterChange, nextLevel, outcomesFor, progressionOf } from "@/lib/promotion";
 import { schoolCodeFields, waecNeed } from "@/lib/school-codes";
 import { parentAccessDefault, parseCategories } from "@/lib/school-meta";
@@ -123,6 +124,18 @@ describe("phone numbers", () => {
     // Côte d'Ivoire keeps its 0.
     assert.equal(joinPhone("ci", "07 01 23 45 67"), "+225 07 01 23 45 67");
     assert.equal(joinPhone("gh", ""), "");
+    assert.equal(displayPhone("+233 24 555 0101"), "233 24 555 0101");
+    assert.equal(displayPhone("233 24 555 0101"), "233 24 555 0101");
+  });
+
+  test("a number shown with its code but no plus sign is read as international", () => {
+    assert.equal(withPlus("233 24 555 0110"), "+233 24 555 0110");
+    assert.equal(withPlus("258 84 123 4567"), "+258 84 123 4567");
+    assert.equal(withPlus("225 07 01 23 45 67"), "+225 07 01 23 45 67");
+    // Local numbers, a Ghana number too short to carry a code, and numbers that already have a plus stay as they are.
+    for (const local of ["024 555 0110", "24 555 0110", "233 456 789", "84 123 4567", "+233 24 555 0110", ""]) assert.equal(withPlus(local), local);
+    assert.deepEqual(splitPhone("233 24 555 0110", "mz"), { countryId: "gh", national: "24 555 0110" });
+    assert.equal(phoneProblem("233 24 555 0110"), null);
   });
 
   test("a full number shows its own country, however it was typed", () => {
@@ -141,5 +154,13 @@ describe("phone numbers", () => {
   test("the number of digits is checked by country", () => {
     for (const ok of ["+233 30 222 4410", "024 555 0101", "+258 84 123 4567", "+258 21 123 456", "+234 803 123 4567", "+44 20 7946 0000"]) assert.equal(phoneProblem(ok), null, ok);
     for (const bad of ["", "+233 24 555", "+258 84 123 45678", "abc", "+225 07 123"]) assert.ok(phoneProblem(bad), bad);
+  });
+});
+
+describe("generated staff IDs", () => {
+  test("uses hyphens, drops spaces, and continues after older slash IDs", () => {
+    assert.equal(generatedStaffId("KATON", 14), "KATON-STF-014");
+    assert.equal(generatedStaffId("EVC GH", 1), "EVCGH-STF-001");
+    assert.equal(nextStaffSeq(["KATON/STF/002", "KATON-STF-003"], "KATON"), 4);
   });
 });

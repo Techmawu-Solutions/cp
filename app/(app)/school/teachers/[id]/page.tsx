@@ -35,7 +35,7 @@ export default function TeacherDetailPage() {
 /** Teacher profile with activity analytics (spec section 49). */
 function TeacherDetail() {
   const { id } = useParams<{ id: string }>();
-  const { session } = useScope();
+  const { school, session } = useScope();
   const { state, teacher, takenEmails, courses, studentCount, activity, everyoneDownloads, update, setDownloads, signInEmail } = useTeacherSource(id);
   const [busy, run] = useRun();
   const me = useCurrentUser();
@@ -148,6 +148,7 @@ function TeacherDetail() {
           </DialogHeader>
           <TeacherForm
             initial={teacher}
+            countryId={school?.countryId}
             takenEmails={takenEmails}
             onCancel={() => setEditOpen(false)}
             onSubmit={(v) =>

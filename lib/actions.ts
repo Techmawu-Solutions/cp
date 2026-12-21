@@ -6,6 +6,7 @@ import { uid } from "@/lib/helpers";
 import { AVATAR_COLORS } from "@/lib/helpers";
 import { autoMark } from "@/lib/queries";
 import { isAutoMarked } from "@/lib/questions";
+import { generatedStaffId, nextStaffSeq } from "@/lib/staff-id";
 import { indexNumberOf, nextStudentNumbers, studentRules } from "@/lib/students";
 import { ACTIVATION_DAYS, activationCodeOf, checkActivationCode, hashActivationCode, makeActivationCode, newPasswordProblem, type ActivationCheck } from "@/lib/activation";
 import { pageHasContent } from "@/lib/board";
@@ -1039,12 +1040,13 @@ export function createTeacher(schoolId: ID, t: Omit<Teacher, "id" | "userId" | "
 export function createTeachers(schoolId: ID, rows: (Omit<Teacher, "id" | "userId" | "schoolId" | "staffNumber"> & { email: string; staffNumber?: string })[]) {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
-  let next = s.teachers.filter((t) => t.schoolId === schoolId).length;
+  let next = nextStaffSeq(s.teachers.filter((t) => t.schoolId === schoolId).map((t) => t.staffNumber), school?.shortName);
   const users: User[] = [];
   const teachers: Teacher[] = rows.map(({ email, ...t }) => {
     const userId = uid("usr");
     users.push({ id: userId, ...teacherUser(t), email, phone: t.phone, roleId: "role_teacher", schoolId, status: "invited", avatarColor: color() });
-    return { ...t, staffNumber: t.staffNumber?.trim() || `${school?.shortName ?? "STF"}/STF/${String(++next).padStart(3, "0")}`, id: uid("tch"), userId, schoolId };
+    const staffNumber = t.staffNumber?.trim() || generatedStaffId(school?.shortName, next++);
+    return { ...t, staffNumber, id: uid("tch"), userId, schoolId };
   });
   s.insertMany("users", users);
   s.insertMany("teachers", teachers);

@@ -126,7 +126,7 @@ export function seedVacation(db: DB, t: Time) {
   ];
   teachers.forEach((tc, i) => {
     if (!tc.existing) db.users.push({ id: tc.userId, name: `${tc.title} ${tc.first} ${tc.last}`, email: `${tc.first.toLowerCase()}.${tc.last.toLowerCase()}@vacation.katon360classroom.com`, roleId: "role_teacher", schoolId: sid, status: "active", lastActive: at(-r.int(0, 3), r.int(8, 20)), avatarColor: AVATAR_COLORS[(i + 3) % AVATAR_COLORS.length]! });
-    db.teachers.push({ id: tc.id, userId: tc.userId, schoolId: sid, staffNumber: `EVC/T/${String(i + 1).padStart(3, "0")}`, title: tc.title, firstName: tc.first, lastName: tc.last, gender: tc.title === "Mr." ? "M" : "F", specialization: tc.spec, phone: `+233 24 ${r.int(100, 999)} ${r.int(1000, 9999)}`, status: "active" });
+    db.teachers.push({ id: tc.id, userId: tc.userId, schoolId: sid, staffNumber: `EVC-T-${String(i + 1).padStart(3, "0")}`, title: tc.title, firstName: tc.first, lastName: tc.last, gender: tc.title === "Mr." ? "M" : "F", specialization: tc.spec, phone: `+233 24 ${r.int(100, 999)} ${r.int(1000, 9999)}`, status: "active" });
   });
 
   // ---- registrations

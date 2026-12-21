@@ -1,7 +1,7 @@
 "use client";
 
 import { offerUsernameGeneration } from "@/components/school/username-banner";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Archive, BarChart3, CheckCircle2, ExternalLink, LogIn, Mail, MapPin, Pencil, Phone, Plus, ShieldOff, UserPlus, Globe } from "lucide-react";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { SchoolLogo, UserAvatar } from "@/components/common/user-avatar";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EmptyState } from "@/components/common/empty-state";
+import { FullPageLoader } from "@/components/common/full-page-loader";
 import { LinkButton } from "@/components/common/link-button";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ActivityChart } from "@/components/dashboard/charts";
@@ -61,6 +62,11 @@ function SchoolDetail() {
 
   const stats = useMemo(() => (school ? schoolStats(db, school) : null), [db, school]);
   const series = useMemo(() => (school && stats ? dailySeries(`school-${school.id}`, (stats.activeStudents + stats.activeTeachers) * 0.7) : []), [school, stats]);
+  // Vacation Classes are not a school: their workspace is opened from the Vacation Classes page.
+  useEffect(() => {
+    if (school?.kind === "vacation") router.replace("/super-admin/vacation");
+  }, [school?.kind, router]);
+  if (school?.kind === "vacation") return <FullPageLoader />;
   if (!school || !stats) return <EmptyState title="School not found" description="It may have been deleted." action={<LinkButton href="/super-admin/schools">Back to schools</LinkButton>} />;
 
   const admins = db.users.filter((u) => u.schoolId === school.id && u.roleId === "role_school_admin");
@@ -175,69 +181,63 @@ function SchoolDetail() {
                     <p>{school.sessionStructure === "semester" ? "2 semesters / year" : "3 terms / year"}</p>
                   </div>
                 </div>
-                {school.kind !== "vacation" && (
-                  // Set by the platform, never by the school (spec section 22.3).
-                  <label className="flex items-start justify-between gap-3 border-t pt-3">
-                    <span>
-                      <span className="block font-medium">Parent access</span>
-                      <span className="text-xs text-muted-foreground">
-                        {school.parentAccess ? "Parents and guardians can sign in to follow their children." : "Parents can't sign in. Turn on for levels where parents follow their children's work."}
-                        {" "}
-                        {db.guardianLinks.filter((l) => l.schoolId === school.id).length > 0 && `${db.guardianLinks.filter((l) => l.schoolId === school.id).length} parent links.`}
-                        {countryAdmin && <span className="mt-0.5 block">Set by the platform administrator.</span>}
-                      </span>
+                {/* Set by the platform, never by the school (spec section 22.3). */}
+                <label className="flex items-start justify-between gap-3 border-t pt-3">
+                  <span>
+                    <span className="block font-medium">Parent access</span>
+                    <span className="text-xs text-muted-foreground">
+                      {school.parentAccess ? "Parents and guardians can sign in to follow their children." : "Parents can't sign in. Turn on for levels where parents follow their children's work."}
+                      {" "}
+                      {db.guardianLinks.filter((l) => l.schoolId === school.id).length > 0 && `${db.guardianLinks.filter((l) => l.schoolId === school.id).length} parent links.`}
+                      {countryAdmin && <span className="mt-0.5 block">Set by the platform administrator.</span>}
                     </span>
-                    <Switch
-                      checked={!!school.parentAccess}
-                      disabled={!platformSwitch}
-                      aria-label="Parent access"
-                      onCheckedChange={(on) => {
-                        setParentAccess(school.id, on);
-                        toast.success(on ? "Parent access turned on" : "Parent access turned off", { description: on ? "The school can now add parents to students." : "Parents can no longer sign in. Their links are kept." });
-                      }}
-                    />
-                  </label>
-                )}
-                {school.kind !== "vacation" && (
-                  // Set by the platform, never by the school (spec section 30.3).
-                  <label className="flex items-start justify-between gap-3 border-t pt-3">
-                    <span>
-                      <span className="block font-medium">Katon AI Tutor</span>
-                      <span className="text-xs text-muted-foreground">
-                        {school.aiTutor ? "Students can ask the tutor about the subjects they're registered for." : "Students don't see the tutor. Turn on to give them help with their subjects."}
-                        {countryAdmin && <span className="mt-0.5 block">Set by the platform administrator.</span>}
-                      </span>
+                  </span>
+                  <Switch
+                    checked={!!school.parentAccess}
+                    disabled={!platformSwitch}
+                    aria-label="Parent access"
+                    onCheckedChange={(on) => {
+                      setParentAccess(school.id, on);
+                      toast.success(on ? "Parent access turned on" : "Parent access turned off", { description: on ? "The school can now add parents to students." : "Parents can no longer sign in. Their links are kept." });
+                    }}
+                  />
+                </label>
+                {/* Set by the platform, never by the school (spec section 30.3). */}
+                <label className="flex items-start justify-between gap-3 border-t pt-3">
+                  <span>
+                    <span className="block font-medium">Katon AI Tutor</span>
+                    <span className="text-xs text-muted-foreground">
+                      {school.aiTutor ? "Students can ask the tutor about the subjects they're registered for." : "Students don't see the tutor. Turn on to give them help with their subjects."}
+                      {countryAdmin && <span className="mt-0.5 block">Set by the platform administrator.</span>}
                     </span>
-                    <Switch
-                      checked={!!school.aiTutor}
-                      disabled={!platformSwitch}
-                      aria-label="Katon AI Tutor"
-                      onCheckedChange={(on) => {
-                        setAiTutor(school.id, on);
-                        toast.success(on ? "Katon AI Tutor turned on" : "Katon AI Tutor turned off", { description: on ? "Students now see it in their menu." : "Students no longer see it. Their chats are kept." });
-                      }}
-                    />
-                  </label>
-                )}
-                {school.kind !== "vacation" && (
-                  // How students move on each year (spec section 22.4); also set by the platform.
-                  <div className="space-y-1.5 border-t pt-3">
-                    <p className="font-medium">Progression</p>
-                    <AppSelect
-                      value={progressionOf(school)}
-                      disabled={!me?.can("schools.update")}
-                      aria-label="Progression"
-                      onChange={(v) => {
-                        setProgressionModel(school.id, v as ProgressionModel);
-                        toast.success("Progression updated", { description: PROGRESSION_LABEL[v as ProgressionModel] });
-                      }}
-                      options={(Object.keys(PROGRESSION_LABEL) as ProgressionModel[]).map((k) => ({ value: k, label: PROGRESSION_LABEL[k] }))}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {progressionOf(school) === "cohort" ? "Classes move up a level together at the end of each year, and the final year graduates." : "Each student registers for courses every semester and progresses on their own results."}
-                    </p>
-                  </div>
-                )}
+                  </span>
+                  <Switch
+                    checked={!!school.aiTutor}
+                    disabled={!platformSwitch}
+                    aria-label="Katon AI Tutor"
+                    onCheckedChange={(on) => {
+                      setAiTutor(school.id, on);
+                      toast.success(on ? "Katon AI Tutor turned on" : "Katon AI Tutor turned off", { description: on ? "Students now see it in their menu." : "Students no longer see it. Their chats are kept." });
+                    }}
+                  />
+                </label>
+                {/* How students move on each year (spec section 22.4); also set by the platform. */}
+                <div className="space-y-1.5 border-t pt-3">
+                  <p className="font-medium">Progression</p>
+                  <AppSelect
+                    value={progressionOf(school)}
+                    disabled={!me?.can("schools.update")}
+                    aria-label="Progression"
+                    onChange={(v) => {
+                      setProgressionModel(school.id, v as ProgressionModel);
+                      toast.success("Progression updated", { description: PROGRESSION_LABEL[v as ProgressionModel] });
+                    }}
+                    options={(Object.keys(PROGRESSION_LABEL) as ProgressionModel[]).map((k) => ({ value: k, label: PROGRESSION_LABEL[k] }))}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {progressionOf(school) === "cohort" ? "Classes move up a level together at the end of each year, and the final year graduates." : "Each student registers for courses every semester and progresses on their own results."}
+                  </p>
+                </div>
               </CardContent>
             </Card>
             <Card className="lg:col-span-2">

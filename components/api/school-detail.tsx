@@ -2,7 +2,7 @@
 
 import { namePartsSchema } from "@/lib/names";
 import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm, Controller } from "react-hook-form";
@@ -57,8 +57,13 @@ const message = (e: unknown) => (e instanceof ApiError ? e.message : "Something 
  */
 export function ApiSchoolDetail() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { data: school, isPending, error } = useApiSchool(id);
-  if (isPending) return <FullPageLoader />;
+  // Vacation Classes are not a school: their workspace is opened from the Vacation Classes page.
+  useEffect(() => {
+    if (school?.kind === "vacation") router.replace("/super-admin/vacation");
+  }, [school?.kind, router]);
+  if (isPending || school?.kind === "vacation") return <FullPageLoader />;
   if (!school) {
     const missing = error instanceof ApiError && (error.status === 404 || error.status === 403);
     return <EmptyState title={missing ? "School not found" : "This school couldn't be loaded"} description={missing ? "It may not exist, or it may be outside the schools you look after." : message(error)} action={<LinkButton href="/super-admin/schools">Back to schools</LinkButton>} />;

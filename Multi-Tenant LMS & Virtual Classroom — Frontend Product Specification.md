@@ -865,6 +865,7 @@ School administrators sign in **only** with their school's **official code** and
 ## Staff ID (teachers)
 
 - The teacher's staff ID is **collected from the teacher** (entered by the school when the teacher is added or imported).
+- When the school leaves the staff ID blank, the platform generates one: the school's short name with spaces removed, then `STF`, then a number, joined with hyphens (e.g. `KATON-STF-014`). Older IDs that used slashes still work for sign-in.
 - Staff IDs are issued by each school, so the same ID can exist at two schools. If a staff ID matches more than one account, the sign-in page asks the teacher to use their email or platform username.
 
 ## Signing in
@@ -930,7 +931,7 @@ Chooses a password → signed in
 ## Profile photos and profile pages
 
 Every signed-in person has a **Profile** page from the account menu. They can upload a photo (PNG, JPEG or WebP), replace it, or remove it, and keep their name and phone up to date. The photo shows on their avatar. Each person also has a dedicated profile page (`/profile/{id}`) with their photo, name, username, role and school. People at the same school can open one another's pages. Contact details stay on the person's own Profile page.
-- Teachers list (staff ID and platform username, search and export)
+- Teachers list (staff ID, platform username and phone with the country code and no plus sign, search and export)
 - Super Admin Users directory (platform username, search and export)
 
 ---
@@ -1539,7 +1540,8 @@ The Super Administrator can import from CSV or Excel too, under **Import Data**:
 - **Students:** the Super Administrator picks the school (a searchable list of that country's schools, by name, WAEC or EMIS code) and the academic session. Then the same columns, checks and preview as the school's own import below.
 - **Teachers:** the Super Administrator picks the school in that country. The columns are `title, first_name, middle_name, last_name, gender, email, phone, staff_id, specialization`; `middle_name` may be left empty.
   - Each teacher is invited by email.
-  - A blank staff ID is generated in the school's pattern (e.g. `RSHS/STF/014`).
+  - A blank staff ID is generated in the school's pattern (e.g. `RSHS-STF-014`).
+  - The phone column includes the country code without a plus sign (e.g. `233 24 555 0110`).
   - Emails already on the platform, staff IDs already used at the school, and repeats within the file are skipped as duplicates.
   - Subjects and classes are assigned afterwards (section 20).
 - **Programmes:** the columns are `code, name, description`. They go into **that country's catalogue only**, never directly into a school, and that country's schools then choose from it (section 17.1). A code or name already in that country's catalogue is a duplicate.
@@ -1583,6 +1585,8 @@ Create Students
 | College, University | `student_number`, first and last name | gender, date of birth, admission year, class, guardian name and phone, email |
 
 Dates may be `2015-04-12` or `12/04/2015`, always **day first**. Where no index number is used, a row matching a registered student's name, date of birth and guardian phone, or another row in the file, is a **possible duplicate**: it is skipped unless the administrator chooses **Import anyway**. Emails already in use are duplicates. Students imported without an email get their sign-in details on a slip (section 10.1).
+
+The School Administrator can also import teachers, under **Teachers → Import Teachers** (permission **teachers.create**). The file uses the same columns, checks and template as the Super Administrator's teacher import (section 23.1): `title, first_name, middle_name, last_name, gender, email, phone, staff_id, specialization`. The phone includes the country code without a plus sign. Each teacher is invited by email. A blank staff ID is generated. Duplicate emails and staff IDs are skipped. Subjects and classes are assigned afterwards (section 20). The Teachers list has an **Import** button for the same page.
 
 Where there is no `student_number` column, Student IDs are generated on import (Section 22.1). JHS index numbers that lost their leading zeros in Excel (7–9 digits) are padded back to 10 digits with a warning; a full 12-digit index number is accepted and trimmed to the JHS index. Common header names are recognised too (e.g. *BECE Index Number*, *JHS Index*, *Year of Admission*, *Surname*, *DOB*). The preview shows the derived 12-digit index number for every row that has one.
 
@@ -3259,6 +3263,7 @@ Vacation Classes run **only in the countries where the platform administrator tu
 - **New students pick their current school** from that country's schools only, and the coordinator links teachers from that country's schools only (section 49.1.5).
 - **Turning it off** takes the country off the public page and stops new registrations (they are refused even from an open form). Batches already paid for run to the end, students keep their classes, and **nothing is deleted**: the workspace stays for the Super Admin and its coordinators, with a notice that it is off. Turning it on again brings it back as it was.
 - The workspace switcher and the top bar name a vacation workspace with its country: "Vacation Classes · Ghana".
+- The Super Administrator can open a country's vacation workspace and work in it, with the same **Exit school** bar as a school. **Exit school** returns to the Vacation Classes page, not to a school profile. Country administrators don't open the workspace. Day-to-day running — batches, prices, registrations, matching and incentives — is the Vacation Classes coordinator's. A school administrator can register that school's students.
 
 The prototype runs it in Ghana only at first; Mozambique can be turned on from the page. On the working version the Super Administrator's Vacation Classes page reads and saves this switch on the server: turning a country on for the first time creates its workspace and current academic year there, and turning it off keeps every record.
 
@@ -3709,6 +3714,8 @@ Students
 └── Enrolments
 
 Teachers
+├── All Teachers
+└── Import Teachers
 
 Courses
 
@@ -4309,7 +4316,7 @@ Begin Teaching
 15. Academic Sessions
 16. Students
 17. Import Students
-18. Teachers
+18. Teachers (including Import Teachers)
 19. Programmes
 20. Classes
 21. Subjects
@@ -4451,11 +4458,12 @@ The working version moves onto real data one part at a time. Signing in, the Sup
 - **Signing in** uses real accounts: the same sign-in names as section 10.1, then a code from an authenticator app for accounts with two-step sign-in. Forgotten-password and invitation links lead to a page where the person chooses their password. There are no demo accounts, no demo account switcher and no "Reset demo data". After sign-in, the Super Administrator and a Country Administrator open the Super Admin dashboard, and a School Administrator opens the school dashboard.
 - **Two-step sign-in.** The Super Administrator and Country Administrators must turn it on before they can do anything else: they confirm their password, scan a code with an authenticator app, type the code it shows, and save ten one-time recovery codes. Everyone else can turn it on from the account menu.
 - **Schools.** The Super Administrator, and Country Administrators for their own country, see the school list, add schools, and open a school to edit its profile, change its status, set parent access, Katon AI Tutor and progression, add administrators and read its activity. They also import schools from a file (section 5.1): the whole file is checked first, and checked again when the country, categories or school type chosen for it change. Analytics are on the server (sections 43–49).
-- **Opening a school's workspace.** The Super Administrator can open any school and work in it as its administrator would, with a bar across the top saying which school it is and **Exit school**. Country Administrators can't (section 9.2). A school with missing details says so there.
+- **Opening a school's workspace.** The Super Administrator can open any school and work in it as its administrator would, with a bar across the top saying which school it is and **Exit school**. From a Vacation Classes workspace, **Exit school** returns to the Vacation Classes page. Country Administrators can't (section 9.2). A school with missing details says so there.
 - **The catalogue and Import Data.** The Super Administrator keeps each country's programmes and subjects, approves or declines schools' requests, and imports programmes, subjects, teachers and students from files. The school sees the answer to its request, and the reason, beside the request. Catalogue keepers and requesters are notified.
 - **A school's academic pages.** The School Administrator manages academic sessions, programmes, subjects (with who teaches them), classes and each class's students, and prints sign-in slips for a class. Copying a structure into another session runs in the background: the page waits for it, and says so if it is slow to start. Students use their slip to choose a password on real data too. Sign-in slips can text guardians the one-time code. Promotion & Graduation moves students into the new year, a final-year class can graduate early, and Reinstate undoes a graduation or a leaving. The outcome of a catalogue request shows on the page as well as in notifications. The Setup Guide shows which of those steps are done for the session on screen. Students → Enrolments registers a class for subjects. Attendance keeps the day's class register, the rates by class, and live-class attendance.
 - **A school's teachers, students and parents.** The School Administrator adds and edits teachers and students, places students in classes, moves one to another class, links parents, prints sign-in slips, issues school usernames and exports the student list. Someone invited by email can be sent the invitation, or a password link, again. When a new student has the same name, date of birth and guardian phone as one already registered, the administrator is asked whether it is a different person. The student list comes a page at a time, so a school of several thousand opens as fast as a small one.
 - **Importing students** checks the whole file first, then adds them in the background with their progress shown; leaving the page doesn't stop it. The preview lists up to 200 records, those needing attention first.
+- **Importing teachers.** The School Administrator uploads a CSV or Excel file of teachers under **Teachers → Import Teachers**. The file is checked first, then teachers are invited in the background. Blank staff IDs are generated. Subjects and classes are assigned afterwards.
 - **A school's own profile and class levels.** A school added with missing details completes them before anything else (section 5.2), and keeps its contact details and class levels up to date afterwards.
 - **A student's and a teacher's pages.** Courses, lessons, assessments, grades, live classes, attendance, messages, forums and announcements run on the server. Branding is in School Settings. Transfers between schools run on the server: Transfer out, the slip and code, New code, Cancel transfer, and Admit transfer student. Katon AI Tutor runs on the server: one chat per registered subject, the questions before the first chat, About me, Start over, and hints only on work that is still open. Open recommendations run on the server: the dashboard card, Explore Beyond Class, interests and hidden subjects. The working version asks Open with the student's subjects and level only. A teacher opens My Classes (with the class register for a form class), Students, and Academic Sessions. A student opens My Classes and Academic Sessions. The Super Administrator's Live Classroom lists live sessions, recordings, attendance and reports across every school.
 - **Vacation Classes batches.** In the vacation workspace, the coordinator's Batches page lists each batch, sets up the next one (copying classes, subjects, subject prices and bundles from an earlier batch; students, enrolments, teacher assignments and results are never copied), and closes a batch so it becomes read-only. Closing cancels unpaid registrations. Nothing is deleted.
@@ -4944,3 +4952,6 @@ The prototype and this specification are updated together; each change to the pr
 | 21 Dec 2026 | **Transfers between schools on the server**: Transfer out, the slip and one-time code, New code, Cancel transfer, and Admit transfer student run on the working version. The public demo is unchanged. Katon AI Tutor and Open recommendations still wait. | 22.6, 65.2.1 |
 | 21 Dec 2026 | **Katon AI Tutor and Open recommendations on the server**: a student asks the tutor about each registered subject, answers the questions before the first chat, and starts over. The tutor is given no answers to work that is still open. Explore Beyond Class and the dashboard card show Open courses matched to the student's subjects and interests. The public demo is unchanged. | 30.3, 30.3.1, 49.2, 65.2.1 |
 | 21 Dec 2026 | **The remaining school, teacher, student and platform live pages on the server**: Setup Guide, subject enrolments, class registers and attendance, a teacher's My Classes and Students, a student's My Classes, Academic Sessions for teachers and students, and the Super Administrator's Live Classroom. The public demo is unchanged. | 6.5, 31–40, 62, 65.2.1 |
+| 21 Dec 2026 | **School Administrator teacher import**: Teachers → Import Teachers uploads a CSV or Excel file of teachers, with the same columns and checks as the Super Administrator's import. Each teacher is invited by email; blank staff IDs are generated. The public demo has the same page. | 23.2, 52, 65.2.1 |
+| 21 Dec 2026 | **Teacher form and generated staff IDs**: the Add teacher Title field is narrower. A blank staff ID is generated with hyphens and no spaces (e.g. `KATON-STF-014`). Phone country codes are shown without a plus sign, including in the teacher import template. The Teachers list shows each teacher's phone with the country code and no plus sign. A number written that way (`233 24 555 0110`) is read as international, not local, when its code is a platform country's and the rest has that country's length, and it is saved with the plus. | 10.1, 23.1, 23.2 |
+| 21 Dec 2026 | **Leaving a Vacation Classes workspace**: when the Super Administrator exits a vacation workspace, they return to the Vacation Classes page. The workspace is not treated as a missing school. | 49.1.0, 65.2.1 |

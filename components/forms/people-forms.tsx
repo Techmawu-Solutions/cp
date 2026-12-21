@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
-import type { SchoolClass, Student, Teacher } from "@/lib/types";
+import { PhoneInput } from "@/components/forms/phone-input";
+import type { ID, SchoolClass, Student, Teacher } from "@/lib/types";
 import { admissionYearProblem, indexNumberOf, type StudentRules } from "@/lib/students";
 import { cn } from "@/lib/utils";
 
@@ -209,7 +210,7 @@ const teacherSchema = z.object({
 });
 export type TeacherValues = z.infer<typeof teacherSchema>;
 
-export function TeacherForm({ initial, takenEmails, onSubmit, onCancel, suggestedNumber }: { initial?: Partial<Teacher> & { email?: string }; takenEmails: string[]; onSubmit: (v: TeacherValues) => unknown; onCancel: () => void; suggestedNumber?: string }) {
+export function TeacherForm({ initial, takenEmails, onSubmit, onCancel, suggestedNumber, countryId }: { initial?: Partial<Teacher> & { email?: string }; takenEmails: string[]; onSubmit: (v: TeacherValues) => unknown; onCancel: () => void; suggestedNumber?: string; countryId?: ID }) {
   const form = useForm<TeacherValues>({
     resolver: zodResolver(teacherSchema.refine((v) => !takenEmails.includes(v.email.toLowerCase()), { message: "A user with this email already exists", path: ["email"] })),
     defaultValues: {
@@ -228,10 +229,10 @@ export function TeacherForm({ initial, takenEmails, onSubmit, onCancel, suggeste
   const e = form.formState.errors;
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-6" noValidate>
-      <Field label="Title" className="sm:col-span-2">
+      <Field label="Title" className="sm:col-span-1 sm:max-w-[5.75rem]">
         <Controller control={form.control} name="title" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={["Mr.", "Mrs.", "Ms.", "Dr.", "Rev."].map((t) => ({ value: t, label: t }))} />} />
       </Field>
-      <NameFields id="t-name" className="sm:col-span-4" bind={(part) => form.register(NAME_KEYS[part])} errors={{ first: e.firstName?.message, middle: e.middleName?.message, last: e.lastName?.message }} />
+      <NameFields id="t-name" className="sm:col-span-5" bind={(part) => form.register(NAME_KEYS[part])} errors={{ first: e.firstName?.message, middle: e.middleName?.message, last: e.lastName?.message }} />
       <Field label="Gender" className="sm:col-span-2">
         <Controller control={form.control} name="gender" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={[{ value: "M", label: "Male" }, { value: "F", label: "Female" }]} />} />
       </Field>
@@ -248,7 +249,7 @@ export function TeacherForm({ initial, takenEmails, onSubmit, onCancel, suggeste
         <Input id="te" type="email" {...form.register("email")} />
       </Field>
       <Field label="Phone" htmlFor="tp" error={e.phone?.message} required className="sm:col-span-3">
-        <Input id="tp" type="tel" {...form.register("phone")} />
+        <Controller control={form.control} name="phone" render={({ field }) => <PhoneInput id="tp" countryId={countryId} value={field.value} onChange={field.onChange} onBlur={field.onBlur} invalid={!!e.phone} />} />
       </Field>
       <div className="flex justify-end gap-2 sm:col-span-6">
         <Button type="button" variant="outline" onClick={onCancel}>

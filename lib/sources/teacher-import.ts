@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createTeachers } from "@/lib/actions";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
+import { withPlus } from "@/lib/phone";
 import { followTask, refreshSchool, scope } from "@/lib/api/workspace";
 import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import { useStore } from "@/lib/store";
@@ -63,7 +64,7 @@ function useDemoSource(schoolId: ID): TeacherImportSource {
         schoolId,
         rows.map((r) => {
           const female = /^f/i.test(r.gender ?? "") || /^(mrs|ms)/i.test(r.title ?? "");
-          return { title: titleOf(r.title ?? "") ?? (female ? "Ms." : "Mr."), firstName: r.first_name.trim(), middleName: r.middle_name?.trim() || undefined, lastName: r.last_name.trim(), gender: female ? "F" : "M", email: r.email.trim().toLowerCase(), phone: r.phone ?? "", staffNumber: r.staff_id, specialization: r.specialization ?? "", status: "active" };
+          return { title: titleOf(r.title ?? "") ?? (female ? "Ms." : "Mr."), firstName: r.first_name.trim(), middleName: r.middle_name?.trim() || undefined, lastName: r.last_name.trim(), gender: female ? "F" : "M", email: r.email.trim().toLowerCase(), phone: withPlus(r.phone ?? ""), staffNumber: r.staff_id, specialization: r.specialization ?? "", status: "active" };
         }),
       );
       return { created: created.length, skipped: 0 };
@@ -71,14 +72,17 @@ function useDemoSource(schoolId: ID): TeacherImportSource {
   };
 }
 
+/** Rows as the server stores them: a phone typed with its country code but no plus sign gets the plus back. */
+const cells = (rows: TeacherRow[]) => filledCells(rows.map((r) => ({ ...r, phone: withPlus(r.phone ?? "") })), TEACHER_COLUMNS);
+
 function useApiSource(schoolId: ID): TeacherImportSource {
   const client = useQueryClient();
   const headers = scope(schoolId);
   return {
-    check: async (rows) => issuesByRow((await unwrap(api.POST("/v1/teachers/import/check", { headers, body: { rows: filledCells(rows, TEACHER_COLUMNS) } }))).data.issues, rows.length),
+    check: async (rows) => issuesByRow((await unwrap(api.POST("/v1/teachers/import/check", { headers, body: { rows: cells(rows) } }))).data.issues, rows.length),
     start: async (rows, onProgress) => {
       onProgress(0, rows.length);
-      const { data } = await unwrap(api.POST("/v1/teachers/import", { headers, body: { rows: filledCells(rows, TEACHER_COLUMNS) } }));
+      const { data } = await unwrap(api.POST("/v1/teachers/import", { headers, body: { rows: cells(rows) } }));
       const done = await followTask(schoolId, data.task_id, (t) => onProgress(t.done, t.total));
       await refreshSchool(client, schoolId);
       return { created: done.created ?? 0, skipped: done.skipped ?? 0 };

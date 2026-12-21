@@ -7,7 +7,7 @@ import { COUNTRIES, DEFAULT_COUNTRY, countryById } from "@/lib/data/geography";
 import { OTHER, joinPhone, splitPhone } from "@/lib/phone";
 import type { ID } from "@/lib/types";
 
-const CODES = [...COUNTRIES.map((c) => ({ value: c.id, label: `${c.code} ${c.dialCode}` })), { value: OTHER, label: "Other" }];
+const CODES = [...COUNTRIES.map((c) => ({ value: c.id, label: `${c.code} ${c.dialCode.replace(/^\+/, "")}` })), { value: OTHER, label: "Other" }];
 
 /**
  * A phone number with its dialling code, which starts as the code of

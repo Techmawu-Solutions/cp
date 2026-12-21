@@ -168,7 +168,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
 // ------------------------------------------------------------------ teachers
 
 export function teacherTemplate() {
-  csv([[...TEACHER_COLUMNS], ["Mrs.", "Abena", "Owusu", "F", "abena.owusu@school.edu.gh", "+233 24 555 0110", "", "English Language"], ["Mr.", "Kofi", "Asante", "M", "kofi.asante@school.edu.gh", "+233 20 555 0120", "", "Physics, Chemistry"]], "teachers-import-template.csv");
+  csv([[...TEACHER_COLUMNS], ["Mrs.", "Abena", "", "Owusu", "F", "abena.owusu@school.edu.gh", "233 24 555 0110", "", "English Language"], ["Mr.", "Kofi", "", "Asante", "M", "kofi.asante@school.edu.gh", "233 20 555 0120", "", "Physics, Chemistry"]], "teachers-import-template.csv");
 }
 
 /** Teachers for one school. They're invited by email; subjects and classes are assigned afterwards (spec section 20). */

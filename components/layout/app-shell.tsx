@@ -140,7 +140,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               variant="outline"
               className="ml-auto"
               onClick={() => {
-                router.push(`/super-admin/schools/${school.id}`);
+                router.push(school.kind === "vacation" ? "/super-admin/vacation" : `/super-admin/schools/${school.id}`);
                 setActingSchool(null);
               }}
             >

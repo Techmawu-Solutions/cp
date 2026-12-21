@@ -216,7 +216,7 @@ const sampled = (countryId: string) =>
     ? Object.entries(SAMPLED[countryId]).flatMap(([regionId, names]) => names.map((name) => DISTRICTS.find((d) => d.regionId === regionId && d.name === name)!))
     : DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === countryId);
 
-export const DB_VERSION = 60;
+export const DB_VERSION = 61;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -776,7 +776,7 @@ function buildSchool(db: DB, cfg: SchoolConfig, t: TimeHelpers) {
       id: teacherId,
       userId,
       schoolId: sid,
-      staffNumber: `${cfg.school.shortName}/STF/${String(i + 1).padStart(3, "0")}`,
+      staffNumber: `${cfg.school.shortName.replace(/\s+/g, "")}-STF-${String(i + 1).padStart(3, "0")}`,
       title: td.title,
       firstName: td.first,
       lastName: td.last,
