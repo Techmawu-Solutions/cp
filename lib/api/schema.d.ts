@@ -6872,7 +6872,10 @@ export interface components {
         };
         /**
          * ClassRequest
-         * @description POST classes and PATCH classes/{class} (cp spec section 18).
+         * @description POST classes and PATCH classes/{class} (cp spec section 18). The largest
+         *     capacity is the platform administrator's (Platform Settings), one limit for
+         *     schools and a larger one for Vacation Classes. A class already above a
+         *     lowered limit keeps its capacity.
          */
         ClassRequest: {
             name: string;
@@ -7461,6 +7464,8 @@ export interface components {
                 name: string;
                 support_email: string;
                 max_upload_mb: number;
+                max_class_capacity: number;
+                max_vacation_class_capacity: number;
                 maintenance_mode: boolean;
                 mooc_recommendations: boolean;
             };
@@ -18746,6 +18751,8 @@ export interface operations {
                             allow_self_registration: boolean;
                             maintenance_mode: boolean;
                             max_upload_mb: number;
+                            max_class_capacity: number;
+                            max_vacation_class_capacity: number;
                             recording_retention_days: number;
                             mooc_recommendations: boolean;
                             updated_at: string | null;
@@ -18773,6 +18780,8 @@ export interface operations {
                     allow_self_registration?: boolean;
                     maintenance_mode?: boolean;
                     max_upload_mb?: number;
+                    max_class_capacity?: number;
+                    max_vacation_class_capacity?: number;
                     recording_retention_days?: number;
                     mooc_recommendations?: boolean;
                 };
@@ -18792,6 +18801,8 @@ export interface operations {
                             allow_self_registration: boolean;
                             maintenance_mode: boolean;
                             max_upload_mb: number;
+                            max_class_capacity: number;
+                            max_vacation_class_capacity: number;
                             recording_retention_days: number;
                             mooc_recommendations: boolean;
                             updated_at: string | null;

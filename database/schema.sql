@@ -41,6 +41,9 @@ CREATE TABLE platform_settings (
   allow_self_registration   BOOLEAN NOT NULL DEFAULT FALSE,
   maintenance_mode          BOOLEAN NOT NULL DEFAULT FALSE,
   max_upload_mb             INT UNSIGNED NOT NULL DEFAULT 200,
+  -- The largest class capacity a school, and a Vacation Classes workspace, may set (spec section 18).
+  max_class_capacity        INT UNSIGNED NOT NULL DEFAULT 200,
+  max_vacation_class_capacity INT UNSIGNED NOT NULL DEFAULT 1000,
   recording_retention_days  INT UNSIGNED NOT NULL DEFAULT 365,
   -- Students see subject-matched courses from Katon360 Classroom Open (spec section 49.2).
   mooc_recommendations      BOOLEAN NOT NULL DEFAULT TRUE,

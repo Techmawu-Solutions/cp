@@ -26,6 +26,8 @@ export function fromApi(s: ApiSettings): EditableSettings {
     allowSelfRegistration: s.allow_self_registration,
     maintenanceMode: s.maintenance_mode,
     maxUploadMb: s.max_upload_mb,
+    maxClassCapacity: s.max_class_capacity,
+    maxVacationClassCapacity: s.max_vacation_class_capacity,
     recordingRetentionDays: s.recording_retention_days,
     moocRecommendations: s.mooc_recommendations,
   };
@@ -40,6 +42,8 @@ export function toPatch(before: EditableSettings, after: EditableSettings): ApiP
     allowSelfRegistration: "allow_self_registration",
     maintenanceMode: "maintenance_mode",
     maxUploadMb: "max_upload_mb",
+    maxClassCapacity: "max_class_capacity",
+    maxVacationClassCapacity: "max_vacation_class_capacity",
     recordingRetentionDays: "recording_retention_days",
     moocRecommendations: "mooc_recommendations",
   };

@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
+import { useScope } from "@/lib/session";
+import { usePlatformInfo } from "@/lib/sources/platform";
 import { isCalendarYearName, suggestYear, yearNameProblem } from "@/lib/academic-year";
 import type { Programme, SchoolClass, SessionType, Subject, Teacher } from "@/lib/types";
 
@@ -157,17 +159,30 @@ const classSchema = z.object({
   programmeId: z.string().min(1, "Select a programme"),
   level: z.string().min(1, "Select a level"),
   classTeacherId: z.string(),
-  capacity: z.coerce.number().int().min(1, "At least 1").max(200, "At most 200"),
+  capacity: z.coerce.number().int().min(1, "At least 1"),
   status: z.enum(["active", "inactive"]),
 });
 export type ClassValues = z.infer<typeof classSchema>;
 
+/** The largest capacity a class may have here: the platform administrator's limit for schools or for Vacation Classes. A class already above it keeps its size. */
+export function useClassCapacityLimit(current?: number) {
+  const { school } = useScope();
+  const platform = usePlatformInfo();
+  const limit = school?.kind === "vacation" ? platform.maxVacationClassCapacity : platform.maxClassCapacity;
+  return Math.max(limit, current ?? 0);
+}
+
 /** `levels` is the school's ladder (School Settings → Class levels, spec section 22.4). */
 export function ClassForm({ initial, levels, programmes, teachers, takenNames, onSubmit, onCancel }: { initial?: Partial<SchoolClass>; levels: string[]; programmes: Programme[]; teachers: Teacher[]; takenNames: string[]; onSubmit: (v: ClassValues) => unknown; onCancel: () => void }) {
+  const maxCapacity = useClassCapacityLimit(initial?.capacity);
   // A class keeps a level the school has since dropped until it's moved to another.
   const levelOptions = initial?.level && !levels.includes(initial.level) ? [...levels, initial.level] : levels;
   const form = useForm<z.input<typeof classSchema>, unknown, ClassValues>({
-    resolver: zodResolver(classSchema.refine((v) => !takenNames.includes(v.name.trim().toLowerCase()), { message: "A class with this name already exists this session", path: ["name"] })),
+    resolver: zodResolver(
+      classSchema
+        .refine((v) => !takenNames.includes(v.name.trim().toLowerCase()), { message: "A class with this name already exists this session", path: ["name"] })
+        .refine((v) => v.capacity <= maxCapacity, { message: `At most ${maxCapacity}. The platform administrator can raise this limit in Platform Settings.`, path: ["capacity"] }),
+    ),
     defaultValues: { name: initial?.name ?? "", programmeId: initial?.programmeId ?? "", level: initial?.level ?? levels[0] ?? "", classTeacherId: initial?.classTeacherId ?? "", capacity: initial?.capacity ?? 45, status: initial?.status ?? "active" },
   });
   const e = form.formState.errors;

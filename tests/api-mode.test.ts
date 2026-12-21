@@ -360,7 +360,7 @@ describe("the signed-in account", () => {
     country_scope: { id: "Q291bnRyeTox", code: "GH", name: "Ghana" },
     workspaces: [],
     two_factor: { enabled: false, required: true },
-    platform: { name: "Katon360 Classroom", support_email: "info@techmawu.com", max_upload_mb: 200, maintenance_mode: false, mooc_recommendations: true },
+    platform: { name: "Katon360 Classroom", support_email: "info@techmawu.com", max_upload_mb: 200, max_class_capacity: 200, max_vacation_class_capacity: 1000, maintenance_mode: false, mooc_recommendations: true },
   };
 
   test("reads like cp's current user, with the country as cp's own id", () => {
@@ -541,7 +541,7 @@ describe("the learning area on the server", () => {
 });
 
 describe("Platform Settings on the server", () => {
-  const saved = fromApi({ platform_name: "Katon360 Classroom", support_email: "info@techmawu.com", default_session_structure: "semester", allow_self_registration: false, maintenance_mode: false, max_upload_mb: 200, recording_retention_days: 365, mooc_recommendations: true, updated_at: null });
+  const saved = fromApi({ platform_name: "Katon360 Classroom", support_email: "info@techmawu.com", default_session_structure: "semester", allow_self_registration: false, maintenance_mode: false, max_upload_mb: 200, max_class_capacity: 200, max_vacation_class_capacity: 1000, recording_retention_days: 365, mooc_recommendations: true, updated_at: null });
 
   test("reads the server's names as cp's", () => {
     assert.equal(saved.platformName, "Katon360 Classroom");
@@ -552,6 +552,7 @@ describe("Platform Settings on the server", () => {
   test("sends only what changed, trimmed", () => {
     assert.deepEqual(toPatch(saved, { ...saved }), {});
     assert.deepEqual(toPatch(saved, { ...saved, platformName: " Katon360 Classroom ", maintenanceMode: true, maxUploadMb: 50 }), { platform_name: "Katon360 Classroom", maintenance_mode: true, max_upload_mb: 50 });
+    assert.deepEqual(toPatch(saved, { ...saved, maxClassCapacity: 300, maxVacationClassCapacity: 2500 }), { max_class_capacity: 300, max_vacation_class_capacity: 2500 });
   });
 });
 

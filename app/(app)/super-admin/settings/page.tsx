@@ -18,6 +18,7 @@ import { ApiError } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
 import { useServerPlatformSettings, type EditableSettings } from "@/lib/api/platform-settings";
 import { loadState } from "@/lib/sources/load";
+import { DEFAULT_CLASS_CAPACITY_LIMIT, DEFAULT_VACATION_CLASS_CAPACITY_LIMIT } from "@/lib/sources/platform";
 import { useStore } from "@/lib/store";
 
 /** Platform Settings (spec section 4): defaults and limits for every school, the platform administrator's only. */
@@ -146,6 +147,20 @@ function SettingsForm({ settings, saving, onSave }: { settings: EditableSettings
           </Field>
           <Field label="Recording retention (days)" htmlFor="rr">
             <Input id="rr" numeric="integer" min={30} max={3650} value={draft.recordingRetentionDays} onChange={(e) => set("recordingRetentionDays", Number(e.target.value))} />
+          </Field>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Class sizes</CardTitle>
+          <CardDescription>The largest capacity a class can be given. Classes already above a lowered limit keep their size.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <Field label="Largest class at a school" htmlFor="mcc">
+            <Input id="mcc" numeric="integer" min={1} max={100000} value={draft.maxClassCapacity ?? DEFAULT_CLASS_CAPACITY_LIMIT} onChange={(e) => set("maxClassCapacity", Number(e.target.value))} />
+          </Field>
+          <Field label="Largest Vacation Class" htmlFor="mvc" hint="Vacation Classes are taught online to students from many schools.">
+            <Input id="mvc" numeric="integer" min={1} max={100000} value={draft.maxVacationClassCapacity ?? DEFAULT_VACATION_CLASS_CAPACITY_LIMIT} onChange={(e) => set("maxVacationClassCapacity", Number(e.target.value))} />
           </Field>
         </CardContent>
       </Card>

@@ -1197,6 +1197,8 @@ Form Teacher: Mr. Mensah
 Capacity: 50
 ```
 
+**Capacity** is at most the platform administrator's limit, set in Platform Settings → Class sizes: one limit for schools (200 at first) and a larger one for Vacation Classes workspaces (1,000 at first), because those classes are taught online to students from many schools. The platform administrator can raise either limit. A class already above a lowered limit keeps its capacity but can't be made larger.
+
 **Level** is chosen from the school's own class levels (School Settings → Class levels, section 22.4). A class that still has a level the school has since removed keeps it until it is moved to another level.
 
 ---
@@ -4955,3 +4957,4 @@ The prototype and this specification are updated together; each change to the pr
 | 21 Dec 2026 | **School Administrator teacher import**: Teachers → Import Teachers uploads a CSV or Excel file of teachers, with the same columns and checks as the Super Administrator's import. Each teacher is invited by email; blank staff IDs are generated. The public demo has the same page. | 23.2, 52, 65.2.1 |
 | 21 Dec 2026 | **Teacher form and generated staff IDs**: the Add teacher Title field is narrower. A blank staff ID is generated with hyphens and no spaces (e.g. `KATON-STF-014`). Phone country codes are shown without a plus sign, including in the teacher import template. The Teachers list shows each teacher's phone with the country code and no plus sign. A number written that way (`233 24 555 0110`) is read as international, not local, when its code is a platform country's and the rest has that country's length, and it is saved with the plus. | 10.1, 23.1, 23.2 |
 | 21 Dec 2026 | **Leaving a Vacation Classes workspace**: when the Super Administrator exits a vacation workspace, they return to the Vacation Classes page. The workspace is not treated as a missing school. | 49.1.0, 65.2.1 |
+| 21 Dec 2026 | **Class sizes set by the platform administrator**: Platform Settings → Class sizes holds the largest class capacity for schools (200 at first) and for Vacation Classes (1,000 at first), instead of a fixed 200. The class form and the server check the workspace's limit; a class above a lowered limit keeps its capacity. | 4, 18, 49.1.1 |

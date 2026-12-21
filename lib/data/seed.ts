@@ -326,6 +326,8 @@ export function createSeed(now = new Date()): DB {
       moocRecommendations: true,
       vacationCountries: ["gh"],
       maxUploadMb: 100,
+      maxClassCapacity: 200,
+      maxVacationClassCapacity: 1000,
       recordingRetentionDays: 365,
     },
     schools: [],

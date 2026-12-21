@@ -1304,6 +1304,10 @@ export interface PlatformSettings {
   allowSelfRegistration: boolean;
   maintenanceMode: boolean;
   maxUploadMb: number;
+  /** The largest class capacity a school may set (spec section 18). Undefined (older demo data) means 200. */
+  maxClassCapacity?: number;
+  /** The same for a Vacation Classes workspace, whose classes are much larger. Undefined means 1000. */
+  maxVacationClassCapacity?: number;
   recordingRetentionDays: number;
   /** Students see subject-matched courses from Katon360 Classroom Open (spec section 49.2). Undefined means on. */
   moocRecommendations?: boolean;
