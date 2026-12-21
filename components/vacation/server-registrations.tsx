@@ -14,7 +14,9 @@ import { PageLoading } from "@/components/api/load-state";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { ApiError } from "@/lib/api/client";
 import { useServerVacationRegistrations } from "@/lib/api/vacation-registrations";
+import { useServerVacationBulkOrders, type VacationBulkOrderRow } from "@/lib/api/vacation-bulk";
 import type { VacationRegistrationRow } from "@/lib/api/vacation-public";
+import { LinkButton } from "@/components/common/link-button";
 import { useScope } from "@/lib/session";
 import { PAYMENT_LABEL, fmtMoney } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
@@ -28,11 +30,17 @@ export function ServerRegistrations() {
   const { schoolId, sessionId, session } = useScope();
   const editable = useSessionEditable();
   const { query, cancel, cash, refund, joinCode } = useServerVacationRegistrations(schoolId, sessionId);
+  const groups = useServerVacationBulkOrders(schoolId, sessionId);
   const state = loadState(true, query);
   const rows = useMemo(() => query.data ?? [], [query.data]);
+  const groupRows = useMemo(() => groups.query.data ?? [], [groups.query.data]);
+  const groupName = (id: string | null | undefined) => groupRows.find((g) => g.id === id)?.payer_name ?? (id ? "Group" : "—");
   const [receipt, setReceipt] = useState<VacationRegistrationRow | null>(null);
   const [cashRow, setCashRow] = useState<VacationRegistrationRow | null>(null);
   const [cancelRow, setCancelRow] = useState<VacationRegistrationRow | null>(null);
+  const [group, setGroup] = useState<VacationBulkOrderRow | null>(null);
+  const [cashGroup, setCashGroup] = useState<VacationBulkOrderRow | null>(null);
+  const [cancelGroup, setCancelGroup] = useState<VacationBulkOrderRow | null>(null);
   const [codeShown, setCodeShown] = useState<string | null>(null);
   const currency = rows[0]?.currency ?? "GHS";
   const money = (minor: number) => fmtMoney(minor / 100, currency);
@@ -44,16 +52,56 @@ export function ServerRegistrations() {
     <>
       <SessionBanner />
       <PageHeader title="Registrations & Payments" description={`${paid.length} paid · ${money(paid.reduce((a, r) => a + r.amount_minor, 0))} received for ${session.label}.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Registrations" }]} />
+      {groupRows.length > 0 && (
+        <div className="mb-6 overflow-x-auto rounded-lg border">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead className="bg-muted/40 text-xs text-muted-foreground uppercase">
+              <tr>
+                <th className="px-3 py-2 text-left font-medium">Group</th>
+                <th className="px-3 py-2 text-right font-medium">Students</th>
+                <th className="px-3 py-2 text-right font-medium">Amount</th>
+                <th className="px-3 py-2 text-left font-medium">Status</th>
+                <th className="px-3 py-2 text-right font-medium" />
+              </tr>
+            </thead>
+            <tbody>
+              {groupRows.map((g) => (
+                <tr key={g.id} className="border-t">
+                  <td className="px-3 py-2">
+                    <p className="font-medium" data-no-translate>{g.payer_name}</p>
+                    <p className="text-xs text-muted-foreground" data-no-translate>{g.file_name}</p>
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">{g.student_count}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{money(g.amount_minor)}</td>
+                  <td className="px-3 py-2">{STATUS[g.status as keyof typeof STATUS]?.[1] ?? g.status}</td>
+                  <td className="px-3 py-2 text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => setGroup(g)}>Details</Button>
+                      {editable && g.status === "awaiting_payment" && (
+                        <>
+                          <Button size="sm" variant="outline" onClick={() => setCashGroup(g)}>Record cash</Button>
+                          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelGroup(g)}>Cancel</Button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <DataTable
         rows={rows}
-        search={(r) => `${r.name} ${r.home_school_name ?? ""} ${r.payment?.reference ?? ""} ${r.username ?? ""}`}
-        searchPlaceholder="Search student, school or receipt no.…"
+        search={(r) => `${r.name} ${r.home_school_name ?? ""} ${r.payment?.reference ?? ""} ${r.username ?? ""} ${groupName(r.bulk_order_id)}`}
+        searchPlaceholder="Search student, school, group or receipt no.…"
         initialSort={{ key: "date", dir: "desc" }}
         filters={[
           { key: "status", label: "Statuses", options: Object.entries(STATUS).map(([k, v]) => ({ value: k, label: v[1] })), predicate: (r, v) => r.status === v },
           { key: "source", label: "Students", options: [{ value: "new", label: "New to the platform" }, { value: "existing", label: "Existing accounts" }], predicate: (r, v) => r.source === v },
+          { key: "group", label: "Groups", options: [{ value: "none", label: "Not in a group" }, ...groupRows.map((g) => ({ value: g.id, label: g.payer_name }))], predicate: (r, v) => (v === "none" ? !r.bulk_order_id : r.bulk_order_id === v) },
         ]}
-        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Username", "Email", "Class", "Selection", `Amount (${currency})`, "Status", "Method", "Reference", "Home school", "Registered"]} rows={() => rows.map((r) => [r.name, r.username, r.email, r.class_name, r.bundle_name ?? r.subject_names.join(", "), r.amount_minor / 100, STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status, r.payment ? PAYMENT_LABEL[r.payment.method as PaymentMethod] : "", r.payment?.reference ?? "", r.home_school_name ?? "", r.created_at])} />}
+        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Username", "Email", "Class", "Selection", `Amount (${currency})`, "Status", "Group", "Method", "Reference", "Home school", "Registered"]} rows={() => rows.map((r) => [r.name, r.username, r.email, r.class_name, r.bundle_name ?? r.subject_names.join(", "), r.amount_minor / 100, STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status, r.bulk_order_id ? groupName(r.bulk_order_id) : "", r.payment ? PAYMENT_LABEL[r.payment.method as PaymentMethod] : "", r.payment?.reference ?? "", r.home_school_name ?? "", r.created_at])} />}
         columns={[
           {
             key: "student",
@@ -72,6 +120,7 @@ export function ServerRegistrations() {
             ),
           },
           { key: "class", header: "Class", cell: (r) => r.class_name ?? (r.join_code_waiting ? "Join code issued" : "—") },
+          { key: "group", header: "Group", cell: (r) => (r.bulk_order_id ? <button type="button" className="text-left text-sm underline-offset-4 hover:underline" data-no-translate onClick={() => setGroup(groupRows.find((g) => g.id === r.bulk_order_id) ?? null)}>{groupName(r.bulk_order_id)}</button> : "—") },
           { key: "pick", header: "Selection", cell: (r) => (<div><p>{r.bundle_name ?? `${r.subject_ids.length} subjects`}</p><p className="max-w-56 truncate text-xs text-muted-foreground">{r.subject_names.join(", ")}</p></div>) },
           { key: "amount", header: "Amount", sort: (r) => r.amount_minor, cell: (r) => <span className="font-medium tabular-nums">{money(r.amount_minor)}</span> },
           { key: "status", header: "Status", sort: (r) => r.status, cell: (r) => <StatusBadge status={STATUS[r.status as keyof typeof STATUS]?.[0] ?? "pending"}>{STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status}{r.refund_requested_at && r.status === "paid" ? " · refund asked" : ""}</StatusBadge> },
@@ -87,7 +136,7 @@ export function ServerRegistrations() {
                     <Receipt /> Receipt
                   </Button>
                 )}
-                {editable && r.status === "awaiting_payment" && (
+                {editable && r.status === "awaiting_payment" && !r.bulk_order_id && (
                   <>
                     <Button size="sm" variant="outline" onClick={() => setCashRow(r)}>
                       <Banknote /> Record cash
@@ -149,6 +198,64 @@ export function ServerRegistrations() {
             ),
           },
         ]}
+      />
+      <Dialog open={!!group} onOpenChange={(o) => !o && setGroup(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle data-no-translate>{group?.payer_name}</DialogTitle>
+            <DialogDescription>
+              {group ? `${group.student_count} students · ${money(group.amount_minor)} · ${STATUS[group.status as keyof typeof STATUS]?.[1] ?? group.status}` : ""}
+              {group?.payment ? ` · ${group.payment.reference}` : ""}
+            </DialogDescription>
+          </DialogHeader>
+          {group && (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground" data-no-translate>{group.payer_phone}{group.payer_organisation ? ` · ${group.payer_organisation}` : ""}</p>
+              <ul className="max-h-72 space-y-1 overflow-y-auto text-sm">
+                {group.students.map((s) => (
+                  <li key={s.id} className="flex justify-between gap-3">
+                    <span data-no-translate>{s.name}</span>
+                    <span className="tabular-nums">{money(s.amount_minor)}</span>
+                  </li>
+                ))}
+              </ul>
+              <LinkButton href={`/vacation/register-group/${group.id}`} variant="outline">Open receipt</LinkButton>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+      <ConfirmDialog
+        open={!!cashGroup}
+        onOpenChange={(o) => !o && setCashGroup(null)}
+        title={`Record ${cashGroup ? money(cashGroup.amount_minor) : ""} cash payment for this group?`}
+        description="Every student in the group will be placed in their class if a place is free, or given a personal join code."
+        confirmLabel="Record payment"
+        onConfirm={async () => {
+          if (!cashGroup) return;
+          try {
+            await groups.cash.mutateAsync(cashGroup.id);
+            toast.success("Group payment recorded");
+          } catch (e) {
+            toast.error(e instanceof ApiError ? e.message : "The payment couldn't be recorded.");
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={!!cancelGroup}
+        onOpenChange={(o) => !o && setCancelGroup(null)}
+        title="Cancel this unpaid group?"
+        description="Every unpaid registration in the group is cancelled. Nothing is refunded."
+        destructive
+        confirmLabel="Cancel group"
+        onConfirm={async () => {
+          if (!cancelGroup) return;
+          try {
+            await groups.cancel.mutateAsync(cancelGroup.id);
+            toast.success("Group cancelled");
+          } catch (e) {
+            toast.error(e instanceof ApiError ? e.message : "The group couldn't be cancelled.");
+          }
+        }}
       />
       <Dialog open={!!receipt} onOpenChange={(o) => !o && setReceipt(null)}>
         <DialogContent>

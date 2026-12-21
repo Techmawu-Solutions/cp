@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageLoading } from "@/components/api/load-state";
 import { BrandingSettings } from "@/components/school/branding-settings";
+import { SignaturePad } from "@/components/common/signature-pad";
 import { useServerBranding, type BrandingPictureKind, type ServerBranding } from "@/lib/api/branding";
 import { imageToDataUrl } from "@/lib/images";
 import { loadState } from "@/lib/sources/load";
@@ -47,10 +48,13 @@ export function ServerBrandingSettings({ school }: { school: School }) {
 }
 
 function SigningSettings({ data, save }: { data: ServerBranding; save: ReturnType<typeof useServerBranding> }) {
-  const [name, setName] = useState(data.head_name ?? "");
+  const staff = "staff" in data && Array.isArray(data.staff) ? data.staff : [];
+  const [headId, setHeadId] = useState(("head_user_id" in data ? data.head_user_id : null) ?? "");
   const [title, setTitle] = useState(data.head_title ?? "");
   const [busy, setBusy] = useState(false);
-  const changed = name.trim() !== (data.head_name ?? "") || title.trim() !== (data.head_title ?? "");
+  const [signing, setSigning] = useState(false);
+  const chosen = staff.find((s) => s.id === headId);
+  const changed = (headId || "") !== (("head_user_id" in data ? data.head_user_id : null) ?? "") || title.trim() !== (data.head_title ?? "");
   const run = (work: () => Promise<unknown>, done: string) => {
     setBusy(true);
     work()
@@ -64,13 +68,22 @@ function SigningSettings({ data, save }: { data: ServerBranding; save: ReturnTyp
         <CardTitle className="flex items-center gap-2">
           <PenLine className="size-4" /> Who signs your documents
         </CardTitle>
-        <CardDescription>The head&apos;s name, title and signature, and the school stamp, are printed on report cards and certificates. Only people who can change School Settings see them here.</CardDescription>
+        <CardDescription>Choose the head from the staff list. Their name, title and signature, and the school stamp, are printed on report cards and certificates. Only people who can change School Settings see them here.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="head-name">Head&apos;s name</Label>
-            <Input id="head-name" value={name} maxLength={120} placeholder="Mrs Akua Owusu" onChange={(e) => setName(e.target.value)} />
+            <Label htmlFor="head-staff">Head of school</Label>
+            <select id="head-staff" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={headId} onChange={(e) => setHeadId(e.target.value)}>
+              <option value="">Choose from staff</option>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} · {s.role}
+                </option>
+              ))}
+            </select>
+            {chosen && <p className="text-xs text-muted-foreground">Printed as {chosen.name}.</p>}
+            {!chosen && data.head_name && <p className="text-xs text-muted-foreground">Currently printed as {data.head_name}.</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="head-title">Title</Label>
@@ -83,12 +96,29 @@ function SigningSettings({ data, save }: { data: ServerBranding; save: ReturnTyp
           </div>
         </div>
         <div>
-          <Button disabled={!changed || busy} onClick={() => run(() => save.saveDetails({ head_name: name.trim() || null, head_title: title.trim() || null }), "Saved")}>
-            Save name and title
+          <Button disabled={!changed || busy || !headId} onClick={() => run(() => save.saveDetails({ head_user_id: headId || null, head_title: title.trim() || null }), "Saved")}>
+            Save head and title
           </Button>
         </div>
         <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
-          <PictureField kind="signature" label="Signature" icon={PenLine} picture={data.signature} busy={busy} run={run} save={save} hint="Sign on white paper and take a clear photo, or use a PNG with a clear background." />
+          <PictureField kind="signature" label="Signature" icon={PenLine} picture={data.signature} busy={busy} run={run} save={save} hint="Upload a picture, or let the head sign here. The drawing is saved as the signature." extra={
+            <div className="space-y-2">
+              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setSigning((v) => !v)}>
+                {signing ? "Hide signing pad" : "Sign digitally"}
+              </Button>
+              {signing && (
+                <SignaturePad
+                  disabled={busy}
+                  onSave={(image) =>
+                    run(async () => {
+                      await save.putPicture("signature", image);
+                      setSigning(false);
+                    }, "Signature saved")
+                  }
+                />
+              )}
+            </div>
+          } />
           <PictureField kind="stamp" label="School stamp" icon={Stamp} picture={data.stamp} busy={busy} run={run} save={save} hint="Optional. A PNG with a clear background prints best." />
         </div>
       </CardContent>
@@ -105,6 +135,7 @@ function PictureField({
   busy,
   run,
   save,
+  extra,
 }: {
   kind: BrandingPictureKind;
   label: string;
@@ -114,6 +145,7 @@ function PictureField({
   busy: boolean;
   run: (work: () => Promise<unknown>, done: string) => void;
   save: ReturnType<typeof useServerBranding>;
+  extra?: React.ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const choose = (file: File) => {
@@ -145,6 +177,7 @@ function PictureField({
           </Button>
         )}
       </div>
+      {extra}
       <p className="text-xs text-muted-foreground">{hint}</p>
     </section>
   );

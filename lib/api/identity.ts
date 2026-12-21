@@ -115,6 +115,7 @@ export function currentUserFrom(me: Me) {
     countryId: countryScope ?? undefined,
     status: "active",
     avatarColor: me.avatar_color,
+    avatarUrl: me.avatar_url ?? undefined,
     emailNotifications: me.email_notifications,
   };
   const permissions = new Set(me.permissions);

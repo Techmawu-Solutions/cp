@@ -297,7 +297,17 @@ export function confirmPayment(regId: ID, payment: { method: PaymentMethod; phon
     S().notify({ userId: admin.id, schoolId: school.id, kind: "system", title: "New paid registration", body: `${user?.name} paid ${money(reg.amount)} (${PAYMENT_LABEL[payment.method]}).`, href: "/school/vacation/registrations" });
   }
   S().audit({ schoolId: school.id, action: "Vacation payment received", target: `${user?.name} · ${money(reg.amount)} · ${reference}`, category: "user" });
+  oweVacationIncentives(reg.sessionId, reg.id, reg.studentId, school.id);
   return S().vacationRegistrations.find((r) => r.id === regId);
+}
+
+/** After payment, every active incentive of the batch is owed to that student. */
+export function oweVacationIncentives(sessionId: ID, registrationId: ID, studentId: ID, schoolId: ID) {
+  const s = S();
+  for (const incentive of s.vacationIncentives.filter((i) => i.sessionId === sessionId && i.active)) {
+    if (s.vacationIncentiveAwards.some((a) => a.incentiveId === incentive.id && a.registrationId === registrationId)) continue;
+    s.insert("vacationIncentiveAwards", { id: uid("vinca"), schoolId, incentiveId: incentive.id, registrationId, studentId, status: "pending", createdAt: new Date().toISOString() });
+  }
 }
 
 export function cancelRegistration(regId: ID) {

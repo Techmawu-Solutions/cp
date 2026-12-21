@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/common/empty-state";
 import { StatusBadge } from "@/components/common/status-badge";
 import { UserAvatar } from "@/components/common/user-avatar";
+import { LinkButton } from "@/components/common/link-button";
 import { StudentForm } from "@/components/forms/people-forms";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { PageLoading } from "@/components/api/load-state";
@@ -42,7 +43,7 @@ export default function StudentDetailPage() {
 function StudentDetail() {
   const { id } = useParams<{ id: string }>();
   const { session } = useScope();
-  const { state, student, issuedUsername, platformUsername, email, avatarColor, lastActive, cls, subjects, history, guardians, learning, form, update, signInEmail } = useStudentSource(id);
+  const { state, student, issuedUsername, platformUsername, email, avatarColor, avatarUrl, lastActive, cls, subjects, history, guardians, learning, form, update, signInEmail } = useStudentSource(id);
   const [busy, run] = useRun();
   const me = useCurrentUser();
   const router = useRouter();
@@ -71,7 +72,7 @@ function StudentDetail() {
         breadcrumbs={[{ label: "Students", href: "/school/students" }, { label: studentName(student) }]}
         title={
           <span className="flex items-center gap-3">
-            <UserAvatar name={studentName(student)} color={avatarColor} size="lg" />
+            <UserAvatar name={studentName(student)} color={avatarColor} src={avatarUrl} size="lg" />
             <span>
               {studentName(student)}
               <span className="mt-1 flex flex-wrap items-center gap-2 text-sm font-normal text-muted-foreground">
@@ -151,6 +152,9 @@ function StudentDetail() {
           {!onServer && <TransferOutCard student={student} />}
           {!onServer && <TransferInCard student={student} />}
           <SignInNames userId={student.userId} person={{ username: platformUsername, email, schoolUsername: issuedUsername }} />
+          <LinkButton href={`/profile/${student.userId}`} variant="outline" size="sm">
+            View profile page
+          </LinkButton>
           <GuardianCard student={student} guardians={guardians} />
           {learning && <Card>
             <CardHeader>

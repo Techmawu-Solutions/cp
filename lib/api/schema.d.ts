@@ -127,6 +127,193 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytics/global": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/global */
+        get: operations["analytics.global"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/countries */
+        get: operations["analytics.countries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/countries/{country}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/countries/{country} */
+        get: operations["analytics.country"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/regions */
+        get: operations["analytics.regions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/regions/{region}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/regions/{region} */
+        get: operations["analytics.region"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/districts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/districts */
+        get: operations["analytics.districts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/districts/{district}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/districts/{district} */
+        get: operations["analytics.district"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/schools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/schools */
+        get: operations["analytics.schools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/schools/{school}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/schools/{school} */
+        get: operations["analytics.platformSchool"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/school": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/school */
+        get: operations["analytics.school"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/teacher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET analytics/teacher */
+        get: operations["analytics.teacher"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/announcements": {
         parameters: {
             query?: never;
@@ -498,7 +685,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** PATCH workspace/branding: the colours (null for the platform's) and the head's name and title */
+        /** PATCH workspace/branding: the colours (null for the platform's), the head chosen from staff, and the title */
         patch: operations["branding.update"];
         trace?: never;
     };
@@ -2574,6 +2761,25 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /** PATCH me: the signed-in person's name, phone and avatar colour */
+        patch: operations["me.update"];
+        trace?: never;
+    };
+    "/v1/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT me/photo: a profile photo as a data URL (PNG, JPEG or WebP, 2 MB at most) */
+        put: operations["me.putPhoto"];
+        post?: never;
+        /** DELETE me/photo: takes the profile photo away */
+        delete: operations["me.destroyPhoto"];
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -2855,6 +3061,40 @@ export interface paths {
         };
         /** Every email sent or being sent, newest first */
         get: operations["notification.emails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/parent/wards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET parent/wards */
+        get: operations["parentWard.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/parent/wards/{student}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET parent/wards/{student} */
+        get: operations["parentWard.show"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3684,6 +3924,23 @@ export interface paths {
         put?: never;
         /** Sends an invitation again, or a password reset link */
         post: operations["platformUser.passwordLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{user}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET users/{user}/profile: name, role, school and photo. No private contact details */
+        get: operations["profile.show"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5048,6 +5305,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/bulk-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/bulk-orders: the coordinator's groups for this batch */
+        get: operations["vacationBulk.index"];
+        put?: never;
+        /** POST vacation/bulk-orders */
+        post: operations["vacationBulk.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/bulk-orders/{order}/cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/bulk-orders/{order}/cash */
+        post: operations["vacationBulk.cash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/bulk-orders/{order}/coordinator-cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/bulk-orders/{order}/coordinator-cancel */
+        post: operations["vacationBulk.coordinatorCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/bulk/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/bulk/preview */
+        post: operations["vacationBulk.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/bulk-orders/{order}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/bulk-orders/{order} */
+        get: operations["vacationBulk.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/bulk-orders/{order}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/bulk-orders/{order}/pay */
+        post: operations["vacationBulk.pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/bulk-orders/{order}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/bulk-orders/{order}/cancel */
+        post: operations["vacationBulk.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/school-bulk/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/school-bulk/preview: a school administrator's own students */
+        post: operations["vacationBulk.schoolPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/school-bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/school-bulk */
+        post: operations["vacationBulk.schoolStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/countries/{country}/vacation-classes": {
         parameters: {
             query?: never;
@@ -5083,6 +5494,195 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/incentives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/incentives */
+        get: operations["vacationIncentive.index"];
+        put?: never;
+        /** POST vacation/incentives */
+        post: operations["vacationIncentive.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/incentives/{incentive}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH vacation/incentives/{incentive} */
+        patch: operations["vacationIncentive.update"];
+        trace?: never;
+    };
+    "/v1/vacation/incentive-awards/{award}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/incentive-awards/{award}/issue */
+        post: operations["vacationIncentive.issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/incentives/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/incentives/mine: the signed-in student's awards */
+        get: operations["vacationIncentive.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/matching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/matching: every subject class with students, the vacation teachers, and the ranking */
+        get: operations["vacationMatching.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/teachers/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/teachers/candidates: teachers from schools in this country who are not linked yet */
+        get: operations["vacationMatching.candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/teachers: link an existing teacher. They keep one account */
+        post: operations["vacationMatching.link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/batches/{batch}/teacher-ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/batches/{batch}/teacher-ranking */
+        get: operations["vacationMatching.ranking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/batches/{batch}/auto-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/batches/{batch}/auto-match: assign a matching teacher to every unmatched subject class with students */
+        post: operations["vacationMatching.autoMatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/overview */
+        get: operations["vacationOverview.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/guardian-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/guardian-alerts */
+        get: operations["vacationOverview.alerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH vacation/guardian-alerts */
+        patch: operations["vacationOverview.saveAlerts"];
         trace?: never;
     };
     "/v1/vacation/pricing": {
@@ -5878,6 +6478,22 @@ export interface components {
             }[];
         };
         /**
+         * CreateBulkOrderRequest
+         * @description POST vacation/bulk-orders and POST vacation/school-bulk
+         */
+        CreateBulkOrderRequest: {
+            country: string;
+            file_name: string;
+            payer_name: string;
+            payer_phone: string;
+            /** Format: email */
+            payer_email?: string | null;
+            payer_organisation?: string | null;
+            rows: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
          * DecideRefundRequest
          * @description POST vacation/registrations/{registration}/refund
          */
@@ -6029,6 +6645,14 @@ export interface components {
                 has_transcript: boolean;
             };
             interactions: components["schemas"]["InteractionResource"][];
+        };
+        /**
+         * IssueIncentiveAwardRequest
+         * @description POST vacation/incentive-awards/{award}/issue (cp spec section 49.1.6).
+         */
+        IssueIncentiveAwardRequest: {
+            reference?: string | null;
+            note?: string | null;
         };
         /**
          * JoinVacationRequest
@@ -6197,6 +6821,13 @@ export interface components {
             materials: components["schemas"]["LibraryMaterialResource"][];
         };
         /**
+         * LinkVacationTeacherRequest
+         * @description POST vacation/teachers: link a teacher from a school in this country.
+         */
+        LinkVacationTeacherRequest: {
+            user_id: string;
+        };
+        /**
          * LoginRequest
          * @description POST auth/login
          */
@@ -6222,6 +6853,7 @@ export interface components {
             timezone: string | null;
             email_notifications: boolean;
             avatar_color: string;
+            avatar_url: string | null;
             role: {
                 id: string;
                 key: string;
@@ -6229,7 +6861,7 @@ export interface components {
                 scope: string;
             };
             /** @enum {string} */
-            portal: "super-admin" | "school" | "teacher" | "student" | "parent";
+            portal: "super-admin" | "school" | "teacher" | "student" | "parent" | "vacation";
             permissions: string[];
             school_id: string | null;
             /** @description A Country Administrator's one country (cp spec section 9.2); null means every country. */
@@ -6351,6 +6983,17 @@ export interface components {
             card_last4?: string | null;
         };
         /**
+         * PaymentWebhookRequest
+         * @description POST webhooks/payments/{provider}. Paystack and Sao Pay send their own
+         *     event bodies; the signature is checked in the gateway. Test and record
+         *     drivers accept a reference.
+         */
+        PaymentWebhookRequest: {
+            event?: string | null;
+            type?: string | null;
+            reference?: string | null;
+        };
+        /**
          * PlatformUserRequest
          * @description POST platform/users and PATCH platform/users/{user} (cp UserForm).
          */
@@ -6364,6 +7007,16 @@ export interface components {
             role_id: string;
             school_id?: string | null;
             country_id?: string | null;
+        };
+        /**
+         * PreviewBulkRequest
+         * @description POST vacation/bulk/preview and POST vacation/school-bulk/preview
+         */
+        PreviewBulkRequest: {
+            country: string;
+            rows: {
+                [key: string]: unknown;
+            }[];
         };
         /** ProgrammeResource */
         ProgrammeResource: {
@@ -6537,6 +7190,28 @@ export interface components {
                     feedback?: string | null;
                 }[];
             }[];
+        };
+        /**
+         * SaveGuardianAlertsRequest
+         * @description PATCH vacation/guardian-alerts (cp spec section 49.1.8).
+         */
+        SaveGuardianAlertsRequest: {
+            enabled: boolean;
+            late_after_minutes: number;
+            away_minutes: number;
+        };
+        /**
+         * SaveIncentiveRequest
+         * @description POST vacation/incentives and PATCH vacation/incentives/{incentive} (cp spec section 49.1.6).
+         */
+        SaveIncentiveRequest: {
+            name: string;
+            /** @enum {string} */
+            kind?: "data" | "other";
+            quantity?: number | null;
+            unit?: string | null;
+            description?: string | null;
+            active?: boolean;
         };
         /**
          * SavePriceRequest
@@ -6953,6 +7628,7 @@ export interface components {
             /** @enum {string} */
             gender: "M" | "F";
             avatar_color: string;
+            avatar_url: string | null;
             /** @enum {string} */
             status: "active" | "withdrawn" | "graduated" | "transferred";
             class: {
@@ -7155,6 +7831,7 @@ export interface components {
             email: string | null;
             username: string;
             avatar_color: string;
+            avatar_url: string | null;
             /** @enum {string} */
             account_status: "active" | "invited" | "disabled";
             last_active_at: string | null;
@@ -7459,6 +8136,277 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "analytics.global": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+        };
+    };
+    "analytics.countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+        };
+    };
+    "analytics.country": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The country ID */
+                country: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "analytics.regions": {
+        parameters: {
+            query?: {
+                country_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "analytics.region": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                region: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+        };
+    };
+    "analytics.districts": {
+        parameters: {
+            query?: {
+                country_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "analytics.district": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                district: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+        };
+    };
+    "analytics.schools": {
+        parameters: {
+            query?: {
+                country_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "analytics.platformSchool": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The school ID */
+                school: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "analytics.school": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+        };
+    };
+    "analytics.teacher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            students: number;
+                            classes_conducted: number;
+                            hours: number;
+                            content: number;
+                            assessments: number;
+                            graded: number;
+                            courses: {
+                                id: string;
+                                label: string;
+                                average: number;
+                                pass: number;
+                                completion: number;
+                            }[];
+                            daily: {
+                                date: string;
+                                label: string;
+                                value: number;
+                            }[];
+                        };
+                    };
+                };
+            };
         };
     };
     "announcement.index": {
@@ -8355,8 +9303,14 @@ export interface operations {
                         data: {
                             primary: string | null;
                             sidebar: string | null;
+                            head_user_id: string | null;
                             head_name: string | null;
                             head_title: string | null;
+                            staff: {
+                                id: string;
+                                name: string;
+                                role: string;
+                            }[];
                             logo: {
                                 url: string | null;
                                 /** @enum {string} */
@@ -8390,6 +9344,7 @@ export interface operations {
                 "application/json": {
                     primary?: string | null;
                     sidebar?: string | null;
+                    head_user_id?: string | null;
                     head_name?: string | null;
                     head_title?: string | null;
                 };
@@ -8405,8 +9360,14 @@ export interface operations {
                         data: {
                             primary: string | null;
                             sidebar: string | null;
+                            head_user_id: string | null;
                             head_name: string | null;
                             head_title: string | null;
+                            staff: {
+                                id: string;
+                                name: string;
+                                role: string;
+                            }[];
                             logo: {
                                 url: string | null;
                                 /** @enum {string} */
@@ -8455,8 +9416,14 @@ export interface operations {
                         data: {
                             primary: string | null;
                             sidebar: string | null;
+                            head_user_id: string | null;
                             head_name: string | null;
                             head_title: string | null;
+                            staff: {
+                                id: string;
+                                name: string;
+                                role: string;
+                            }[];
                             logo: {
                                 url: string | null;
                                 /** @enum {string} */
@@ -8511,8 +9478,14 @@ export interface operations {
                         data: {
                             primary: string | null;
                             sidebar: string | null;
+                            head_user_id: string | null;
                             head_name: string | null;
                             head_title: string | null;
+                            staff: {
+                                id: string;
+                                name: string;
+                                role: string;
+                            }[];
                             logo: {
                                 url: string | null;
                                 /** @enum {string} */
@@ -14045,6 +15018,102 @@ export interface operations {
             };
         };
     };
+    "me.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    first_name: string;
+                    middle_name?: string | null;
+                    last_name: string;
+                    phone?: string | null;
+                    avatar_color?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "me.putPhoto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    image: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "me.destroyPhoto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+        };
+    };
     "me.two-factor.start": {
         parameters: {
             query?: never;
@@ -14124,7 +15193,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            recovery_codes: string[];
+                            recovery_codes: string;
                         };
                     };
                 };
@@ -14725,6 +15794,84 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "parentWard.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            link_id: string;
+                            relationship: string;
+                            student: {
+                                id: string;
+                                name: string;
+                                first_name: string;
+                                last_name: string;
+                            };
+                            school: {
+                                id: string;
+                                name: string;
+                            };
+                            report: {
+                                [key: string]: unknown;
+                            };
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "parentWard.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The student ID */
+                student: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            link_id: string;
+                            relationship: string;
+                            student: {
+                                id: string;
+                                name: string;
+                                first_name: string;
+                                last_name: string;
+                            };
+                            school: {
+                                id: string;
+                                name: string;
+                            };
+                            report: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "billing.paymentWebhook": {
         parameters: {
             query?: never;
@@ -14734,11 +15881,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": {
-                    reference: string;
-                };
+                "application/json": components["schemas"]["PaymentWebhookRequest"];
             };
         };
         responses: {
@@ -14750,7 +15895,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             [key: string]: unknown;
-                        };
+                        } | null;
                     };
                 };
             };
@@ -16645,6 +17790,45 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "profile.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            first_name: string;
+                            last_name: string;
+                            username: string;
+                            avatar_color: string;
+                            avatar_url: string | null;
+                            role: {
+                                key: string;
+                                name: string;
+                            };
+                            school_id: string | null;
+                            school_name: string | null;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "programme.index": {
         parameters: {
             query?: never;
@@ -17582,7 +18766,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["RoleResource"] & Record<string, never>;
+                        data: components["schemas"]["RoleResource"];
                     };
                 };
             };
@@ -17634,7 +18818,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["RoleResource"] & Record<string, never>;
+                        data: components["schemas"]["RoleResource"];
                     };
                 };
             };
@@ -20051,6 +21235,351 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "vacationBulk.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "vacationBulk.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBulkOrderRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationBulk.cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationBulk.coordinatorCancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationBulk.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewBulkRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            country: string;
+                            currency: string;
+                            student_count: number;
+                            amount_minor: number;
+                            ready: {
+                                [key: string]: unknown;
+                            }[];
+                            problems: {
+                                line: number;
+                                reason: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationBulk.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationBulk.pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRegistrationRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationBulk.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationBulk.schoolPreview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewBulkRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            country: string;
+                            currency: string;
+                            student_count: number;
+                            amount_minor: number;
+                            ready: {
+                                [key: string]: unknown;
+                            }[];
+                            problems: {
+                                line: number;
+                                reason: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationBulk.schoolStore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBulkOrderRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "vacationCountry.update": {
         parameters: {
             query?: never;
@@ -20148,6 +21677,505 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "vacationIncentive.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            session_id: string;
+                            name: string;
+                            kind: string;
+                            quantity: number | null;
+                            unit: string | null;
+                            description: string | null;
+                            active: boolean;
+                            pending: number;
+                            issued: number;
+                            awards: {
+                                id: string;
+                                incentive_id: string;
+                                incentive_name: string;
+                                kind: string;
+                                quantity: number | null;
+                                unit: string | null;
+                                registration_id: string;
+                                student_id: string;
+                                name: string;
+                                status: string;
+                                reference: string | null;
+                                note: string | null;
+                                issued_at: string | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "vacationIncentive.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveIncentiveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            kind: string;
+                            pending: number;
+                            issued: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationIncentive.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incentive: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveIncentiveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            kind: string;
+                            pending: number;
+                            issued: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationIncentive.issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                award: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IssueIncentiveAwardRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            status: string;
+                            reference: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationIncentive.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            incentive_id: string;
+                            incentive_name: string;
+                            kind: string;
+                            quantity: number | null;
+                            unit: string | null;
+                            registration_id: string;
+                            student_id: string;
+                            name: string;
+                            status: string;
+                            reference: string | null;
+                            note: string | null;
+                            issued_at: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "vacationMatching.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            session_id: string;
+                            unmatched: number;
+                            pairs: {
+                                class_id: string;
+                                class_name: string;
+                                subject_id: string;
+                                subject_name: string;
+                                subject_code: string;
+                                students: number;
+                                teacher_id: string | null;
+                                teacher_name: string | null;
+                            }[];
+                            teachers: {
+                                id: string;
+                                user_id: string;
+                                name: string;
+                                specialization: string | null;
+                                load: number;
+                                home_school_name: string | null;
+                                avatar_color: string;
+                            }[];
+                            ranking: {
+                                subject_id: string;
+                                subject_name: string;
+                                subject_code: string;
+                                teachers: {
+                                    id: string;
+                                    name: string;
+                                    specialization: string | null;
+                                    match: boolean;
+                                    load: number;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationMatching.candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            user_id: string;
+                            name: string;
+                            specialization: string | null;
+                            school_name: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "vacationMatching.link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkVacationTeacherRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            user_id: string;
+                            name: string;
+                            specialization: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationMatching.ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            subject_id: string;
+                            subject_name: string;
+                            subject_code: string;
+                            teachers: {
+                                id: string;
+                                name: string;
+                                specialization: string | null;
+                                match: boolean;
+                                load: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "vacationMatching.autoMatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            matched: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "vacationOverview.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            session_id: string;
+                            session_name: string;
+                            currency: string;
+                            unmatched: number;
+                            registrations: number;
+                            paid: number;
+                            awaiting_payment: number;
+                            revenue_minor: number;
+                            new_students: number;
+                            existing_students: number;
+                            revenue_by_day: {
+                                date: string;
+                                label: string;
+                                amount_minor: number;
+                            }[];
+                            payment_methods: {
+                                method: string;
+                                amount_minor: number;
+                            }[];
+                            enrolments_by_subject: {
+                                subject_id: string;
+                                name: string;
+                                students: number;
+                            }[];
+                            bundles: {
+                                id: string;
+                                name: string;
+                                sold: number;
+                            }[];
+                            individual_sold: number;
+                            latest: {
+                                id: string;
+                                name: string;
+                                class_name: string | null;
+                                home_school_name: string | null;
+                                amount_minor: number;
+                                status: string;
+                                created_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationOverview.alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            enabled: boolean;
+                            late_after_minutes: number;
+                            away_minutes: number;
+                            texts: {
+                                id: string;
+                                kind: string;
+                                to: string;
+                                body: string;
+                                status: string;
+                                sent_at: string;
+                                student_name: string | null;
+                                live_title: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationOverview.saveAlerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveGuardianAlertsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            enabled: boolean;
+                            late_after_minutes: number;
+                            away_minutes: number;
+                            texts: {
+                                id: string;
+                                kind: string;
+                                to: string;
+                                body: string;
+                                status: string;
+                                sent_at: string;
+                                student_name: string | null;
+                                live_title: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "vacationPricing.show": {

@@ -9,9 +9,16 @@ import { BreakdownTable } from "@/components/analytics/breakdown-table";
 import { useStore } from "@/lib/store";
 import { aggregate, byDistrict } from "@/lib/analytics";
 import { countryById, labelWord, regionById, regionTitle } from "@/lib/data/geography";
+import { usesApi } from "@/lib/api/mode";
+import { ServerRegionAnalytics } from "@/components/analytics/server-analytics";
 
 /** Regional analytics (spec section 45). A region is a state in Nigeria; the labels follow the country. */
 export default function RegionPage() {
+  if (usesApi("schools")) return <ServerRegionAnalytics />;
+  return <DemoRegionPage />;
+}
+
+function DemoRegionPage() {
   const { id } = useParams<{ id: string }>();
   const db = useStore();
   const region = regionById(id);

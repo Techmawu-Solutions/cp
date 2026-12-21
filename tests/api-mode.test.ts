@@ -58,12 +58,32 @@ describe("which pages run on the server", () => {
     assert.ok(!pageOnServer("/school/vacation/pricing", schools));
     assert.ok(pageOnServer("/school/vacation/registrations", school));
     assert.ok(!pageOnServer("/school/vacation/registrations", schools));
+    assert.ok(pageOnServer("/school/vacation/incentives", school));
+    assert.ok(!pageOnServer("/school/vacation/incentives", schools));
+    assert.ok(pageOnServer("/school/vacation/matching", school));
+    assert.ok(!pageOnServer("/school/vacation/matching", schools));
+    assert.ok(pageOnServer("/school/vacation", school));
+    assert.ok(!pageOnServer("/school/vacation", schools));
+    assert.ok(pageOnServer("/school/vacation/alerts", school));
+    assert.ok(!pageOnServer("/school/vacation/alerts", schools));
+    assert.ok(pageOnServer("/school/vacation-register", school));
+    assert.ok(!pageOnServer("/school/vacation-register", schools));
+    assert.ok(pageOnServer("/parent/dashboard", school));
+    assert.ok(!pageOnServer("/parent/dashboard", schools));
+    assert.ok(pageOnServer("/parent/children", school));
+    assert.ok(pageOnServer("/parent/children/U3R1ZGVudDox", school));
+    assert.ok(!pageOnServer("/parent/children", schools));
+    assert.ok(pageOnServer("/school/analytics", school));
+    assert.ok(pageOnServer("/teacher/analytics", school));
+    assert.ok(!pageOnServer("/school/analytics", schools));
     assert.ok(pageOnServer("/vacation", parseDataSource("api")));
     assert.ok(pageOnServer("/vacation/register", parseDataSource("api")));
+    assert.ok(pageOnServer("/vacation/register-group", parseDataSource("api")));
+    assert.ok(pageOnServer("/vacation/register-group/VmFjYXRpb25CdWxrT3JkZXI6MQ", parseDataSource("api")));
     assert.ok(pageOnServer("/vacation/join", parseDataSource("api")));
     assert.ok(pageOnServer("/vacation/mine", parseDataSource("api:identity")));
     assert.ok(!pageOnServer("/vacation", new Set()));
-    for (const path of ["/school/promotion", "/school/vacation", "/school/classes/x/edit", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/student/tutor", "/learn", "/learn/x/y/z", "/classroom", "/classroom/x/whiteboard"]) assert.ok(!pageOnServer(path, school), path);
+    for (const path of ["/school/promotion", "/school/classes/x/edit", "/school/courses/x/items/y/interactive/z", "/teacher/courses", "/teacher/courses/x/items/y/results", "/teacher/assessments/x/grade", "/school/assessments/x/y", "/student/assessments", "/student/assessments/x/y", "/student", "/student/tutor", "/learn", "/learn/x/y/z", "/classroom", "/classroom/x/whiteboard"]) assert.ok(!pageOnServer(path, school), path);
   });
 
   test("live classes, their lobby, room and end, once the school's pages have moved", () => {
@@ -81,13 +101,20 @@ describe("which pages run on the server", () => {
     }
   });
 
-  test("the role dashboards run on the server with their areas; a parent's waits for the parent portal", () => {
+  test("analytics pages run on the server once schools and their records have moved", () => {
+    const api = parseDataSource("api");
+    for (const path of ["/super-admin/analytics", "/super-admin/analytics/countries", "/super-admin/analytics/countries/Q291bnRyeTox", "/super-admin/analytics/regions", "/super-admin/analytics/districts", "/super-admin/analytics/schools", "/super-admin/analytics/schools/U2Nob29sOjE"]) {
+      assert.ok(pageOnServer(path, api), path);
+      assert.ok(!pageOnServer(path, parseDataSource("api:schools")), path);
+    }
+  });
+
+  test("the role dashboards run on the server with their areas, the parent portal included", () => {
     assert.ok(pageOnServer("/super-admin/dashboard", schools));
-    for (const path of ["/school/dashboard", "/teacher/dashboard", "/student/dashboard"]) {
+    for (const path of ["/school/dashboard", "/teacher/dashboard", "/student/dashboard", "/parent/dashboard", "/parent/children"]) {
       assert.ok(pageOnServer(path, parseDataSource("api:school")), path);
       assert.ok(!pageOnServer(path, schools), path);
     }
-    assert.ok(!pageOnServer("/parent/dashboard", parseDataSource("api")));
   });
 
   test("everyone's notifications run on the server, and the Email Outbox with the schools", () => {
@@ -102,6 +129,9 @@ describe("which pages run on the server", () => {
     // Preferences (email alerts, device notifications) run on the server for everyone signed in.
     assert.ok(pageOnServer("/settings", parseDataSource("api:school")));
     assert.ok(!pageOnServer("/settings", new Set()));
+    assert.ok(pageOnServer("/profile", parseDataSource("api:identity")));
+    assert.ok(pageOnServer("/profile/VXNlcjox", parseDataSource("api:identity")));
+    assert.ok(!pageOnServer("/profile", new Set()));
     assert.ok(!pageOnServer("/notifications", parseDataSource(undefined)));
     // Messages too: the server decides who may write to whom.
     assert.ok(pageOnServer("/messages", parseDataSource("api:identity")));
@@ -164,7 +194,7 @@ describe("which pages run on the server", () => {
   });
 
   test("everything else shows the notice instead of demo data", () => {
-    for (const path of ["/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/grading", "/super-admin/content", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/profile", "/"]) assert.ok(!pageOnServer(path, schools), path);
+    for (const path of ["/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/grading", "/super-admin/content", "/super-admin/schools/x/edit", "/school/dashboard", "/teacher/dashboard", "/"]) assert.ok(!pageOnServer(path, schools), path);
   });
 });
 
@@ -311,6 +341,7 @@ describe("the signed-in account", () => {
     locale: "en",
     timezone: null,
     avatar_color: "#0ea5e9",
+    avatar_url: null,
     role: { id: "Um9sZToy", key: "country_admin", name: "Country Administrator", scope: "platform" },
     portal: "super-admin",
     permissions: ["schools.view", "schools.create"],

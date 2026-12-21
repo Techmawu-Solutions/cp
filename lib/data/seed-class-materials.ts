@@ -2,9 +2,9 @@ import type { DB } from "@/lib/data/seed";
 import type { ClassMaterial } from "@/lib/types";
 
 /**
- * Demo class materials (spec section 25.4): one from Ridgeview's administrator
+ * Demo class materials (spec section 25.4): one from KATON School's administrator
  * for two of its classes, and two from the Ghana country office reaching
- * classes in Ridgeview and Lakeside, one of them tagged Core Mathematics.
+ * classes in KATON School and Lakeside, one of them tagged Core Mathematics.
  */
 export function seedClassMaterials(db: DB, at: (days: number, hour?: number) => string): ClassMaterial[] {
   const active = new Set(db.academicSessions.filter((s) => s.status === "active").map((s) => s.id));

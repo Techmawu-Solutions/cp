@@ -14,6 +14,8 @@ import { AppSelect } from "@/components/common/app-select";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { LinkButton } from "@/components/common/link-button";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
+import { ServerMatching } from "@/components/vacation/server-matching";
+import { usesApi } from "@/lib/api/mode";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
 import { assignTeacher } from "@/lib/actions";
@@ -25,7 +27,7 @@ import { countryIdOf } from "@/lib/data/geography";
 export default function VacationMatchingPage() {
   return (
     <VacationGuard>
-      <Matching />
+      {usesApi("school") ? <ServerMatching /> : <Matching />}
     </VacationGuard>
   );
 }

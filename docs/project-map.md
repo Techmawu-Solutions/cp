@@ -2,6 +2,8 @@
 
 Mermaid diagrams of the Katon360 Classroom LMS and virtual classroom prototype, generated from the product specification and codebase (28 Sep 2026; content items updated 7 Oct 2026). Open `docs/project-map.html` in a browser for the interactive version: click a box for what it is and where it lives in the code, zoom, drag and search.
 
+These diagrams still show the in-browser prototype. The working version now uses the Laravel API in cpback (`BACKEND_PLAN.md` section 0.1). The public Vercel demo still uses the store below.
+
 ## System overview
 
 The people, the four portals and shared areas, the data layer, and the services the prototype simulates today.

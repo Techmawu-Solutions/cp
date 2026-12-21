@@ -9,9 +9,16 @@ import { UsageChart } from "@/components/dashboard/charts";
 import { useStore } from "@/lib/store";
 import { byCountry } from "@/lib/analytics";
 import { regionsOf, labelWord } from "@/lib/data/geography";
+import { usesApi } from "@/lib/api/mode";
+import { ServerCountriesAnalytics } from "@/components/analytics/server-analytics";
 
 /** Countries compared side by side (spec section 43.1). */
 export default function CountriesPage() {
+  if (usesApi("schools")) return <ServerCountriesAnalytics />;
+  return <DemoCountriesPage />;
+}
+
+function DemoCountriesPage() {
   const db = useStore();
   const rows = useMemo(() => byCountry(db).map((c) => ({ ...c, id: c.country.id, name: c.country.name, sub: `${regionsOf(c.country.id).length} ${labelWord(c.country.regionLabel)}s · ${c.country.currency}`, href: `/super-admin/analytics/countries/${c.country.id}` })), [db]);
   return (

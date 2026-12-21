@@ -10,9 +10,15 @@ import { useSchoolData, gradebook } from "@/lib/queries";
 import { useStore } from "@/lib/store";
 import { aggregate } from "@/lib/analytics";
 import { avg } from "@/lib/helpers";
+import { usesApi } from "@/lib/api/mode";
+import { ServerSchoolAnalytics } from "@/components/analytics/server-analytics";
 
 /** School analytics (spec section 47) with programme / class / subject drill-down (spec section 43). */
 export default function SchoolAnalyticsPage() {
+  return usesApi("school") ? <ServerSchoolAnalytics /> : <DemoSchoolAnalytics />;
+}
+
+function DemoSchoolAnalytics() {
   const d = useSchoolData();
   const db = useStore();
   const agg = useMemo(() => aggregate(db, d.school ? [d.school] : []), [db, d.school]);

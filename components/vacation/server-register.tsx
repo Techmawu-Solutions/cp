@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, GraduationCap, Loader2, LogIn, Printer, Smartphone, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -21,7 +22,7 @@ import { useServerVacationCountry } from "@/components/vacation/server-country";
 import { useCurrentUser } from "@/lib/session";
 import { signIn, signOut, useRememberMe } from "@/lib/api/identity";
 import { ApiError } from "@/lib/api/client";
-import { payVacationRegistration, startVacationRegistration, useMyVacationRegistrations, useRefreshMe, useVacationCatalogue, useVacationSchools, type VacationCataloguePage, type VacationRegistrationRow } from "@/lib/api/vacation-public";
+import { getVacationRegistration, payVacationRegistration, startVacationRegistration, useMyVacationRegistrations, useRefreshMe, useVacationCatalogue, useVacationSchools, type VacationCataloguePage, type VacationRegistrationRow } from "@/lib/api/vacation-public";
 import { PAYMENT_LABEL, fmtMoney, isMobileMoney, momoNumberOk } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
 import { usePlatformInfo } from "@/lib/sources/platform";
@@ -89,6 +90,9 @@ function Register() {
     <main className="mx-auto max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-bold sm:text-3xl">Register — {page.session.name}</h1>
       <p className="mt-1 text-muted-foreground">{`Vacation Classes in ${country.name}`}</p>
+      <p className="mt-2 text-sm">
+        Registering several students? <Link href="/vacation/register-group" className="font-medium text-primary underline-offset-4 hover:underline">Register a group</Link>
+      </p>
       <ol className="mt-4 mb-6 flex flex-wrap items-center gap-2 text-sm">
         {STEPS.map((s, i) => (
           <li key={s} className="flex items-center gap-2">
@@ -521,20 +525,31 @@ function PaymentStep({ page, country, reg, onPaid }: { page: VacationCataloguePa
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const momo = isMobileMoney(method);
+  const hostedCard = page.card_checkout === "hosted";
   const example = MOMO_EXAMPLE[country.id] ?? `${country.dialCode} …`;
   const refreshMe = useRefreshMe();
 
   const pay = async () => {
     if (momo && !momoNumberOk(country, phone)) return setErr(`Enter your ${PAYMENT_LABEL[method]} number, e.g. ${example}`);
-    if (!momo && (card.number.replace(/\s/g, "").length < 15 || !/^\d{2}\/\d{2}$/.test(card.expiry) || card.cvc.length < 3)) return setErr("Check your card details");
+    if (!momo && !hostedCard && (card.number.replace(/\s/g, "").length < 15 || !/^\d{2}\/\d{2}$/.test(card.expiry) || card.cvc.length < 3)) return setErr("Check your card details");
     setErr(null);
     setBusy(true);
     try {
-      const paid = await payVacationRegistration(reg.id, { method: method as Exclude<PaymentMethod, "cash">, phone: momo ? phone : undefined, card_last4: momo ? undefined : card.number.replace(/\s/g, "").slice(-4) });
+      let paid = await payVacationRegistration(reg.id, { method: method as Exclude<PaymentMethod, "cash">, phone: momo ? phone : undefined, card_last4: momo || hostedCard ? undefined : card.number.replace(/\s/g, "").slice(-4) });
       await refreshMe();
-      if (paid.payment_status && paid.payment_status !== "succeeded") {
-        setErr("Payment is waiting to be confirmed. Keep this page open, or come back after you approve it on your phone.");
+      if (paid.checkout_url) {
+        window.location.assign(paid.checkout_url);
         return;
+      }
+      if (paid.payment_status && paid.payment_status !== "succeeded") {
+        for (let i = 0; i < 40 && paid.status !== "paid"; i++) {
+          await new Promise((r) => setTimeout(r, 3000));
+          paid = await getVacationRegistration(reg.id);
+        }
+        if (paid.status !== "paid") {
+          setErr(paid.payment_display || "Payment is waiting to be confirmed. Keep this page open, or come back after you approve it on your phone.");
+          return;
+        }
       }
       onPaid(paid);
     } catch (e) {
@@ -563,6 +578,8 @@ function PaymentStep({ page, country, reg, onPaid }: { page: VacationCataloguePa
           <Field label={`${PAYMENT_LABEL[method]} number`} htmlFor="pay-phone">
             <Input id="pay-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={example} />
           </Field>
+        ) : hostedCard ? (
+          <p className="text-sm text-muted-foreground">You will continue to the payment partner&apos;s card page. Card numbers are not typed here.</p>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_100px_80px]">
             <Field label="Card number">
@@ -586,7 +603,7 @@ function PaymentStep({ page, country, reg, onPaid }: { page: VacationCataloguePa
         <Button size="lg" className="h-11 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={() => void pay()}>
           {busy ? <Loader2 className="animate-spin" /> : null} Pay {money(reg.amount_minor)}
         </Button>
-        <p className="text-center text-xs text-muted-foreground">On this server, a test payment is confirmed at once. No real money is taken until a payment partner is connected.</p>
+        <p className="text-center text-xs text-muted-foreground">{page.payment_driver === "paystack" ? "Payment is taken by Paystack. Approve Mobile Money on your phone, or continue to the card page." : page.payment_driver === "saopay" ? "Payment is taken by Sao Pay. Approve Mobile Money on your phone, or continue to the card page." : "On this server, a test payment is confirmed at once. No real money is taken until a payment partner is connected."}</p>
       </CardContent>
     </Card>
   );

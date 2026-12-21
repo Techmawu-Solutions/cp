@@ -9,11 +9,12 @@ import { sessionsOf, toWorkspaceSchool, useApiWorkspace, useApiYears } from "@/l
 import type { AcademicSession, AcademicYear, ID, Role, School, Student, Teacher, User } from "@/lib/types";
 import { countryScopeOf } from "@/lib/country-scope";
 
-export type Portal = "super-admin" | "school" | "teacher" | "student" | "parent";
+export type Portal = "super-admin" | "school" | "vacation" | "teacher" | "student" | "parent";
 
 export const PORTAL_HOME: Record<Portal, string> = {
   "super-admin": "/super-admin/dashboard",
   school: "/school/dashboard",
+  vacation: "/school/dashboard",
   teacher: "/teacher/dashboard",
   student: "/student/dashboard",
   parent: "/parent/dashboard",
@@ -22,15 +23,18 @@ export const PORTAL_HOME: Record<Portal, string> = {
 /** Where to go after sign-in: the requested page, unless it belongs to another portal (e.g. left over from the previous user). */
 export function destinationAfterSignIn(next: string | null, portal: Portal): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return PORTAL_HOME[portal];
-  const other = (Object.keys(PORTAL_HOME) as Portal[]).some((p) => p !== portal && (next === `/${p}` || next.startsWith(`/${p}/`)));
+  // Vacation coordinators work in the same /school pages, under the Vacation Classes portal.
+  if (portal === "vacation" && (next === "/school" || next.startsWith("/school/"))) return next;
+  const other = (Object.keys(PORTAL_HOME) as Portal[]).some((p) => p !== portal && p !== "vacation" && (next === `/${p}` || next.startsWith(`/${p}/`)));
+  if (portal !== "school" && portal !== "vacation" && (next === "/school" || next.startsWith("/school/"))) return PORTAL_HOME[portal];
   return other ? PORTAL_HOME[portal] : next;
 }
 
-/** Built-in roles map to their portal; custom roles fall back on scope (spec section 9). */
-export function portalFor(roles: Role[]): Portal {
+/** Built-in roles map to their portal; custom roles fall back on scope (spec section 9). A Vacation Classes coordinator uses the vacation portal. */
+export function portalFor(roles: Role[], schoolKind?: string | null): Portal {
   const keys = roles.map((r) => r.key);
   if (keys.includes("super_admin")) return "super-admin";
-  if (keys.includes("school_admin")) return "school";
+  if (keys.includes("school_admin")) return schoolKind === "vacation" ? "vacation" : "school";
   if (keys.includes("teacher")) return "teacher";
   if (keys.includes("student")) return "student";
   if (keys.includes("guardian")) return "parent";
@@ -75,20 +79,22 @@ function useDemoCurrentUser(): CurrentUser | null {
   const userId = useStore((s) => s.userId);
   const users = useStore((s) => s.users);
   const roles = useStore((s) => s.roles);
+  const schools = useStore((s) => s.schools);
   return useMemo(() => {
     const user = users.find((u) => u.id === userId);
     if (!user) return null;
     const userRoles = roles.filter((r) => user.roleId === r.id);
     const permissions = new Set(userRoles.flatMap((r) => r.permissions));
+    const kind = schools.find((s) => s.id === user.schoolId)?.kind;
     return {
       user,
       roles: userRoles,
       permissions,
-      portal: portalFor(userRoles),
+      portal: portalFor(userRoles, kind),
       countryScope: countryScopeOf(user),
       can: (perm) => (Array.isArray(perm) ? perm.some((p) => permissions.has(p)) : permissions.has(perm)),
     };
-  }, [userId, users, roles]);
+  }, [userId, users, roles, schools]);
 }
 
 /**

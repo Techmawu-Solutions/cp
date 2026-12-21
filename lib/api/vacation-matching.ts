@@ -1,0 +1,87 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, unwrap } from "@/lib/api/client";
+import { retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
+import type { ID } from "@/lib/types";
+
+export type MatchingPair = {
+  class_id: string;
+  class_name: string;
+  subject_id: string;
+  subject_name: string;
+  subject_code: string;
+  students: number;
+  teacher_id: string | null;
+  teacher_name: string | null;
+};
+
+export type MatchingTeacher = {
+  id: string;
+  user_id: string;
+  name: string;
+  specialization: string | null;
+  load: number;
+  home_school_name: string | null;
+  avatar_color: string;
+};
+
+export type RankedTeacher = {
+  id: string;
+  name: string;
+  specialization: string | null;
+  match: boolean;
+  load: number;
+};
+
+export type MatchingScreen = {
+  session_id: string;
+  unmatched: number;
+  pairs: MatchingPair[];
+  teachers: MatchingTeacher[];
+  ranking: { subject_id: string; subject_name: string; subject_code: string; teachers: RankedTeacher[] }[];
+};
+
+export type LinkableTeacher = {
+  user_id: string;
+  name: string;
+  specialization: string | null;
+  school_name: string;
+};
+
+export function useServerMatching(schoolId: ID | null, sessionId: ID | null) {
+  const client = useQueryClient();
+  const key = schoolKey(schoolId, "vacation-matching", sessionId);
+  const query = useQuery({
+    queryKey: key,
+    queryFn: async () => (await unwrap(api.GET("/v1/vacation/matching", { headers: scope(schoolId!, sessionId) }))).data as MatchingScreen,
+    enabled: !!schoolId && !!sessionId,
+    retry: retryUnlessRefused,
+  });
+  const refresh = () => client.invalidateQueries({ queryKey: key });
+  return {
+    query,
+    assign: async (subjectId: string, teacherId: string, classIds: string[]) => {
+      await unwrap(api.PUT("/v1/subjects/{subject}/teacher", { headers: scope(schoolId!, sessionId), params: { path: { subject: subjectId } }, body: { teacher_id: teacherId, class_ids: classIds } }));
+      await refresh();
+    },
+    autoMatch: async () => {
+      const result = await unwrap(api.POST("/v1/vacation/batches/{batch}/auto-match", { headers: scope(schoolId!, sessionId), params: { path: { batch: sessionId! } } }));
+      await refresh();
+      return (result.data as { matched: number }).matched;
+    },
+    link: async (userId: string) => {
+      await unwrap(api.POST("/v1/vacation/teachers", { headers: scope(schoolId!, sessionId), body: { user_id: userId } }));
+      await refresh();
+    },
+  };
+}
+
+export function useLinkableTeachers(schoolId: ID | null, q: string, open: boolean) {
+  return useQuery({
+    queryKey: schoolKey(schoolId, "vacation-teacher-candidates", q),
+    queryFn: async () => (await unwrap(api.GET("/v1/vacation/teachers/candidates", { headers: scope(schoolId!) }))).data as LinkableTeacher[],
+    enabled: !!schoolId && open,
+    retry: retryUnlessRefused,
+  });
+}

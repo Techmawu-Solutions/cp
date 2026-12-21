@@ -11,9 +11,16 @@ import { useStore } from "@/lib/store";
 import { aggregate, schoolStats } from "@/lib/analytics";
 import { schoolCodesText } from "@/lib/school-codes";
 import { countryById, districtById, regionById, regionTitle } from "@/lib/data/geography";
+import { usesApi } from "@/lib/api/mode";
+import { ServerDistrictAnalytics } from "@/components/analytics/server-analytics";
 
 /** District analytics (spec section 46). */
 export default function DistrictPage() {
+  if (usesApi("schools")) return <ServerDistrictAnalytics />;
+  return <DemoDistrictPage />;
+}
+
+function DemoDistrictPage() {
   const { id } = useParams<{ id: string }>();
   const db = useStore();
   const district = districtById(id);

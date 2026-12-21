@@ -10,6 +10,8 @@ import { useStore } from "@/lib/store";
 import { aggregate, byCountry } from "@/lib/analytics";
 import { regionsOf, labelWord } from "@/lib/data/geography";
 import { useCurrentUser } from "@/lib/session";
+import { usesApi } from "@/lib/api/mode";
+import { ServerGlobalAnalytics } from "@/components/analytics/server-analytics";
 
 /** Global analytics (spec section 43.1): every country the platform serves, drilling down to each country's national view. */
 export default function GlobalAnalyticsPage() {
@@ -20,6 +22,7 @@ export default function GlobalAnalyticsPage() {
   useEffect(() => {
     if (scope) router.replace(`/super-admin/analytics/countries/${scope}`);
   }, [scope, router]);
+  if (usesApi("schools")) return <ServerGlobalAnalytics />;
   return scope ? null : <GlobalAnalytics />;
 }
 

@@ -41,9 +41,9 @@ export const usesApi = (area: ApiArea) => AREAS.has(area);
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
 
 /** A school's own pages that have moved to the server. */
-const SCHOOL_PAGES = /^\/school\/(dashboard|live-classes|audit-logs|academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|report-cards|certificates|vacation\/(batches|pricing|registrations)|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
+const SCHOOL_PAGES = /^\/school\/(dashboard|analytics|live-classes|audit-logs|academic-sessions|programmes|subjects|parents|settings|learning-outcomes|class-materials|grades|report-cards|certificates|vacation-register|vacation(?:\/(batches|pricing|registrations|incentives|matching|alerts))?|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
 /** A teacher's pages that have: their courses, what's in them, and their assessments. */
-const TEACHER_PAGES = /^\/teacher\/(dashboard|live|subjects|content|class-materials|grades|report-cards|certificates|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
+const TEACHER_PAGES = /^\/teacher\/(dashboard|analytics|live|subjects|content|class-materials|grades|report-cards|certificates|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
 /** A student's subjects, their assignments and quizzes, and the learning area (students learn there; staff preview it). */
 const LEARN_PAGES = /^\/(student\/(dashboard|live|subjects|learning|class-materials|assignments|quizzes|grades|certificates|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
 
@@ -55,11 +55,13 @@ const LEARN_PAGES = /^\/(student\/(dashboard|live|subjects|learning|class-materi
 export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = AREAS): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   // Public Vacation Classes: landing, register, join with a personal code, and a student's own registrations.
-  if (areas.size > 0 && /^\/vacation(\/(register|join|mine))?$/.test(path)) return true;
+  if (areas.size > 0 && /^\/vacation(\/(register|join|mine|register-group(\/[^/]+)?))?$/.test(path)) return true;
   // Everyone's notifications (spec section 41).
   if (areas.size > 0 && path === "/notifications") return true;
   // Everyone's Preferences: email alerts and this device's push notifications.
   if (areas.size > 0 && path === "/settings") return true;
+  // Everyone's profile, and another person's page at the same school.
+  if (areas.size > 0 && /^\/profile(\/[^/]+)?$/.test(path)) return true;
   // Everyone's chats (spec section 41.2): the server decides who may write to whom.
   if (areas.size > 0 && path === "/messages") return true;
   // Report cards (spec section 38.3): one to read and print, or a class's to print; the server decides who may.
@@ -74,6 +76,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
   if (areas.has("school") && /^\/(recordings|live-report)\/[^/]+$/.test(path)) return true;
   // Announcements (spec section 41) and the school calendar (section 42): everyone at the school.
   if (areas.has("school") && (path === "/announcements" || path === "/calendar")) return true;
+  // The parent portal (spec section 22.3): linked children only.
+  if (areas.has("school") && /^\/parent\/(dashboard|children(\/[^/]+)?)$/.test(path)) return true;
   if (areas.has("schools")) {
     // The dashboard (a Country Administrator's too), the list, Add School, the import and a school's own page; the Email Outbox.
     if (path === "/super-admin/dashboard" || path === "/super-admin/emails" || path === "/super-admin/sms" || path === "/super-admin/push") return true;
@@ -92,6 +96,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
     if (/^\/super-admin\/(academic|assessments|learning-outcomes)$/.test(path)) return true;
     // Content: courses in any school, where SCORM packages are added (spec section 26.2).
     if (areas.has("school") && path === "/super-admin/content") return true;
+    // Analytics (spec sections 43–49): rollups for every country, or one country for a Country Administrator.
+    if (areas.has("school") && /^\/super-admin\/analytics(\/(countries|regions|districts|schools)(\/[^/]+)?)?$/.test(path)) return true;
   }
   return areas.has("school") && (SCHOOL_PAGES.test(path) || TEACHER_PAGES.test(path) || LEARN_PAGES.test(path));
 }

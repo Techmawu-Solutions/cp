@@ -52,7 +52,7 @@ function TeacherDetail() {
         breadcrumbs={[{ label: "Teachers", href: "/school/teachers" }, { label: `${teacher.title} ${teacher.lastName}` }]}
         title={
           <span className="flex items-center gap-3">
-            <UserAvatar name={`${teacher.firstName} ${teacher.lastName}`} color={teacher.avatarColor} size="lg" />
+            <UserAvatar name={`${teacher.firstName} ${teacher.lastName}`} color={teacher.avatarColor} src={teacher.avatarUrl} size="lg" />
             <span>
               {teacher.title} {teacher.firstName} {teacher.lastName}
               <span className="mt-1 flex flex-wrap items-center gap-2 text-sm font-normal text-muted-foreground">
@@ -63,6 +63,11 @@ function TeacherDetail() {
         }
         actions={
           <>
+            {user && (
+              <Button variant="outline" onClick={() => router.push(`/profile/${user.id}`)}>
+                View profile page
+              </Button>
+            )}
             {user && me && user.id !== me.user.id && (
               <Button variant="outline" onClick={() => router.push(`/messages?c=${openConversation(me.user, user)}`)}>
                 <MessageSquare /> Message

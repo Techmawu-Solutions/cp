@@ -1,13 +1,13 @@
 # Database schema
 
-[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that will replace the prototype's in-browser store. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 127 tables and 349 foreign keys (MariaDB 10.11).
+[`schema.sql`](schema.sql) is the database behind Katon360 Classroom, for the Laravel API that replaces the prototype's in-browser store on the working version. It is written for **MySQL 8.0+ or MariaDB 10.6+**. It is checked by loading it into a fresh database: 133 tables and 367 foreign keys (MariaDB 10.11).
 
 ```bash
 mysql -u root -e "CREATE DATABASE classroom_lms CHARACTER SET utf8mb4"
 mysql -u root classroom_lms < database/schema.sql
 ```
 
-Laravel's own tables (`sessions`, `cache`, `jobs`, `failed_jobs`) come from the framework's migrations and aren't repeated here. When the API is built, `schema.sql` is what its migrations should produce.
+Laravel's own tables (`sessions`, `cache`, `jobs`, `failed_jobs`) come from the framework's migrations and aren't repeated here. `schema.sql` is what cpback's migrations should produce (`php artisan schema:compare --only-migrated`).
 
 ## Keeping it up to date
 
@@ -135,7 +135,7 @@ erDiagram
 | Live classroom | `live_sessions`, `live_session_pauses`, `live_session_breakouts`, `live_session_removals`, `recordings`, `flip_charts`, `flip_chart_pages` |
 | Attendance | `attendance_records`, `attendance_segments` |
 | Communication | `notifications`, `notification_reads`, `email_outbox`, `sms_outbox`, `conversations`, `conversation_participants`, `messages`, `message_reads`, `message_attachments`, `message_reactions`, `chat_meetings`, `meeting_hours`, `meeting_hour_windows`, `forum_threads`, `forum_posts`, `forum_thread_reads`, `announcements`, `school_events` |
-| Vacation Classes | `vacation_prices`, `vacation_price_classes`, `vacation_bundles`, `vacation_bundle_classes`, `vacation_bundle_subjects`, `vacation_bulk_orders`, `vacation_registrations`, `vacation_registration_subjects`, `vacation_join_codes`, `payments` |
+| Vacation Classes | `vacation_prices`, `vacation_price_classes`, `vacation_bundles`, `vacation_bundle_classes`, `vacation_bundle_subjects`, `vacation_bulk_orders`, `vacation_registrations`, `vacation_registration_subjects`, `vacation_join_codes`, `vacation_incentives`, `vacation_incentive_awards`, `payments` |
 | Audit | `audit_logs` |
 
 ## From the prototype's store to tables
@@ -216,9 +216,14 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `vacationPrices[].classIds` | `vacation_price_classes` |
 | `vacationBundles` (`classIds`, `subjectIds`) | `vacation_bundle_classes`, `vacation_bundle_subjects` |
 | `vacationRegistrations` (`subjectIds`, `payment`) | `vacation_registration_subjects`, `payments`; a personal join code is `vacation_join_codes` (spec section 49.1.4.2) |
+| `vacationIncentives`, `vacationIncentiveAwards` | `vacation_incentives`, `vacation_incentive_awards` (spec section 49.1.6) |
+| `users[].avatarUrl` | `users.avatar_file_id` |
+| School head chosen from staff | `school_document_settings.head_user_id` |
 | `vacationBulkOrders` (`registrationIds`, `payment`) | `vacation_bulk_orders`, `vacation_registrations.bulk_order_id`, `payments.bulk_order_id` (spec section 49.1.4.1) |
 | `settings.vacationCountries` | `countries.vacation_classes` (spec section 49.1.0) |
 | Uploaded files (data URLs and IndexedDB in the prototype) | `files`, referenced by `file_id` columns |
+| Analytics time series (synthesised in the prototype) | `analytics_daily_school`, `analytics_daily_course` (BACKEND_PLAN.md section 14) |
+| Mobile incremental sync (BACKEND_PLAN.md section 16) | `sync_counters`, `sync_changes` |
 
 **Not stored in the database:**
 - `schools[].stats`: headline counts for schools the prototype doesn't load in full. The API computes them.

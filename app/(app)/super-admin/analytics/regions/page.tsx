@@ -10,12 +10,14 @@ import { UsageChart } from "@/components/dashboard/charts";
 import { useStore } from "@/lib/store";
 import { byRegion } from "@/lib/analytics";
 import { countryById, labelWord } from "@/lib/data/geography";
+import { usesApi } from "@/lib/api/mode";
+import { ServerRegionsAnalytics } from "@/components/analytics/server-analytics";
 
 export default function RegionsPage() {
   return (
     <RequirePermission perm={["analytics.region", "analytics.national", "analytics.global"]}>
       <Suspense>
-        <Regions />
+        {usesApi("schools") ? <ServerRegionsAnalytics /> : <Regions />}
       </Suspense>
     </RequirePermission>
   );

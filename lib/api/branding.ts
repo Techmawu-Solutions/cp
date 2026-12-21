@@ -32,7 +32,7 @@ export function useServerBranding(schoolId: ID | null) {
   };
   return {
     query,
-    saveDetails: async (body: { primary?: string | null; sidebar?: string | null; head_name?: string | null; head_title?: string | null }) =>
+    saveDetails: async (body: { primary?: string | null; sidebar?: string | null; head_user_id?: string | null; head_name?: string | null; head_title?: string | null }) =>
       done((await unwrap(api.PATCH("/v1/workspace/branding", { headers: scope(schoolId!), body }))).data),
     putPicture: async (picture: BrandingPictureKind, image: string) =>
       done((await unwrap(api.PUT("/v1/workspace/branding/{picture}", { headers: scope(schoolId!), params: { path: { picture } }, body: { image } }))).data),

@@ -8,12 +8,14 @@ import { useStore } from "@/lib/store";
 import { schoolStats } from "@/lib/analytics";
 import { countryIdOf, locationLabel } from "@/lib/data/geography";
 import { CountryFilter, useCountryFilter } from "@/components/analytics/country-filter";
+import { usesApi } from "@/lib/api/mode";
+import { ServerSchoolsAnalytics } from "@/components/analytics/server-analytics";
 
 export default function SchoolsAnalyticsPage() {
   return (
     <RequirePermission perm={["analytics.school", "analytics.national", "analytics.global"]}>
       <Suspense>
-        <Schools />
+        {usesApi("schools") ? <ServerSchoolsAnalytics /> : <Schools />}
       </Suspense>
     </RequirePermission>
   );

@@ -16,6 +16,8 @@ export type VacationCataloguePage = {
   session: { id: string; name: string; start_date: string; end_date: string };
   currency: string;
   payment_methods: PaymentMethod[];
+  payment_driver?: string;
+  card_checkout?: "form" | "hosted";
   classes: { id: string; name: string; level: string; capacity: number }[];
   subjects: { id: string; name: string; code: string; color: string | null }[];
   prices: { subject_id: string; fee_minor: number; class_ids: string[] }[];
@@ -50,7 +52,10 @@ export type VacationRegistrationRow = {
   placed: boolean;
   join_code_waiting: boolean;
   join_code: string | null;
+  bulk_order_id?: string | null;
   payment_status?: string;
+  checkout_url?: string | null;
+  payment_display?: string | null;
   payment: { method: string; reference: string; status: string; phone: string | null; last4: string | null; paid_at: string | null } | null;
 };
 
@@ -137,6 +142,10 @@ export async function startVacationRegistration(body: {
 
 export async function payVacationRegistration(id: string, body: { method: Exclude<PaymentMethod, "cash">; phone?: string | null; card_last4?: string | null }): Promise<VacationRegistrationRow> {
   return (await unwrap(api.POST("/v1/vacation/registrations/{registration}/pay", { params: { path: { registration: id } }, headers: idempotency(), body }))).data as VacationRegistrationRow;
+}
+
+export async function getVacationRegistration(id: string): Promise<VacationRegistrationRow> {
+  return (await unwrap(api.GET("/v1/vacation/registrations/{registration}", { params: { path: { registration: id } } }))).data as VacationRegistrationRow;
 }
 
 export async function joinVacationWithCode(code: string): Promise<VacationRegistrationRow> {

@@ -12,6 +12,7 @@ import { LinkButton } from "@/components/common/link-button";
 import { useCurrentUser } from "@/lib/session";
 import { ApiError } from "@/lib/api/client";
 import { requestVacationRefund, useMyVacationRegistrations } from "@/lib/api/vacation-public";
+import { useMyIncentives } from "@/lib/api/vacation-incentives";
 import { PAYMENT_LABEL, fmtMoney } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
 import { fmtDateTime } from "@/lib/helpers";
@@ -23,6 +24,7 @@ const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiti
 export function ServerVacationMine() {
   const me = useCurrentUser();
   const query = useMyVacationRegistrations(!!me && me.portal === "student");
+  const incentives = useMyIncentives(!!me && me.portal === "student");
   const state = loadState(true, query);
   const [reason, setReason] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -47,6 +49,23 @@ export function ServerVacationMine() {
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-8">
       <h1 className="text-2xl font-bold">My Vacation Classes</h1>
       {rows.length === 0 && <p className="text-muted-foreground">You haven&apos;t registered for a vacation batch yet.</p>}
+      {(incentives.data ?? []).length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Incentives</CardTitle>
+            <CardDescription>Gifts such as free internet data for this batch.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {(incentives.data ?? []).map((a) => (
+              <p key={a.id}>
+                {a.incentive_name}
+                {a.quantity != null ? ` · ${a.quantity} ${a.unit ?? ""}` : ""} · {a.status === "issued" ? "Issued" : a.status === "cancelled" ? "Cancelled" : "Waiting"}
+                {a.reference ? ` · ${a.reference}` : ""}
+              </p>
+            ))}
+          </CardContent>
+        </Card>
+      )}
       {rows.map((r) => {
         const st = STATUS[r.status as keyof typeof STATUS] ?? ["pending", r.status];
         return (

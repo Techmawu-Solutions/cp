@@ -21,6 +21,7 @@ export interface TeacherRow extends Teacher {
   /** The platform username. */
   username: string;
   avatarColor?: string;
+  avatarUrl?: string;
   lastActive?: string;
   classCount: number;
 }
@@ -45,13 +46,13 @@ function useDemoSource(): TeachersSource {
     takenEmails: users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : [])),
     rows: d.teachers.map((t) => {
       const u = users.find((x) => x.id === t.userId);
-      return { ...t, email: u?.email ?? "", username: u?.username ?? "", avatarColor: u?.avatarColor, lastActive: u?.lastActive, classCount: d.teachingAssignments.filter((a) => a.teacherId === t.id).length };
+      return { ...t, email: u?.email ?? "", username: u?.username ?? "", avatarColor: u?.avatarColor, avatarUrl: u?.avatarUrl, lastActive: u?.lastActive, classCount: d.teachingAssignments.filter((a) => a.teacherId === t.id).length };
     }),
     create: async (v) => createTeacher(d.schoolId!, v).id,
   };
 }
 
-const toRow = (schoolId: ID, t: ApiTeacher): TeacherRow => ({ ...toTeacher(schoolId, t), email: t.email ?? "", username: t.username, avatarColor: t.avatar_color, lastActive: t.last_active_at ?? undefined, classCount: t.classes_count });
+const toRow = (schoolId: ID, t: ApiTeacher): TeacherRow => ({ ...toTeacher(schoolId, t), email: t.email ?? "", username: t.username, avatarColor: t.avatar_color, avatarUrl: t.avatar_url ?? undefined, lastActive: t.last_active_at ?? undefined, classCount: t.classes_count });
 
 const teacherBody = (v: TeacherValues) => ({
   title: v.title,

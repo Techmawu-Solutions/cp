@@ -321,8 +321,8 @@ CREATE TABLE users (
   -- NULL for anyone without one, most often students. Never made up: they first
   -- sign in with a one-time code (user_activation_codes).
   email               VARCHAR(190) NULL UNIQUE,
-  -- Platform username ('cp' + number): generated, unique platform-wide, never
-  -- changed; other products integrate against it (spec section 10.1).
+  -- Platform username ('KTNC' + number; older 'cp' names keep working): generated,
+  -- unique platform-wide, never changed (spec section 10.1).
   username            VARCHAR(40)  NOT NULL UNIQUE,
   phone               VARCHAR(20)  NULL,
   password            VARCHAR(255) NOT NULL,
@@ -331,6 +331,8 @@ CREATE TABLE users (
   locale              VARCHAR(10)  NOT NULL DEFAULT 'en',   -- interface language: en, fr, pt, es (spec section 50.2)
   timezone            VARCHAR(64)  NULL,                    -- IANA; NULL = the school's timezone
   avatar_color        CHAR(7) NOT NULL DEFAULT '#64748b',
+  -- Profile photo (spec Profile). The link to files is added after files exists.
+  avatar_file_id      BIGINT UNSIGNED NULL,
   last_active_at      DATETIME NULL,
   remember_token      VARCHAR(100) NULL,
   -- Two-step sign-in (spec section 10.1): the authenticator secret and the
@@ -2301,6 +2303,51 @@ CREATE TABLE vacation_registration_subjects (
   CONSTRAINT vrs_subject      FOREIGN KEY (subject_id)      REFERENCES subjects (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- An incentive for a vacation batch, such as free internet data (spec section 49.1.6).
+CREATE TABLE vacation_incentives (
+  id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id    BIGINT UNSIGNED NOT NULL,
+  session_id   BIGINT UNSIGNED NOT NULL,
+  name         VARCHAR(120) NOT NULL,
+  -- 'data' is free internet data; 'other' is anything else the coordinator records.
+  kind         ENUM('data','other') NOT NULL DEFAULT 'data',
+  quantity     DECIMAL(10,2) NULL,          -- e.g. 2.00
+  unit         VARCHAR(20) NULL,            -- e.g. GB
+  description  VARCHAR(300) NULL,
+  active       BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by   BIGINT UNSIGNED NULL,
+  created_at   DATETIME NOT NULL,
+  updated_at   DATETIME NULL,
+  KEY vacation_incentives_session_idx (session_id),
+  CONSTRAINT vi_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
+  CONSTRAINT vi_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id) ON DELETE CASCADE,
+  CONSTRAINT vi_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Who is owed or has received a vacation incentive. A paid registration gets a pending award.
+CREATE TABLE vacation_incentive_awards (
+  id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id        BIGINT UNSIGNED NOT NULL,
+  incentive_id     BIGINT UNSIGNED NOT NULL,
+  registration_id  BIGINT UNSIGNED NOT NULL,
+  student_id       BIGINT UNSIGNED NOT NULL,
+  status           ENUM('pending','issued','cancelled') NOT NULL DEFAULT 'pending',
+  -- The data bundle reference, voucher or note recorded when it was issued.
+  reference        VARCHAR(80) NULL,
+  note             VARCHAR(300) NULL,
+  issued_at        DATETIME NULL,
+  issued_by        BIGINT UNSIGNED NULL,
+  created_at       DATETIME NOT NULL,
+  updated_at       DATETIME NULL,
+  UNIQUE KEY vacation_incentive_awards_once (incentive_id, registration_id),
+  KEY vacation_incentive_awards_status_idx (incentive_id, status),
+  CONSTRAINT vinca_school       FOREIGN KEY (school_id)       REFERENCES schools (id),
+  CONSTRAINT vinca_incentive    FOREIGN KEY (incentive_id)    REFERENCES vacation_incentives (id) ON DELETE CASCADE,
+  CONSTRAINT vinca_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id) ON DELETE CASCADE,
+  CONSTRAINT vinca_student      FOREIGN KEY (student_id)      REFERENCES students (id),
+  CONSTRAINT vinca_issuer       FOREIGN KEY (issued_by)       REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Mobile money or card payments. A registration can have failed attempts
 -- before the one that succeeds. A payment is for one registration or for a
 -- whole bulk order (spec section 49.1.4.1), never both.
@@ -2637,6 +2684,8 @@ ALTER TABLE schools
 -- its printed documents, never the public check page.
 CREATE TABLE school_document_settings (
   school_id            BIGINT UNSIGNED PRIMARY KEY,
+  -- The staff member chosen as head (spec section 5.3). head_name is their name when chosen.
+  head_user_id         BIGINT UNSIGNED NULL,
   head_name            VARCHAR(120) NULL,
   head_title           VARCHAR(60)  NULL,             -- "Headmistress", "Principal"
   signature_file_id    BIGINT UNSIGNED NULL,
@@ -2650,10 +2699,15 @@ CREATE TABLE school_document_settings (
   created_at           DATETIME NULL,
   updated_at           DATETIME NULL,
   CONSTRAINT sds_school    FOREIGN KEY (school_id)         REFERENCES schools (id) ON DELETE CASCADE,
+  CONSTRAINT sds_head      FOREIGN KEY (head_user_id)      REFERENCES users (id)   ON DELETE SET NULL,
   CONSTRAINT sds_signature FOREIGN KEY (signature_file_id) REFERENCES files (id)   ON DELETE SET NULL,
   CONSTRAINT sds_stamp     FOREIGN KEY (stamp_file_id)     REFERENCES files (id)   ON DELETE SET NULL,
   CONSTRAINT sds_updater   FOREIGN KEY (updated_by)        REFERENCES users (id)   ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A person's profile photo (purpose 'avatar').
+ALTER TABLE users
+  ADD CONSTRAINT users_avatar FOREIGN KEY (avatar_file_id) REFERENCES files (id) ON DELETE SET NULL;
 
 -- A student's terminal report for one session (section 38.3). While 'draft' the
 -- scores are worked out live from the gradebook; publishing saves the numbers
@@ -2766,4 +2820,91 @@ CREATE TABLE certificates (
   CONSTRAINT certificates_course    FOREIGN KEY (course_id)    REFERENCES courses (id)           ON DELETE SET NULL,
   CONSTRAINT certificates_issuer    FOREIGN KEY (issued_by)    REFERENCES users (id)             ON DELETE SET NULL,
   CONSTRAINT certificates_withdrawn FOREIGN KEY (withdrawn_by) REFERENCES users (id)             ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- Analytics rollups (BACKEND_PLAN.md section 14; spec sections 43–49)
+-- -----------------------------------------------------------------------------
+
+-- One school's figures for one day, written by RollupAnalytics. District,
+-- region, country and global analytics are sums of these rows. Today's row is
+-- rewritten through the day. students_week / teachers_week are people active
+-- in the seven days ending that day, as known when the row was written.
+CREATE TABLE analytics_daily_school (
+  school_id            BIGINT UNSIGNED NOT NULL,
+  day                  DATE NOT NULL,
+  students             INT UNSIGNED NOT NULL DEFAULT 0,
+  teachers             INT UNSIGNED NOT NULL DEFAULT 0,
+  students_active      INT UNSIGNED NOT NULL DEFAULT 0, -- used the platform that day
+  teachers_active      INT UNSIGNED NOT NULL DEFAULT 0,
+  students_week        INT UNSIGNED NOT NULL DEFAULT 0,
+  teachers_week        INT UNSIGNED NOT NULL DEFAULT 0,
+  students_month       INT UNSIGNED NOT NULL DEFAULT 0, -- active in that calendar month so far
+  teachers_month       INT UNSIGNED NOT NULL DEFAULT 0,
+  students_highly      INT UNSIGNED NOT NULL DEFAULT 0, -- active in the last 7 days
+  students_engaged     INT UNSIGNED NOT NULL DEFAULT 0, -- active in 8–30 days
+  students_at_risk     INT UNSIGNED NOT NULL DEFAULT 0, -- active in 31–90 days
+  students_inactive    INT UNSIGNED NOT NULL DEFAULT 0,
+  lesson_completions   INT UNSIGNED NOT NULL DEFAULT 0,
+  submissions          INT UNSIGNED NOT NULL DEFAULT 0,
+  average_score        DECIMAL(5,2) NULL,               -- graded work that day, as a percentage
+  live_held            INT UNSIGNED NOT NULL DEFAULT 0,
+  live_scheduled       INT UNSIGNED NOT NULL DEFAULT 0,
+  minutes_taught       INT UNSIGNED NOT NULL DEFAULT 0,
+  attendance_present   INT UNSIGNED NOT NULL DEFAULT 0,
+  attendance_total     INT UNSIGNED NOT NULL DEFAULT 0,
+  assignments          INT UNSIGNED NOT NULL DEFAULT 0,
+  quizzes              INT UNSIGNED NOT NULL DEFAULT 0,
+  live_classes         INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (school_id, day),
+  KEY analytics_daily_school_day_idx (day),
+  CONSTRAINT analytics_daily_school_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One course's figures for one day, for school drill-down and teacher analytics.
+CREATE TABLE analytics_daily_course (
+  school_id            BIGINT UNSIGNED NOT NULL,
+  session_id           BIGINT UNSIGNED NOT NULL,
+  course_id            BIGINT UNSIGNED NOT NULL,
+  day                  DATE NOT NULL,
+  lesson_completions   INT UNSIGNED NOT NULL DEFAULT 0,
+  submissions          INT UNSIGNED NOT NULL DEFAULT 0,
+  average_score        DECIMAL(5,2) NULL,
+  live_held            INT UNSIGNED NOT NULL DEFAULT 0,
+  minutes_taught       INT UNSIGNED NOT NULL DEFAULT 0,
+  attendance_present   INT UNSIGNED NOT NULL DEFAULT 0,
+  attendance_total     INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (course_id, day),
+  KEY analytics_daily_course_school_idx (school_id, day),
+  KEY analytics_daily_course_session_idx (session_id, day),
+  CONSTRAINT analytics_daily_course_school  FOREIGN KEY (school_id)  REFERENCES schools (id)           ON DELETE CASCADE,
+  CONSTRAINT analytics_daily_course_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id) ON DELETE CASCADE,
+  CONSTRAINT analytics_daily_course_course  FOREIGN KEY (course_id)  REFERENCES courses (id)           ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Incremental sync for the mobile app (BACKEND_PLAN.md section 16). Each
+-- school has a counter. Every change a student can download writes one row:
+-- an upsert of a record they may see, or a tombstone after a delete. The
+-- records themselves stay in their own tables; a hard delete still leaves
+-- the tombstone here so a phone can drop its copy.
+CREATE TABLE sync_counters (
+  school_id  BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  version    BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  CONSTRAINT sync_counters_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE sync_changes (
+  school_id   BIGINT UNSIGNED NOT NULL,
+  version     BIGINT UNSIGNED NOT NULL,
+  type        VARCHAR(40) NOT NULL,          -- course, section, item, progress, library_progress, assessment, submission, notification, live
+  record_id   BIGINT UNSIGNED NOT NULL,      -- the record's key; for progress, the lesson or material
+  student_id  BIGINT UNSIGNED NULL,          -- set when the change belongs to one student
+  user_id     BIGINT UNSIGNED NULL,          -- set when the change belongs to one person (a notification)
+  op          ENUM('upsert','delete') NOT NULL,
+  changed_at  DATETIME NOT NULL,
+  PRIMARY KEY (school_id, version),
+  KEY sync_changes_type_idx (school_id, type, version),
+  CONSTRAINT sync_changes_school  FOREIGN KEY (school_id)  REFERENCES schools (id)  ON DELETE CASCADE,
+  CONSTRAINT sync_changes_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
+  CONSTRAINT sync_changes_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

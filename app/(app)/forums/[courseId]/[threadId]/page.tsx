@@ -15,6 +15,7 @@ import { RichText } from "@/components/common/rich-text";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PageLoading } from "@/components/api/load-state";
 import { AuthorUsername } from "@/components/forum/author-username";
+import { ThreadPosts } from "@/components/forum/thread-posts";
 import { useCurrentUser } from "@/lib/session";
 import { useForumThread, type ForumAuthor } from "@/lib/sources/forums";
 import { fmtAgo, plural } from "@/lib/helpers";
@@ -112,9 +113,11 @@ export default function ThreadPage() {
         }
       />
       <div className="mx-auto max-w-3xl space-y-3">
-        {renderPost({ id: thread.id, author: thread.author, body: thread.body, createdAt: thread.createdAt, original: true })}
-        {posts.length > 0 && <p className="px-1 pt-2 text-xs font-medium text-muted-foreground">{plural(posts.length, "reply", "replies")}</p>}
-        {posts.map((p) => renderPost(p))}
+        {posts.length > 0 && <p className="px-1 text-xs font-medium text-muted-foreground">{plural(posts.length, "reply", "replies")}</p>}
+        <ThreadPosts
+          original={renderPost({ id: thread.id, author: thread.author, body: thread.body, createdAt: thread.createdAt, original: true })}
+          replies={posts.map((p) => renderPost(p))}
+        />
         {view.canReply ? (
           <Card>
             <CardContent>

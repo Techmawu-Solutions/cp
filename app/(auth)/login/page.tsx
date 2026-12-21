@@ -184,8 +184,8 @@ function UsernameExamples({ onPick }: { onPick: (identifier: string) => void }) 
     john?.username && { id: john.username, label: "John · platform username" },
     ericStaff && { id: ericStaff, label: "Mr. Dzontoh · staff ID" },
     eric?.username && { id: eric.username, label: "Mr. Dzontoh · platform username" },
-    rvCodes[0] && { id: rvCodes[0], label: "Ridgeview admin · WAEC code" },
-    rvCodes[1] && { id: rvCodes[1], label: "Ridgeview admin · GES EMIS code" },
+    rvCodes[0] && { id: rvCodes[0], label: "KATON School admin · WAEC code" },
+    rvCodes[1] && { id: rvCodes[1], label: "KATON School admin · GES EMIS code" },
   ].filter(Boolean) as { id: string; label: string }[];
   if (!examples.length) return null;
   return (

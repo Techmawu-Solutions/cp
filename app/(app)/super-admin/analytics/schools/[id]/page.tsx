@@ -9,9 +9,16 @@ import { ScopeAnalytics } from "@/components/analytics/scope-analytics";
 import { useStore } from "@/lib/store";
 import { aggregate } from "@/lib/analytics";
 import { countryOf, districtById, locationLabel, regionById } from "@/lib/data/geography";
+import { usesApi } from "@/lib/api/mode";
+import { ServerPlatformSchoolAnalytics } from "@/components/analytics/server-analytics";
 
 /** School analytics from the platform view (spec section 47). */
 export default function SchoolAnalyticsPage() {
+  if (usesApi("schools")) return <ServerPlatformSchoolAnalytics />;
+  return <DemoSchoolAnalyticsPage />;
+}
+
+function DemoSchoolAnalyticsPage() {
   const { id } = useParams<{ id: string }>();
   const db = useStore();
   const school = db.schools.find((s) => s.id === id);

@@ -40,6 +40,7 @@ export interface StudentSource {
   platformUsername: string;
   email?: string;
   avatarColor?: string;
+  avatarUrl?: string;
   lastActive?: string;
   cls?: { id: ID; name: string; level: string };
   subjects: StudentSubject[];
@@ -115,6 +116,7 @@ function useDemoSource(id: ID): StudentSource {
     platformUsername: user?.username ?? "",
     email: user?.email,
     avatarColor: user?.avatarColor,
+    avatarUrl: user?.avatarUrl,
     lastActive: user?.lastActive,
     cls,
     subjects,
@@ -190,6 +192,7 @@ function useApiSource(id: ID): StudentSource {
     platformUsername: data?.username ?? "",
     email: data?.private?.email ?? undefined,
     avatarColor: data?.avatar_color,
+    avatarUrl: data?.avatar_url ?? undefined,
     lastActive: data?.last_active_at ?? undefined,
     cls: data?.class ? { id: data.class.id, name: data.class.name ?? "", level: data.class.level ?? "" } : undefined,
     ...studentRecord(data ?? {}),

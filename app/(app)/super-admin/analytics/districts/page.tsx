@@ -8,12 +8,14 @@ import { CountryFilter, useCountryFilter } from "@/components/analytics/country-
 import { useStore } from "@/lib/store";
 import { byDistrict } from "@/lib/analytics";
 import { countryById, labelWord, regionById, regionTitle } from "@/lib/data/geography";
+import { usesApi } from "@/lib/api/mode";
+import { ServerDistrictsAnalytics } from "@/components/analytics/server-analytics";
 
 export default function DistrictsPage() {
   return (
     <RequirePermission perm={["analytics.district", "analytics.region", "analytics.national", "analytics.global"]}>
       <Suspense>
-        <Districts />
+        {usesApi("schools") ? <ServerDistrictsAnalytics /> : <Districts />}
       </Suspense>
     </RequirePermission>
   );

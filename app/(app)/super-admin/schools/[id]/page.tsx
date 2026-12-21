@@ -258,7 +258,7 @@ function SchoolDetail() {
           {!hasRecords && (
             <Card>
               <CardContent className="text-sm text-muted-foreground">
-                This school&apos;s detailed records aren&apos;t loaded in the prototype — figures above come from its aggregate statistics. Schools you create with <strong>Add School</strong>, and the demo tenants Ridgeview SHS and Lakeside SHS, have full workspaces.
+                This school&apos;s detailed records aren&apos;t loaded in the prototype — figures above come from its aggregate statistics. Schools you create with <strong>Add School</strong>, and the demo tenants KATON School and Lakeside SHS, have full workspaces.
               </CardContent>
             </Card>
           )}

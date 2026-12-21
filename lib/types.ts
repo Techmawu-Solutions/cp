@@ -100,6 +100,13 @@ export interface School {
   logoUrl?: string;
   /** Interface colours chosen by the school (spec section 5.2 branding). */
   branding?: SchoolBranding;
+  /** Staff member chosen as head of school (spec section 5.3). */
+  headUserId?: ID;
+  headName?: string;
+  headTitle?: string;
+  /** Signature and stamp pictures for printed documents (demo: data URLs). */
+  signatureUrl?: string;
+  stampUrl?: string;
   /** What students may download. Recordings default to watch-only. */
   contentProtection?: ContentProtection;
   status: SchoolStatus;
@@ -357,6 +364,8 @@ export interface User {
   /** When the account was made. Filled in by the store on insert. */
   createdAt?: string;
   avatarColor: string;
+  /** Profile photo as a data URL in the demo, or a short-lived address on the server. */
+  avatarUrl?: string;
 }
 
 /**
@@ -1231,6 +1240,35 @@ export interface VacationBundle {
 
 /** Mobile money differs by country (spec section 49.1.3): MTN, Telecel and AirtelTigo in Ghana; M-Pesa, e-Mola and mKesh in Mozambique. */
 export type PaymentMethod = "momo_mtn" | "momo_telecel" | "momo_airteltigo" | "mpesa" | "emola" | "mkesh" | "card" | "cash";
+
+/** An incentive for a vacation batch, such as free internet data (spec section 49.1.6). */
+export interface VacationIncentive {
+  id: ID;
+  schoolId: ID;
+  sessionId: ID;
+  name: string;
+  kind: "data" | "other";
+  quantity?: number;
+  unit?: string;
+  description?: string;
+  active: boolean;
+  createdAt: string;
+}
+
+/** Who is owed or has received a vacation incentive. */
+export interface VacationIncentiveAward {
+  id: ID;
+  schoolId: ID;
+  incentiveId: ID;
+  registrationId: ID;
+  studentId: ID;
+  status: "pending" | "issued" | "cancelled";
+  reference?: string;
+  note?: string;
+  issuedAt?: string;
+  issuedBy?: ID;
+  createdAt: string;
+}
 
 export interface VacationRegistration {
   id: ID;

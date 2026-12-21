@@ -46,7 +46,7 @@ export function UserMenu() {
     const res = login(target ? signInNameFor(target, st.schools) : email, DEMO_PASSWORD);
     if (!res.ok) return toast.error(res.error);
     const u = users.find((x) => x.id === res.userId)!;
-    const home = PORTAL_HOME[portalFor(roles.filter((r) => u.roleId === r.id))];
+    const home = PORTAL_HOME[portalFor(roles.filter((r) => u.roleId === r.id), st.schools.find((s) => s.id === u.schoolId)?.kind)];
     useUi.getState().setNavigatingTo(home);
     router.push(home);
     toast.success(`Signed in as ${u.name}`);
@@ -55,7 +55,7 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" aria-label="Account menu">
-        <UserAvatar name={me.user.name} color={me.user.avatarColor} size="sm" />
+        <UserAvatar name={me.user.name} color={me.user.avatarColor} src={me.user.avatarUrl} size="sm" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuGroup>
@@ -66,18 +66,13 @@ export function UserMenu() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        {/* On the server, profile and preferences open with their own phase; the demo keeps them. */}
-        {!API_MODE && (
-          <>
-            <WorkspaceMenuItems />
-            <DropdownMenuItem onClick={() => router.push("/profile")}>
-              <UserRound /> Profile
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push("/settings")}>
-              <Settings /> Preferences
-            </DropdownMenuItem>
-          </>
-        )}
+        <WorkspaceMenuItems />
+        <DropdownMenuItem onClick={() => router.push("/profile")}>
+          <UserRound /> Profile
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push("/settings")}>
+          <Settings /> Preferences
+        </DropdownMenuItem>
         {API_MODE && me.twoFactor && !me.twoFactor.enabled && (
           <DropdownMenuItem onClick={() => router.push("/two-factor")}>
             <KeyRound /> Turn on two-step sign-in

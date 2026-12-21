@@ -13,6 +13,8 @@ import { StudentName } from "@/components/common/student-name";
 import { Field } from "@/components/forms/field";
 import { DataTable } from "@/components/tables/data-table";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
+import { ServerAlerts } from "@/components/vacation/server-alerts";
+import { usesApi } from "@/lib/api/mode";
 import { DEFAULT_GUARDIAN_ALERTS } from "@/lib/guardian-alerts";
 import { fmtDateTime } from "@/lib/helpers";
 import { useTenant } from "@/lib/session";
@@ -25,7 +27,7 @@ const KIND_LABEL: Partial<Record<SmsMessage["kind"], string>> = { live_absent: "
 export default function GuardianAlertsPage() {
   return (
     <VacationGuard>
-      <Alerts />
+      {usesApi("school") ? <ServerAlerts /> : <Alerts />}
     </VacationGuard>
   );
 }

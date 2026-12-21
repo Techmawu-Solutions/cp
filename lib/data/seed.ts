@@ -57,6 +57,8 @@ import type {
   VacationBundle,
   VacationPrice,
   VacationRegistration,
+  VacationIncentive,
+  VacationIncentiveAward,
   SmsMessage,
   LibraryMaterial,
   ClassMaterial,
@@ -144,6 +146,8 @@ export interface DB {
   vacationPrices: VacationPrice[];
   vacationBundles: VacationBundle[];
   vacationRegistrations: VacationRegistration[];
+  vacationIncentives: VacationIncentive[];
+  vacationIncentiveAwards: VacationIncentiveAward[];
   /** Interactive video (spec section 26.3): assets, versioned question sets, answers, progress. */
   videoAssets: VideoAsset[];
   videoInteractionSets: VideoInteractionSet[];
@@ -212,7 +216,7 @@ const sampled = (countryId: string) =>
     ? Object.entries(SAMPLED[countryId]).flatMap(([regionId, names]) => names.map((name) => DISTRICTS.find((d) => d.regionId === regionId && d.name === name)!))
     : DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === countryId);
 
-export const DB_VERSION = 58;
+export const DB_VERSION = 60;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -376,6 +380,8 @@ export function createSeed(now = new Date()): DB {
     vacationPrices: [],
     vacationBundles: [],
     vacationRegistrations: [],
+    vacationIncentives: [],
+    vacationIncentiveAwards: [],
     videoAssets: [],
     videoInteractionSets: [],
     videoInteractions: [],
@@ -545,8 +551,8 @@ export function createSeed(now = new Date()): DB {
     richContent: true,
     school: {
       id: "sch_ridgeview",
-      name: "Ridgeview Senior High School",
-      shortName: "RSHS",
+      name: "KATON School",
+      shortName: "KATON",
       categories: ["SHS"],
       ownership: "public",
       waecCode: "0010712",
@@ -556,7 +562,7 @@ export function createSeed(now = new Date()): DB {
       address: "12 Liberation Road, Ridge, Accra",
       phone: "+233 30 222 4410",
       email: "info@ridgeview.edu.gh",
-      website: "https://ridgeview.edu.gh",
+      website: "https://katonschool.edu.gh",
       logoColor: "#2563eb",
       status: "active",
       dateOnboarded: "2025-08-04T09:00:00.000Z",
@@ -682,7 +688,7 @@ export function createSeed(now = new Date()): DB {
     { id: "req_ls_perf", kind: "programme", name: "Performing Arts", code: "PART", description: "Music, dance and drama.", reason: "Approved by GES for our school from next year.", schoolId: "sch_lakeside", requestedBy: "usr_ls_admin", status: "pending", createdAt: at(-1, 14, 40) },
     { id: "req_rv_comp", kind: "subject", name: "Computing", code: "COMP", description: "Programming and computational thinking.", reason: "New STEM curriculum subject.", schoolId: "sch_ridgeview", requestedBy: "usr_rv_admin", status: "approved", createdAt: at(-40, 9), resolvedAt: at(-38, 11), resolvedBy: superAdmin.id, catalogueId: catSubjectId("COMP"), note: "Added to the catalogue." },
   );
-  db.notifications.push({ id: "ntf_sa_req", userId: superAdmin.id, schoolId: null, kind: "system", title: "2 catalogue requests", body: "Ridgeview SHS requested the subject Robotics; Lakeside SHS requested the programme Performing Arts.", href: "/super-admin/catalogue?tab=requests", createdAt: at(-1, 14, 41), readBy: [] });
+  db.notifications.push({ id: "ntf_sa_req", userId: superAdmin.id, schoolId: null, kind: "system", title: "2 catalogue requests", body: "KATON School requested the subject Robotics; Lakeside SHS requested the programme Performing Arts.", href: "/super-admin/catalogue?tab=requests", createdAt: at(-1, 14, 41), readBy: [] });
 
   // ---------------------------------------------------------------- platform notifications & audit
   db.notifications.push(

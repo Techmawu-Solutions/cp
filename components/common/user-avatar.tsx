@@ -4,8 +4,14 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/helpers";
 
-export function UserAvatar({ name, color = "#2563eb", size = "md", className }: { name: string; color?: string; size?: "xs" | "sm" | "md" | "lg" | "xl"; className?: string }) {
+export function UserAvatar({ name, color = "#2563eb", src, size = "md", className }: { name: string; color?: string; src?: string; size?: "xs" | "sm" | "md" | "lg" | "xl"; className?: string }) {
   const sizes = { xs: "size-6 text-[10px]", sm: "size-8 text-xs", md: "size-9 text-sm", lg: "size-12 text-base", xl: "size-20 text-2xl" };
+  const [broken, setBroken] = useState<string | null>(null);
+  if (src && broken !== src)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- the person's own photo, from the platform or a data URL in the demo
+      <img src={src} alt="" onError={() => setBroken(src)} className={cn("inline-flex shrink-0 rounded-full object-cover", sizes[size], className)} aria-hidden />
+    );
   return (
     <span
       className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white select-none", sizes[size], className)}

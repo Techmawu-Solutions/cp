@@ -10,9 +10,16 @@ import { useStore } from "@/lib/store";
 import { aggregate, byRegion } from "@/lib/analytics";
 import { countryById, countryIdOf, regionsOf, labelWord } from "@/lib/data/geography";
 import { useCurrentUser } from "@/lib/session";
+import { usesApi } from "@/lib/api/mode";
+import { ServerCountryAnalytics } from "@/components/analytics/server-analytics";
 
 /** National analytics for one country (spec section 44), broken down by its regions (or states). */
 export default function CountryAnalyticsPage() {
+  if (usesApi("schools")) return <ServerCountryAnalytics />;
+  return <DemoCountryAnalyticsPage />;
+}
+
+function DemoCountryAnalyticsPage() {
   const { id } = useParams<{ id: string }>();
   const db = useStore();
   const scoped = !!useCurrentUser()?.countryScope;

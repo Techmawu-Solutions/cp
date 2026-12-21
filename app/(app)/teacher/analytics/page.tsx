@@ -13,9 +13,15 @@ import { useStore } from "@/lib/store";
 import { avg, sum } from "@/lib/helpers";
 import { dailySeries } from "@/lib/analytics";
 import { isLive } from "@/lib/publishing";
+import { usesApi } from "@/lib/api/mode";
+import { ServerTeacherAnalytics } from "@/components/analytics/server-analytics";
 
 /** Teacher analytics: activity (spec section 49) and class performance (spec section 39). */
 export default function TeacherAnalyticsPage() {
+  return usesApi("school") ? <ServerTeacherAnalytics /> : <DemoTeacherAnalytics />;
+}
+
+function DemoTeacherAnalytics() {
   const t = useTeacherData();
   const progress = useStore((s) => s.progress);
   const { d } = t;

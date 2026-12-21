@@ -165,12 +165,12 @@ export function seedVacation(db: DB, t: Time) {
     }
   };
 
-  // Existing Ridgeview / Lakeside students: account and details picked up, still pay.
+  // Existing KATON School / Lakeside students: account and details picked up, still pay.
   const existing = (first: string, last: string) => db.students.find((s) => s.firstName === first && s.lastName === last && s.status === "active");
   const ama = existing("Ama", "Boateng");
   if (ama) register({ userId: ama.userId, first: ama.firstName, last: ama.lastName, gender: ama.gender, homeSchoolId: ama.schoolId, homeSchoolName: db.schools.find((s) => s.id === ama.schoolId)?.name }, "shs1", { bundleId: "vb_sci_found" }, "paid", "existing", 6);
   const rvShs3 = db.students.filter((s) => s.schoolId === "sch_ridgeview" && s.status === "active" && db.placements.some((p) => p.studentId === s.id && p.classId === "cls_rv_2627s1_SHS3A")).slice(0, 4);
-  rvShs3.forEach((s, i) => register({ userId: s.userId, first: s.firstName, last: s.lastName, gender: s.gender, homeSchoolId: s.schoolId, homeSchoolName: "Ridgeview Senior High School" }, "shs3", i % 2 ? { codes: ["MATH", "PHY", "CHEM"] } : { bundleId: "vb_wassce_sci" }, "paid", "existing", 5 - i));
+  rvShs3.forEach((s, i) => register({ userId: s.userId, first: s.firstName, last: s.lastName, gender: s.gender, homeSchoolId: s.schoolId, homeSchoolName: "KATON School" }, "shs3", i % 2 ? { codes: ["MATH", "PHY", "CHEM"] } : { bundleId: "vb_wassce_sci" }, "paid", "existing", 5 - i));
   const ls = db.students.find((s) => s.schoolId === "sch_lakeside" && s.status === "active");
   if (ls) register({ userId: ls.userId, first: ls.firstName, last: ls.lastName, gender: ls.gender, homeSchoolId: ls.schoolId, homeSchoolName: "Lakeside Senior High School" }, "shs1", { codes: ["MATH", "ENG"] }, "awaiting_payment", "existing", 0);
 
@@ -261,6 +261,12 @@ export function seedVacation(db: DB, t: Time) {
   }
   const augTeachers = new Set(db.teachingAssignments.filter((t) => t.sessionId === augId).map((t) => t.teacherId)).size;
   db.academicSessions.find((x) => x.id === augId)!.batch!.closeout = { closedAt: "2026-08-24T15:00:00.000Z", closedBy: admin.name, accessUntil: "2026-10-23T23:59:59.000Z", studentsCompleted: augRegs.length, unpaidCancelled: 1, teachersReleased: augTeachers, teachersDeactivated: 0, reportsSent: true, invitedTo: sessionId };
+
+  // Demo incentive: free internet data for paid students in the current batch (spec section 49.1.6).
+  db.vacationIncentives.push({ id: "vinc_data", schoolId: sid, sessionId, name: "Free internet data", kind: "data", quantity: 2, unit: "GB", active: true, createdAt: at(-5, 9) });
+  db.vacationRegistrations.filter((x) => x.sessionId === sessionId && x.status === "paid").forEach((reg, i) => {
+    db.vacationIncentiveAwards.push({ id: `vinca_${i}`, schoolId: sid, incentiveId: "vinc_data", registrationId: reg.id, studentId: reg.studentId, status: i === 0 ? "issued" : "pending", reference: i === 0 ? "DATA-DEMO-001" : undefined, issuedAt: i === 0 ? at(-2, 10) : undefined, createdAt: at(-5, 9) });
+  });
 
   const pending = db.vacationRegistrations.filter((x) => x.status === "awaiting_payment").length;
   db.notifications.push({ id: "ntf_vac_admin", userId: admin.id, schoolId: sid, kind: "system", title: `${pending} registrations awaiting payment`, body: "Follow up with students who started registering but haven't paid.", href: "/school/vacation/registrations", createdAt: at(0, 8), readBy: [] });

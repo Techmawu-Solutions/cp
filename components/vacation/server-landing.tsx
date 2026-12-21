@@ -65,6 +65,9 @@ export function ServerVacationLanding() {
               <LinkButton href="/vacation/register" size="lg" className="h-11 bg-white px-5 text-base text-katon-navy hover:bg-white/90">
                 Register now <ArrowRight />
               </LinkButton>
+              <LinkButton href="/vacation/register-group" size="lg" variant="outline" className="h-11 border-white/50 bg-transparent px-5 text-base text-white hover:bg-white/10">
+                Register a group
+              </LinkButton>
               <LinkButton href="/vacation#bundles" size="lg" variant="outline" className="h-11 border-white/50 bg-transparent px-5 text-base text-white hover:bg-white/10">
                 See bundles & prices
               </LinkButton>
@@ -214,6 +217,9 @@ export function ServerVacationLanding() {
         <div className="mt-10 flex flex-col items-center gap-3">
           <LinkButton href="/vacation/register" size="lg" className="h-auto min-h-11 max-w-full bg-primary px-6 py-2 text-base whitespace-normal text-primary-foreground hover:bg-primary/90">
             Register for {page.session.name} <ArrowRight />
+          </LinkButton>
+          <LinkButton href="/vacation/register-group" variant="outline">
+            Register a group
           </LinkButton>
           <LinkButton href="/vacation/join" variant="outline">
             I have a join code

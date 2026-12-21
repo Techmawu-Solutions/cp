@@ -90,7 +90,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // The Super Admin may use the school portal only while "entered" into a school.
   // Country administrators set schools up but never work inside them (spec section 9.2).
   const canEnterSchool = me.portal === "super-admin" && pathPortal === "school" && isImpersonating && !me.countryScope;
-  const denied = pathPortal !== null && pathPortal !== me.portal && !canEnterSchool;
+  // Vacation coordinators use the Vacation Classes portal on the same /school pages.
+  const vacationOnSchool = me.portal === "vacation" && pathPortal === "school";
+  const denied = pathPortal !== null && pathPortal !== me.portal && !canEnterSchool && !vacationOnSchool;
   // Permission-level access: a page whose permission was removed from the user's role is blocked, even when opened by its address.
   const needed = requiredPermissions(pathname);
   const lacksPermission = !denied && !!needed && !me.can(needed);
@@ -99,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const otherCountry = !denied && (API_MODE ? platformWideFor(pathname, me.countryScope) : outsideCountry(pathname, me.countryScope, schools));
   // On the server, only the pages that have moved there open; the rest would show demo data (cpback BACKEND_PLAN.md section 17).
   const notOnServer = API_MODE && !denied && !pageOnServer(pathname);
-  const navPortal: Portal = canEnterSchool ? "school" : me.portal;
+  const navPortal: Portal = canEnterSchool ? (school?.kind === "vacation" ? "vacation" : "school") : me.portal;
   // School admins must complete a partially imported profile before anything else (spec section 5.2).
   // The list is for the Super Administrator's note, which isn't on the server yet; there the workspace only says that something is missing.
   const missing = school && !API_MODE && navPortal === "school" ? missingProfileFields(school) : [];

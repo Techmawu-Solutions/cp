@@ -10,6 +10,8 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ActivityChart, ChartLegend, CHART_COLORS, DonutChart, UsageChart } from "@/components/dashboard/charts";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
+import { ServerOverview } from "@/components/vacation/server-overview";
+import { usesApi } from "@/lib/api/mode";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
 import { PAYMENT_LABEL, useVacationMoney } from "@/lib/vacation";
@@ -19,7 +21,7 @@ import { fmtAgo } from "@/lib/helpers";
 export default function VacationOverviewPage() {
   return (
     <VacationGuard>
-      <Overview />
+      {usesApi("school") ? <ServerOverview /> : <Overview />}
     </VacationGuard>
   );
 }

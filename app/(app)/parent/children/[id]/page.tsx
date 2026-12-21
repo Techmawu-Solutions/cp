@@ -13,6 +13,8 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { LinkButton } from "@/components/common/link-button";
 import { GradePill } from "@/components/assessment/gradebook";
 import { ATTENDANCE_LABEL, ATTENDANCE_TONE, WORK_LABEL, WORK_TONE, WardFigures, useWards } from "@/components/parent/ward-views";
+import { ServerWardPage } from "@/components/parent/server-wards";
+import { usesApi } from "@/lib/api/mode";
 import { fmtAgo, fmtDate, fmtDay, fmtTime } from "@/lib/helpers";
 import { studentName, teacherName } from "@/lib/session";
 
@@ -22,6 +24,11 @@ import { studentName, teacherName } from "@/lib/session";
  */
 export default function ParentChildPage() {
   const { id } = useParams<{ id: string }>();
+  if (usesApi("school")) return <ServerWardPage id={id} />;
+  return <DemoParentChildPage id={id} />;
+}
+
+function DemoParentChildPage({ id }: { id: string }) {
   const ward = useWards().find((w) => w.student.id === id);
   if (!ward) return <EmptyState title="Child not found" description="Only children your school has linked to your account appear here." action={<LinkButton href="/parent/children">My children</LinkButton>} className="mt-10" />;
   const r = ward.report;
