@@ -39,7 +39,7 @@ export default function StudentsPage() {
 }
 
 function Students() {
-  const { schoolId, school, session, sessionId } = useScope();
+  const { schoolId, school, sessionId } = useScope();
   const [query, setQuery] = useState<TableQuery>({ search: "", filters: {}, sort: { key: "name", dir: "asc" }, page: 0 });
   // Another session has its own students: start again at its first page.
   const [shownSession, setShownSession] = useState(sessionId);
@@ -76,7 +76,7 @@ function Students() {
     <>
       <PageHeader
         title="Students"
-        description={`Students placed in ${session.label} classes${unplaced ? `, plus ${unplaced} new students not yet in a class` : ""}.`}
+        description={`Students placed in classes${unplaced ? `, plus ${unplaced} new students not yet in a class` : ""}.`}
         breadcrumbs={[{ label: "Students" }]}
         actions={
           editable && (

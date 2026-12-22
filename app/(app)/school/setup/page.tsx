@@ -37,7 +37,7 @@ function DemoSetupPage() {
 
   return (
     <>
-      <PageHeader title="Setup Guide" description={`Get ${d.school?.shortName ?? "your school"} ready for ${d.session.label}. Steps complete automatically as you work.`} />
+      <PageHeader title="Setup Guide" description={`Get ${d.school?.shortName ?? "your school"} ready. Steps complete automatically as you work.`} />
       <Card className="mb-4">
         <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex-1">

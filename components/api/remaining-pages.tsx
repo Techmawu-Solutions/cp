@@ -66,7 +66,7 @@ const refused = (e: unknown, fallback: string) => {
 };
 
 export function ServerSetupPage() {
-  const { schoolId, sessionId, school, session } = useScope();
+  const { schoolId, sessionId, school } = useScope();
   const query = useSetupGuide(schoolId, sessionId);
   const state = loadState(!!sessionId, query);
   const g = query.data;
@@ -88,7 +88,7 @@ export function ServerSetupPage() {
   const next = steps.find((s) => !s.done);
   return (
     <>
-      <PageHeader title="Setup Guide" description={`Get ${school?.shortName ?? "your school"} ready for ${session.label}. Steps complete automatically as you work.`} />
+      <PageHeader title="Setup Guide" description={`Get ${school?.shortName ?? "your school"} ready. Steps complete automatically as you work.`} />
       <Card className="mb-4">
         <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex-1">
@@ -132,7 +132,7 @@ export function ServerEnrolmentsPage() {
 }
 
 function ServerEnrolments() {
-  const { schoolId, sessionId, session } = useScope();
+  const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
   const refresh = useRefreshSchool();
   const classes = useApiClasses(schoolId, sessionId);
@@ -166,7 +166,7 @@ function ServerEnrolments() {
 
   return (
     <>
-      <PageHeader title="Subject Enrolment" description={`Register ${active.name} students for subjects in ${session.label}.`} breadcrumbs={[{ label: "Students", href: "/school/students" }, { label: "Enrolments" }]} />
+      <PageHeader title="Subject Enrolment" description={`Register ${active.name} students for subjects.`} breadcrumbs={[{ label: "Students", href: "/school/students" }, { label: "Enrolments" }]} />
       <SessionBanner />
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <AppSelect className="sm:w-56" value={active.id} onChange={(v) => (setClassId(v), setPicked(new Set()))} options={rows.map((c) => ({ value: c.id, label: `${c.name} — ${c.programme.name}` }))} />
@@ -269,7 +269,7 @@ function ServerEnrolments() {
 }
 
 export function ServerAttendancePage() {
-  const { schoolId, sessionId, session } = useScope();
+  const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
   const classes = useApiClasses(schoolId, sessionId);
   const summary = useAttendanceSummary(schoolId, sessionId);
@@ -279,7 +279,7 @@ export function ServerAttendancePage() {
   const classRows = (classes.data ?? []).map((c) => ({ id: c.id, name: c.name }));
   return (
     <RequirePermission perm="students.view">
-      <PageHeader title="Attendance" description={`School registers and live-class attendance for ${session.label}.`} />
+      <PageHeader title="Attendance" description={"School registers and live-class attendance."} />
       <SessionBanner />
       <Suspense>
         <UrlTabs tabs={[{ value: "register", label: "Class register" }, { value: "summary", label: "Summary" }, { value: "live", label: "Live classes" }]}>
@@ -322,7 +322,7 @@ export function ServerAttendancePage() {
 }
 
 export function ServerTeacherClassesPage() {
-  const { schoolId, sessionId, session } = useScope();
+  const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
   const teaching = useApiTeaching(schoolId, sessionId);
   const live = useLiveClasses();
@@ -334,7 +334,7 @@ export function ServerTeacherClassesPage() {
   const form = t.form_classes;
   return (
     <>
-      <PageHeader title="My Classes" description={`Classes you teach in ${session.label}${form.length ? ` · class teacher of ${form.map((c) => c.name).join(", ")}` : ""}.`} />
+      <PageHeader title="My Classes" description={`Classes you teach${form.length ? ` · class teacher of ${form.map((c) => c.name).join(", ")}` : ""}.`} />
       <SessionBanner />
       <Suspense>
         <UrlTabs tabs={[{ value: "classes", label: "Classes" }, ...(form.length ? [{ value: "register", label: "Class register" }] : [])]}>
@@ -461,7 +461,7 @@ export function ServerTeacherStudentsPage() {
 type TeachingStudent = NonNullable<ReturnType<typeof useTeachingStudents>["data"]>["students"][number];
 
 export function ServerStudentClassesPage() {
-  const { schoolId, sessionId, session } = useScope();
+  const { schoolId, sessionId } = useScope();
   const mine = useStudentClass(schoolId, sessionId);
   const courses = useApiLearnCourses(schoolId, sessionId);
   const live = useLiveClasses();
@@ -479,7 +479,7 @@ export function ServerStudentClassesPage() {
   const byCourse = new Set(live.rows.filter((l) => l.status === "live").map((l) => l.course.id));
   return (
     <>
-      <PageHeader title="My Classes" description={session.label} />
+      <PageHeader title="My Classes" />
       <SessionBanner />
       <Card className="mb-4">
         <CardHeader>

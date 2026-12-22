@@ -31,7 +31,7 @@ export default function TeachersPage() {
 }
 
 function Teachers() {
-  const { school, session } = useScope();
+  const { school } = useScope();
   const { state, rows, takenEmails, create } = useTeachersSource();
   const [, run] = useRun();
   const me = useCurrentUser();
@@ -43,7 +43,7 @@ function Teachers() {
     <>
       <PageHeader
         title="Teachers"
-        description={`${rows.length} teachers at ${school?.shortName}. Teaching loads reflect ${session.label}.`}
+        description={`${rows.length} teachers at ${school?.shortName}.`}
         breadcrumbs={[{ label: "Teachers" }]}
         actions={
           me?.can("teachers.create") && (

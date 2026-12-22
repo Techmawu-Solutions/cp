@@ -7,7 +7,6 @@ import { SessionBanner } from "@/components/academic/session-banner";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { PageLoading } from "@/components/api/load-state";
 import { useCoursesSource, type CourseRow } from "@/lib/sources/courses";
-import { useScope } from "@/lib/session";
 import { useLiveNow } from "@/lib/live";
 import { LiveBadge } from "@/components/classroom/live-badge";
 
@@ -24,7 +23,6 @@ const choices = (rows: CourseRow[], value: (c: CourseRow) => string, label: (c: 
   [...new Map(rows.map((c) => [value(c), label(c)])).entries()].map(([v, l]) => ({ value: v, label: l })).sort((a, b) => a.label.localeCompare(b.label));
 
 function Courses() {
-  const { session } = useScope();
   const { state, rows } = useCoursesSource(false);
   const router = useRouter();
   const { byCourse } = useLiveNow();
@@ -33,7 +31,7 @@ function Courses() {
   const withAssessments = rows.some((c) => c.assessments !== null);
   return (
     <>
-      <PageHeader title="Courses" description={`Every subject taught to every class in ${session.label}. A course is created automatically when a teacher is assigned.`} breadcrumbs={[{ label: "Courses" }]} />
+      <PageHeader title="Courses" description={"Every subject taught to every class. A course is created automatically when a teacher is assigned."} breadcrumbs={[{ label: "Courses" }]} />
       <SessionBanner />
       <DataTable
         rows={rows}

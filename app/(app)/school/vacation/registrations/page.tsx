@@ -66,7 +66,7 @@ function Registrations() {
 
   return (
     <>
-      <PageHeader title="Registrations & Payments" description={`${rows.filter((r) => r.status === "paid").length} paid · ${money(rows.filter((r) => r.status === "paid").reduce((a, r) => a + r.amount, 0))} received for ${d.session.label}.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Registrations" }]} />
+      <PageHeader title="Registrations & Payments" description={`${rows.filter((r) => r.status === "paid").length} paid · ${money(rows.filter((r) => r.status === "paid").reduce((a, r) => a + r.amount, 0))} received.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Registrations" }]} />
       <DataTable
         rows={rows}
         search={(r) => `${name(r)} ${r.homeSchoolName ?? ""} ${r.payment?.reference ?? ""}`}

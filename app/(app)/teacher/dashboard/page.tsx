@@ -35,7 +35,7 @@ function TeacherDashboard() {
 
   return (
     <>
-      <PageHeader title={`${greeting()}, ${title}`} description={`${d.school?.name} · ${d.session.label}`} />
+      <PageHeader title={`${greeting()}, ${title}`} description={d.school?.name} />
       <SessionBanner />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="My classes" value={t.courses.length} icon={BookOpen} href="/teacher/classes" />

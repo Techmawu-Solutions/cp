@@ -12,13 +12,12 @@ import { RequirePermission } from "@/components/layout/app-shell";
 import { usesApi } from "@/lib/api/mode";
 import { useSchoolData } from "@/lib/queries";
 import { useCoursesSource } from "@/lib/sources/courses";
-import { useCurrentUser, useScope } from "@/lib/session";
+import { useCurrentUser } from "@/lib/session";
 
 export default function SchoolGradesPage() {
-  const { session } = useScope();
   return (
     <RequirePermission perm={["assessments.grade", "assessments.export"]}>
-      <PageHeader title="Grades" description={`Gradebooks for every class and subject in ${session.label}. Grades keep their academic-session context.`} />
+      <PageHeader title="Grades" description={"Gradebooks for every class and subject. Grades keep their academic-session context."} />
       <SessionBanner />
       {usesApi("school") ? <ServerGrades /> : <DemoGrades />}
     </RequirePermission>

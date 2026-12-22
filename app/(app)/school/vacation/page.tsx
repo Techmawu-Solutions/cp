@@ -57,7 +57,7 @@ function Overview() {
     <>
       <PageHeader
         title="Vacation Classes"
-        description={`${d.session.label} · registrations, payments and teaching.`}
+        description={"Registrations, payments and teaching."}
         actions={
           <LinkButton href="/vacation" variant="outline" target="_blank">
             <ExternalLink /> View landing page

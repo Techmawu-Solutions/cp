@@ -9,7 +9,7 @@ import { AssessmentsTable } from "@/components/assessment/assessments-table";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { PageLoading } from "@/components/api/load-state";
 import { useAssessmentList } from "@/lib/sources/assessments";
-import { useCurrentUser, useScope } from "@/lib/session";
+import { useCurrentUser } from "@/lib/session";
 
 export default function TeacherAssessmentsPage() {
   return (
@@ -21,7 +21,6 @@ export default function TeacherAssessmentsPage() {
 
 function List() {
   const type = useSearchParams().get("type");
-  const { session } = useScope();
   const list = useAssessmentList({ mine: true, type });
   const user = useCurrentUser();
   const router = useRouter();
@@ -30,7 +29,7 @@ function List() {
     <>
       <PageHeader
         title={title}
-        description={`Your ${title.toLowerCase()} for ${session.label}.`}
+        description={`Your ${title.toLowerCase()}.`}
         actions={
           user?.can("assessments.create") && (
             <LinkButton href={`/teacher/assessments/new${type ? `?type=${type}` : ""}`}>

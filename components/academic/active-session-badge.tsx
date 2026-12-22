@@ -32,18 +32,18 @@ export function ActiveSessionBadge({ collapsed = false, onNavigate }: { collapse
   const className = cn(
     "relative flex items-center rounded-lg text-left outline-none",
     canOpen && "hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50",
-    collapsed ? "mx-auto size-10 justify-center" : "w-full gap-2.5 border bg-background/60 px-2.5 py-2",
+    collapsed ? "mx-auto size-10 justify-center" : "w-full min-w-0 items-start gap-2.5 border bg-background/60 px-2.5 py-2",
   );
   const body = (
     <>
-      <CalendarRange className={cn("shrink-0 text-muted-foreground", collapsed ? "size-[18px]" : "size-4")} />
+      <CalendarRange className={cn("shrink-0 text-muted-foreground", collapsed ? "size-[18px]" : "mt-0.5 size-4")} />
       {!collapsed && (
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-[11px] leading-tight text-muted-foreground">
             <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden /> {noun}
           </span>
-          <span className="block truncate text-sm font-medium">{name(active)}</span>
-          {viewingOther && <span className="block truncate text-[11px] text-amber-700 dark:text-amber-400">Viewing {name(current)}</span>}
+          <span className="block text-sm leading-snug font-medium break-words">{name(active)}</span>
+          {viewingOther && <span className="mt-0.5 block text-[11px] leading-snug break-words text-amber-700 dark:text-amber-400">Viewing {name(current)}</span>}
         </span>
       )}
       {viewingOther && collapsed && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-amber-500" aria-hidden />}

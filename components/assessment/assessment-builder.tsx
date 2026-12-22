@@ -27,6 +27,8 @@ import { cn } from "@/lib/utils";
 
 export interface BuilderValues {
   courseId: string;
+  /** A new assessment set for several classes at once: one copy for each of these courses, `courseId` first (spec section 36). */
+  courseIds?: string[];
   title: string;
   description: string;
   type: Assessment["type"];
@@ -45,7 +47,7 @@ function toLocal(iso: string) {
 }
 
 /** Assessment Builder (spec section 36) with the question editor (spec section 37). */
-export function AssessmentBuilder({ courses, initial, sessionLabel, onSave, onCancel, lockedCourse, saving = false }: { courses: Course[]; initial: BuilderValues; sessionLabel: string; onSave: (v: BuilderValues, publish: boolean) => void; onCancel: () => void; lockedCourse?: boolean; saving?: boolean }) {
+export function AssessmentBuilder({ courses, initial, onSave, onCancel, lockedCourse, saving = false }: { courses: Course[]; initial: BuilderValues; onSave: (v: BuilderValues, publish: boolean) => void; onCancel: () => void; lockedCourse?: boolean; saving?: boolean }) {
   const [v, setV] = useState<BuilderValues>(initial);
   const [due, setDue] = useState(toLocal(initial.dueDate));
   const [autoTotal, setAutoTotal] = useState(initial.questions.length > 0);
@@ -63,7 +65,7 @@ export function AssessmentBuilder({ courses, initial, sessionLabel, onSave, onCa
 
   const validate = () => {
     const errs: string[] = [];
-    if (!v.courseId) errs.push("Choose the subject and class.");
+    if (!v.courseId) errs.push(lockedCourse || courses.length < 2 ? "Choose the subject and class." : "Choose at least one subject and class.");
     if (v.title.trim().length < 3) errs.push("Enter a title.");
     if (!total || total <= 0) errs.push("Total marks must be more than zero.");
     if (Number.isNaN(Date.parse(due))) errs.push("Set a due date.");
@@ -91,12 +93,19 @@ export function AssessmentBuilder({ courses, initial, sessionLabel, onSave, onCa
             <Field label="Description / instructions" htmlFor="a-desc" className="sm:col-span-2">
               <RichTextEditor id="a-desc" value={v.description} onChange={(x) => set("description", x)} minHeight="10rem" placeholder="What students should do, what to bring, how it is marked" />
             </Field>
-            <Field label="Subject & class" required>
-              <AppSelect value={v.courseId} onChange={(x) => set("courseId", x)} options={courses.map((c) => ({ value: c.id, label: c.title }))} disabled={lockedCourse} placeholder="Select" />
-            </Field>
-            <Field label="Academic session">
-              <Input value={sessionLabel} disabled />
-            </Field>
+            {lockedCourse || courses.length < 2 ? (
+              <Field label="Subject & class" required>
+                <AppSelect value={v.courseId} onChange={(x) => set("courseId", x)} options={courses.map((c) => ({ value: c.id, label: c.title }))} disabled={lockedCourse} placeholder="Select" />
+              </Field>
+            ) : (
+              <Field label="Subjects & classes" hint="Tick every class it is for. Each class gets its own copy, with its own submissions and marks." required className="sm:col-span-2">
+                <CoursePicker
+                  courses={courses}
+                  value={v.courseIds ?? (v.courseId ? [v.courseId] : [])}
+                  onChange={(ids) => setV((s) => ({ ...s, courseIds: ids, courseId: ids[0] ?? "" }))}
+                />
+              </Field>
+            )}
             <div className="space-y-2 sm:col-span-2">
               <p className="text-sm font-medium">Assessment type</p>
               <RadioGroup value={v.type} onValueChange={(x) => set("type", x as Assessment["type"])} className="flex flex-wrap gap-2">
@@ -220,6 +229,46 @@ export function AssessmentBuilder({ courses, initial, sessionLabel, onSave, onCa
             </div>
           </CardContent>
         </Card>
+      </div>
+    </div>
+  );
+}
+
+/** The teacher's courses grouped by subject, each class with a tick box; a subject's box ticks all its classes. */
+function CoursePicker({ courses, value, onChange }: { courses: Course[]; value: string[]; onChange: (ids: string[]) => void }) {
+  const chosen = new Set(value);
+  const groups = new Map<string, Course[]>();
+  for (const c of courses) groups.set(c.subjectId, [...(groups.get(c.subjectId) ?? []), c]);
+  const subjectOf = (list: Course[]) => list[0]!.title.split(" — ")[0]!;
+  return (
+    <div className="rounded-lg border">
+      <p className="border-b px-3 py-2 text-sm text-muted-foreground">
+        {value.length === 0 ? "None chosen" : value.length === 1 ? "1 class chosen" : `${value.length} classes chosen`}
+      </p>
+      <div className="max-h-64 divide-y overflow-y-auto">
+        {[...groups.values()].map((list) => {
+          const all = list.every((c) => chosen.has(c.id));
+          return (
+            <div key={list[0]!.subjectId} className="px-3 py-2">
+              {list.length > 1 && (
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <Checkbox checked={all} onCheckedChange={(on) => onChange(on ? [...new Set([...value, ...list.map((c) => c.id)])] : value.filter((id) => !list.some((c) => c.id === id)))} />
+                  <span data-no-translate>{subjectOf(list)}</span> · all classes
+                </label>
+              )}
+              <div className={cn("grid gap-1 sm:grid-cols-2", list.length > 1 && "mt-1.5 pl-6")}>
+                {list.map((c) => (
+                  <label key={c.id} className="flex min-w-0 items-center gap-2 text-sm">
+                    <Checkbox checked={chosen.has(c.id)} onCheckedChange={(on) => onChange(on ? [...value, c.id] : value.filter((id) => id !== c.id))} />
+                    <span className="min-w-0 break-words" data-no-translate>
+                      {c.title}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

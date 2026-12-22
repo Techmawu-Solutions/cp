@@ -82,6 +82,23 @@ const LABELS = {
   examination: "Examination",
 } as const;
 
+/** What the server is sent for an assessment. */
+const bodyOf = (v: BuilderValues, publish: boolean) => ({
+  title: v.title,
+  description: v.description.trim() || null,
+  type: v.type,
+  total_marks: v.questions.length ? null : v.totalMarks,
+  duration_minutes: v.durationMinutes ?? null,
+  due_at: v.dueDate,
+  shuffle_questions: !!v.shuffleQuestions,
+  shuffle_options: !!v.shuffleOptions,
+  publish,
+  questions: v.questions.map(questionBody),
+});
+
+/** The classes a new assessment is for: every course ticked, or the one chosen (spec section 36). */
+const coursesFor = (v: BuilderValues) => (v.courseIds?.length ? v.courseIds : [v.courseId]);
+
 /** Default due date: a week from when the builder opened, end of day. */
 function useDefaultDue() {
   const [due] = useState(() => {
@@ -100,7 +117,7 @@ function useDefaultDue() {
 function ServerBuilder() {
   const params = useSearchParams();
   const router = useRouter();
-  const { schoolId, sessionId, session } = useScope();
+  const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
   const defaultDue = useDefaultDue();
   const refresh = useRefreshAssessments();
@@ -123,27 +140,18 @@ function ServerBuilder() {
   return (
     <>
       <PageHeader title={was ? `Edit ${was.title}` : `Create ${LABELS[initial.type]}`} breadcrumbs={[{ label: "Assessments", href: "/teacher/assessments" }, { label: was ? "Edit" : "Create" }]} />
-      <AssessmentBuilder key={was?.id ?? type} courses={myCourses} initial={initial} lockedCourse={!!was} saving={saving} sessionLabel={session.label} onCancel={() => router.back()} onSave={(v, publish) => void save(v, publish)} />
+      <AssessmentBuilder key={was?.id ?? type} courses={myCourses} initial={initial} lockedCourse={!!was} saving={saving} onCancel={() => router.back()} onSave={(v, publish) => void save(v, publish)} />
     </>
   );
 
   async function save(v: BuilderValues, publish: boolean) {
     if (saving) return;
     setSaving(true);
-    const body = {
-      title: v.title,
-      description: v.description.trim() || null,
-      type: v.type,
-      total_marks: v.questions.length ? null : v.totalMarks,
-      duration_minutes: v.durationMinutes ?? null,
-      due_at: v.dueDate,
-      shuffle_questions: !!v.shuffleQuestions,
-      shuffle_options: !!v.shuffleOptions,
-      publish,
-      questions: v.questions.map(questionBody),
-    };
+    const body = bodyOf(v, publish);
+    const headers = scope(schoolId!, sessionId);
+    const targets = coursesFor(v);
+    if (!was && targets.length > 1) return void saveForClasses(targets, body, headers, publish);
     try {
-      const headers = scope(schoolId!, sessionId);
       const saved = was
         ? (
             await unwrap(
@@ -172,6 +180,31 @@ function ServerBuilder() {
       toast.error(e instanceof ApiError ? e.message : "The assessment couldn't be saved. Try again.");
       setSaving(false);
     }
+  }
+
+  /** One copy for each class, saved one after another; any that fail are named, and the rest stay saved. */
+  async function saveForClasses(targets: string[], body: ReturnType<typeof bodyOf>, headers: ReturnType<typeof scope>, publish: boolean) {
+    const failed: string[] = [];
+    let placedIn: string | null = null;
+    for (const courseId of targets) {
+      try {
+        const saved = (await unwrap(api.POST("/v1/courses/{course}/assessments", { params: { path: { course: courseId } }, headers, body }))).data;
+        placedIn ??= await placeFromAddContent(params, courseId, { schoolId, sessionId }, { id: saved.id, title: body.title, type: body.type, courseId });
+      } catch (e) {
+        failed.push(`${courses.data?.find((c) => c.id === courseId)?.title ?? courseId}: ${e instanceof ApiError ? e.message : "couldn't be saved"}`);
+      }
+    }
+    await refresh(schoolId);
+    if (placedIn) await refreshSchool(client, schoolId!);
+    const done = targets.length - failed.length;
+    if (done === 0) {
+      toast.error(failed.join(" · "));
+      setSaving(false);
+      return;
+    }
+    if (failed.length) toast.error(`Saved for ${done} of ${targets.length} classes. Not saved: ${failed.join(" · ")}`);
+    else toast.success(publish ? `Published for ${done} classes` : `Saved as draft for ${done} classes`);
+    router.push(placedIn || "/teacher/assessments");
   }
 }
 
@@ -203,12 +236,27 @@ function Builder() {
         courses={myCourses}
         initial={initial}
         lockedCourse={!!editing}
-        sessionLabel={d.session.label}
         onCancel={() => router.back()}
-        onSave={(v, publish) => {
+        onSave={(values, publish) => {
           const st = useStore.getState();
-          const course = d.byId.course.get(v.courseId)!;
+          const v: BuilderValues = { ...values };
+          delete v.courseIds;
           const status: Assessment["status"] = publish ? "published" : "draft";
+          const targets = coursesFor(values);
+          if (!editing && targets.length > 1) {
+            // One copy for each class, with its own questions so marking one never touches another.
+            for (const courseId of targets) {
+              const course = d.byId.course.get(courseId)!;
+              const copy: Assessment = { id: uid("asm"), schoolId: course.schoolId, sessionId: course.sessionId, subjectId: course.subjectId, classId: course.classId, teacherId: course.teacherId, status, createdAt: new Date().toISOString(), ...v, courseId, questions: v.questions.map((q) => ({ ...q, id: uid("q") })) };
+              st.insert("assessments", copy);
+              st.audit({ schoolId: course.schoolId, action: "Assessment created", target: `${v.title} (${course.title})`, category: "assessment" });
+              if (publish) publishAssessment(copy);
+            }
+            toast.success(publish ? `Published for ${targets.length} classes — students notified` : `Saved as draft for ${targets.length} classes`);
+            router.push("/teacher/assessments");
+            return;
+          }
+          const course = d.byId.course.get(v.courseId)!;
           let saved: Assessment;
           if (editing) {
             saved = { ...editing, ...v, status };

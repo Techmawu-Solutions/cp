@@ -1,5 +1,7 @@
 import { Fragment, useMemo } from "react";
 import katex from "katex";
+// Chemistry (\ce{…}), as the equation editor offers it.
+import "katex/contrib/mhchem";
 import { splitMath } from "@/lib/math-syntax";
 import { cn } from "@/lib/utils";
 

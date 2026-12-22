@@ -34,7 +34,7 @@ function DemoSchoolAttendancePage() {
   );
   return (
     <RequirePermission perm="students.view">
-      <PageHeader title="Attendance" description={`School registers and live-class attendance for ${d.session.label}.`} />
+      <PageHeader title="Attendance" description={"School registers and live-class attendance."} />
       <SessionBanner />
       <Suspense>
         <UrlTabs tabs={[{ value: "register", label: "Class register" }, { value: "summary", label: "Summary" }, { value: "live", label: "Live classes" }]}>

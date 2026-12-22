@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, Star } from "lucide-react";
+import { Pencil, Plus, Search, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,8 @@ function Pricing() {
   const bundles = useStore((s) => s.vacationBundles).filter((b) => b.sessionId === d.sessionId);
   const db = useStore();
   const [editing, setEditing] = useState<VacationBundle | "new" | null>(null);
+  const [search, setSearch] = useState("");
+  const shownSubjects = d.subjects.filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   const setFee = (subjectId: string, fee: number) => {
     const st = useStore.getState();
@@ -53,12 +55,16 @@ function Pricing() {
 
   return (
     <>
-      <PageHeader title="Bundles & Pricing" description={`What students pay for ${d.session.label}. Subjects come from the catalogue — add more on the Subjects page.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Bundles & Pricing" }]} />
+      <PageHeader title="Bundles & Pricing" description={"What students pay. Subjects come from the catalogue — add more on the Subjects page."} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Bundles & Pricing" }]} />
 
       <Card className="mb-4">
         <CardHeader>
           <CardTitle>Subject fees</CardTitle>
           <CardDescription>Fee per subject and the levels it&apos;s offered to. Changes apply to new registrations.</CardDescription>
+          <div className="relative mt-2 max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search subjects" aria-label="Search subjects" className="pl-8" />
+          </div>
         </CardHeader>
         <CardContent className="overflow-x-auto p-0">
           <table className="w-full min-w-[640px] text-sm">
@@ -74,7 +80,14 @@ function Pricing() {
               </tr>
             </thead>
             <tbody>
-              {d.subjects.map((s) => {
+              {shownSubjects.length === 0 && (
+                <tr>
+                  <td colSpan={d.classes.length + 2} className="px-4 py-6 text-center text-muted-foreground">
+                    {d.subjects.length ? "No subject matches your search." : "No subjects yet. Add them on the Subjects page."}
+                  </td>
+                </tr>
+              )}
+              {shownSubjects.map((s) => {
                 const p = prices.find((x) => x.subjectId === s.id);
                 return (
                   <tr key={s.id} className="border-t">

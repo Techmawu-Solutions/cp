@@ -286,11 +286,11 @@ export function ServerCountryDashboard() {
 
 export function ServerSchoolDashboard() {
   const me = useCurrentUser();
-  const { schoolId, school, sessionId, session } = useScope();
+  const { schoolId, school, sessionId } = useScope();
   const q = useApiSchoolOverview(schoolId, sessionId);
   const activity = useApiRecentActivity(schoolId, !!schoolId);
   const o = q.data;
-  const header = <PageHeader title="School Dashboard" description={`${greeting()}, ${firstName(me?.user.name)}. Here's ${school?.shortName ?? "your school"} for ${session.label}.`} />;
+  const header = <PageHeader title="School Dashboard" description={`${greeting()}, ${firstName(me?.user.name)}. Here's ${school?.shortName ?? "your school"} at a glance.`} />;
   if (!o)
     return (
       <>
@@ -398,10 +398,10 @@ export function ServerSchoolDashboard() {
 
 export function ServerTeacherDashboard() {
   const me = useCurrentUser();
-  const { schoolId, school, sessionId, session } = useScope();
+  const { schoolId, school, sessionId } = useScope();
   const q = useApiTeaching(schoolId, sessionId);
   const o = q.data;
-  const header = <PageHeader title={`${greeting()}, ${me?.user.name ?? ""}`} description={`${school?.name ?? ""} · ${session.label}`} />;
+  const header = <PageHeader title={`${greeting()}, ${me?.user.name ?? ""}`} description={school?.name} />;
   if (!o)
     return (
       <>
@@ -514,10 +514,10 @@ function ForumActivity() {
 /** The student's dashboard from their subjects and their work, which their other pages share. */
 export function ServerStudentDashboard() {
   const me = useCurrentUser();
-  const { schoolId, school, sessionId, session } = useScope();
+  const { schoolId, school, sessionId } = useScope();
   const learning = useLearningSource();
   const work = useStudentWork();
-  const header = <PageHeader title={`Welcome Back, ${firstName(me?.user.name) || "Student"}`} description={session.label} />;
+  const header = <PageHeader title={`Welcome Back, ${firstName(me?.user.name) || "Student"}`} />;
   if (school && !sessionId)
     return (
       <>

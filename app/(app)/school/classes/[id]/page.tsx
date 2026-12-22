@@ -64,7 +64,7 @@ function ClassDetail() {
       <PageHeader
         breadcrumbs={[{ label: "Classes", href: "/school/classes" }, { label: cls.name }]}
         title={cls.name}
-        description={`${cls.programmeName} · ${d.session.label} · Class teacher: ${cls.teacherName}`}
+        description={`${cls.programmeName} · Class teacher: ${cls.teacherName}`}
         actions={
           editable && (
             <>

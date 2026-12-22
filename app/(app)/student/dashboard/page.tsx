@@ -44,7 +44,7 @@ function StudentDashboard() {
 
   return (
     <>
-      <PageHeader title={`Welcome Back, ${s.student?.firstName ?? "Student"}`} description={[d.byId.class.get(s.classId ?? "")?.name, d.session.label].filter(Boolean).join(" · ")} />
+      <PageHeader title={`Welcome Back, ${s.student?.firstName ?? "Student"}`} description={d.byId.class.get(s.classId ?? "")?.name} />
       <SessionBanner />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">

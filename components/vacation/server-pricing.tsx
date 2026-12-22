@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, Star } from "lucide-react";
+import Link from "next/link";
+import { Pencil, Plus, Search, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PageHeader } from "@/components/common/page-header";
 import { Field } from "@/components/forms/field";
 import { PageLoading } from "@/components/api/load-state";
+import { NoBatch } from "@/components/vacation/no-batch";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { ApiError } from "@/lib/api/client";
 import { useServerVacationPricing, type VacationBundleRow, type VacationPricingPage } from "@/lib/api/vacation-pricing";
@@ -26,16 +28,19 @@ const minor = (amount: number) => Math.round(amount * 100);
 
 /** Subject fees and bundles for the selected vacation session, on the server (spec section 49.1.3). */
 export function ServerPricing() {
-  const { schoolId, sessionId, session } = useScope();
+  const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
   const { query, savePrice, createBundle, updateBundle } = useServerVacationPricing(schoolId, sessionId);
   const state = loadState(true, query);
   const [editing, setEditing] = useState<VacationBundleRow | "new" | null>(null);
+  const [search, setSearch] = useState("");
   const page = query.data;
   const money = (n: number) => fmtMoney(n, page?.currency ?? "GHS");
 
+  if (schoolId && !sessionId) return <NoBatch />;
   if (state.pending || state.error) return <PageLoading state={state} />;
   if (!page) return <PageLoading state={state} />;
+  const shownSubjects = page.subjects.filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   const setFee = async (subjectId: string, name: string, fee: number) => {
     try {
@@ -59,12 +64,16 @@ export function ServerPricing() {
   return (
     <>
       <SessionBanner />
-      <PageHeader title="Bundles & Pricing" description={`What students pay for ${session.label}. Subjects come from the catalogue — add more on the Subjects page.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Bundles & Pricing" }]} />
+      <PageHeader title="Bundles & Pricing" description={"What students pay. Subjects come from the catalogue — add more on the Subjects page."} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Bundles & Pricing" }]} />
 
       <Card className="mb-4">
         <CardHeader>
           <CardTitle>Subject fees</CardTitle>
           <CardDescription>Fee per subject and the levels it&apos;s offered to. Changes apply to new registrations.</CardDescription>
+          <div className="relative mt-2 max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search subjects" aria-label="Search subjects" className="pl-8" />
+          </div>
         </CardHeader>
         <CardContent className="overflow-x-auto p-0">
           <table className="w-full min-w-[640px] text-sm">
@@ -80,7 +89,14 @@ export function ServerPricing() {
               </tr>
             </thead>
             <tbody>
-              {page.subjects.map((s) => {
+              {shownSubjects.length === 0 && (
+                <tr>
+                  <td colSpan={page.classes.length + 2} className="px-4 py-6 text-center text-muted-foreground">
+                    {page.subjects.length ? "No subject matches your search." : "No subjects yet. Add them on the Subjects page."}
+                  </td>
+                </tr>
+              )}
+              {shownSubjects.map((s) => {
                 const p = page.prices.find((x) => x.subject_id === s.id);
                 return (
                   <tr key={s.id} className="border-t">
@@ -218,6 +234,7 @@ function BundleDialog({
             <Textarea rows={2} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
           </Field>
           <Field label="Levels" hint="None ticked = available to every level">
+            {page.classes.length === 0 && <NoneYet what="levels" href="/school/classes" page="Classes" />}
             <div className="grid grid-cols-2 gap-1.5">
               {page.classes.map((c) => (
                 <label key={c.id} className="flex items-center gap-2 text-sm">
@@ -226,7 +243,8 @@ function BundleDialog({
               ))}
             </div>
           </Field>
-          <Field label="Subjects (at least 2)" required>
+          <Field label="Subjects (at least 2)" required hint={page.subjects.length > 0 ? "Tick the subjects in the bundle." : undefined}>
+            {page.subjects.length < 2 && <NoneYet what="subjects" href="/school/subjects" page="Subjects" />}
             <div className="grid grid-cols-2 gap-1.5">
               {page.subjects.map((s) => (
                 <label key={s.id} className="flex items-center gap-2 text-sm">
@@ -281,5 +299,18 @@ function BundleDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Said where a bundle's choices would be: the Vacation Classes have none yet, and where to add them. */
+function NoneYet({ what, href, page }: { what: "levels" | "subjects"; href: string; page: string }) {
+  return (
+    <p className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+      {what === "subjects" ? "A bundle needs at least two subjects, and the Vacation Classes don't have that many yet." : "The Vacation Classes have no levels yet."}{" "}
+      <Link href={href} className="font-medium text-primary underline underline-offset-2">
+        {page === "Subjects" ? "Add subjects on the Subjects page" : "Add levels on the Classes page"}
+      </Link>
+      .
+    </p>
   );
 }

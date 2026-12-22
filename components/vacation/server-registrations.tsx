@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { DataTable } from "@/components/tables/data-table";
 import { ExportButton } from "@/components/tables/export-button";
 import { PageLoading } from "@/components/api/load-state";
+import { NoBatch } from "@/components/vacation/no-batch";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { ApiError } from "@/lib/api/client";
 import { useServerVacationRegistrations } from "@/lib/api/vacation-registrations";
@@ -33,7 +34,7 @@ const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiti
 
 /** Coordinator registrations and payments on the server (spec section 49.1.6). */
 export function ServerRegistrations() {
-  const { schoolId, sessionId, session } = useScope();
+  const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
   const { query, cancel, cash, refund, joinCode, retryRefund, refundByHand } = useServerVacationRegistrations(schoolId, sessionId);
   // The server checks this permission; the buttons follow it (spec section 49.1.4.3).
@@ -57,12 +58,13 @@ export function ServerRegistrations() {
   const money = (minor: number) => fmtMoney(minor / 100, currency);
   const paid = useMemo(() => rows.filter((r) => r.status === "paid"), [rows]);
 
+  if (schoolId && !sessionId) return <NoBatch />;
   if (state.pending || state.error) return <PageLoading state={state} />;
 
   return (
     <>
       <SessionBanner />
-      <PageHeader title="Registrations & Payments" description={`${paid.length} paid · ${money(paid.reduce((a, r) => a + r.amount_minor, 0))} received for ${session.label}.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Registrations" }]} />
+      <PageHeader title="Registrations & Payments" description={`${paid.length} paid · ${money(paid.reduce((a, r) => a + r.amount_minor, 0))} received.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Registrations" }]} />
       {groupRows.length > 0 && (
         <div className="mb-6 overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[640px] text-sm">

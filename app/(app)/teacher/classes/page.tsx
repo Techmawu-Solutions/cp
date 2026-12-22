@@ -30,7 +30,7 @@ function DemoTeacherClassesPage() {
   const classIds = [...new Set(t.courses.map((c) => c.classId))];
   return (
     <>
-      <PageHeader title="My Classes" description={`Classes you teach in ${d.session.label}${t.formClasses.length ? ` · class teacher of ${t.formClasses.map((c) => c.name).join(", ")}` : ""}.`} />
+      <PageHeader title="My Classes" description={`Classes you teach${t.formClasses.length ? ` · class teacher of ${t.formClasses.map((c) => c.name).join(", ")}` : ""}.`} />
       <SessionBanner />
       <Suspense>
         <UrlTabs tabs={[{ value: "classes", label: "Classes" }, ...(t.formClasses.length ? [{ value: "register", label: "Class register" }] : [])]}>

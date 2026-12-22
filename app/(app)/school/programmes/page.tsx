@@ -44,7 +44,7 @@ function Programmes() {
     <>
       <PageHeader
         title="Programmes"
-        description={`Programmes offered in ${d.session.label}.`}
+        description={"The programmes your school offers."}
         breadcrumbs={[{ label: "Academic" }, { label: "Programmes" }]}
         actions={
           editable &&

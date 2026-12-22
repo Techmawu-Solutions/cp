@@ -47,7 +47,7 @@ function DemoSchoolLivePage() {
     <RequirePermission perm="live_classes.view">
       <PageHeader
         title="Live Classes"
-        description={`Virtual classes, recordings and live attendance for ${d.session.label}.`}
+        description={"Virtual classes, recordings and live attendance."}
         actions={
           editable &&
           me?.can("live_classes.schedule") && (

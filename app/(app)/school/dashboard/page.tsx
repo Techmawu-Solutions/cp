@@ -52,7 +52,7 @@ function SchoolDashboard() {
 
   return (
     <>
-      <PageHeader title="School Dashboard" description={`${greeting()}, ${me?.user.name.split(" ")[0]}. Here's ${d.school?.shortName ?? "your school"} for ${d.session.label}.`} />
+      <PageHeader title="School Dashboard" description={`${greeting()}, ${me?.user.name.split(" ")[0]}. Here's ${d.school?.shortName ?? "your school"} at a glance.`} />
       <SessionBanner />
 
       {setupDone < 6 && (

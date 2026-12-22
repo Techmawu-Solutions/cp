@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import katex from "katex";
 import { Loader2, Sigma } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { renderMath, type MathAsset } from "@/components/classroom/board-math";
+import { VisualMathField, type VisualMathHandle } from "@/components/common/visual-math-field";
+import { MathText } from "@/components/common/math-text";
 import { cn } from "@/lib/utils";
 
 /** Buttons that insert LaTeX at the cursor; "|" marks where the cursor goes. */
@@ -84,7 +87,7 @@ const EXAMPLES: { group: string; items: { label: string; tex: string }[] }[] = [
  * where the equation goes into the text rather than on the board; `initial`
  * is the equation being changed.
  */
-export function MathDialog({ open, onOpenChange, onInsert, color, forText = false, initial = "" }: { open: boolean; onOpenChange: (o: boolean) => void; onInsert: (tex: string) => void; color: string; forText?: boolean; initial?: string }) {
+export function MathDialog({ open, onOpenChange, onInsert, color, forText = false, initial = "", action, note }: { open: boolean; onOpenChange: (o: boolean) => void; onInsert: (tex: string) => void; color: string; forText?: boolean; initial?: string; action?: string; note?: string }) {
   const [tex, setTex] = useState(initial);
   const [opened, setOpened] = useState(open);
   // Each opening starts from the equation being changed, or empty.
@@ -94,10 +97,25 @@ export function MathDialog({ open, onOpenChange, onInsert, color, forText = fals
   }
   const [preview, setPreview] = useState<{ tex: string; asset: MathAsset } | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const visual = useRef<VisualMathHandle>(null);
+  // The LaTeX itself, for chemistry (\ce) and for anyone who prefers typing it; closed until asked for.
+  const [code, setCode] = useState(false);
+  const showCode = code || /\\ce\{/.test(tex);
 
-  // Re-render the preview shortly after typing stops.
+  // In text it is KaTeX that draws the equation, so KaTeX checks it — at once, with nothing to load.
+  const textError = useMemo(() => {
+    if (!forText || !tex.trim()) return null;
+    try {
+      katex.renderToString(tex, { throwOnError: true, strict: "ignore" });
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message.replace(/^KaTeX parse error: /, "") : "This equation can't be read";
+    }
+  }, [tex, forText]);
+
+  // On the board the equation is a picture: re-render the preview shortly after typing stops.
   useEffect(() => {
-    if (!tex.trim()) return;
+    if (forText || !tex.trim()) return;
     let live = true;
     const t = setTimeout(() => {
       void renderMath(tex, color).then((asset) => live && setPreview({ tex, asset }));
@@ -106,12 +124,14 @@ export function MathDialog({ open, onOpenChange, onInsert, color, forText = fals
       live = false;
       clearTimeout(t);
     };
-  }, [tex, color]);
+  }, [tex, color, forText]);
 
-  const current = tex.trim() && preview?.tex === tex ? preview.asset : null;
-  const pending = !!tex.trim() && !current;
+  const board = !forText && tex.trim() && preview?.tex === tex ? preview.asset : null;
+  const current = forText ? (tex.trim() ? { error: textError } : null) : board;
+  const pending = !forText && !!tex.trim() && !board;
 
   const insertSnippet = (snippet: string) => {
+    if (!showCode && visual.current) return visual.current.insert(snippet);
     const el = area.current;
     const start = el?.selectionStart ?? tex.length;
     const end = el?.selectionEnd ?? tex.length;
@@ -132,7 +152,7 @@ export function MathDialog({ open, onOpenChange, onInsert, color, forText = fals
           <DialogTitle className="flex items-center gap-2">
             <Sigma className="size-5" /> Equation or formula
           </DialogTitle>
-          <DialogDescription>Type LaTeX, or start from a symbol or a ready-made formula. Chemistry equations use \ce{"{…}"}. {forText ? "It appears in the text exactly as previewed." : "It appears on everyone's board exactly as previewed."}</DialogDescription>
+          <DialogDescription>Type the equation as it looks: / makes a fraction, ^ a power, and the arrow keys move between the parts. The buttons add symbols, or start from a ready-made formula. {note ?? (forText ? "It appears in the text exactly as shown." : "It appears on everyone's board exactly as shown.")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-wrap gap-1">
@@ -143,16 +163,32 @@ export function MathDialog({ open, onOpenChange, onInsert, color, forText = fals
           ))}
         </div>
 
-        <Textarea ref={area} value={tex} onChange={(e) => setTex(e.target.value)} rows={3} placeholder={"x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}"} className="font-mono text-sm" aria-label="LaTeX" autoFocus />
+        {open && <VisualMathField ref={visual} value={tex} onChange={setTex} label="Equation" />}
 
-        <div className={cn("flex min-h-24 items-center justify-center overflow-auto rounded-lg border bg-white p-3", current?.error && "border-destructive")} aria-live="polite">
+        <div className="-mt-1 flex justify-end">
+          <button type="button" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:no-underline" onClick={() => setCode((c) => !c)} disabled={/\\ce\{/.test(tex)} aria-expanded={showCode}>
+            {showCode ? "Hide the LaTeX" : "Edit as LaTeX"}
+          </button>
+        </div>
+        {showCode && (
+          <>
+            <Textarea ref={area} value={tex} onChange={(e) => setTex(e.target.value)} rows={3} placeholder={"x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}"} className="font-mono text-sm" aria-label="LaTeX" data-no-translate />
+            <p className="-mt-2 text-xs text-muted-foreground">Chemistry equations are written in LaTeX, as \ce{"{…}"}; the preview shows how they look.</p>
+          </>
+        )}
+
+        <div className={cn("flex min-h-24 items-center justify-center overflow-auto rounded-lg border bg-white p-3", current?.error && "border-destructive", !showCode && !current?.error && "hidden")} aria-live="polite">
           {!tex.trim() ? (
             <p className="text-sm text-muted-foreground">The preview appears here.</p>
           ) : pending ? (
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element -- generated SVG preview
-            <img src={current!.url} alt={tex} style={{ height: Math.min(160, current!.hEx * 14) }} className="max-w-full" />
+            forText ? (
+              <MathText text={`$$${tex}$$`} />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element -- generated SVG preview
+              <img src={board!.url} alt={tex} style={{ height: Math.min(160, board!.hEx * 14) }} className="max-w-full" />
+            )
           )}
         </div>
         {current?.error && <p className="-mt-2 text-xs text-destructive">{current.error}</p>}
@@ -182,7 +218,7 @@ export function MathDialog({ open, onOpenChange, onInsert, color, forText = fals
               setTex("");
             }}
           >
-            <Sigma /> {forText ? (initial ? "Change equation" : "Insert equation") : "Put on the board"}
+            <Sigma /> {action ?? (forText ? (initial ? "Change equation" : "Insert equation") : "Put on the board")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -48,7 +48,7 @@ function Subjects() {
     <>
       <PageHeader
         title="Subjects"
-        description={`Subjects offered in ${d.session.label}, and who teaches them in each class.`}
+        description={"Subjects offered, and who teaches them in each class."}
         breadcrumbs={[{ label: "Academic" }, { label: "Subjects" }]}
         actions={
           editable &&

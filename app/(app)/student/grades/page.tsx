@@ -50,7 +50,7 @@ const average = (values: (number | null)[]) => {
 
 /** The same page on the server: the courses, the work that counts in each and the scores come from GET learn/grades. */
 function ServerGrades() {
-  const { schoolId, sessionId, session } = useScope();
+  const { schoolId, sessionId } = useScope();
   const q = useApiGrades(schoolId, sessionId);
   const state = loadState(true, q);
   if (state.pending || state.error || !q.data) return <PageLoading state={state} />;
@@ -70,7 +70,7 @@ function ServerGrades() {
 
   return (
     <>
-      <PageHeader title="Grades" description={session.label} />
+      <PageHeader title="Grades" />
       <SessionBanner />
       <MyReportCards />
       <MyCertificatesCount />
@@ -173,7 +173,7 @@ function DemoGrades() {
 
   return (
     <>
-      <PageHeader title="Grades" description={d.session.label} />
+      <PageHeader title="Grades" />
       <SessionBanner />
       {overall != null && <OverallCard overall={overall} />}
       {rows.length === 0 && <EmptyState title="No subjects this session" />}

@@ -8,7 +8,6 @@ import { EmptyState } from "@/components/common/empty-state";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { PageLoading } from "@/components/api/load-state";
 import { useCoursesSource, type CourseRow } from "@/lib/sources/courses";
-import { useScope } from "@/lib/session";
 import { useLiveNow } from "@/lib/live";
 import { LiveBadge } from "@/components/classroom/live-badge";
 import { cn } from "@/lib/utils";
@@ -16,7 +15,6 @@ import { Cover } from "@/components/academic/thumbnail";
 
 /** Teacher: My Subjects — each subject/class pair is a course workspace (spec section 29). */
 export default function TeacherSubjectsPage() {
-  const { session } = useScope();
   const { state, rows } = useCoursesSource(true);
   const { byCourse } = useLiveNow();
   if (state.pending || state.error) return <PageLoading state={state} />;
@@ -24,7 +22,7 @@ export default function TeacherSubjectsPage() {
   rows.forEach((c) => bySubject.set(c.subjectId, [...(bySubject.get(c.subjectId) ?? []), c]));
   return (
     <>
-      <PageHeader title="My Subjects" description={`Subjects you teach in ${session.label}.`} />
+      <PageHeader title="My Subjects" description={"Subjects you teach."} />
       <SessionBanner />
       {rows.length === 0 && <EmptyState title="No subjects assigned" description="Your school administrator assigns subjects to teachers." />}
       <div className="space-y-6">

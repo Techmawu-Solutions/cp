@@ -29,7 +29,7 @@ function DemoSchoolAnalytics() {
 
   return (
     <RequirePermission perm="analytics.school">
-      <PageHeader title="School Analytics" description={`${d.school?.name} · ${d.session.label}`} />
+      <PageHeader title="School Analytics" description={d.school?.name} />
       <ScopeAnalytics scopeKey={`school-${d.schoolId}`} agg={agg} showSchools={false} />
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card>

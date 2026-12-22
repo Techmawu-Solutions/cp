@@ -35,7 +35,7 @@ function DemoStudentClassesPage() {
   const classmates = d.placements.filter((p) => p.classId === cls.id).length;
   return (
     <>
-      <PageHeader title="My Classes" description={d.session.label} />
+      <PageHeader title="My Classes" />
       <SessionBanner />
       <Card className="mb-4">
         <CardHeader>

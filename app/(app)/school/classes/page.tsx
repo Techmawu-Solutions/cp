@@ -42,7 +42,7 @@ function Classes() {
     <>
       <PageHeader
         title="Classes"
-        description={`Classes in ${d.session.label}. Open a class to manage its students and subjects.`}
+        description={"Open a class to manage its students and subjects."}
         breadcrumbs={[{ label: "Academic" }, { label: "Classes" }]}
         actions={
           editable &&

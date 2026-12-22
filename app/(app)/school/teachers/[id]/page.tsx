@@ -35,7 +35,7 @@ export default function TeacherDetailPage() {
 /** Teacher profile with activity analytics (spec section 49). */
 function TeacherDetail() {
   const { id } = useParams<{ id: string }>();
-  const { school, session } = useScope();
+  const { school } = useScope();
   const { state, teacher, takenEmails, courses, studentCount, activity, everyoneDownloads, update, setDownloads, signInEmail } = useTeacherSource(id);
   const [busy, run] = useRun();
   const me = useCurrentUser();
@@ -121,7 +121,7 @@ function TeacherDetail() {
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_360px]">
       <Card>
         <CardHeader>
-          <CardTitle>Teaching load — {session.label}</CardTitle>
+          <CardTitle>Teaching load</CardTitle>
           {studentCount !== null && <CardDescription>{studentCount} students across {courses.length} courses</CardDescription>}
         </CardHeader>
         <CardContent>
