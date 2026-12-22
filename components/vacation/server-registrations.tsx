@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Banknote, KeyRound, Receipt, XCircle } from "lucide-react";
+import { Banknote, HandCoins, KeyRound, Receipt, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/forms/field";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/common/page-header";
 import { StatusBadge } from "@/components/common/status-badge";
@@ -15,11 +17,12 @@ import { SessionBanner, useSessionEditable } from "@/components/academic/session
 import { ApiError } from "@/lib/api/client";
 import { useServerVacationRegistrations } from "@/lib/api/vacation-registrations";
 import { useServerVacationBulkOrders, type VacationBulkOrderRow } from "@/lib/api/vacation-bulk";
-import type { VacationRegistrationRow } from "@/lib/api/vacation-public";
+import type { VacationRefundRow, VacationRegistrationRow } from "@/lib/api/vacation-public";
 import { LinkButton } from "@/components/common/link-button";
-import { useScope } from "@/lib/session";
-import { PAYMENT_LABEL, fmtMoney } from "@/lib/vacation";
+import { useCurrentUser, useScope } from "@/lib/session";
+import { PAYMENT_LABEL, REFUND_REASON, REFUND_STATE, fmtMoney } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
+import { cn } from "@/lib/utils";
 import { fmtDateTime } from "@/lib/helpers";
 import type { PaymentMethod } from "@/lib/types";
 
@@ -29,7 +32,12 @@ const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiti
 export function ServerRegistrations() {
   const { schoolId, sessionId, session } = useScope();
   const editable = useSessionEditable();
-  const { query, cancel, cash, refund, joinCode } = useServerVacationRegistrations(schoolId, sessionId);
+  const { query, cancel, cash, refund, joinCode, retryRefund, refundByHand } = useServerVacationRegistrations(schoolId, sessionId);
+  // The server checks this permission; the buttons follow it (spec section 49.1.4.3).
+  const canRefund = !!useCurrentUser()?.can("vacation.refunds");
+  const [byHand, setByHand] = useState<{ refund: VacationRefundRow; name: string } | null>(null);
+  const [byHandRef, setByHandRef] = useState("");
+  const [byHandNote, setByHandNote] = useState("");
   const groups = useServerVacationBulkOrders(schoolId, sessionId);
   const state = loadState(true, query);
   const rows = useMemo(() => query.data ?? [], [query.data]);
@@ -123,7 +131,21 @@ export function ServerRegistrations() {
           { key: "group", header: "Group", cell: (r) => (r.bulk_order_id ? <button type="button" className="text-left text-sm underline-offset-4 hover:underline" data-no-translate onClick={() => setGroup(groupRows.find((g) => g.id === r.bulk_order_id) ?? null)}>{groupName(r.bulk_order_id)}</button> : "—") },
           { key: "pick", header: "Selection", cell: (r) => (<div><p>{r.bundle_name ?? `${r.subject_ids.length} subjects`}</p><p className="max-w-56 truncate text-xs text-muted-foreground">{r.subject_names.join(", ")}</p></div>) },
           { key: "amount", header: "Amount", sort: (r) => r.amount_minor, cell: (r) => <span className="font-medium tabular-nums">{money(r.amount_minor)}</span> },
-          { key: "status", header: "Status", sort: (r) => r.status, cell: (r) => <StatusBadge status={STATUS[r.status as keyof typeof STATUS]?.[0] ?? "pending"}>{STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status}{r.refund_requested_at && r.status === "paid" ? " · refund asked" : ""}</StatusBadge> },
+          {
+            key: "status",
+            header: "Status",
+            sort: (r) => r.status,
+            cell: (r) => (
+              <div>
+                <StatusBadge status={STATUS[r.status as keyof typeof STATUS]?.[0] ?? "pending"}>{STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status}{r.refund_requested_at && r.status === "paid" ? " · refund asked" : ""}</StatusBadge>
+                {(r.refunds ?? []).map((f) => (
+                  <p key={f.id} className={cn("mt-1 text-xs whitespace-nowrap text-muted-foreground", { "text-destructive": f.status === "failed", "text-emerald-700 dark:text-emerald-400": f.status === "completed" })}>
+                    {REFUND_REASON[f.reason] ?? "Refund"}: {REFUND_STATE[f.status] ?? f.status}
+                  </p>
+                ))}
+              </div>
+            ),
+          },
           { key: "date", header: "Registered", sort: (r) => r.created_at, cell: (r) => <span className="text-xs whitespace-nowrap text-muted-foreground">{fmtDateTime(r.created_at)}</span> },
           {
             key: "act",
@@ -162,7 +184,40 @@ export function ServerRegistrations() {
                     <KeyRound /> New code
                   </Button>
                 )}
-                {editable && r.status === "paid" && r.refund_requested_at && (
+                {(r.refunds ?? [])
+                  .filter((f) => canRefund && (f.status === "failed" || f.status === "manual"))
+                  .map((f) => (
+                    <span key={f.id} className="flex gap-1">
+                      {f.status === "failed" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            try {
+                              const next = await retryRefund.mutateAsync(f.id);
+                              toast.success(next.status === "failed" ? "The payment partner refused the refund again" : "Refund sent to the payment partner again");
+                            } catch (e) {
+                              toast.error(e instanceof ApiError ? e.message : "The refund couldn't be sent again.");
+                            }
+                          }}
+                        >
+                          <RotateCcw /> Try refund again
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setByHandRef("");
+                          setByHandNote("");
+                          setByHand({ refund: f, name: r.name });
+                        }}
+                      >
+                        <HandCoins /> Paid back by hand
+                      </Button>
+                    </span>
+                  ))}
+                {editable && canRefund && r.status === "paid" && r.refund_requested_at && (
                   <>
                     <Button
                       size="sm"
@@ -170,7 +225,7 @@ export function ServerRegistrations() {
                       onClick={async () => {
                         try {
                           await refund.mutateAsync({ id: r.id, grant: true });
-                          toast.success("Refund granted — student taken out of the class");
+                          toast.success("Refund granted — student taken out of the class. Follow the refund under Status.");
                         } catch (e) {
                           toast.error(e instanceof ApiError ? e.message : "The refund couldn't be granted.");
                         }
@@ -281,6 +336,47 @@ export function ServerRegistrations() {
               ))}
             </dl>
           )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!byHand} onOpenChange={(o) => !o && setByHand(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Record a refund paid back by hand</DialogTitle>
+            <DialogDescription>Record it only once the money has reached the student, for example by Mobile Money or in cash.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            {byHand && (
+              <p className="text-sm font-medium">
+                {fmtMoney(byHand.refund.amount_minor / 100, byHand.refund.currency)} · <span data-no-translate>{byHand.name}</span>
+              </p>
+            )}
+            <Field label="Transaction reference" htmlFor="refund-ref" hint="The Mobile Money or bank reference, if there is one.">
+              <Input id="refund-ref" maxLength={80} value={byHandRef} onChange={(e) => setByHandRef(e.target.value)} />
+            </Field>
+            <Field label="Note" htmlFor="refund-note">
+              <Input id="refund-note" maxLength={300} value={byHandNote} onChange={(e) => setByHandNote(e.target.value)} />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setByHand(null)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={refundByHand.isPending}
+                onClick={async () => {
+                  if (!byHand) return;
+                  try {
+                    await refundByHand.mutateAsync({ id: byHand.refund.id, reference: byHandRef.trim(), note: byHandNote.trim() });
+                    toast.success("Refund recorded as paid back");
+                    setByHand(null);
+                  } catch (e) {
+                    toast.error(e instanceof ApiError ? e.message : "The refund couldn't be recorded.");
+                  }
+                }}
+              >
+                Record refund
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
       <Dialog open={!!codeShown} onOpenChange={(o) => !o && setCodeShown(null)}>

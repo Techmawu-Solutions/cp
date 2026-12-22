@@ -57,6 +57,21 @@ export type VacationRegistrationRow = {
   checkout_url?: string | null;
   payment_display?: string | null;
   payment: { method: string; reference: string; status: string; phone: string | null; last4: string | null; paid_at: string | null } | null;
+  /** The newest payment attempt, so a failed one shows at once. */
+  latest_payment?: { method: string; reference: string; status: string; created_at: string } | null;
+  refunds?: VacationRefundRow[];
+};
+/** Money going back (spec section 49.1.4.3). Only "completed" means it was paid back. */
+export type VacationRefundRow = {
+  id: string;
+  reason: "granted" | "duplicate" | "late";
+  status: "processing" | "completed" | "failed" | "manual";
+  amount_minor: number;
+  currency: string;
+  reference: string | null;
+  note: string | null;
+  created_at: string;
+  settled_at: string | null;
 };
 
 const COUNTRY_KEY = "vacation-country";

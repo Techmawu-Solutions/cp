@@ -3331,6 +3331,15 @@ New students give their **current school level** (required): **Basic School (Pri
 
 Existing students **must still pay**; their details are reused so they don't fill forms again. Registrations stay "Awaiting payment" until paid and only paid students are enrolled.
 
+**One registration per batch, and payments that can't go wrong:**
+
+- A student has **one registration per batch**. Coming back to Register with an unpaid one goes straight to payment ("Finish paying"); with a paid, refunded or group registration, the page says they are already registered and links to My Vacation Classes. To change an unpaid choice, the coordinator cancels it and the student registers again (the cancelled registration is used again; its old payments stay on record).
+- **My Vacation Classes** shows a **Finish payment** button on an unpaid registration, says when a payment is waiting for approval or was not approved, and shows a waiting join code to its own student.
+- While a Mobile Money prompt **can still be approved** (about five minutes), paying again does not send a second prompt: the same payment is shown. A payment the partner refuses shows as not approved at once, and the student can try again straight away.
+- A payment that goes through is applied **once**, wherever the confirmation comes from (the reply, the partner's notice, a page refresh, or a check every two minutes): the student is placed and the payment marked applied in one step.
+- A payment that arrives for a place that is **already paid** (a second payment), or for a registration that was **cancelled, started again, or whose batch has closed** (a late payment), does not place anyone: it is **refunded automatically** (section 49.1.4.3).
+- The payment partner is never waited on while the batch's records are locked, so a slow partner cannot hold up other registrations.
+
 ## 49.1.4.1 Bulk registration
 
 Many students can be registered together: someone uploads a list, the platform **works out the amount automatically**, and the whole group is **paid at once** with one payment.
@@ -3399,13 +3408,17 @@ A student who has **paid** for a vacation batch can **ask for a refund**. The co
 
 When a refund is granted:
 
-- The registration is marked **refunded**, and the payment is marked refunded.
+- The registration is marked **refunded** (the refund is granted), and the money is **sent back through the payment partner** (Paystack). For cash, and for a partner without refunds by API (Sao Pay), the coordinator pays it back by hand.
+- The refund then shows how far it has got: **on its way** (sent to the partner), **paid back**, **failed** (the partner refused it: the coordinator can **Try refund again**, or pay it back by hand), or **to be paid back by hand**. **Paid back by hand** records a refund once the money has reached the student, with an optional transaction reference and note.
+- The **payment** is marked refunded only once its refund is paid back, never when the refund is granted.
 - The student is **taken out of the vacation class**: they leave the class, their subject enrolments for that batch end, and their vacation student record for that batch is withdrawn.
 - They no longer see that batch's courses, live classes or workspace. If they have no other active Vacation Classes place, the workspace switcher no longer offers Vacation Classes.
 - The registration, payment and refund stay as records. Nothing is deleted.
 - An unused join code for that registration stops working.
 
-An unpaid registration is cancelled, not refunded (section 49.1.4). A refund is refused after the batch is closed.
+An unpaid registration is cancelled, not refunded (section 49.1.4). A refund is refused after the batch is closed; a refund already granted can still be followed through after it closes.
+
+Refund buttons appear only for someone whose role has the **refunds** permission (section 8); the server checks it too.
 
 ## 49.1.5 Vacation teachers and matching
 
@@ -4069,7 +4082,7 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **A class change keeps the old class's registrations.** A move during a session (section 22.5) is kept with its date and reason (`class_moves`). The registrations it ended are kept with the day they ended (`past_enrollments`). A registration can say from which day it counts and, after a transfer, until which day (`enrollments.from_date`, `enrollments.until_date`).
 - **A transfer keeps both schools' records.** Each transfer (section 22.6) is kept with its two schools and student records, the hashed code, its expiry and wrong tries, and its state (`student_transfers`). A shared transcript is a copy taken on the day of the transfer (`student_transfer_transcripts`). The sending school's student record is marked transferred, with the date.
 - **Vacation Classes run per country** (section 49.1.0): which countries is a platform setting kept on the country (`countries.vacation_classes`), set by the Super Admin only. Each country has at most one vacation workspace (`schools.kind = 'vacation'`, one per `country_id`); turning a country off hides it and keeps every record. Payments record the country's mobile money method.
-- **Vacation class placement and refunds** (sections 49.1.4.2 and 49.1.4.3): a registration may wait without a class (`vacation_registrations.class_id` empty until placed). A personal join code is kept hashed, one current code per registration (`vacation_join_codes`). A refund request and the grant are kept on the registration (`refund_requested_at`, `refund_reason`, `refunded_at`, `refunded_by`); the payment can be marked refunded.
+- **Vacation class placement and refunds** (sections 49.1.4.2 and 49.1.4.3): a registration may wait without a class (`vacation_registrations.class_id` empty until placed). A personal join code is kept hashed, one current code per registration (`vacation_join_codes`). A refund request and the grant are kept on the registration (`refund_requested_at`, `refund_reason`, `refunded_at`, `refunded_by`). The money going back is its own record (`payment_refunds`: granted, second or late payment; on its way, paid back, failed or by hand), and `payments.settled_at` marks a payment as applied so it is never applied twice.
 - **Vacation incentives** (section 49.1.6): each batch can offer incentives such as free internet data (`vacation_incentives`: name, kind, quantity and unit). Each paid registration gets a waiting award (`vacation_incentive_awards`); issuing records the date, who issued it, and an optional reference. A refund cancels a waiting award.
 - **Profile photos and the head of school:** each person may keep a photo (`users.avatar_file_id`). The head who signs documents is a staff member (`school_document_settings.head_user_id`); the printed name is kept beside it.
 - **What students tell Katon AI Tutor is kept** (section 30.3.1): how they like things explained and what they want help with once per student (`tutor_profiles`), and how they feel about a subject and what they find hard on that subject's chat (`tutor_chats.confidence`, `tutor_chats.struggles`). Marks, lessons finished and work due are read from their records each time, not copied.
@@ -4979,3 +4992,4 @@ The prototype and this specification are updated together; each change to the pr
 | 22 Dec 2026 | **Vacation Classes Coordinator role and permissions**: a built-in role for running a country's Vacation Classes, given only in a vacation workspace (which no longer has a School Administrator), with a Vacation Classes permission group (view, batches, pricing, registrations and cash, refunds, teachers, incentives, guardian alerts). The coordinator tools check these permissions instead of the academic-session ones. Existing vacation School Administrators became coordinators. | 8, 49.1.6 |
 | 22 Dec 2026 | **Text formatting toolbar for teachers**: lesson text, section summaries, work instructions, announcements and forum posts are written in an editor with a word-processor toolbar (bold, italic, strikethrough, headings, lists, quotes, links, equations, undo and redo) and paste from Word; the text is still saved as Markdown, so earlier content, SCORM export and Katon AI Tutor are unchanged. Plain text boxes are taller. Katon AI Tutor now answers with a model through OpenRouter when the server has a key, and with the stand-in otherwise. | 26, 30.3, 41.3, 41.4 |
 | 22 Dec 2026 | **PowerPoint opens in the platform**: .pptx slides are drawn in the document viewer, one under another, like Word and Excel files, in the demo and on real data; teachers no longer save slides as PDF first. The old .ppt format is still refused. | 26 |
+| 22 Dec 2026 | **Vacation payments and refunds made safe**: no second Mobile Money prompt while the first can still be approved; a refused payment shows at once; a payment is applied once from wherever it is confirmed; second and late payments are refunded automatically; a granted refund goes back through the payment partner and the payment is marked refunded only once the money is back, with Try refund again and Paid back by hand for the coordinator; refund buttons follow the refunds permission; a student can finish an unpaid registration from My Vacation Classes, sees a waiting join code there, and can register again after a cancellation; "placed" means placed only after payment. | 8, 49.1.4, 49.1.4.3 |

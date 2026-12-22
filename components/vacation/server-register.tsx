@@ -18,6 +18,7 @@ import { Field } from "@/components/forms/field";
 import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
 import { PageLoading } from "@/components/api/load-state";
 import { EmptyState } from "@/components/common/empty-state";
+import { LinkButton } from "@/components/common/link-button";
 import { useServerVacationCountry } from "@/components/vacation/server-country";
 import { useCurrentUser } from "@/lib/session";
 import { signIn, signOut, useRememberMe } from "@/lib/api/identity";
@@ -75,6 +76,46 @@ function Register() {
 
   if (state.pending || state.error) return <div className="p-8"><PageLoading state={state} /></div>;
   if (!country || !page) return <EmptyState title="Registration isn't open right now" description="Check back before the next school vacation." className="m-8" />;
+
+  // A student has one registration per batch (spec section 49.1.4): an unpaid one is
+  // picked up at payment; a paid, refunded or group one can't be changed here.
+  const existing = reg ? undefined : (mine.data ?? []).find((r) => r.session_id === page.session.id && r.status !== "cancelled");
+  if (existing && (existing.status !== "awaiting_payment" || existing.bulk_order_id))
+    return (
+      <main className="mx-auto max-w-lg px-4 py-12">
+        <Card>
+          <CardHeader>
+            <CardTitle>{`You're already registered for ${page.session.name}`}</CardTitle>
+            <CardDescription>
+              {existing.status === "paid" ? "Your registration is paid. To change your subjects, ask the coordinator." : existing.status === "refunded" ? "Your registration for this batch was refunded." : "You were registered in a group. The person who registered the group pays for it."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <LinkButton href="/vacation/mine">My Vacation Classes</LinkButton>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  const resuming = !reg && existing ? existing : null;
+  if (resuming)
+    return (
+      <main className="mx-auto max-w-2xl px-4 py-8">
+        <h1 className="text-2xl font-bold sm:text-3xl">{`Finish paying — ${page.session.name}`}</h1>
+        <p className="mt-1 text-muted-foreground">
+          {resuming.class_name} · {resuming.bundle_name ?? resuming.subject_names.join(", ")}
+        </p>
+        <p className="mt-1 mb-6 text-sm text-muted-foreground">To change your choice, ask the coordinator to cancel this registration, then register again.</p>
+        <PaymentStep
+          page={page}
+          country={country}
+          reg={resuming}
+          onPaid={(paid) => {
+            setReg(paid);
+            setStep(4);
+          }}
+        />
+      </main>
+    );
 
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
   const alreadyPaid = new Set((mine.data ?? []).filter((r) => r.session_id === page.session.id && r.status === "paid").flatMap((r) => r.subject_ids));
@@ -542,12 +583,16 @@ function PaymentStep({ page, country, reg, onPaid }: { page: VacationCataloguePa
         return;
       }
       if (paid.payment_status && paid.payment_status !== "succeeded") {
-        for (let i = 0; i < 40 && paid.status !== "paid"; i++) {
+        for (let i = 0; i < 40 && paid.status !== "paid" && paid.latest_payment?.status !== "failed"; i++) {
           await new Promise((r) => setTimeout(r, 3000));
           paid = await getVacationRegistration(reg.id);
         }
         if (paid.status !== "paid") {
-          setErr(paid.payment_display || "Payment is waiting to be confirmed. Keep this page open, or come back after you approve it on your phone.");
+          setErr(
+            paid.latest_payment?.status === "failed"
+              ? "The payment wasn't approved. Check the number and try again, or choose another way to pay."
+              : paid.payment_display || "Payment is waiting to be confirmed. Keep this page open, or come back after you approve it on your phone. You can also finish it later from My Vacation Classes.",
+          );
           return;
         }
       }

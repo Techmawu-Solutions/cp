@@ -13,8 +13,9 @@ import { useCurrentUser } from "@/lib/session";
 import { ApiError } from "@/lib/api/client";
 import { requestVacationRefund, useMyVacationRegistrations } from "@/lib/api/vacation-public";
 import { useMyIncentives } from "@/lib/api/vacation-incentives";
-import { PAYMENT_LABEL, fmtMoney } from "@/lib/vacation";
+import { PAYMENT_LABEL, REFUND_REASON, REFUND_STATE, fmtMoney } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
+import { cn } from "@/lib/utils";
 import { fmtDateTime } from "@/lib/helpers";
 import type { PaymentMethod } from "@/lib/types";
 
@@ -82,11 +83,33 @@ export function ServerVacationMine() {
             <CardContent className="space-y-3 text-sm">
               <p>{r.subject_names.join(", ")}</p>
               {r.payment && <p className="text-muted-foreground">{PAYMENT_LABEL[r.payment.method as PaymentMethod]} · {r.payment.reference}</p>}
-              {r.join_code_waiting && (
-                <LinkButton href="/vacation/join" variant="outline" size="sm">
-                  Enter join code
-                </LinkButton>
+              {r.status === "awaiting_payment" && !r.bulk_order_id && (
+                <div className="space-y-2">
+                  {r.latest_payment?.status === "pending" && <p className="text-muted-foreground">A payment is waiting for your approval. If you approved it, it shows here once the payment partner confirms it.</p>}
+                  {r.latest_payment?.status === "failed" && <p className="text-destructive">Your last payment wasn&apos;t approved. Try again.</p>}
+                  <LinkButton href="/vacation/register" size="sm">
+                    Finish payment
+                  </LinkButton>
+                </div>
               )}
+              {r.status === "awaiting_payment" && r.bulk_order_id && <p className="text-muted-foreground">You were registered in a group. The person who registered the group pays for it.</p>}
+              {r.join_code_waiting && (
+                <div className="space-y-2">
+                  {r.join_code && (
+                    <p>
+                      Your join code: <span className="font-mono text-base font-semibold tracking-wider" data-no-translate>{r.join_code}</span>
+                    </p>
+                  )}
+                  <LinkButton href="/vacation/join" variant="outline" size="sm">
+                    Enter join code
+                  </LinkButton>
+                </div>
+              )}
+              {(r.refunds ?? []).map((f) => (
+                <p key={f.id} className={cn("text-muted-foreground", { "text-emerald-700 dark:text-emerald-400": f.status === "completed" })}>
+                  {REFUND_REASON[f.reason] ?? "Refund"} · {fmtMoney(f.amount_minor / 100, f.currency)} · {f.status === "failed" || f.status === "manual" ? "being arranged by the coordinator" : (REFUND_STATE[f.status] ?? f.status)}
+                </p>
+              ))}
               {r.status === "paid" && !r.refund_requested_at && (
                 <div className="space-y-2 border-t pt-3">
                   <Field label="Ask for a refund" hint="The coordinator decides. If it is granted, you leave the vacation class. Records stay.">

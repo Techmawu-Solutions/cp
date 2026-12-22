@@ -6490,6 +6490,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/refunds/{refund}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/refunds/{refund}/retry: send a refused refund to the payment partner again */
+        post: operations["vacationRegistration.retryRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/refunds/{refund}/paid-by-hand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/refunds/{refund}/paid-by-hand: the money went back outside the partner */
+        post: operations["vacationRegistration.settleRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspace": {
         parameters: {
             query?: never;
@@ -7953,6 +7987,14 @@ export interface components {
          */
         SetVacationCountryRequest: {
             enabled: boolean;
+        };
+        /**
+         * SettleRefundRequest
+         * @description POST vacation/refunds/{refund}/paid-by-hand
+         */
+        SettleRefundRequest: {
+            reference?: string | null;
+            note?: string | null;
         };
         /**
          * SetupBatchRequest
@@ -25001,6 +25043,77 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "vacationRegistration.retryRefund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refund: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            reason: string;
+                            status: string;
+                            amount_minor: number;
+                            currency: string;
+                            reference: string | null;
+                            note: string | null;
+                            created_at: string;
+                            settled_at: string | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationRegistration.settleRefund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refund: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SettleRefundRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            reason: string;
+                            status: string;
+                            amount_minor: number;
+                            currency: string;
+                            reference: string | null;
+                            note: string | null;
+                            created_at: string;
+                            settled_at: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "workspace.show": {

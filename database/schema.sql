@@ -2368,11 +2368,49 @@ CREATE TABLE payments (
   card_last4      CHAR(4) NULL,
   paid_at         DATETIME NULL,
   created_at      DATETIME NOT NULL,
+  -- When a succeeded payment was applied: the student placed, or (for a
+  -- duplicate or late payment) a refund recorded. Empty = still to apply, so
+  -- applying it again after a crash is safe (spec section 49.1.4).
+  settled_at      DATETIME NULL,
   KEY payments_registration_idx (registration_id),
   KEY payments_bulk_order_idx (bulk_order_id),
   CONSTRAINT payments_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id),
   CONSTRAINT payments_bulk_order   FOREIGN KEY (bulk_order_id)   REFERENCES vacation_bulk_orders (id),
   CONSTRAINT payments_one_target CHECK ((registration_id IS NULL) <> (bulk_order_id IS NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Money going back to a payer (spec section 49.1.4.3). A payment is marked
+-- 'refunded' only once its refunds are completed, never when one is granted.
+-- registration_id says whose place the refund is for; a group payment can
+-- have several, one per student.
+CREATE TABLE payment_refunds (
+  id                 BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  payment_id         BIGINT UNSIGNED NOT NULL,
+  registration_id    BIGINT UNSIGNED NULL,
+  amount_minor       BIGINT UNSIGNED NOT NULL,   -- in minor units of currency
+  currency           CHAR(3) NOT NULL,
+  -- granted = the coordinator granted the student's request;
+  -- duplicate = a second payment for a place that was already paid;
+  -- late = a payment confirmed after its registration was cancelled, started again or its batch closed.
+  reason             ENUM('granted','duplicate','late') NOT NULL,
+  -- processing = sent to the payment partner, waiting for its answer;
+  -- completed = the partner confirmed it, or a coordinator recorded paying it back by hand;
+  -- failed = the partner refused it (try again, or pay it back by hand);
+  -- manual = cash, or a partner with no refunds by API: pay it back by hand, then record it.
+  status             ENUM('processing','completed','failed','manual') NOT NULL,
+  provider_reference VARCHAR(80) NULL,
+  note               VARCHAR(300) NULL,
+  requested_by       BIGINT UNSIGNED NULL,
+  settled_by         BIGINT UNSIGNED NULL,
+  created_at         DATETIME NOT NULL,
+  settled_at         DATETIME NULL,
+  KEY payment_refunds_payment_idx (payment_id),
+  KEY payment_refunds_registration_idx (registration_id),
+  KEY payment_refunds_status_idx (status),
+  CONSTRAINT payment_refunds_payment      FOREIGN KEY (payment_id)      REFERENCES payments (id),
+  CONSTRAINT payment_refunds_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id),
+  CONSTRAINT payment_refunds_requester    FOREIGN KEY (requested_by)    REFERENCES users (id),
+  CONSTRAINT payment_refunds_settler      FOREIGN KEY (settled_by)      REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------

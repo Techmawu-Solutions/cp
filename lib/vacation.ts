@@ -29,6 +29,10 @@ import type { Country, Gender, ID, PaymentMethod, PlatformSettings, School, Scho
 
 const S = () => useStore.getState();
 
+/** Why money is going back, and how far it has got (spec section 49.1.4.3). */
+export const REFUND_REASON: Record<string, string> = { granted: "Refund", duplicate: "Refund of a second payment", late: "Refund of a late payment" };
+export const REFUND_STATE: Record<string, string> = { processing: "on its way", completed: "paid back", failed: "failed", manual: "to be paid back by hand" };
+
 export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   momo_mtn: "MTN Mobile Money",
   momo_telecel: "Telecel Cash",
