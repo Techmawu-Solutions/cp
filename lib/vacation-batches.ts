@@ -2,8 +2,9 @@
 
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/helpers";
-import { actualMinutes, attended } from "@/lib/live-reports";
+import { attended } from "@/lib/live-reports";
 import { vacationSchoolOfSession } from "@/lib/vacation";
+import { teacherPay } from "@/lib/vacation-pay";
 import type { DB } from "@/lib/data/seed";
 import type { AcademicSession, BatchCloseout, ID, SchoolClass, Subject, VacationBundle, VacationPrice } from "@/lib/types";
 
@@ -232,7 +233,7 @@ export function setupBatch(input: SetupInput): AcademicSession | null {
  * The batch record: one sheet per list, for the coordinator's files and for
  * paying teachers (classes held and hours taught).
  */
-export function batchRecord(db: DB, sessionId: ID) {
+export function batchRecord(db: DB, sessionId: ID, opts: { withPay?: boolean } = {}) {
   const name = (userId: ID) => db.users.find((u) => u.id === userId)?.name ?? "";
   const regs = db.vacationRegistrations.filter((r) => r.sessionId === sessionId);
   const lives = db.liveSessions.filter((l) => l.sessionId === sessionId);
@@ -259,20 +260,18 @@ export function batchRecord(db: DB, sessionId: ID) {
         avg == null ? "" : Math.round(avg),
       ];
     });
-  const teacherIds = [...new Set(db.teachingAssignments.filter((t) => t.sessionId === sessionId).map((t) => t.teacherId))];
-  const teachers = teacherIds.map((tid) => {
-    const t = db.teachers.find((x) => x.id === tid);
-    const mine = lives.filter((l) => l.teacherId === tid);
-    const held = mine.filter((l) => l.status === "ended");
-    const minutes = held.reduce((m, l) => m + (actualMinutes(l) ?? 0), 0);
-    const classes = db.teachingAssignments.filter((x) => x.sessionId === sessionId && x.teacherId === tid).map((x) => `${db.subjects.find((y) => y.id === x.subjectId)?.name} — ${db.classes.find((y) => y.id === x.classId)?.name}`);
-    return [t?.staffNumber ?? "", t ? `${t.title} ${t.firstName} ${t.lastName}` : "", classes.join("; "), mine.length, held.length, +(minutes / 60).toFixed(1)];
+  // Hours come from live classes held; pay columns only for those who may see pay (spec section 49.1.5).
+  const pay = teacherPay(db, sessionId);
+  const teachers = pay.teachers.map((t) => {
+    const row: (string | number)[] = [t.staffNumber, t.name, t.subjects.join("; "), lives.filter((l) => l.teacherId === t.id).length, t.classesHeld, t.hours];
+    if (opts.withPay) row.push(t.rate ?? "", t.owed, t.paid, t.balance);
+    return row;
   });
   const payments = regs.map((r) => [name(r.userId), r.status, r.amount, r.payment?.reference ?? "", r.payment?.method ?? "", r.payment?.paidAt ? new Date(r.payment.paidAt).toLocaleDateString("en-GB") : ""]);
   return {
     sheets: [
       { name: "Students", header: ["Student ID", "Name", "Index number", "Home school", "Class", "Subjects", "Paid (GHS)", "Live attendance %", "Minutes in live classes", "Average score %"], rows: students },
-      { name: "Teachers", header: ["Staff ID", "Teacher", "Subjects taught", "Live classes scheduled", "Live classes held", "Hours taught"], rows: teachers },
+      { name: "Teachers", header: ["Staff ID", "Teacher", "Subjects taught", "Live classes scheduled", "Live classes held", "Hours taught", ...(opts.withPay ? ["Hourly rate (GHS)", "Amount owed (GHS)", "Paid (GHS)", "Balance (GHS)"] : [])], rows: teachers },
       { name: "Payments", header: ["Student", "Status", "Amount (GHS)", "Reference", "Method", "Paid on"], rows: payments },
     ],
   };

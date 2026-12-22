@@ -15,7 +15,7 @@ import { StatusBadge, type Tone } from "@/components/common/status-badge";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
 import { ServerBatches } from "@/components/vacation/server-batches";
 import { usesApi } from "@/lib/api/mode";
-import { useScope } from "@/lib/session";
+import { useCurrentUser, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
 import { downloadBlob, fmtDate } from "@/lib/helpers";
@@ -48,6 +48,7 @@ function Batches() {
   const db = useStore();
   const setSession = useStore((s) => s.setSession);
   const now = useNow();
+  const withPay = !!useCurrentUser()?.can("vacation.pay");
   const [closing, setClosing] = useState<AcademicSession | null>(null);
   const [setup, setSetup] = useState<{ existing?: AcademicSession } | null>(null);
   const batches = db.academicSessions.filter((s) => s.schoolId === schoolId).sort((a, b) => b.startDate.localeCompare(a.startDate));
@@ -55,7 +56,7 @@ function Batches() {
 
   const download = async (b: AcademicSession) => {
     const { default: writeXlsxFile } = await import("write-excel-file/browser");
-    const record = batchRecord(db, b.id);
+    const record = batchRecord(db, b.id, { withPay });
     const blob = await writeXlsxFile(
       record.sheets.map((sh) => ({
         sheet: sh.name,

@@ -6560,6 +6560,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/batches/{batch}/teacher-pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/batches/{batch}/teacher-pay: hours each teacher held, their rate, what is owed and what was paid */
+        get: operations["vacationTeacherPay.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/batches/{batch}/teacher-pay/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT vacation/batches/{batch}/teacher-pay/rate: the batch's rate per hour of live class */
+        put: operations["vacationTeacherPay.rate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/batches/{batch}/teacher-pay/teachers/{teacher}/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT vacation/batches/{batch}/teacher-pay/teachers/{teacher}/rate: one teacher's own rate; null goes back to the batch's */
+        put: operations["vacationTeacherPay.teacherRate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/batches/{batch}/teacher-pay/teachers/{teacher}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/batches/{batch}/teacher-pay/teachers/{teacher}/payouts: record a payment made to the teacher */
+        post: operations["vacationTeacherPay.pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/teacher-payouts/{payout}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE vacation/teacher-payouts/{payout}: remove a payment recorded by mistake */
+        delete: operations["vacationTeacherPay.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/batches/{batch}/public-teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT vacation/batches/{batch}/public-teachers: list the batch's teachers on the public page, or not */
+        put: operations["vacationTeacherPay.publicTeachers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspace": {
         parameters: {
             query?: never;
@@ -7034,6 +7136,8 @@ export interface components {
             url: string | null;
             file: components["schemas"]["FileResource"] | null;
             duration_minutes: number | null;
+            /** @description An assignment, quiz or assessment item: the assessment it opens (cp spec section 26). */
+            assessment_id: string | null;
             published: boolean;
             available_from: string | null;
             created_at: string | null;
@@ -7385,6 +7489,8 @@ export interface components {
                 size_bytes: number;
             } | null;
             duration_minutes: number | null;
+            /** @description An assignment, quiz or assessment item: the assessment it opens (cp spec section 26). */
+            assessment_id: string | null;
             created_at: string | null;
             /** @description A SCORM package's edition and lessons; the player loads the rest (cp spec section 26.2). */
             scorm: {
@@ -7751,6 +7857,19 @@ export interface components {
             }[] | null;
         };
         /**
+         * RecordTeacherPayoutRequest
+         * @description POST a payment made to a vacation teacher (cp spec section 49.1.5).
+         */
+        RecordTeacherPayoutRequest: {
+            amount_minor: number;
+            /** @enum {string} */
+            method: "mobile_money" | "bank" | "cash" | "other";
+            reference?: string | null;
+            note?: string | null;
+            /** Format: date */
+            paid_on: string;
+        };
+        /**
          * RefundRequest
          * @description POST vacation/registrations/{registration}/refund-request
          */
@@ -7906,6 +8025,13 @@ export interface components {
             fee_minor: number;
             class_ids?: string[];
         };
+        /**
+         * SaveTeacherRateRequest
+         * @description PUT a vacation batch's or a teacher's hourly rate; null clears it (cp spec section 49.1.5).
+         */
+        SaveTeacherRateRequest: {
+            hourly_rate_minor: number | null;
+        };
         /** SchoolResource */
         SchoolResource: {
             id: string;
@@ -8058,6 +8184,13 @@ export interface components {
             copy_bundles?: boolean;
         };
         /**
+         * ShowVacationTeachersRequest
+         * @description PUT whether the public Vacation Classes page lists the batch's teachers (cp spec section 49.1.5).
+         */
+        ShowVacationTeachersRequest: {
+            show: boolean;
+        };
+        /**
          * StartRegistrationRequest
          * @description POST vacation/registrations (cp spec section 49.1.4).
          */
@@ -8107,7 +8240,7 @@ export interface components {
          */
         StoreContentItemRequest: {
             /** @enum {string} */
-            type: "text" | "video" | "document" | "link";
+            type: "text" | "video" | "document" | "link" | "assignment" | "quiz" | "assessment";
             title: string;
             description?: string | null;
             body?: string | null;
@@ -8122,6 +8255,8 @@ export interface components {
             learning_indicators: string[];
             /** @description SCORM packages only (cp spec section 26.2). */
             counts_in_gradebook?: boolean;
+            /** @description The course's own assignment, quiz or assessment the item places (cp spec section 26). */
+            assessment_id?: string | null;
         };
         /**
          * StoreFlipChartRequest
@@ -24054,6 +24189,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             session_id: string;
+                            show_teachers: boolean;
                             unmatched: number;
                             pairs: {
                                 class_id: string;
@@ -24612,6 +24748,14 @@ export interface operations {
                                 subject_ids: string[];
                                 active: boolean;
                                 featured: boolean;
+                            }[];
+                            teachers: {
+                                id: string;
+                                name: string;
+                                photo_url: string | null;
+                                avatar_color: string;
+                                specialization: string | null;
+                                subjects: string[];
                             }[];
                         };
                     };
@@ -25300,6 +25444,309 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationTeacherPay.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            session_id: string;
+                            currency: string;
+                            default_rate_minor: number | null;
+                            totals: {
+                                minutes: number;
+                                owed_minor: number;
+                                paid_minor: number;
+                                balance_minor: number;
+                            };
+                            teachers: {
+                                id: string;
+                                name: string;
+                                staff_number: string;
+                                subjects: string[];
+                                classes_held: number;
+                                minutes: number;
+                                hours: number;
+                                own_rate_minor: number | null;
+                                rate_minor: number | null;
+                                owed_minor: number;
+                                paid_minor: number;
+                                balance_minor: number;
+                                payouts: {
+                                    id: string;
+                                    amount_minor: number;
+                                    method: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    paid_on: string;
+                                    recorded_by: string | null;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "vacationTeacherPay.rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTeacherRateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            session_id: string;
+                            currency: string;
+                            default_rate_minor: number | null;
+                            totals: {
+                                minutes: number;
+                                owed_minor: number;
+                                paid_minor: number;
+                                balance_minor: number;
+                            };
+                            teachers: {
+                                id: string;
+                                name: string;
+                                staff_number: string;
+                                subjects: string[];
+                                classes_held: number;
+                                minutes: number;
+                                hours: number;
+                                own_rate_minor: number | null;
+                                rate_minor: number | null;
+                                owed_minor: number;
+                                paid_minor: number;
+                                balance_minor: number;
+                                payouts: {
+                                    id: string;
+                                    amount_minor: number;
+                                    method: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    paid_on: string;
+                                    recorded_by: string | null;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationTeacherPay.teacherRate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+                /** @description The teacher ID */
+                teacher: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTeacherRateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            session_id: string;
+                            currency: string;
+                            default_rate_minor: number | null;
+                            totals: {
+                                minutes: number;
+                                owed_minor: number;
+                                paid_minor: number;
+                                balance_minor: number;
+                            };
+                            teachers: {
+                                id: string;
+                                name: string;
+                                staff_number: string;
+                                subjects: string[];
+                                classes_held: number;
+                                minutes: number;
+                                hours: number;
+                                own_rate_minor: number | null;
+                                rate_minor: number | null;
+                                owed_minor: number;
+                                paid_minor: number;
+                                balance_minor: number;
+                                payouts: {
+                                    id: string;
+                                    amount_minor: number;
+                                    method: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    paid_on: string;
+                                    recorded_by: string | null;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationTeacherPay.pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+                /** @description The teacher ID */
+                teacher: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordTeacherPayoutRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            session_id: string;
+                            currency: string;
+                            default_rate_minor: number | null;
+                            totals: {
+                                minutes: number;
+                                owed_minor: number;
+                                paid_minor: number;
+                                balance_minor: number;
+                            };
+                            teachers: {
+                                id: string;
+                                name: string;
+                                staff_number: string;
+                                subjects: string[];
+                                classes_held: number;
+                                minutes: number;
+                                hours: number;
+                                own_rate_minor: number | null;
+                                rate_minor: number | null;
+                                owed_minor: number;
+                                paid_minor: number;
+                                balance_minor: number;
+                                payouts: {
+                                    id: string;
+                                    amount_minor: number;
+                                    method: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    paid_on: string;
+                                    recorded_by: string | null;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationTeacherPay.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "vacationTeacherPay.publicTeachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShowVacationTeachersRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            show_teachers: boolean;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };

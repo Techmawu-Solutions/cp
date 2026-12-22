@@ -141,6 +141,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ["teachers", "Link and match teachers"],
     ["incentives", "Manage incentives"],
     ["alerts", "Set guardian alerts"],
+    ["pay", "Set teacher pay and record payments"],
   ]),
   group("analytics", "Analytics", [
     ["school", "School analytics"],

@@ -1,17 +1,17 @@
 "use client";
 
 import { Suspense } from "react";
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronDown, CreditCard, GraduationCap, MonitorPlay, Star, UserPlus, Video } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, ChevronDown, CreditCard, GraduationCap, MonitorPlay, Star, UserPlus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { LinkButton } from "@/components/common/link-button";
-import { UserAvatar } from "@/components/common/user-avatar";
 import { EmptyState } from "@/components/common/empty-state";
 import { useStore } from "@/lib/store";
 import { PAYMENT_LABEL, paymentMethodsFor, quote, useVacationCatalogue, useVacationCountry } from "@/lib/vacation";
 import { VacationCountryPicker } from "@/components/vacation/country-picker";
 import { ServerVacationLanding } from "@/components/vacation/server-landing";
+import { VacationTeachers } from "@/components/vacation/vacation-teachers";
 import { API_MODE } from "@/lib/api/mode";
 import { fmtDateLong } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
@@ -202,29 +202,12 @@ function DemoVacationLanding() {
         </div>
       </section>
 
-      {/* Teachers */}
-      <section className="bg-muted/40 py-14">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 className="text-2xl font-bold">Your teachers</h2>
-          <p className="mt-1 text-muted-foreground">{`Experienced classroom teachers from schools across ${country.name}.`}</p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {v.teachers.map((t) => (
-              <Card key={t.id} size="sm">
-                <CardContent className="flex items-center gap-3">
-                  <UserAvatar name={`${t.firstName} ${t.lastName}`} color={db.users.find((u) => u.id === t.userId)?.avatarColor} />
-                  <div>
-                    <p className="font-medium">
-                      {t.title} {t.firstName} {t.lastName}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{t.specialization}</p>
-                  </div>
-                  <Video className="ml-auto size-4 text-primary" />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
+      <VacationTeachers
+        teachers={v.teachers.map((t) => {
+          const user = db.users.find((u) => u.id === t.userId);
+          return { id: t.id, name: `${t.title} ${t.firstName} ${t.lastName}`, photoUrl: user?.avatarUrl, color: user?.avatarColor ?? "#2563eb", specialization: t.specialization, subjects: t.subjects };
+        })}
+      />
 
       {/* FAQ */}
       <section id="faq" className="mx-auto max-w-3xl scroll-mt-16 px-4 py-14">

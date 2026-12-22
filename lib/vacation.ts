@@ -13,7 +13,7 @@ import { assignTeacher, enroll, requirePlatformWide } from "@/lib/actions";
 import { nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
 import { categoryOfLevel } from "@/lib/promotion";
-import type { Country, Gender, ID, PaymentMethod, PlatformSettings, School, SchoolType, Student, VacationRegistration } from "@/lib/types";
+import type { AcademicSession, Country, Gender, ID, PaymentMethod, PlatformSettings, School, SchoolType, Student, VacationRegistration } from "@/lib/types";
 
 /**
  * Vacation Classes (spec section 49.1): pricing, bundles, paid registration and
@@ -180,8 +180,18 @@ export function useVacationCatalogue(countryId: ID | undefined, preferSessionId?
     const priceOf = (subjectId: ID) => prices.find((p) => p.subjectId === subjectId)?.fee ?? 0;
     const subjectsFor = (classId: ID) => subjects.filter((x) => prices.some((p) => p.subjectId === x.id && (p.classIds.length === 0 || p.classIds.includes(classId))));
     const bundlesFor = (classId: ID) => bundles.filter((b) => b.classIds.length === 0 || b.classIds.includes(classId));
-    return { school, session, sessions, classes, subjects, prices, bundles, priceOf, subjectsFor, bundlesFor, money: moneyOf(school), teachers: db.teachers.filter((t) => t.schoolId === school?.id) };
+    const teachers = batchTeachers(db, school?.id, session);
+    return { school, session, sessions, classes, subjects, prices, bundles, priceOf, subjectsFor, bundlesFor, money: moneyOf(school), teachers };
   }, [db, countryId, preferSessionId]);
+}
+
+/** The batch's teachers for the public page (spec section 49.1.5), unless the coordinator hides them. No contact details are used. */
+export function batchTeachers(db: Pick<DB, "teachers" | "teachingAssignments" | "subjects">, schoolId: ID | undefined, session: AcademicSession | undefined) {
+  const assigned = !session || session.batch?.showTeachers === false ? [] : db.teachingAssignments.filter((a) => a.sessionId === session.id);
+  return db.teachers
+    .filter((t) => t.schoolId === schoolId && t.status === "active" && assigned.some((a) => a.teacherId === t.id))
+    .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName))
+    .map((t) => ({ ...t, subjects: [...new Set(assigned.filter((a) => a.teacherId === t.id).map((a) => db.subjects.find((x) => x.id === a.subjectId)?.name ?? ""))].filter(Boolean).sort() }));
 }
 
 export function quote(db: Pick<DB, "vacationBundles" | "vacationPrices">, pick: { bundleId?: ID; subjectIds: ID[] }) {

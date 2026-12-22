@@ -3430,6 +3430,11 @@ Refund buttons appear only for someone whose role has the **refunds** permission
 
 - Vacation teachers can be new teachers, or existing teachers from any school linked into the vacation workspace.
 - A **Teacher Matching** screen lists every subject × class with its enrolled students and assigned teacher, suggests teachers by specialisation and current load, supports manual assignment and **Auto-match**.
+- **Teachers on the public page.** The public Vacation Classes page has a **Meet your teachers** section: the open batch's matched teachers, each with name and title, photo (or initials), field and the subjects they teach there. Phone numbers and emails never appear. A switch on Teacher Matching, **Show teachers on the public page**, hides them for that batch (permission *Link and match teachers*); it is on by default.
+- **Teacher Pay.** Vacation teachers are paid for the hours of live class they hold. The coordinator sets the batch's **hourly rate**; a teacher can have their **own rate**, which wins. A class counts once it has ended: from its start to its end, or its planned length when the times are missing. Scheduled and cancelled classes count nothing. **Amount owed** = hours × rate, rounded to the nearest minor unit; with no rate it is zero and shows *No rate*.
+  - The Teacher Pay page shows hours taught, amount owed, paid and balance for the batch, then one row per teacher (classes held, hours, rate, owed, paid, balance) and an export.
+  - **Payments** are recorded by hand: amount, how (mobile money, bank transfer, cash, other), date (not in the future), reference and note. A payment recorded by mistake can be removed; the audit log keeps both. Pay is often settled after a batch closes, so rates and payments stay open on a closed batch while its teaching records stay read-only.
+  - Pay has its own permission, **Set teacher pay and record payments**. The batch record's Teachers sheet adds hourly rate, amount owed, paid and balance for people with it.
 
 ## 49.1.6 Vacation coordinator tools
 
@@ -3439,7 +3444,7 @@ Vacation Classes coordinators work in a **Vacation Classes portal**, separate fr
 - Bundles & pricing (subject fees, bundles, active/inactive)
 - Registrations & payments (filter, export, mark cash payment, receipt)
 - **Incentives**, such as free internet data: the coordinator adds an incentive for the batch (name, amount and unit, for example 2 GB). Every paid student is listed as waiting. When the data or other gift is given, the coordinator marks it issued and may record a bundle reference. A granted refund cancels a waiting award. Students see their own incentives on **My Vacation Classes**.
-- Teacher matching
+- Teacher matching, and **Teacher Pay** (Section 49.1.5)
 - Batches (Section 49.1.7)
 
 **The Vacation Classes Coordinator role.** Coordinators have a built-in role of their own, **Vacation Classes Coordinator** (school scope). It is given only in a Vacation Classes workspace, and a vacation workspace has no School Administrator: the Super Administrator adds its coordinators under Users, choosing the workspace. Country Administrators don't add them. Coordinators sign in with their email, because the workspace has no official code. Their role has a School Administrator's defaults inside the workspace (classes, subjects, courses, live classes, assessments, students, teachers) plus the **Vacation Classes** permission group, which only has an effect in a vacation workspace:
@@ -3454,6 +3459,7 @@ Vacation Classes coordinators work in a **Vacation Classes portal**, separate fr
 | Link and match teachers | Linking teachers from the country's schools and matching them to classes |
 | Manage incentives | Adding incentives and marking them issued |
 | Set guardian alerts | The guardian SMS alert settings |
+| Set teacher pay and record payments | Hourly rates, Teacher Pay and recording payments to teachers (Section 49.1.5) |
 
 Money is kept apart: the Super Administrator can make a role that runs batches but can't record cash or grant refunds. Coordinators get the payment notices and appear as the workspace's administrators in Messages. When this role arrived, a vacation workspace's School Administrators became its coordinators.
 
@@ -5001,3 +5007,4 @@ The prototype and this specification are updated together; each change to the pr
 | 22 Dec 2026 | **Vacation payments and refunds made safe**: no second Mobile Money prompt while the first can still be approved; a refused payment shows at once; a payment is applied once from wherever it is confirmed; second and late payments are refunded automatically; a granted refund goes back through the payment partner and the payment is marked refunded only once the money is back, with Try refund again and Paid back by hand for the coordinator; refund buttons follow the refunds permission; a student can finish an unpaid registration from My Vacation Classes, sees a waiting join code there, and can register again after a cancellation; "placed" means placed only after payment. | 8, 49.1.4, 49.1.4.3 |
 | 22 Dec 2026 | **Class and subject pictures**: a class or subject can have a cover picture (cut to 16:9 in the browser), shown in the school's lists, on the class page and on teachers' and students' cards. **Last active stays current**: a person's last active time now moves on through the day (every five minutes at most), not only at the first visit of the day. | 18, 19 |
 | 22 Dec 2026 | **Vacation Classes receipts redesigned**: one receipt document (status stamp, payer, payment, items, total, refunds, join code) after paying, on My Vacation Classes, in the coordinator's list and for groups; **Print receipt** now prints only the receipt (not the whole page), **Download PDF** saves it as an A4 PDF, and a group's sign-in slips print on their own. **Dropdowns** grow to fit long names (such as schools) and wrap what is still too long. | 49.1.4 |
+| 22 Dec 2026 | **Vacation teacher pay and teachers on the public page**: the coordinator sets a batch's hourly rate (or a teacher's own), sees what each teacher is owed from the hours of live class they held, and records payments, also after the batch closes, under a new pay permission. The batch record shows pay to those allowed. The public Vacation Classes page shows the batch's teachers (name, photo, subjects; no contact details) unless the coordinator switches it off. Demo and real data. | 49.1.5, 49.1.6 |

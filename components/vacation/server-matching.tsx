@@ -14,6 +14,7 @@ import { AppSelect } from "@/components/common/app-select";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { LinkButton } from "@/components/common/link-button";
 import { PageLoading } from "@/components/api/load-state";
+import { PublicTeachersSwitch } from "@/components/vacation/public-teachers-switch";
 import { useSessionEditable } from "@/components/academic/session-banner";
 import { ApiError } from "@/lib/api/client";
 import { useLinkableTeachers, useServerMatching } from "@/lib/api/vacation-matching";
@@ -24,7 +25,7 @@ import { loadState } from "@/lib/sources/load";
 export function ServerMatching() {
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
-  const { query, assign, autoMatch, link } = useServerMatching(schoolId, sessionId);
+  const { query, assign, autoMatch, link, showTeachers } = useServerMatching(schoolId, sessionId);
   const [linkOpen, setLinkOpen] = useState(false);
   const page = query.data;
   const ranking = useMemo(() => new Map((page?.ranking ?? []).map((row) => [row.subject_id, row.teachers])), [page]);
@@ -38,6 +39,7 @@ export function ServerMatching() {
         description="Every subject class with paid students needs a teacher. Suggestions rank teachers by specialisation, then by current load."
         breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Teacher Matching" }]}
       />
+      <PublicTeachersSwitch checked={page.show_teachers} onChange={showTeachers} />
       {editable && (
         <div className="mb-4 flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setLinkOpen(true)}>

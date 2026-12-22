@@ -8,6 +8,7 @@ import { LinkButton } from "@/components/common/link-button";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageLoading } from "@/components/api/load-state";
 import { ServerCountryPicker, useServerVacationCountry } from "@/components/vacation/server-country";
+import { VacationTeachers } from "@/components/vacation/vacation-teachers";
 import { useVacationCatalogue } from "@/lib/api/vacation-public";
 import { PAYMENT_LABEL, fmtMoney } from "@/lib/vacation";
 import { fmtDateLong } from "@/lib/helpers";
@@ -198,6 +199,8 @@ export function ServerVacationLanding() {
           </LinkButton>
         </div>
       </section>
+
+      <VacationTeachers teachers={(page.teachers ?? []).map((t) => ({ id: t.id, name: t.name, photoUrl: t.photo_url ?? undefined, color: t.avatar_color, specialization: t.specialization, subjects: t.subjects }))} />
 
       <section id="faq" className="mx-auto max-w-3xl scroll-mt-16 px-4 py-14">
         <h2 className="mb-6 text-2xl font-bold">Frequently asked questions</h2>

@@ -64,6 +64,8 @@ describe("which pages run on the server", () => {
     assert.ok(!pageOnServer("/school/vacation/incentives", schools));
     assert.ok(pageOnServer("/school/vacation/matching", school));
     assert.ok(!pageOnServer("/school/vacation/matching", schools));
+    assert.ok(pageOnServer("/school/vacation/teacher-pay", school));
+    assert.ok(!pageOnServer("/school/vacation/teacher-pay", schools));
     assert.ok(pageOnServer("/school/vacation", school));
     assert.ok(!pageOnServer("/school/vacation", schools));
     assert.ok(pageOnServer("/school/vacation/alerts", school));

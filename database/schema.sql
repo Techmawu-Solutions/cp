@@ -462,6 +462,11 @@ CREATE TABLE vacation_batches (
   teachers_deactivated  INT UNSIGNED NULL,
   reports_sent          BOOLEAN NOT NULL DEFAULT FALSE,
   invited_to_session_id BIGINT UNSIGNED NULL,
+  -- Teacher pay (Section 49.1.5): the batch's rate per hour of live class held,
+  -- unless a teacher has their own in vacation_teacher_rates.
+  teacher_hourly_rate_minor INT UNSIGNED NULL,
+  -- The public Vacation Classes page lists the batch's teachers (name, photo, subjects).
+  show_teachers         BOOLEAN NOT NULL DEFAULT TRUE,
   CONSTRAINT vacation_batches_session FOREIGN KEY (session_id)            REFERENCES academic_sessions (id) ON DELETE CASCADE,
   CONSTRAINT vacation_batches_closer  FOREIGN KEY (closed_by)             REFERENCES users (id),
   CONSTRAINT vacation_batches_invited FOREIGN KEY (invited_to_session_id) REFERENCES academic_sessions (id)
@@ -2355,6 +2360,45 @@ CREATE TABLE vacation_incentive_awards (
   CONSTRAINT vinca_issuer       FOREIGN KEY (issued_by)       REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- One teacher's own hourly rate for a vacation batch (spec section 49.1.5).
+-- Without one, the batch's teacher_hourly_rate_minor applies.
+CREATE TABLE vacation_teacher_rates (
+  id                 BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id          BIGINT UNSIGNED NOT NULL,
+  session_id         BIGINT UNSIGNED NOT NULL,
+  teacher_id         BIGINT UNSIGNED NOT NULL,
+  hourly_rate_minor  INT UNSIGNED NOT NULL,
+  updated_by         BIGINT UNSIGNED NULL,
+  created_at         DATETIME NOT NULL,
+  updated_at         DATETIME NULL,
+  UNIQUE KEY vtr_once (session_id, teacher_id),
+  CONSTRAINT vtr_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
+  CONSTRAINT vtr_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id) ON DELETE CASCADE,
+  CONSTRAINT vtr_teacher FOREIGN KEY (teacher_id) REFERENCES teachers (id) ON DELETE CASCADE,
+  CONSTRAINT vtr_editor  FOREIGN KEY (updated_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Money paid to a vacation teacher for a batch. What is owed comes from the
+-- hours of live classes they held times their rate; payments are recorded here.
+CREATE TABLE vacation_teacher_payouts (
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id     BIGINT UNSIGNED NOT NULL,
+  session_id    BIGINT UNSIGNED NOT NULL,
+  teacher_id    BIGINT UNSIGNED NOT NULL,
+  amount_minor  INT UNSIGNED NOT NULL,
+  method        ENUM('mobile_money','bank','cash','other') NOT NULL,
+  reference     VARCHAR(80) NULL,
+  note          VARCHAR(300) NULL,
+  paid_on       DATE NOT NULL,
+  recorded_by   BIGINT UNSIGNED NULL,
+  created_at    DATETIME NOT NULL,
+  KEY vtp_teacher_idx (session_id, teacher_id),
+  CONSTRAINT vtp_school   FOREIGN KEY (school_id)   REFERENCES schools (id),
+  CONSTRAINT vtp_session  FOREIGN KEY (session_id)  REFERENCES academic_sessions (id) ON DELETE CASCADE,
+  CONSTRAINT vtp_teacher  FOREIGN KEY (teacher_id)  REFERENCES teachers (id),
+  CONSTRAINT vtp_recorder FOREIGN KEY (recorded_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Mobile money or card payments. A registration can have failed attempts
 -- before the one that succeeds. A payment is for one registration or for a
 -- whole bulk order (spec section 49.1.4.1), never both.
@@ -2575,6 +2619,7 @@ INSERT INTO permissions (`key`, group_key, label) VALUES
   ('vacation.teachers', 'vacation', 'Link and match teachers'),
   ('vacation.incentives', 'vacation', 'Manage incentives'),
   ('vacation.alerts', 'vacation', 'Set guardian alerts'),
+  ('vacation.pay', 'vacation', 'Set teacher pay and record payments'),
   ('analytics.school', 'analytics', 'School analytics'),
   ('analytics.district', 'analytics', 'District analytics'),
   ('analytics.region', 'analytics', 'Regional analytics'),
@@ -2583,13 +2628,13 @@ INSERT INTO permissions (`key`, group_key, label) VALUES
 
 -- Each built-in role's default permissions (lib/permissions.ts DEFAULT_ROLE_PERMISSIONS).
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.delete', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'users.delete', 'users.import', 'students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'library.manage', 'class_materials.manage', 'scorm.upload', 'scorm.export', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'report_cards.manage', 'certificates.issue', 'announcements.manage', 'calendar.manage', 'vacation.view', 'vacation.batches', 'vacation.pricing', 'vacation.registrations', 'vacation.refunds', 'vacation.teachers', 'vacation.incentives', 'vacation.alerts', 'analytics.school', 'analytics.district', 'analytics.region', 'analytics.national', 'analytics.global')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.delete', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'users.delete', 'users.import', 'students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'library.manage', 'class_materials.manage', 'scorm.upload', 'scorm.export', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'report_cards.manage', 'certificates.issue', 'announcements.manage', 'calendar.manage', 'vacation.view', 'vacation.batches', 'vacation.pricing', 'vacation.registrations', 'vacation.refunds', 'vacation.teachers', 'vacation.incentives', 'vacation.alerts', 'vacation.pay', 'analytics.school', 'analytics.district', 'analytics.region', 'analytics.national', 'analytics.global')
   WHERE r.`key` = 'super_admin';
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school', 'class_materials.manage', 'report_cards.manage', 'certificates.issue', 'announcements.manage', 'calendar.manage')
   WHERE r.`key` = 'school_admin';
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school', 'class_materials.manage', 'report_cards.manage', 'certificates.issue', 'announcements.manage', 'calendar.manage', 'vacation.view', 'vacation.batches', 'vacation.pricing', 'vacation.registrations', 'vacation.refunds', 'vacation.teachers', 'vacation.incentives', 'vacation.alerts')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school', 'class_materials.manage', 'report_cards.manage', 'certificates.issue', 'announcements.manage', 'calendar.manage', 'vacation.view', 'vacation.batches', 'vacation.pricing', 'vacation.registrations', 'vacation.refunds', 'vacation.teachers', 'vacation.incentives', 'vacation.alerts', 'vacation.pay')
   WHERE r.`key` = 'vacation_coordinator';
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'analytics.national', 'analytics.region', 'analytics.district', 'analytics.school', 'class_materials.manage', 'grading.manage')

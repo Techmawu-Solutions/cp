@@ -15,6 +15,7 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { LinkButton } from "@/components/common/link-button";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
 import { ServerMatching } from "@/components/vacation/server-matching";
+import { PublicTeachersSwitch } from "@/components/vacation/public-teachers-switch";
 import { usesApi } from "@/lib/api/mode";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
@@ -49,6 +50,7 @@ function Matching() {
   }, [d]);
   const unmatched = rows.filter((r) => !r.teacherId).length;
   const load = (tid: string) => d.teachingAssignments.filter((t) => t.teacherId === tid).length;
+  const batchSession = db.academicSessions.find((s) => s.id === d.sessionId);
 
   return (
     <>
@@ -77,6 +79,13 @@ function Matching() {
           </>
         }
       />
+      {batchSession?.batch && (
+        <PublicTeachersSwitch
+          checked={batchSession.batch.showTeachers !== false}
+          disabled={batchSession.status === "closed"}
+          onChange={async (show) => useStore.getState().update("academicSessions", batchSession.id, { batch: { ...batchSession.batch!, showTeachers: show } })}
+        />
+      )}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
         <Card className="gap-0 p-0">
           <div className="overflow-x-auto">

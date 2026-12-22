@@ -210,6 +210,10 @@ export interface VacationBatch {
   registrationOpens?: string;
   registrationCloses?: string;
   closeout?: BatchCloseout;
+  /** Teacher pay (spec section 49.1.5): pay per hour of live class held, unless a teacher has their own rate. */
+  teacherHourlyRate?: number;
+  /** Whether the public Vacation Classes page lists the batch's teachers; unset = yes. */
+  showTeachers?: boolean;
 }
 
 export interface BatchCloseout {
@@ -1256,6 +1260,33 @@ export interface VacationIncentive {
   unit?: string;
   description?: string;
   active: boolean;
+  createdAt: string;
+}
+
+/** One teacher's own hourly rate for a vacation batch (spec section 49.1.5). */
+export interface VacationTeacherRate {
+  id: ID;
+  schoolId: ID;
+  sessionId: ID;
+  teacherId: ID;
+  hourlyRate: number;
+}
+
+export type TeacherPayMethod = "mobile_money" | "bank" | "cash" | "other";
+
+/** Money paid to a vacation teacher for a batch, recorded by hand. */
+export interface VacationTeacherPayout {
+  id: ID;
+  schoolId: ID;
+  sessionId: ID;
+  teacherId: ID;
+  amount: number;
+  method: TeacherPayMethod;
+  reference?: string;
+  note?: string;
+  /** YYYY-MM-DD */
+  paidOn: string;
+  recordedBy?: string;
   createdAt: string;
 }
 

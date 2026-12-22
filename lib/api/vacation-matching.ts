@@ -36,6 +36,8 @@ export type RankedTeacher = {
 
 export type MatchingScreen = {
   session_id: string;
+  /** Whether the public Vacation Classes page lists this batch's teachers. */
+  show_teachers: boolean;
   unmatched: number;
   pairs: MatchingPair[];
   teachers: MatchingTeacher[];
@@ -72,6 +74,10 @@ export function useServerMatching(schoolId: ID | null, sessionId: ID | null) {
     },
     link: async (userId: string) => {
       await unwrap(api.POST("/v1/vacation/teachers", { headers: scope(schoolId!, sessionId), body: { user_id: userId } }));
+      await refresh();
+    },
+    showTeachers: async (show: boolean) => {
+      await unwrap(api.PUT("/v1/vacation/batches/{batch}/public-teachers", { headers: scope(schoolId!, sessionId), params: { path: { batch: sessionId! } }, body: { show } }));
       await refresh();
     },
   };

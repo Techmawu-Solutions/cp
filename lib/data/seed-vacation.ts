@@ -262,6 +262,14 @@ export function seedVacation(db: DB, t: Time) {
   const augTeachers = new Set(db.teachingAssignments.filter((t) => t.sessionId === augId).map((t) => t.teacherId)).size;
   db.academicSessions.find((x) => x.id === augId)!.batch!.closeout = { closedAt: "2026-08-24T15:00:00.000Z", closedBy: admin.name, accessUntil: "2026-10-23T23:59:59.000Z", studentsCompleted: augRegs.length, unpaidCancelled: 1, teachersReleased: augTeachers, teachersDeactivated: 0, reportsSent: true, invitedTo: sessionId };
 
+  // Teacher pay (spec section 49.1.5): GHS 60 an hour in the current batch; the first live class has been part paid.
+  db.academicSessions.find((x) => x.id === sessionId)!.batch!.teacherHourlyRate = 60;
+  db.academicSessions.find((x) => x.id === augId)!.batch!.teacherHourlyRate = 50;
+  const firstHeld = db.liveSessions.find((l) => l.id === "live_vac_1");
+  if (firstHeld) {
+    db.vacationTeacherPayouts.push({ id: "vtp_demo_1", schoolId: sid, sessionId, teacherId: firstHeld.teacherId, amount: 30, method: "mobile_money", reference: "MTN-PAY-0001", paidOn: at(0, 9).slice(0, 10), recordedBy: admin.name, createdAt: at(0, 9) });
+  }
+
   // Demo incentive: free internet data for paid students in the current batch (spec section 49.1.6).
   db.vacationIncentives.push({ id: "vinc_data", schoolId: sid, sessionId, name: "Free internet data", kind: "data", quantity: 2, unit: "GB", active: true, createdAt: at(-5, 9) });
   db.vacationRegistrations.filter((x) => x.sessionId === sessionId && x.status === "paid").forEach((reg, i) => {

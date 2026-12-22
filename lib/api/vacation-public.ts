@@ -22,6 +22,8 @@ export type VacationCataloguePage = {
   subjects: { id: string; name: string; code: string; color: string | null }[];
   prices: { subject_id: string; fee_minor: number; class_ids: string[] }[];
   bundles: { id: string; name: string; description: string; price_minor: number; class_ids: string[]; subject_ids: string[]; active: boolean; featured: boolean }[];
+  /** The batch's teachers, unless the coordinator hides them (spec section 49.1.5). Older servers leave it out. */
+  teachers?: { id: string; name: string; photo_url: string | null; avatar_color: string; specialization: string | null; subjects: string[] }[];
 };
 export type VacationSchoolRow = { id: string; name: string; categories: string[] };
 export type VacationRegistrationRow = {
