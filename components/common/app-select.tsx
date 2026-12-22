@@ -35,6 +35,8 @@ export function AppSelect({
   "aria-label"?: string;
 }) {
   const groups = [...new Set(options.map((o) => o.group ?? ""))];
+  // A long name is cut short on the button; its whole text shows on hover and in the list.
+  const chosen = options.find((o) => o.value === value)?.label;
   return (
     <Select
       value={value ?? null}
@@ -42,7 +44,7 @@ export function AppSelect({
       items={options.map((o) => ({ value: o.value, label: o.label }))}
       disabled={disabled}
     >
-      <SelectTrigger id={id} size={size} className={cn("w-full min-w-0", className)} aria-label={ariaLabel}>
+      <SelectTrigger id={id} size={size} className={cn("w-full min-w-0", className)} aria-label={ariaLabel} title={chosen}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>

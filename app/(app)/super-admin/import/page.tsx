@@ -158,7 +158,7 @@ function SchoolSelect({ options, value, onChange }: { options: School[]; value?:
         <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected ? `${selected.name} · ${categoriesShort(selected.categories)}` : `Search ${options.length} schools…`}</span>
         <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
       </PopoverTrigger>
-      <PopoverContent className="w-(--anchor-width) min-w-72 p-0" align="start">
+      <PopoverContent className="w-max max-w-[min(32rem,var(--available-width))] min-w-[max(18rem,var(--anchor-width))] p-0" align="start">
         <Command>
           <CommandInput placeholder="School name or code…" />
           <CommandList>
@@ -173,7 +173,7 @@ function SchoolSelect({ options, value, onChange }: { options: School[]; value?:
                     setOpen(false);
                   }}
                 >
-                  <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                  <span className="min-w-0 flex-1 break-words">{o.name}</span>
                   <span className="text-xs text-muted-foreground">{categoriesShort(o.categories)}</span>
                   <Check className={cn("size-4", o.id === value ? "opacity-100" : "opacity-0")} />
                 </CommandItem>

@@ -40,7 +40,7 @@ export function WorkspaceMenuItems() {
               }}
             >
               {w.kind === "vacation" ? <Sun className="size-4 text-primary" /> : <SchoolLogo name={w.name} color={w.logoColor} src={w.logoUrl} size="sm" className="size-5 shrink-0 text-[9px] text-white!" />}
-              <span className="min-w-0 flex-1 truncate" title={name}>{name}</span>
+              <span className="min-w-0 flex-1 break-words" title={name}>{name}</span>
               {current && <Check className="size-4" />}
             </DropdownMenuItem>
           );

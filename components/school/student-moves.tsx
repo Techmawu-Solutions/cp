@@ -270,7 +270,7 @@ function SchoolSearch({ options, value, onChange }: { options: { id: string; nam
         <span className={cn("truncate", !label && "text-muted-foreground")}>{label ?? "Search for the new school…"}</span>
         <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
       </PopoverTrigger>
-      <PopoverContent className="w-(--anchor-width) min-w-72 p-0" align="start">
+      <PopoverContent className="w-max max-w-[min(32rem,var(--available-width))] min-w-[max(18rem,var(--anchor-width))] p-0" align="start">
         <Command>
           <CommandInput placeholder="School name or town…" />
           <CommandList>
@@ -280,7 +280,7 @@ function SchoolSearch({ options, value, onChange }: { options: { id: string; nam
                 <CommandItem key={o.id} value={`${o.name} ${o.district} ${o.id}`} onSelect={() => pick(o.id)}>
                   <Check className={cn("size-4", o.id === value ? "opacity-100" : "opacity-0")} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{o.name}</span>
+                    <span className="block break-words">{o.name}</span>
                     <span className="block text-xs text-muted-foreground">{o.district}</span>
                   </span>
                 </CommandItem>

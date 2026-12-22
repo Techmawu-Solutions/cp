@@ -42,7 +42,7 @@ export function SchoolPicker({ level, countryId, value, onChange }: { level?: Sc
         <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.name ?? (level ? `Search ${CATEGORY_SHORT[level]} schools…` : "Select your school level first")}</span>
         <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
       </PopoverTrigger>
-      <PopoverContent className="w-(--anchor-width) min-w-72 p-0" align="start">
+      <PopoverContent className="w-max max-w-[min(32rem,var(--available-width))] min-w-[max(18rem,var(--anchor-width))] p-0" align="start">
         <Command>
           <CommandInput placeholder="Type your school's name or town…" />
           <CommandList>
@@ -62,7 +62,7 @@ export function SchoolPicker({ level, countryId, value, onChange }: { level?: Sc
                 >
                   <Check className={cn("size-4", o.id === value ? "opacity-100" : "opacity-0")} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{o.name}</span>
+                    <span className="block break-words">{o.name}</span>
                     <span className="block text-xs text-muted-foreground">{o.district}</span>
                   </span>
                 </CommandItem>

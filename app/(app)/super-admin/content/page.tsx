@@ -207,7 +207,7 @@ function ServerSchoolPicker({ schools, value, onChange }: { schools: { id: strin
         <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.name ?? "Choose a school"}</span>
         <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
       </PopoverTrigger>
-      <PopoverContent className="w-(--anchor-width) p-0" align="start">
+      <PopoverContent className="w-max max-w-[min(32rem,var(--available-width))] min-w-[max(18rem,var(--anchor-width))] p-0" align="start">
         <Command>
           <CommandInput placeholder="Search schools…" />
           <CommandList>

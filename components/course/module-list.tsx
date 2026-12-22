@@ -322,7 +322,7 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
                                       .filter((x) => x.id !== m.id)
                                       .map((x) => (
                                         <DropdownMenuItem key={x.id} onClick={() => void placeItem(it.id, x.id, null).then((ok) => ok && toast.success(`Moved to ${x.title}`))}>
-                                          <span className="truncate">{x.title}</span>
+                                          <span className="min-w-0 break-words">{x.title}</span>
                                         </DropdownMenuItem>
                                       ))}
                                   </DropdownMenuSubContent>
