@@ -1,8 +1,8 @@
 /**
  * What kind of document a file is, from its name. The in-platform viewer
  * (components/media/document-viewer.tsx) shows each kind; uploads accept only
- * these (spec section 26). Slides (.pptx) are converted to PDF on upload in
- * production; the prototype asks for a PDF copy.
+ * these (spec section 26). Slides (.pptx) are drawn in the browser like Word
+ * and Excel files; the old .ppt format is not accepted.
  */
 export type DocumentKind = "pdf" | "docx" | "pptx" | "sheet" | "csv" | "image" | "text" | "unsupported";
 

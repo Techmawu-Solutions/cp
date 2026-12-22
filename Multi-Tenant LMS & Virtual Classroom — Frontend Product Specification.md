@@ -1756,7 +1756,7 @@ Teachers should be able to add:
 - PDF;
 - Word document (.docx);
 - Spreadsheet (.xlsx, .csv);
-- Slides (.pptx; to be converted to PDF when uploaded. For now, in the demo and on real data, the teacher saves the slides as a PDF and uploads that);
+- Slides (.pptx), shown slide by slide in the viewer like Word and Excel files, with no download and no other app. The old .ppt format isn't accepted: save it as .pptx or PDF;
 - Image;
 - Text file.
 
@@ -4978,3 +4978,4 @@ The prototype and this specification are updated together; each change to the pr
 | 21 Dec 2026 | **Class sizes set by the platform administrator**: Platform Settings → Class sizes holds the largest class capacity for schools (200 at first) and for Vacation Classes (1,000 at first), instead of a fixed 200. The class form and the server check the workspace's limit; a class above a lowered limit keeps its capacity. | 4, 18, 49.1.1 |
 | 22 Dec 2026 | **Vacation Classes Coordinator role and permissions**: a built-in role for running a country's Vacation Classes, given only in a vacation workspace (which no longer has a School Administrator), with a Vacation Classes permission group (view, batches, pricing, registrations and cash, refunds, teachers, incentives, guardian alerts). The coordinator tools check these permissions instead of the academic-session ones. Existing vacation School Administrators became coordinators. | 8, 49.1.6 |
 | 22 Dec 2026 | **Text formatting toolbar for teachers**: lesson text, section summaries, work instructions, announcements and forum posts are written in an editor with a word-processor toolbar (bold, italic, strikethrough, headings, lists, quotes, links, equations, undo and redo) and paste from Word; the text is still saved as Markdown, so earlier content, SCORM export and Katon AI Tutor are unchanged. Plain text boxes are taller. Katon AI Tutor now answers with a model through OpenRouter when the server has a key, and with the stand-in otherwise. | 26, 30.3, 41.3, 41.4 |
+| 22 Dec 2026 | **PowerPoint opens in the platform**: .pptx slides are drawn in the document viewer, one under another, like Word and Excel files, in the demo and on real data; teachers no longer save slides as PDF first. The old .ppt format is still refused. | 26 |

@@ -596,8 +596,8 @@ export function ContentDialog({
                     ? `Up to ${maxMb} MB. A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside.`
                     : "A SCORM 1.2 or SCORM 2004 package exported from Articulate, iSpring, Adobe Captivate, H5P or another authoring tool, with imsmanifest.xml inside."
                   : maxMb === null
-                    ? `Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), images and text. Save PowerPoint slides as a PDF first.${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`
-                    : `Up to ${maxMb} MB. Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), images and text. The platform labels it from the file (PDF, Slides, Word document…). PowerPoint files are turned into PDF when uploaded; in this demo, save slides as PDF first.${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`
+                    ? `Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), images and text.${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`
+                    : `Up to ${maxMb} MB. Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), images and text. The platform labels it from the file (PDF, Slides, Word document…).${value?.item?.fileName ? ` Current: ${value.item.fileName}` : ""}`
               }
               required
             >

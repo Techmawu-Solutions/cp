@@ -37,6 +37,7 @@
     "openapi-fetch": "^0.17.0",
     "papaparse": "^5.7.0",
     "pdfjs-dist": "^6.3.289",
+    "pptx-preview": "^1.0.7",
     "qrcode.react": "^4.2.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",

@@ -5452,5 +5452,9 @@
   "What students should do, what to bring, how it is marked": "O que os alunos devem fazer, o que devem trazer, como é avaliado",
   "Double-click to change the equation": "Faça duplo clique para alterar a equação",
   "Change equation": "Alterar equação",
-  "Insert equation": "Inserir equação"
+  "Insert equation": "Inserir equação",
+  "Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), images and text.{0}": "Abre no visualizador da plataforma: PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), imagens e texto.{0}",
+  "Up to {0} MB. Opens in the platform's viewer: PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), images and text. The platform labels it from the file (PDF, Slides, Word document…).{1}": "Até {0} MB. Abre no visualizador da plataforma: PDF, Word (.docx), Excel (.xlsx/.csv), PowerPoint (.pptx), imagens e texto. A plataforma identifica-o pelo ficheiro (PDF, Diapositivos, Documento Word…).{1}",
+  "This presentation couldn't be opened.{0}": "Não foi possível abrir esta apresentação.{0}",
+  " You can still download it.": " Ainda pode transferi-la."
 }

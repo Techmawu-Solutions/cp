@@ -23,7 +23,7 @@ import { fmtBytes } from "@/lib/helpers";
 export type SharedFile = NonNullable<Awaited<ReturnType<typeof listFiles>>>[number];
 const TOPIC = "files";
 /** What can be shared: documents and pictures, as in a chat. */
-const ACCEPT = ".pdf,.docx,.xlsx,.csv,.png,.jpg,.jpeg,.gif,.webp,.txt,.md";
+const ACCEPT = ".pdf,.docx,.xlsx,.pptx,.csv,.png,.jpg,.jpeg,.gif,.webp,.txt,.md";
 
 async function listFiles(schoolId: string, sessionId: string | null, liveId: string) {
   return (await unwrap(api.GET("/v1/live-classes/{live}/files", { headers: scope(schoolId, sessionId), params: { path: { live: liveId } } }))).data;

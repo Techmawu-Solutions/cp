@@ -65,7 +65,7 @@ export function DocumentViewer({ url, fileName, allowDownload, className, action
           </div>
           <div className="min-h-0 flex-1 overflow-auto">
             {kind === "docx" && <DocxView url={url} />}
-            {kind === "pptx" && <PptxView canDownload={!!allowDownload} />}
+            {kind === "pptx" && <PptxView key={url} url={url} canDownload={!!allowDownload} />}
             {(kind === "sheet" || kind === "csv") && <SheetView url={url} csv={kind === "csv"} />}
             {kind === "image" && (
               // eslint-disable-next-line @next/next/no-img-element -- user-uploaded file
@@ -283,9 +283,73 @@ function DocxView({ url }: { url: string }) {
   );
 }
 
-/** PowerPoint files are converted to PDF when uploaded in production; the prototype can't convert them in the browser. */
-function PptxView({ canDownload }: { canDownload: boolean }) {
-  return <Failed message={`Presentations open here once they're converted to PDF, which production does automatically on upload. In this demo, upload slides as a PDF (File → Save as PDF in PowerPoint).${canDownload ? " You can still download the original." : ""}`} />;
+/**
+ * PowerPoint slides drawn in the browser (pptx-preview), one under another,
+ * as Word and Excel files are: nothing to install and no download needed.
+ */
+function PptxView({ url, canDownload }: { url: string; canDownload: boolean }) {
+  const file = useFileBytes(url);
+  const body = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  // Kept per file, so a deck that failed doesn't block the next one opened in the same viewer.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const failed = file.error || failedUrl === url;
+
+  // Slides fill the width of the viewer, and are drawn again when it changes (full screen).
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    // Only a real change redraws: a scrollbar appearing as the slides draw would otherwise loop.
+    const measure = () => {
+      const next = Math.max(280, Math.floor(el.clientWidth - 32));
+      setWidth((w) => (Math.abs(next - w) > 48 ? next : w));
+    };
+    measure();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const watch = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(measure, 250);
+    });
+    watch.observe(el);
+    return () => {
+      clearTimeout(timer);
+      watch.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!file.data || !body.current || width === 0) return;
+    const el = body.current;
+    const host = document.createElement("div");
+    el.appendChild(host);
+    let viewer: { destroy: () => void } | null = null;
+    let live = true;
+    import("pptx-preview")
+      .then(({ init }) => {
+        if (!live) return;
+        const v = init(host, { width, height: Math.round((width * 9) / 16), mode: "list" });
+        viewer = v;
+        return v.preview(file.data!.slice(0)).then((deck) => {
+          // Some decks parse to nothing without an error; say so rather than show a blank page.
+          if (live && !(deck as { slides?: unknown[] } | undefined)?.slides?.length) setFailedUrl(url);
+        });
+      })
+      .catch(() => live && setFailedUrl(url));
+    return () => {
+      live = false;
+      viewer?.destroy();
+      host.remove();
+    };
+  }, [file.data, width, url]);
+
+  // The slide area stays mounted (only hidden), so its size watcher keeps working after a failure.
+  return (
+    <>
+      {failed && <Failed message={`This presentation couldn't be opened.${canDownload ? " You can still download it." : ""}`} />}
+      {!failed && !file.data && <Loading />}
+      <div ref={body} hidden={failed} className="pptx-host p-4 select-none [&_.pptx-preview-wrapper]:mx-auto [&_.pptx-preview-wrapper]:!h-auto [&_.pptx-preview-wrapper]:!bg-transparent" />
+    </>
+  );
 }
 
 function SheetView({ url, csv }: { url: string; csv: boolean }) {
