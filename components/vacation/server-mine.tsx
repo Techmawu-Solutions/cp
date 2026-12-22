@@ -11,7 +11,10 @@ import { PageLoading } from "@/components/api/load-state";
 import { LinkButton } from "@/components/common/link-button";
 import { useCurrentUser } from "@/lib/session";
 import { ApiError } from "@/lib/api/client";
-import { requestVacationRefund, useMyVacationRegistrations } from "@/lib/api/vacation-public";
+import { requestVacationRefund, useMyVacationRegistrations, type VacationRegistrationRow } from "@/lib/api/vacation-public";
+import { ReceiptActions } from "@/components/vacation/receipt";
+import { usePlatformInfo } from "@/lib/sources/platform";
+import { registrationReceipt } from "@/lib/vacation-receipt";
 import { useMyIncentives } from "@/lib/api/vacation-incentives";
 import { PAYMENT_LABEL, REFUND_REASON, REFUND_STATE, fmtMoney } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
@@ -82,7 +85,12 @@ export function ServerVacationMine() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <p>{r.subject_names.join(", ")}</p>
-              {r.payment && <p className="text-muted-foreground">{PAYMENT_LABEL[r.payment.method as PaymentMethod]} · {r.payment.reference}</p>}
+              {r.payment && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-muted-foreground">{PAYMENT_LABEL[r.payment.method as PaymentMethod]} · {r.payment.reference}</p>
+                  <MyReceipt reg={r} />
+                </div>
+              )}
               {r.status === "awaiting_payment" && !r.bulk_order_id && (
                 <div className="space-y-2">
                   {r.latest_payment?.status === "pending" && <p className="text-muted-foreground">A payment is waiting for your approval. If you approved it, it shows here once the payment partner confirms it.</p>}
@@ -142,4 +150,11 @@ export function ServerVacationMine() {
       })}
     </main>
   );
+}
+
+/** The receipt again, to print or save (spec section 49.1.4). */
+function MyReceipt({ reg }: { reg: VacationRegistrationRow }) {
+  const platform = usePlatformInfo();
+  const data = registrationReceipt(reg, (minor) => fmtMoney(minor / 100, reg.currency), { name: platform.name, supportEmail: platform.supportEmail });
+  return <ReceiptActions data={data} />;
 }

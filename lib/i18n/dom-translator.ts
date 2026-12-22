@@ -220,6 +220,11 @@ const listeners = new Set<() => void>();
 export const subscribeLanguage = (fn: () => void) => (listeners.add(fn), () => void listeners.delete(fn));
 export const languageVersion = () => version;
 
+/** A short text in the active language, for text drawn outside the page (a downloaded receipt); the English when there is none. */
+export function translateText(text: string): string {
+  return active ? translateString(text, active) : text;
+}
+
 /** The active language's version of a whole text, such as a Markdown lesson; the English when there is none. */
 export function translateDocument(text: string): string {
   if (!active || !text) return text;

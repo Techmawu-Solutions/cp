@@ -25,6 +25,9 @@ import { loadState } from "@/lib/sources/load";
 import { cn } from "@/lib/utils";
 import { fmtDateTime } from "@/lib/helpers";
 import type { PaymentMethod } from "@/lib/types";
+import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
+import { usePlatformInfo } from "@/lib/sources/platform";
+import { registrationReceipt } from "@/lib/vacation-receipt";
 
 const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiting payment"], cancelled: ["cancelled", "Cancelled"], refunded: ["archived", "Refunded"] } as const;
 
@@ -313,29 +316,12 @@ export function ServerRegistrations() {
         }}
       />
       <Dialog open={!!receipt} onOpenChange={(o) => !o && setReceipt(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Receipt {receipt?.payment?.reference}</DialogTitle>
             <DialogDescription>{receipt?.name}</DialogDescription>
           </DialogHeader>
-          {receipt?.payment && (
-            <dl className="space-y-2 text-sm">
-              {[
-                ["Amount", money(receipt.amount_minor)],
-                ["Method", PAYMENT_LABEL[receipt.payment.method as PaymentMethod]],
-                ["Paid", receipt.payment.paid_at ? fmtDateTime(receipt.payment.paid_at) : "—"],
-                ...(receipt.payment.phone ? [["Phone", receipt.payment.phone]] : []),
-                ...(receipt.payment.last4 ? [["Card", `•••• ${receipt.payment.last4}`]] : []),
-                ["Class", receipt.class_name ?? "—"],
-                ["Subjects", receipt.subject_names.join(", ")],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="text-right">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          {receipt && <ReceiptView reg={receipt} money={money} />}
         </DialogContent>
       </Dialog>
       <Dialog open={!!byHand} onOpenChange={(o) => !o && setByHand(null)}>
@@ -425,5 +411,17 @@ export function ServerRegistrations() {
         }}
       />
     </>
+  );
+}
+
+/** One registration's receipt, as the student got it, to print or save again. */
+function ReceiptView({ reg, money }: { reg: VacationRegistrationRow; money: (minor: number) => string }) {
+  const platform = usePlatformInfo();
+  const data = registrationReceipt(reg, money, { name: platform.name, supportEmail: platform.supportEmail });
+  return (
+    <div className="space-y-3">
+      <ReceiptDocument data={data} className="rounded-lg border p-4 sm:p-5" />
+      <ReceiptActions data={data} />
+    </div>
   );
 }

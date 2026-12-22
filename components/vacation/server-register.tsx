@@ -3,7 +3,9 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, GraduationCap, Loader2, LogIn, Printer, Smartphone, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, GraduationCap, Loader2, LogIn, Smartphone, UserPlus } from "lucide-react";
+import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
+import { registrationReceipt } from "@/lib/vacation-receipt";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -655,40 +657,30 @@ function PaymentStep({ page, country, reg, onPaid }: { page: VacationCataloguePa
 }
 
 function Receipt({ reg, money, onGo }: { reg: VacationRegistrationRow; money: (n: number) => string; onGo: () => void }) {
+  const platform = usePlatformInfo();
+  const data = registrationReceipt(reg, money, { name: platform.name, supportEmail: platform.supportEmail });
   return (
-    <Card className="print:shadow-none">
-      <CardContent className="space-y-5 py-4">
-        <div className="text-center">
-          <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
-          <h2 className="mt-2 text-2xl font-bold">You&apos;re registered!</h2>
-          <p className="text-muted-foreground">Payment received — welcome to Vacation Classes, {reg.name.split(" ")[0]}.</p>
-        </div>
-        <dl className="grid gap-2 rounded-lg border p-4 text-sm sm:grid-cols-2">
-          <Row label="Receipt no." value={reg.payment?.reference ?? "—"} />
-          <Row label="Amount paid" value={money(reg.amount_minor)} />
-          <Row label="Paid with" value={reg.payment ? PAYMENT_LABEL[reg.payment.method as PaymentMethod] : "—"} />
-          <Row label="Class" value={reg.class_name ?? (reg.join_code ? "Join with your personal code" : "—")} />
-          {reg.bundle_name && <Row label="Bundle" value={reg.bundle_name} />}
-          <Row label="Subjects" value={reg.subject_names.join(", ")} />
-          {reg.username && <Row label="Username" value={reg.username} />}
-        </dl>
-        {reg.join_code && (
-          <Alert>
-            <AlertDescription>
-              Your class is full, so you weren&apos;t placed automatically. Your personal join code is <strong data-no-translate>{reg.join_code}</strong>. Keep it: only you can use it, and only for this batch.
-            </AlertDescription>
-          </Alert>
-        )}
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button variant="outline" onClick={() => window.print()}>
-            <Printer /> Print receipt
-          </Button>
-          <Button onClick={onGo}>
-            {reg.join_code ? "Enter join code" : "Go to Vacation Classes"} <ArrowRight />
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="space-y-5">
+      <div className="text-center">
+        <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
+        <h2 className="mt-2 text-2xl font-bold">You&apos;re registered!</h2>
+        <p className="text-muted-foreground">Payment received — welcome to Vacation Classes, {reg.name.split(" ")[0]}.</p>
+      </div>
+      {reg.join_code && (
+        <Alert>
+          <AlertDescription>
+            Your class is full, so you weren&apos;t placed automatically. Your personal join code is <strong data-no-translate>{reg.join_code}</strong>. Keep it: only you can use it, and only for this batch.
+          </AlertDescription>
+        </Alert>
+      )}
+      <ReceiptDocument data={data} className="rounded-xl border shadow-xs" />
+      <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <ReceiptActions data={data} className="justify-center" />
+        <Button onClick={onGo}>
+          {reg.join_code ? "Enter join code" : "Go to Vacation Classes"} <ArrowRight />
+        </Button>
+      </div>
+    </div>
   );
 }
 

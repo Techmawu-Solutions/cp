@@ -5495,5 +5495,22 @@
   "Choose picture": "Elegir imagen",
   "Shown on the class's cards and lists. A wide picture works best.": "Se muestra en las tarjetas y listas de la clase. Una imagen ancha queda mejor.",
   "Shown on the subject's cards, and on its courses for teachers and students. A wide picture works best.": "Se muestra en las tarjetas de la asignatura y en sus cursos, para docentes y estudiantes. Una imagen ancha queda mejor.",
-  "That picture couldn't be read. Choose another one.": "No se pudo leer esa imagen. Elige otra."
+  "That picture couldn't be read. Choose another one.": "No se pudo leer esa imagen. Elige otra.",
+  "Billed to": "Facturado a",
+  "Download PDF": "Descargar PDF",
+  "No.": "N.º",
+  "Payment": "Pago",
+  "Questions about this payment?": "¿Preguntas sobre este pago?",
+  "Refunded": "Reembolsado",
+  "Thank you. Keep this receipt for your records.": "Gracias. Guarda este recibo para tus registros.",
+  "The receipt couldn't be saved. Print it and choose Save as PDF instead.": "No se pudo guardar el recibo. Imprímelo y elige Guardar como PDF.",
+  "{0} students registered in this group.": "{0} estudiantes inscritos en este grupo.",
+  "1 student registered in this group.": "1 estudiante inscrito en este grupo.",
+  "Vacation Classes — {0}": "Clases de Vacaciones — {0}",
+  "Your personal join code is {0}. Only you can use it, and only for this batch.": "Tu código de acceso personal es {0}. Solo tú puedes usarlo, y solo en esta edición.",
+  "Issued by": "Emitido por",
+  "Date paid": "Fecha de pago",
+  "Not paid yet": "Aún no pagado",
+  "Username:": "Nombre de usuario:",
+  "Card": "Tarjeta"
 }

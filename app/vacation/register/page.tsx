@@ -2,7 +2,10 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, GraduationCap, Loader2, LogIn, Printer, Smartphone, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, GraduationCap, Loader2, LogIn, Smartphone, UserPlus } from "lucide-react";
+import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
+import { demoReceipt } from "@/lib/vacation-receipt";
+import { usePlatformInfo } from "@/lib/sources/platform";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -498,36 +501,37 @@ function PaymentStep({ reg, onPaid }: { reg: VacationRegistration; onPaid: (r: V
 
 function Receipt({ reg, onGo }: { reg: VacationRegistration; onGo: () => void }) {
   const db = useStore();
+  const platform = usePlatformInfo();
   const fmtGhs = moneyOf(vacationSchoolOfSession(db, reg.sessionId));
   const user = db.users.find((u) => u.id === reg.userId);
-  const cls = db.classes.find((c) => c.id === reg.classId);
-  const bundle = db.vacationBundles.find((b) => b.id === reg.bundleId);
+  const data = demoReceipt({
+    reference: reg.payment?.reference,
+    status: reg.status,
+    name: user?.name ?? "",
+    username: user?.username,
+    homeSchool: reg.homeSchoolName,
+    payment: reg.payment,
+    className: db.classes.find((c) => c.id === reg.classId)?.name,
+    bundle: db.vacationBundles.find((b) => b.id === reg.bundleId)?.name,
+    subjects: reg.subjectIds.flatMap((id) => db.subjects.find((x) => x.id === id)?.name ?? []),
+    amount: fmtGhs(reg.amount),
+    platform: { name: platform.name, supportEmail: platform.supportEmail },
+  });
   return (
-    <Card className="print:shadow-none">
-      <CardContent className="space-y-5 py-4">
-        <div className="text-center">
-          <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
-          <h2 className="mt-2 text-2xl font-bold">You&apos;re registered!</h2>
-          <p className="text-muted-foreground">Payment received — welcome to Vacation Classes, {user?.name.split(" ")[0]}.</p>
-        </div>
-        <dl className="grid gap-2 rounded-lg border p-4 text-sm sm:grid-cols-2">
-          <Row label="Receipt no." value={reg.payment?.reference ?? "—"} />
-          <Row label="Amount paid" value={fmtGhs(reg.amount)} />
-          <Row label="Paid with" value={reg.payment ? PAYMENT_LABEL[reg.payment.method] : "—"} />
-          <Row label="Class" value={cls?.name ?? "—"} />
-          {bundle && <Row label="Bundle" value={bundle.name} />}
-          <Row label="Subjects" value={reg.subjectIds.map((id) => db.subjects.find((x) => x.id === id)?.name).join(", ")} />
-        </dl>
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button variant="outline" onClick={() => window.print()}>
-            <Printer /> Print receipt
-          </Button>
-          <Button onClick={onGo}>
-            Go to Vacation Classes <ArrowRight />
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="space-y-5">
+      <div className="text-center">
+        <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
+        <h2 className="mt-2 text-2xl font-bold">You&apos;re registered!</h2>
+        <p className="text-muted-foreground">Payment received — welcome to Vacation Classes, {user?.name.split(" ")[0]}.</p>
+      </div>
+      <ReceiptDocument data={data} className="rounded-xl border shadow-xs" />
+      <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <ReceiptActions data={data} className="justify-center" />
+        <Button onClick={onGo}>
+          Go to Vacation Classes <ArrowRight />
+        </Button>
+      </div>
+    </div>
   );
 }
 

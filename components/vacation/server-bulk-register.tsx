@@ -25,6 +25,10 @@ import { loadState } from "@/lib/sources/load";
 import { cn } from "@/lib/utils";
 import type { Country, PaymentMethod } from "@/lib/types";
 import { countryById } from "@/lib/data/geography";
+import { ReceiptActions } from "@/components/vacation/receipt";
+import { usePrintOnly } from "@/components/print/print-only";
+import { usePlatformInfo } from "@/lib/sources/platform";
+import { groupReceipt } from "@/lib/vacation-receipt";
 
 const PUBLIC_COLUMNS = ["username", "first_name", "middle_name", "last_name", "gender", "date_of_birth", "email", "phone", "home_school_type", "home_school", "guardian_name", "guardian_phone", "class", "bundle", "subjects"];
 const SCHOOL_COLUMNS = ["username", "class", "bundle", "subjects"];
@@ -236,6 +240,9 @@ export function ServerBulkReceipt({ id, startPay = false }: { id: string; startP
 
 function Receipt({ order, page, country, startPay, onChange }: { order: VacationBulkOrderRow; page: VacationCataloguePage | null; country: Country | undefined; startPay: boolean; onChange: () => void }) {
   const money = (minor: number) => fmtMoney(minor / 100, order.currency);
+  const platform = usePlatformInfo();
+  const receipt = groupReceipt(order, money, { name: platform.name, supportEmail: platform.supportEmail });
+  const [slipsPortal, printOnly] = usePrintOnly();
   const [paying, setPaying] = useState(startPay && order.status === "awaiting_payment");
   const methods = page?.payment_methods ?? [];
   const [method, setMethod] = useState<PaymentMethod>(methods[0] ?? "card");
@@ -321,15 +328,13 @@ function Receipt({ order, page, country, startPay, onChange }: { order: Vacation
             </table>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => window.print()}>
-              <Printer /> Print receipt
-            </Button>
+            <ReceiptActions data={receipt} />
             <Button variant="outline" onClick={() => exportCsv("vacation-group-receipt", ["Student", "Username", "Class", "Selection", "Amount", "Status"], order.students.map((s) => [s.name, s.username, s.class_name, s.bundle_name ?? s.subject_names.join(", "), s.amount_minor / 100, s.status]))}>
               <Download /> Spreadsheet
             </Button>
             {order.status === "paid" && order.slips.length > 0 && (
               <>
-                <Button variant="outline" onClick={() => window.print()}>
+                <Button variant="outline" onClick={() => printOnly(<SlipSheet order={order} />)}>
                   <Printer /> Print sign-in slips
                 </Button>
                 <Button variant="outline" onClick={() => exportCsv("vacation-group-slips", ["Name", "Username", "Code", "Class"], order.slips.map((s) => [s.name, s.username, s.code, s.class]))}>
@@ -368,16 +373,12 @@ function Receipt({ order, page, country, startPay, onChange }: { order: Vacation
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
             {order.slips.map((s) => (
-              <div key={s.username} className="rounded-lg border p-3 text-sm">
-                <p className="font-medium" data-no-translate>{s.name}</p>
-                <p data-no-translate>{s.username}</p>
-                <p className="text-lg font-bold tracking-widest" data-no-translate>{s.code}</p>
-                <p className="text-muted-foreground">{s.class}</p>
-              </div>
+              <SlipCard key={s.username} slip={s} />
             ))}
           </CardContent>
         </Card>
       )}
+      {slipsPortal}
 
       {paying && page && country && (
         <Card>
@@ -437,4 +438,32 @@ async function downloadTemplate(page: VacationCataloguePage, school: boolean) {
     { sheet: "Codes", data: codes.map((r, i) => r.map((c) => (i === 0 ? { value: c, fontWeight: "bold" as const } : { value: c }))) },
   ]).toBlob();
   downloadBlob(blob, school ? "vacation-school-group.xlsx" : "vacation-group.xlsx");
+}
+
+type Slip = VacationBulkOrderRow["slips"][number];
+
+function SlipCard({ slip }: { slip: Slip }) {
+  return (
+    <div className="rounded-lg border p-3 text-sm break-inside-avoid">
+      <p className="font-medium" data-no-translate>{slip.name}</p>
+      <p data-no-translate>{slip.username}</p>
+      <p className="text-lg font-bold tracking-widest" data-no-translate>{slip.code}</p>
+      <p className="text-muted-foreground">{slip.class}</p>
+    </div>
+  );
+}
+
+/** The group's sign-in slips on their own, two to a row, for cutting out. */
+function SlipSheet({ order }: { order: VacationBulkOrderRow }) {
+  return (
+    <div className="space-y-3 text-slate-900">
+      <p className="text-sm font-semibold" data-no-translate>{order.payer_name}</p>
+      <p className="text-xs">Each new student uses this username and one-time code to choose a password.</p>
+      <div className="grid grid-cols-2 gap-3">
+        {order.slips.map((s) => (
+          <SlipCard key={s.username} slip={s} />
+        ))}
+      </div>
+    </div>
+  );
 }

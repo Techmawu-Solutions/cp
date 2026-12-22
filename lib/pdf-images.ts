@@ -1,10 +1,11 @@
 /**
- * A PDF with one image per page (spec section 32: download a flip chart). Pages are
- * JPEG data URLs, each placed full-page on a landscape page of the same
- * shape. Written by hand — a handful of PDF objects — so no PDF library is
- * needed.
+ * A PDF with one image per page (spec section 32: download a flip chart;
+ * section 49.1.4: a Vacation Classes receipt). Pages are JPEG data URLs, each
+ * placed full-page on a page of the same shape, `pageWidth` points across
+ * (A4 landscape by default; 595 is A4 portrait). Written by hand — a handful
+ * of PDF objects — so no PDF library is needed.
  */
-export function imagesToPdf(pages: { jpeg: string; width: number; height: number }[]): Blob {
+export function imagesToPdf(pages: { jpeg: string; width: number; height: number }[], pageWidth = 842): Blob {
   const enc = new TextEncoder();
   const chunks: Uint8Array[] = [];
   const offsets: number[] = [];
@@ -23,7 +24,7 @@ export function imagesToPdf(pages: { jpeg: string; width: number; height: number
 
   push("%PDF-1.4\n%âãÏÓ\n");
   // Objects: 1 catalog, 2 page tree, then per page: page, content stream, image.
-  const pageW = 842; // A4 landscape width in points; height follows each image's shape
+  const pageW = pageWidth; // in points; the height follows each image's shape
   const kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
   obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
   obj(2, () => push(`<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`));

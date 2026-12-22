@@ -21,6 +21,9 @@ import { fmtDateTime } from "@/lib/helpers";
 import type { VacationRegistration } from "@/lib/types";
 import { usesApi } from "@/lib/api/mode";
 import { ServerRegistrations } from "@/components/vacation/server-registrations";
+import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
+import { usePlatformInfo } from "@/lib/sources/platform";
+import { demoReceipt } from "@/lib/vacation-receipt";
 
 const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiting payment"], cancelled: ["cancelled", "Cancelled"], refunded: ["archived", "Refunded"] } as const;
 
@@ -44,6 +47,21 @@ function Registrations() {
   const [cash, setCash] = useState<VacationRegistration | null>(null);
   const [cancel, setCancel] = useState<VacationRegistration | null>(null);
   const name = (r: VacationRegistration) => users.find((u) => u.id === r.userId)?.name ?? "—";
+  const platform = usePlatformInfo();
+  const receiptData = (r: VacationRegistration) =>
+    demoReceipt({
+      reference: r.payment?.reference,
+      status: r.status,
+      name: name(r),
+      username: users.find((u) => u.id === r.userId)?.username,
+      homeSchool: r.homeSchoolName,
+      payment: r.payment,
+      className: d.byId.class.get(r.classId)?.name,
+      bundle: bundles.find((b) => b.id === r.bundleId)?.name,
+      subjects: r.subjectIds.flatMap((id) => d.byId.subject.get(id)?.name ?? []),
+      amount: money(r.amount),
+      platform: { name: platform.name, supportEmail: platform.supportEmail },
+    });
   const pick = (r: VacationRegistration) => (r.bundleId ? bundles.find((b) => b.id === r.bundleId)?.name ?? "Bundle" : `${r.subjectIds.length} subjects`);
 
   return (
@@ -110,28 +128,16 @@ function Registrations() {
         ]}
       />
       <Dialog open={!!receipt} onOpenChange={(o) => !o && setReceipt(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Receipt {receipt?.payment?.reference}</DialogTitle>
             <DialogDescription>{receipt && name(receipt)}</DialogDescription>
           </DialogHeader>
-          {receipt?.payment && (
-            <dl className="space-y-2 text-sm">
-              {[
-                ["Amount", money(receipt.amount)],
-                ["Method", PAYMENT_LABEL[receipt.payment.method]],
-                ["Paid", fmtDateTime(receipt.payment.paidAt)],
-                ...(receipt.payment.phone ? [["Phone", receipt.payment.phone]] : []),
-                ...(receipt.payment.last4 ? [["Card", `•••• ${receipt.payment.last4}`]] : []),
-                ["Class", d.byId.class.get(receipt.classId)?.name ?? ""],
-                ["Subjects", receipt.subjectIds.map((id) => d.byId.subject.get(id)?.name).join(", ")],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="text-right">{v}</dd>
-                </div>
-              ))}
-            </dl>
+          {receipt && (
+            <div className="space-y-3">
+              <ReceiptDocument data={receiptData(receipt)} className="rounded-lg border p-4 sm:p-5" />
+              <ReceiptActions data={receiptData(receipt)} />
+            </div>
           )}
         </DialogContent>
       </Dialog>
