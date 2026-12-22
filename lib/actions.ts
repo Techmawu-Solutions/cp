@@ -53,6 +53,7 @@ import { countryScopeOf, OutsideCountryError } from "@/lib/country-scope";
 import { parentAccessDefault } from "@/lib/school-meta";
 import { schemeProblem, tidyScheme, type GradingScheme } from "@/lib/grading";
 import { tutorEngine } from "@/lib/tutor";
+import { isAssessmentItem } from "@/lib/assessment-items";
 import type { TutorConfidence, TutorContext, TutorGoal, TutorStyle, TutorTurn } from "@/lib/tutor/types";
 
 /**
@@ -1113,6 +1114,8 @@ export function submitAssessment(assessment: Assessment, studentId: ID, answers:
   };
   s.removeWhere("submissions", (x) => x.assessmentId === assessment.id && x.studentId === studentId);
   s.insert("submissions", sub);
+  // Handing it in completes its item in the course (spec section 26).
+  for (const c of s.contents) if (isAssessmentItem(c) && c.refId === assessment.id) s.completeContent(studentId, c.id);
   return sub;
 }
 

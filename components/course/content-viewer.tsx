@@ -2,7 +2,7 @@
 
 import { ScormPlayer } from "@/components/course/scorm-player";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CheckCircle2, Download, FileWarning } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Download, ExternalLink, FileWarning } from "lucide-react";
 import { DocumentViewer } from "@/components/media/document-viewer";
 import { useCanDownloadRecording } from "@/lib/recording-access";
 import { useCurrentUser, useTenant } from "@/lib/session";
@@ -13,6 +13,7 @@ import { LinkButton } from "@/components/common/link-button";
 import { VideoPlayer } from "@/components/media/video-player";
 import { ResourceViewer } from "@/components/course/resource-viewer";
 import { contentMeta } from "@/components/course/content-meta";
+import { OPEN_COPY, assessmentHref, isAssessmentItem, isAssessmentItemType } from "@/lib/assessment-items";
 import { InteractiveVideoPlayer } from "@/components/interactive-video/interactive-video-player";
 import { useLessonVideo } from "@/components/interactive-video/use-lesson-video";
 import { useUploadUrl } from "@/lib/file-registry";
@@ -75,6 +76,8 @@ export function ContentViewer({
   // A video with published questions plays in the interactive player (spec section 26.3).
   const { video: interactive, pending: videoPending } = useLessonVideo(item, learnerId);
   const answersCount = !!interactive || !!questions;
+  // An assignment, quiz or assessment opens on its own page, and completes when the work is handed in (spec section 26).
+  const assessment = isAssessmentItem(item);
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -126,6 +129,19 @@ export function ContentViewer({
 
       {item.type === "scorm" && item.scorm && <ScormPlayer item={item} />}
 
+      {assessment && (
+        <Card>
+          <CardContent className="flex flex-col items-start gap-3 py-5">
+            <p className="text-sm text-muted-foreground">
+              {me?.portal === "student" ? "Open it to see the questions and hand in your work. This item is complete once you've handed it in." : "Students open it from here once it's published. Its questions, submissions and marks are on its own page."}
+            </p>
+            <LinkButton href={assessmentHref(me?.portal, item.refId!)}>
+              <ExternalLink /> {isAssessmentItemType(item.type) && OPEN_COPY[item.type].label}
+            </LinkButton>
+          </CardContent>
+        </Card>
+      )}
+
       {item.type === "document" &&
         (fileUrl ? (
           <DocumentViewer url={fileUrl} fileName={item.fileName ?? item.title} allowDownload={canDownloadDocs} />
@@ -159,6 +175,8 @@ export function ContentViewer({
           ) : item.type === "scorm" ? (
             // SCORM lessons complete from the package's own reporting (spec section 26.2).
             <span className="text-xs text-muted-foreground">Completes when you finish the package</span>
+          ) : assessment ? (
+            <span className="text-xs text-muted-foreground">Completes when you hand in the work</span>
           ) : answersCount ? (
             <span className="text-xs text-muted-foreground">Completes when you&apos;ve watched the video and answered its required questions</span>
           ) : (
@@ -167,7 +185,7 @@ export function ContentViewer({
             </Button>
           ))}
         {next && (
-          <Link href={hrefFor(next)} onClick={() => onComplete && !completed && item.type !== "video" && item.type !== "scorm" && onComplete()} className="inline-flex max-w-[45%] items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/85">
+          <Link href={hrefFor(next)} onClick={() => onComplete && !completed && item.type !== "video" && item.type !== "scorm" && !assessment && onComplete()} className="inline-flex max-w-[45%] items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/85">
             <span className="truncate">{next.title}</span> <ArrowRight className="size-4 shrink-0" />
           </Link>
         )}

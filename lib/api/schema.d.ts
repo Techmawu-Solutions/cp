@@ -7138,6 +7138,8 @@ export interface components {
             duration_minutes: number | null;
             /** @description An assignment, quiz or assessment item: the assessment it opens (cp spec section 26). */
             assessment_id: string | null;
+            /** @enum {string|null} */
+            assessment_status: "draft" | "published" | "closed" | null;
             published: boolean;
             available_from: string | null;
             created_at: string | null;

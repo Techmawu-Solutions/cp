@@ -29,6 +29,7 @@ export const toLearnItem = (courseId: ID, i: ApiLearnItem | ApiLearnMaterial, or
   fileName: i.file?.name,
   fileSize: i.file?.size_bytes,
   durationMinutes: i.duration_minutes ?? undefined,
+  refId: "assessment_id" in i ? (i.assessment_id ?? undefined) : undefined,
   order,
   published: true,
   // A package's lessons come with the player (lib/sources/scorm.ts).

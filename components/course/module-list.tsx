@@ -3,6 +3,7 @@
 import { OUTCOME_LABEL, fromLines, isLesson, outcomeStatus, toLines } from "@/lib/outcomes";
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronsDownUp, ChevronsUpDown, Eye, EyeOff, FolderInput, GripVertical, ListVideo, MoreHorizontal, Pencil, Plus, Target, Trash2 } from "lucide-react";
 import { parseVideoUrl } from "@/lib/interactive-video/engine";
 import { toast } from "sonner";
@@ -24,6 +25,9 @@ import { CONTENT_META, contentMeta } from "@/components/course/content-meta";
 import { PageLoading } from "@/components/api/load-state";
 import { DOCUMENT_ACCEPT, documentKind } from "@/lib/document-kind";
 import { ApiError } from "@/lib/api/client";
+import { LinkButton } from "@/components/common/link-button";
+import { ASSESSMENT_ITEM_TYPES, CHOOSE_COPY, DRAFT_COPY, CREATE_COPY, LOADING_COPY, NONE_LEFT_COPY, WHICH_COPY, builderTypeFor, isAssessmentItem, isAssessmentItemType, itemTypeFor, type AssessmentItemType } from "@/lib/assessment-items";
+import { useAssessmentList } from "@/lib/sources/assessments";
 import { useCurrentUser } from "@/lib/session";
 import { fmtBytes, fmtDateTime, sectionTerm } from "@/lib/helpers";
 import { isLive, publishState } from "@/lib/publishing";
@@ -34,7 +38,7 @@ import { PublishControl, VisibilityField, type Visibility } from "@/components/c
 import type { ContentItem, ContentType, Course, CourseModule, SectionLabel } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const ADDABLE: ContentType[] = ["text", "video", "document", "link"];
+const ADDABLE: ContentType[] = ["text", "video", "document", "link", ...ASSESSMENT_ITEM_TYPES];
 const SECTION_LABELS: SectionLabel[] = ["Section", "Module", "Topic", "Week", "Unit"];
 
 /**
@@ -277,6 +281,11 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
                           </p>
                         </Link>
                         {isLesson(it) && <OutcomeMarker item={it} />}
+                        {src.assessmentDraft(it) && (
+                          <span className="hidden shrink-0 items-center gap-1 rounded-full border border-amber-500/40 px-2 py-0.5 text-[11px] text-amber-700 sm:inline-flex dark:text-amber-400" title="Students see it once you publish it from its own page">
+                            <EyeOff className="size-3" /> {DRAFT_COPY[it.type as AssessmentItemType].label}
+                          </span>
+                        )}
                         <PublishControl value={it} readOnly={!can.publish} onChange={(v) => setItemVisibility(it, v)} compactOnMobile />
                         {(can.editItem || can.publish || can.deleteItem) && (
                           <DropdownMenu>
@@ -486,6 +495,7 @@ export function ContentDialog({
   const [graded, setGraded] = useState(true);
   const [outcomes, setOutcomes] = useState("");
   const [indicators, setIndicators] = useState("");
+  const [assessmentId, setAssessmentId] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
   const key = value ? value.item?.id ?? `new-${value.moduleId}` : null;
@@ -504,12 +514,17 @@ export function ContentDialog({
     setGraded(it ? (it.scorm?.countsInGradebook ?? !!it.refId) : true);
     setOutcomes(toLines(it?.learningOutcomes));
     setIndicators(toLines(it?.learningIndicators));
+    setAssessmentId("");
     setErr(null);
   }
   const needsUrl = type === "video" || type === "link";
   const needsFile = type === "document" || type === "scorm";
+  const placing = isAssessmentItemType(type);
+  // Each assessment goes in the course once (spec section 26).
+  const placed = new Set(sections.flatMap((m) => src.items(m.id)).filter(isAssessmentItem).map((i) => i.refId!));
 
   const save = async () => {
+    if (placing && !value?.item && !assessmentId) return setErr(CHOOSE_COPY[type].label);
     if (title.trim().length < 2) return setErr("Enter a title");
     if (type === "text" && body.trim().length < 10) return setErr("Write the lesson content");
     if (needsUrl && !/^https?:\/\/\S+$/.test(url.trim())) return setErr("Enter a full URL starting with https://");
@@ -521,7 +536,7 @@ export function ContentDialog({
     try {
       await src.saveItem(
         value?.item,
-        { sectionId: moduleId, type, title, description, body, url, durationMinutes: duration ? Number(duration) : undefined, file, visibility, outcomes: fromLines(outcomes), indicators: fromLines(indicators), graded },
+        { sectionId: moduleId, type, title, description, body, url, durationMinutes: duration ? Number(duration) : undefined, file, visibility, outcomes: fromLines(outcomes), indicators: fromLines(indicators), graded, assessmentId: placing ? assessmentId : undefined },
         (share) => setProgress(Math.round(share * 100)),
       );
     } catch (e) {
@@ -542,7 +557,7 @@ export function ContentDialog({
         <DialogHeader>
           <DialogTitle>{dialogTitle ?? (value?.item ? "Edit content" : "Add content")}</DialogTitle>
           <DialogDescription>
-            {types.length === 1 && types[0] === "scorm" ? `Add a SCORM package to ${course.title}.` : `Text lessons, videos, documents and external links${types.includes("scorm") ? ", and SCORM packages" : ""}.`}
+            {types.length === 1 && types[0] === "scorm" ? `Add a SCORM package to ${course.title}.` : `Text lessons, videos, documents, external links, assignments, quizzes and assessments${types.includes("scorm") ? ", and SCORM packages" : ""}.`}
           </DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[65vh] gap-4 overflow-y-auto pr-1">
@@ -557,7 +572,7 @@ export function ContentDialog({
             </Field>
           )}
           {!value?.item && types.length > 1 && (
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-7">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {types.map((t) => {
                 const M = CONTENT_META[t];
                 return (
@@ -568,6 +583,16 @@ export function ContentDialog({
                 );
               })}
             </div>
+          )}
+          {placing && !value?.item && (
+            <AssessmentPicker
+              course={course}
+              type={type}
+              sectionId={moduleId}
+              placed={placed}
+              value={assessmentId}
+              onChange={(a) => (setAssessmentId(a.id), setTitle(a.title), setErr(null))}
+            />
           )}
           <Field label="Title" htmlFor="ct" required>
             <Input id="ct" value={title} onChange={(e) => (setTitle(e.target.value), setErr(null))} />
@@ -650,6 +675,46 @@ export function ContentDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Which of the course's assignments, quizzes or assessments the item places
+ * (spec section 26): only ones of that kind that aren't in the course yet.
+ * Teachers can make a new one instead; it comes back into this section.
+ */
+function AssessmentPicker({ course, type, sectionId, placed, value, onChange }: { course: Course; type: AssessmentItemType; sectionId: string; placed: ReadonlySet<string>; value: string; onChange: (a: { id: string; title: string }) => void }) {
+  const list = useAssessmentList({ courseId: course.id });
+  const me = useCurrentUser();
+  const pathname = usePathname();
+  const options = list.rows.filter((a) => a.courseId === course.id && !a.scormContentId && itemTypeFor(a.type) === type && !placed.has(a.id));
+  const create = me?.portal === "teacher" && sectionId !== NEW_SECTION;
+  return (
+    <div className="grid gap-2 rounded-lg border bg-muted/30 p-3">
+      {list.state.pending ? (
+        <p className="text-sm text-muted-foreground">{LOADING_COPY[type].label}</p>
+      ) : options.length ? (
+        <Field label={WHICH_COPY[type].label} htmlFor="casm" required hint="Students see it here once it's published. Its questions, due date and marks stay on its own page.">
+          <AppSelect
+            id="casm"
+            aria-label={WHICH_COPY[type].label}
+            value={value || null}
+            onChange={(id) => {
+              const a = options.find((x) => x.id === id);
+              if (a) onChange(a);
+            }}
+            options={options.map((a) => ({ value: a.id, label: a.status === "draft" ? `${a.title} (draft)` : a.title }))}
+          />
+        </Field>
+      ) : (
+        <p className="text-sm text-muted-foreground">{NONE_LEFT_COPY[type].label}</p>
+      )}
+      {create && (
+        <LinkButton variant="outline" size="sm" className="justify-self-start" href={`/teacher/assessments/new?type=${builderTypeFor(type)}&course=${encodeURIComponent(course.id)}&section=${encodeURIComponent(sectionId)}&from=${encodeURIComponent(pathname)}`}>
+          <Plus /> {CREATE_COPY[type].label}
+        </LinkButton>
+      )}
+    </div>
   );
 }
 

@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { useStudentData } from "@/lib/student";
 import { teacherName, useCurrentUser, useMyTeacher, useScope } from "@/lib/session";
 import { isLive } from "@/lib/publishing";
+import { isAssessmentItem } from "@/lib/assessment-items";
 import type { Announcement, Assessment, ContentItem, Course, CourseModule, ID, LiveSession, Recording } from "@/lib/types";
 import { isUpcomingOrLive } from "@/lib/live-reports";
 import { useNow } from "@/lib/use-now";
@@ -89,7 +90,8 @@ function useDemoLearnCourse(courseId: string): LearnCourse | null {
 
     const own: CourseModule[] = modules.filter((m) => m.courseId === course.id && isLive(m)).sort((a, b) => a.order - b.order);
     const itemsBySection = new Map<string, ContentItem[]>(
-      own.map((m) => [m.id, contents.filter((c) => c.moduleId === m.id && isLive(c)).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt))]),
+      // An assignment, quiz or assessment shows once the assessment is out of draft, as on the server.
+      own.map((m) => [m.id, contents.filter((c) => c.moduleId === m.id && isLive(c) && (!isAssessmentItem(c) || d.byId.assessment.get(c.refId!)?.status !== "draft")).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt))]),
     );
     // The Katon360 Classroom library for this subject and level follows the teacher's sections (spec section 25.3).
     const library = librarySectionsFor(libraryKey(d.byId.subject.get(course.subjectId), d.byId.class.get(course.classId)), course.id, libraryTopics, libraryMaterials);

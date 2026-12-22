@@ -8,6 +8,7 @@ import { usesApi } from "@/lib/api/mode";
 import { refreshSchool, scope } from "@/lib/api/workspace";
 import { registerUpload } from "@/lib/file-registry";
 import { fmtDateTime, placed, sectionTerm, uid } from "@/lib/helpers";
+import { REFUSED_COPY, isAssessmentItem, isAssessmentItemType, itemTypeFor } from "@/lib/assessment-items";
 import { isLesson, toLines } from "@/lib/outcomes";
 import { isLive, publishState } from "@/lib/publishing";
 import { followScormGradeItem, linkScormToGradebook, unlinkScormFromGradebook } from "@/lib/scorm/attempts";
@@ -16,7 +17,7 @@ import { ensureScormServer, installPackage, readPackage } from "@/lib/scorm/pack
 import { loadState, READY, Refused, type LoadState } from "@/lib/sources/load";
 import { useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
-import type { ContentItem, ContentType, Course, CourseModule, ID, SectionLabel } from "@/lib/types";
+import type { Assessment, ContentItem, ContentType, Course, CourseModule, ID, SectionLabel } from "@/lib/types";
 import { contentMeta } from "@/components/course/content-meta";
 import type { Visibility } from "@/components/course/publish-control";
 import { usePlatformInfo } from "@/lib/sources/platform";
@@ -43,6 +44,8 @@ export interface ItemValues {
   indicators: string[];
   /** SCORM: the best score counts in the gradebook. */
   graded: boolean;
+  /** A new assignment, quiz or assessment item: the course's assessment it places (spec section 26). */
+  assessmentId?: ID;
 }
 
 /** A section made to hold a SCORM package, for a course that has none. */
@@ -59,6 +62,8 @@ export interface CourseContentSource {
   items: (sectionId: ID) => ContentItem[];
   /** Questions on a video lesson's published version (spec section 26.3). */
   questionsOn: (itemId: ID) => number;
+  /** An assignment, quiz or assessment item whose assessment is still a draft: students can't see it yet (spec section 26). */
+  assessmentDraft: (item: ContentItem) => boolean;
   /** Students hear when something becomes visible. The server doesn't send notifications yet. */
   notifies: boolean;
   /** Can a video lesson get questions here (spec section 26.3)? */
@@ -88,6 +93,7 @@ function useDemoCourseContentSource(course: Course): CourseContentSource {
   const allContents = useStore((s) => s.contents);
   const videoSets = useStore((s) => s.videoInteractionSets);
   const videoInteractions = useStore((s) => s.videoInteractions);
+  const assessments = useStore((s) => s.assessments);
   const maxUploadMb = useStore((s) => s.settings.maxUploadMb);
   const sections = allModules.filter((m) => m.courseId === course.id).sort((a, b) => a.order - b.order);
   const items = (sectionId: ID) => allContents.filter((c) => c.moduleId === sectionId).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
@@ -103,6 +109,7 @@ function useDemoCourseContentSource(course: Course): CourseContentSource {
       const set = videoSets.find((x) => x.contentId === itemId && x.status === "published");
       return set ? videoInteractions.filter((i) => i.setId === set.id).length : 0;
     },
+    assessmentDraft: (item) => isAssessmentItem(item) && assessments.find((a) => a.id === item.refId)?.status === "draft",
     notifies: true,
     videoQuestions: true,
     maxUploadMb,
@@ -165,6 +172,15 @@ function useDemoCourseContentSource(course: Course): CourseContentSource {
           throw new Refused(e instanceof ScormPackageError ? e.message : "That package couldn't be read. Upload a SCORM 1.2 or 2004 .zip file.");
         }
       }
+      // An assignment, quiz or assessment item places one of the course's own assessments, once (as cpback checks).
+      const kind = v.type;
+      const placing = !existing && isAssessmentItemType(kind);
+      if (!existing && isAssessmentItemType(kind)) {
+        const a = v.assessmentId ? st.assessments.find((x) => x.id === v.assessmentId && x.courseId === course.id && !x.scormContentId) : undefined;
+        if (!a || itemTypeFor(a.type) !== kind) throw new Refused(REFUSED_COPY[kind].label);
+        const already = st.contents.find((c) => c.refId === a.id && isAssessmentItemType(c.type));
+        if (already) throw new Refused(`“${a.title}” is already in the course, in “${st.modules.find((m) => m.id === already.moduleId)?.title ?? "another section"}”.`);
+      }
       const fileUrl = v.file ? registerUpload(id, v.file) : undefined;
       // Learning outcomes and indicators (spec section 25.2): staff only, never shown to students.
       const lesson = isLesson({ type: v.type });
@@ -184,6 +200,7 @@ function useDemoCourseContentSource(course: Course): CourseContentSource {
         ...(lesson && changed ? { outcomesUpdatedAt: new Date().toISOString(), outcomesUpdatedBy: st.userId ?? undefined } : {}),
         published: v.visibility.published,
         availableFrom: v.visibility.availableFrom,
+        ...(placing ? { refId: v.assessmentId } : {}),
       };
       if (existing) st.update("contents", id, patch);
       else {
@@ -196,7 +213,8 @@ function useDemoCourseContentSource(course: Course): CourseContentSource {
         const nextOrder = useStore.getState().contents.filter((c) => c.moduleId === target).length;
         st.insert("contents", { id, moduleId: target, courseId: course.id, order: nextOrder, createdAt: new Date().toISOString(), ...(patch as Omit<ContentItem, "id" | "moduleId" | "courseId" | "order" | "createdAt">) });
         audit("Content created", `${v.title.trim()} (${contentMeta({ type: v.type, fileName: v.file?.name }).label})`);
-        if (publishState(v.visibility) === "published") material(`${v.title.trim()} was added to ${course.title}.`, `/learn/${course.id}/${id}`);
+        // An assessment tells students itself when it's published.
+        if (!placing && publishState(v.visibility) === "published") material(`${v.title.trim()} was added to ${course.title}.`, `/learn/${course.id}/${id}`);
       }
       // SCORM scores can count towards grades through a linked grade item (spec section 26.2).
       if (v.type === "scorm") {
@@ -226,6 +244,7 @@ function useApiCourseContentSource(course: Course): CourseContentSource {
   const sections = (data?.sections ?? []).map((s, i) => toSection(course.id, s, i));
   const bySection = new Map((data?.sections ?? []).map((s) => [s.id, (s.items ?? []).map((it, i) => toItem(it, i))]));
   const counts = new Map((data?.sections ?? []).flatMap((s) => (s.items ?? []).map((it) => [it.id, it.counts.questions] as const)));
+  const drafts = new Set((data?.sections ?? []).flatMap((s) => (s.items ?? []).filter((it) => it.assessment_status === "draft").map((it) => it.id)));
   const items = (sectionId: ID) => bySection.get(sectionId) ?? [];
 
   /** Saves, then reads the school's pages again; the course list's counts change too. */
@@ -269,6 +288,7 @@ function useApiCourseContentSource(course: Course): CourseContentSource {
     sections,
     items,
     questionsOn: (itemId) => counts.get(itemId) ?? 0,
+    assessmentDraft: (item) => drafts.has(item.id),
     notifies: false,
     videoQuestions: true,
     maxUploadMb,
@@ -303,7 +323,8 @@ function useApiCourseContentSource(course: Course): CourseContentSource {
     removeItem: (it) => write(() => unwrap(api.DELETE("/v1/content-items/{item}", { params: { path: { item: it.id } }, headers }))),
     saveItem: async (existing, v, progress) => {
       if (v.type === "scorm") return saveScorm(existing, v, progress);
-      if (v.type !== "text" && v.type !== "video" && v.type !== "document" && v.type !== "link") throw new Refused("That kind of content can't be added here yet.");
+      const type = v.type;
+      if (type === "live" || type === "recording") throw new Refused("That kind of content can't be added here yet.");
       // The file goes first; the item points at it once it has arrived.
       const fileId = v.file ? await uploadFile(schoolId!, sessionId, v.file, progress) : undefined;
       const lesson = isLesson({ type: v.type });
@@ -321,7 +342,7 @@ function useApiCourseContentSource(course: Course): CourseContentSource {
       await write(() =>
         existing
           ? unwrap(api.PATCH("/v1/content-items/{item}", { params: { path: { item: existing.id } }, headers, body }))
-          : unwrap(api.POST("/v1/sections/{section}/items", { params: { path: { section: v.sectionId } }, headers, body: { type: v.type as "text" | "video" | "document" | "link", ...body } })),
+          : unwrap(api.POST("/v1/sections/{section}/items", { params: { path: { section: v.sectionId } }, headers, body: { type, ...body, assessment_id: isAssessmentItemType(type) ? (v.assessmentId ?? null) : null } })),
       );
     },
   };
@@ -334,4 +355,23 @@ export function sectionVisibilityMessage(term: { one: string }, v: Visibility, w
   if (state === "draft") return withContent ? `${term.one} unpublished with all its content` : `${term.one} unpublished`;
   if (!notifies) return withContent ? `${term.one} published with all its content` : `${term.one} published`;
   return withContent ? `${term.one} published with all its content — students notified` : `${term.one} published — students notified`;
+}
+
+/**
+ * A new assessment made from Add content goes into the section the teacher
+ * started from (spec section 26), shown to students once the assessment is
+ * published. On the server the caller reads the school's pages again after.
+ */
+export async function placeNewAssessment(at: { schoolId: ID | null; sessionId: ID | null }, sectionId: ID, a: Pick<Assessment, "id" | "title" | "type" | "courseId">): Promise<void> {
+  const type = itemTypeFor(a.type);
+  if (usesApi("school")) {
+    const body = { type, title: a.title, description: null, body: null, url: null, duration_minutes: null, published: true, available_from: null, learning_outcomes: [], learning_indicators: [], assessment_id: a.id };
+    await unwrap(api.POST("/v1/sections/{section}/items", { params: { path: { section: sectionId } }, headers: scope(at.schoolId!, at.sessionId), body }));
+    return;
+  }
+  const st = useStore.getState();
+  const section = st.modules.find((m) => m.id === sectionId && m.courseId === a.courseId);
+  if (!section || st.contents.some((c) => c.refId === a.id && isAssessmentItemType(c.type))) return;
+  const order = st.contents.filter((c) => c.moduleId === sectionId).length;
+  st.insert("contents", { id: uid("cnt"), moduleId: sectionId, courseId: a.courseId, type, title: a.title, description: "", refId: a.id, order, published: true, createdAt: new Date().toISOString() });
 }

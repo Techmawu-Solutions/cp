@@ -54,6 +54,8 @@ export const toItem = (i: ApiItem, order: number): ContentItem => ({
   fileName: i.file?.name,
   fileSize: i.file?.size_bytes,
   durationMinutes: i.duration_minutes ?? undefined,
+  // An assignment, quiz or assessment item opens this assessment (spec section 26).
+  refId: i.assessment_id ?? undefined,
   order,
   published: i.published,
   availableFrom: i.available_from ?? undefined,

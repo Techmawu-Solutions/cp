@@ -13,16 +13,36 @@ import { useStore } from "@/lib/store";
 import { publishAssessment } from "@/lib/actions";
 import { uid } from "@/lib/helpers";
 import { PageLoading } from "@/components/api/load-state";
+import { useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { questionBody, toAssessment, useApiAssessment, useRefreshAssessments } from "@/lib/api/assessments";
 import { toCourse, useApiCourses } from "@/lib/api/courses";
 import { usesApi } from "@/lib/api/mode";
-import { scope } from "@/lib/api/workspace";
+import { refreshSchool, scope } from "@/lib/api/workspace";
+import { placeNewAssessment } from "@/lib/sources/course-content";
 import { loadState } from "@/lib/sources/load";
 import type { Assessment } from "@/lib/types";
 
 export default function NewAssessmentPage() {
   return <Suspense>{usesApi("school") ? <ServerBuilder /> : <Builder />}</Suspense>;
+}
+
+/**
+ * Made from a course's Add content (spec section 26): the new assessment goes
+ * into the section it was asked for, when it stays in that course, and the
+ * teacher goes back to where they started. Returns where to go, or null.
+ */
+async function placeFromAddContent(params: { get(name: string): string | null }, courseId: string, at: { schoolId: string | null; sessionId: string | null }, a: Pick<Assessment, "id" | "title" | "type" | "courseId">): Promise<string | null> {
+  const section = params.get("section");
+  if (!section || params.get("course") !== courseId) return null;
+  try {
+    await placeNewAssessment(at, section, a);
+  } catch (e) {
+    toast.error(e instanceof ApiError ? `Saved, but it couldn't be added to the course: ${e.message}` : "Saved, but it couldn't be added to the course. Add it from Add content.");
+    return null;
+  }
+  const from = params.get("from");
+  return from && from.startsWith("/teacher/") ? from : `/teacher/courses/${courseId}`;
 }
 
 /** The values a new assessment starts with, by type (and the course asked for, when it's one of the teacher's). */
@@ -84,6 +104,7 @@ function ServerBuilder() {
   const editable = useSessionEditable();
   const defaultDue = useDefaultDue();
   const refresh = useRefreshAssessments();
+  const client = useQueryClient();
   const [saving, setSaving] = useState(false);
   const editId = params.get("edit");
   const courses = useApiCourses(schoolId, sessionId);
@@ -142,9 +163,11 @@ function ServerBuilder() {
               }),
             )
           ).data;
+      const placedIn = !was && (await placeFromAddContent(params, v.courseId, { schoolId, sessionId }, { id: saved.id, title: v.title, type: v.type, courseId: v.courseId }));
       await refresh(schoolId);
-      toast.success(publish ? "Published" : "Saved as draft");
-      router.push(`/teacher/assessments/${saved.id}`);
+      if (placedIn) await refreshSchool(client, schoolId!);
+      toast.success(placedIn ? (publish ? "Published and added to the course" : "Saved as draft and added to the course — students see it once it's published") : publish ? "Published" : "Saved as draft");
+      router.push(placedIn || `/teacher/assessments/${saved.id}`);
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : "The assessment couldn't be saved. Try again.");
       setSaving(false);
@@ -211,8 +234,10 @@ function Builder() {
             });
           }
           if (publish) publishAssessment(saved);
-          toast.success(publish ? "Published — students notified" : "Saved as draft");
-          router.push(`/teacher/assessments/${saved.id}`);
+          void placeFromAddContent(params, v.courseId, { schoolId: course.schoolId, sessionId: course.sessionId }, saved).then((placedIn) => {
+            toast.success(placedIn ? (publish ? "Published and added to the course — students notified" : "Saved as draft and added to the course — students see it once it's published") : publish ? "Published — students notified" : "Saved as draft");
+            router.push(placedIn || `/teacher/assessments/${saved.id}`);
+          });
         }}
       />
     </>

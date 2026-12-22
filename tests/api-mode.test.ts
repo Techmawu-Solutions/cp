@@ -488,6 +488,8 @@ describe("courses on the server", () => {
             url: null,
             file: { id: "f1", name: "notes.pdf", mime_type: "application/pdf", size_bytes: 2048, status: "ready" }, scorm: null,
             duration_minutes: null,
+            assessment_id: null,
+            assessment_status: null,
             published: true,
             available_from: "2027-01-10T08:00:00Z",
             created_at: "2026-12-17T10:00:00Z",
