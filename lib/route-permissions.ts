@@ -39,6 +39,9 @@ const ROUTES: [prefix: string, perms: string[]][] = [
   ["/student/assessments", ["assessments.view"]],
   ["/student/grades", ["assessments.view"]],
   ["/student/academic-sessions", ["academic_sessions.view"]],
+  // Vacation Classes coordinator tools (spec section 49.1.6)
+  ["/school/vacation", ["vacation.view"]],
+  ["/school/vacation/matching", ["vacation.teachers"]],
   // Shared
   ["/recordings", ["live_classes.recordings"]],
   ["/live-report", ["live_classes.view"]],

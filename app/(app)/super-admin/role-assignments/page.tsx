@@ -15,6 +15,7 @@ import { DataTable } from "@/components/tables/data-table";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { useStore } from "@/lib/store";
+import { roleWorkspaceProblem } from "@/lib/permissions";
 import type { User } from "@/lib/types";
 import { COUNTRY_ADMIN_ROLE } from "@/lib/country-scope";
 import { cn } from "@/lib/utils";
@@ -96,7 +97,7 @@ function Assignments() {
           <RadioGroup value={draft} onValueChange={(v) => setDraft(String(v))} className="grid gap-2">
             {roles
               // A country administrator needs a country, so that role is given under Users → Country Administrators (spec section 9.2).
-              .filter((r) => (editing?.schoolId ? r.scope === "school" : r.scope === "platform" && (r.id !== COUNTRY_ADMIN_ROLE || editing?.roleId === COUNTRY_ADMIN_ROLE)))
+              .filter((r) => (editing?.schoolId ? r.scope === "school" && !roleWorkspaceProblem(r.key, schools.find((s) => s.id === editing.schoolId)?.kind ?? "school") : r.scope === "platform" && (r.id !== COUNTRY_ADMIN_ROLE || editing?.roleId === COUNTRY_ADMIN_ROLE)))
               .map((r) => (
                 <label key={r.id} className={cn("flex cursor-pointer items-start gap-3 rounded-lg border p-3", draft === r.id && "border-primary bg-accent/50")}>
                   <RadioGroupItem value={r.id} className="mt-0.5" />

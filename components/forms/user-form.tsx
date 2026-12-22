@@ -15,6 +15,7 @@ import { PhoneInput } from "@/components/forms/phone-input";
 import { COUNTRY_OPTIONS, countryIdOf } from "@/lib/data/geography";
 import { phoneProblem } from "@/lib/phone";
 import { useStore } from "@/lib/store";
+import { roleWorkspaceProblem } from "@/lib/permissions";
 import type { Role, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -82,6 +83,8 @@ export function UserForm({
   const available = roles.filter((r) => !allowedRoleIds || allowedRoleIds.includes(r.id));
   const scopeOf = (roleId: string) => roles.find((r) => r.id === roleId)?.scope;
   const keyOf = (roleId: string) => roles.find((r) => r.id === roleId)?.key;
+  // A school's kind, where it's known: the server checks the role against it either way.
+  const kindOf = (schoolId: string) => (schoolOptions as { id: string; kind?: "school" | "vacation" }[]).find((s) => s.id === schoolId)?.kind ?? storeSchools.find((s) => s.id === schoolId)?.kind;
 
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(
@@ -89,7 +92,11 @@ export function UserForm({
         .refine((v) => !!v.email || keyOf(v.roleId) === "student", { message: "Enter a valid email", path: ["email"] })
         .refine((v) => !taken.has(v.email.toLowerCase()), { message: "A user with this email already exists", path: ["email"] })
         .refine((v) => scopeOf(v.roleId) !== "school" || !!v.schoolId, { message: "This role belongs to a school — choose the school", path: ["schoolId"] })
-        .refine((v) => keyOf(v.roleId) !== "country_admin" || !!v.countryId, { message: "Choose the country they look after", path: ["countryId"] }),
+        .refine((v) => keyOf(v.roleId) !== "country_admin" || !!v.countryId, { message: "Choose the country they look after", path: ["countryId"] })
+        .superRefine((v, ctx) => {
+          const problem = roleWorkspaceProblem(keyOf(v.roleId), kindOf(v.schoolId));
+          if (problem) ctx.addIssue({ code: "custom", message: problem, path: ["roleId"] });
+        }),
     ),
     defaultValues: {
       ...(initial?.name ? namePartsOf({ ...initial, name: initial.name }) : { firstName: "", middleName: "", lastName: "" }),

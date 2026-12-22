@@ -26,7 +26,7 @@ import { ServerUsersDirectory } from "@/components/api/server-users-directory";
 /** The user pages: on the server once the schools have moved there, otherwise the demo's. */
 export const UsersDirectory = usesApi("schools") ? ServerUsersDirectory : DemoUsersDirectory;
 
-const TITLES: Record<string, string> = { student: "Students", teacher: "Teachers", school_admin: "Administrators", country_admin: "Country Administrators" };
+const TITLES: Record<string, string> = { student: "Students", teacher: "Teachers", school_admin: "Administrators", vacation_coordinator: "Vacation Classes Coordinators", country_admin: "Country Administrators" };
 
 function DemoUsersDirectory({ onlyRole, title, description }: { onlyRole?: string; title?: string; description?: string }) {
   const params = useSearchParams();

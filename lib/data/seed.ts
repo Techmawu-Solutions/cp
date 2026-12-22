@@ -216,7 +216,7 @@ const sampled = (countryId: string) =>
     ? Object.entries(SAMPLED[countryId]).flatMap(([regionId, names]) => names.map((name) => DISTRICTS.find((d) => d.regionId === regionId && d.name === name)!))
     : DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === countryId);
 
-export const DB_VERSION = 61;
+export const DB_VERSION = 62;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -405,6 +405,7 @@ export function createSeed(now = new Date()): DB {
     { id: "role_super_admin", key: "super_admin", name: "Super Administrator", description: "Platform-wide access to every school, user and setting.", system: true, scope: "platform", permissions: DEFAULT_ROLE_PERMISSIONS.super_admin },
     { id: "role_country_admin", key: "country_admin", name: "Country Administrator", description: "Sets up and looks after the schools in one country: adds schools and their first administrator, keeps official details up to date, activates and suspends schools, and follows the country's analytics.", system: true, scope: "platform", permissions: DEFAULT_ROLE_PERMISSIONS.country_admin },
     { id: "role_school_admin", key: "school_admin", name: "School Administrator", description: "Manages one school's academic structure, people and reports.", system: true, scope: "school", permissions: DEFAULT_ROLE_PERMISSIONS.school_admin },
+    { id: "role_vacation_coordinator", key: "vacation_coordinator", name: "Vacation Classes Coordinator", description: "Runs one country's Vacation Classes: batches, prices, registrations, payments, refunds and teachers. Signs in with their email.", system: true, scope: "school", permissions: DEFAULT_ROLE_PERMISSIONS.vacation_coordinator },
     { id: "role_teacher", key: "teacher", name: "Teacher", description: "Teaches assigned subjects, manages course content and grades.", system: true, scope: "school", permissions: DEFAULT_ROLE_PERMISSIONS.teacher },
     { id: "role_student", key: "student", name: "Student", description: "Learns in enrolled subjects, attends live classes and submits work.", system: true, scope: "school", permissions: DEFAULT_ROLE_PERMISSIONS.student },
     { id: "role_guardian", key: "guardian", name: "Parent / Guardian", description: "Follows their children's progress, grades, work and attendance, where the school has parent access.", system: true, scope: "school", permissions: DEFAULT_ROLE_PERMISSIONS.guardian },

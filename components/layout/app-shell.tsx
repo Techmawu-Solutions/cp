@@ -107,7 +107,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const missing = school && !API_MODE && navPortal === "school" ? missingProfileFields(school) : [];
   const mustCompleteProfile = profileIncomplete && navPortal === "school" && me.roles.some((r) => r.key === "school_admin") && pathPortal !== null;
   // Maintenance mode (Platform Settings, spec section 4) shows a banner to everyone but administrators.
-  const showMaintenance = platform.maintenanceMode && me.portal !== "super-admin" && !me.roles.some((r) => r.key === "school_admin");
+  const showMaintenance = platform.maintenanceMode && me.portal !== "super-admin" && !me.roles.some((r) => r.key === "school_admin" || r.key === "vacation_coordinator");
 
   return (
     <div className="flex min-h-screen">

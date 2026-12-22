@@ -19,8 +19,9 @@ import type { DB } from "@/lib/data/seed";
  */
 export function messageableUsers(db: DB, me: CurrentUser, workspaceId: ID | null = me.user.schoolId): User[] {
   const u = me.user;
-  const staffRoleIds = new Set(["role_school_admin", "role_teacher"]);
-  if (!workspaceId) return db.users.filter((x) => x.roleId === "role_school_admin" && x.status !== "disabled");
+  const staffRoleIds = new Set(["role_school_admin", "role_vacation_coordinator", "role_teacher"]);
+  const admin = (x: User) => x.roleId === "role_school_admin" || x.roleId === "role_vacation_coordinator";
+  if (!workspaceId) return db.users.filter((x) => admin(x) && x.status !== "disabled");
   // Members of the workspace: home-school users plus anyone with a student/teacher record there (e.g. Vacation Classes).
   const memberIds = new Set([...db.students.filter((s) => s.schoolId === workspaceId).map((s) => s.userId), ...db.teachers.filter((t) => t.schoolId === workspaceId).map((t) => t.userId)]);
   const sameSchool = db.users.filter((x) => (x.schoolId === workspaceId || memberIds.has(x.id)) && x.id !== u.id && x.status !== "disabled");
@@ -43,7 +44,7 @@ export function messageableUsers(db: DB, me: CurrentUser, workspaceId: ID | null
     const wards = new Set(db.guardianLinks.filter((l) => l.guardianUserId === u.id && l.schoolId === workspaceId).map((l) => l.studentId));
     if (!parentsOn || !wards.size) return [];
     const teachers = teachersOf(wards);
-    return sameSchool.filter((x) => teachers.has(x.id) || x.roleId === "role_school_admin");
+    return sameSchool.filter((x) => teachers.has(x.id) || admin(x));
   }
   if (me.portal === "teacher") {
     const teacher = db.teachers.find((t) => t.userId === u.id && t.schoolId === workspaceId);

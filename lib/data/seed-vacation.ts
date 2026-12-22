@@ -83,7 +83,7 @@ export function seedVacation(db: DB, t: Time) {
     sessionStructure: "vacation",
     stats: { students: 0, teachers: 0, activeStudents: 0, activeTeachers: 0, liveClasses: 0, assignments: 0, quizzes: 0, engagement: 0 },
   });
-  const admin: User = { id: "usr_vac_admin", name: "Adwoa Mensah-Bonsu", email: "vacation@katon360classroom.com", roleId: "role_school_admin", schoolId: sid, status: "active", lastActive: minutesFromNow(-12), avatarColor: "#ea580c" };
+  const admin: User = { id: "usr_vac_admin", name: "Adwoa Mensah-Bonsu", email: "vacation@katon360classroom.com", roleId: "role_vacation_coordinator", schoolId: sid, status: "active", lastActive: minutesFromNow(-12), avatarColor: "#ea580c" };
   db.users.push(admin);
 
   db.academicYears.push({ id: "ay_vac_2627", schoolId: sid, name: "2026/2027", startDate: "2026-09-01", endDate: "2027-08-31" });

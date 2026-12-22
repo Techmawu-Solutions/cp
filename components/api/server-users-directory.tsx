@@ -19,7 +19,7 @@ import { countryById } from "@/lib/data/geography";
 import { useCurrentUser } from "@/lib/session";
 import { fmtAgo } from "@/lib/helpers";
 
-const TITLES: Record<string, string> = { student: "Students", teacher: "Teachers", school_admin: "Administrators", country_admin: "Country Administrators" };
+const TITLES: Record<string, string> = { student: "Students", teacher: "Teachers", school_admin: "Administrators", vacation_coordinator: "Vacation Classes Coordinators", country_admin: "Country Administrators" };
 
 const problem = (e: unknown) => toast.error(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 

@@ -131,6 +131,17 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   // Course teachers post to their own courses without it (spec section 41).
   group("announcements", "Announcements", [["manage", "Post school-wide announcements"]]),
   group("calendar", "Calendar", [["manage", "Add and change school events"]]),
+  // Only take effect inside a Vacation Classes workspace (spec section 49.1.6); money and refunds are separate from the rest.
+  group("vacation", "Vacation Classes", [
+    ["view", "View Vacation Classes"],
+    ["batches", "Set up and close batches"],
+    ["pricing", "Set prices and bundles"],
+    ["registrations", "Manage registrations, cash payments and join codes"],
+    ["refunds", "Grant and refuse refunds"],
+    ["teachers", "Link and match teachers"],
+    ["incentives", "Manage incentives"],
+    ["alerts", "Set guardian alerts"],
+  ]),
   group("analytics", "Analytics", [
     ["school", "School analytics"],
     ["district", "District analytics"],
@@ -146,26 +157,8 @@ export const ALL_PERMISSIONS = PERMISSION_GROUPS.flatMap((g) => g.permissions.ma
 const pick = (...prefixes: string[]) =>
   ALL_PERMISSIONS.filter((p) => prefixes.some((prefix) => p === prefix || p.startsWith(prefix + ".")));
 
-export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
-  super_admin: [...ALL_PERMISSIONS],
-  // Limited to one country by User.countryId (spec section 9.2): its schools, their
-  // administrators and its analytics. No deleting schools, no other countries.
-  country_admin: [
-    "schools.view",
-    "schools.create",
-    "schools.update",
-    "schools.suspend",
-    "users.view",
-    "users.create",
-    "users.update",
-    "analytics.national",
-    "analytics.region",
-    "analytics.district",
-    "analytics.school",
-    "class_materials.manage",
-    "grading.manage",
-  ],
-  school_admin: [
+/** A School Administrator's defaults. */
+const SCHOOL_ADMIN_DEFAULTS = [
     ...pick(
       "students",
       "guardians",
@@ -191,7 +184,30 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "certificates.issue",
     "announcements.manage",
     "calendar.manage",
+];
+
+export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
+  super_admin: [...ALL_PERMISSIONS],
+  // Limited to one country by User.countryId (spec section 9.2): its schools, their
+  // administrators and its analytics. No deleting schools, no other countries.
+  country_admin: [
+    "schools.view",
+    "schools.create",
+    "schools.update",
+    "schools.suspend",
+    "users.view",
+    "users.create",
+    "users.update",
+    "analytics.national",
+    "analytics.region",
+    "analytics.district",
+    "analytics.school",
+    "class_materials.manage",
+    "grading.manage",
   ],
+  school_admin: SCHOOL_ADMIN_DEFAULTS,
+  // A Vacation Classes workspace is run by its coordinators: a School Administrator's defaults there, with the vacation tools (spec section 49.1.6).
+  vacation_coordinator: [...SCHOOL_ADMIN_DEFAULTS, ...pick("vacation")],
   teacher: [
     "students.view",
     "classes.view",
@@ -222,4 +238,16 @@ export function permissionLabel(key: string): string {
     if (hit) return hit.label;
   }
   return key;
+}
+
+/**
+ * Whether a role may be given in a workspace of this kind: a Vacation Classes
+ * workspace is run by Vacation Classes Coordinators, never a School
+ * Administrator, and coordinators work nowhere else (spec section 49.1.6).
+ * Null when it fits, else why not.
+ */
+export function roleWorkspaceProblem(roleKey: string | undefined, kind: "school" | "vacation" | undefined): string | null {
+  if (roleKey === "vacation_coordinator" && kind !== undefined && kind !== "vacation") return "Vacation Classes Coordinators work only in a Vacation Classes workspace.";
+  if (roleKey === "school_admin" && kind === "vacation") return "Vacation Classes are run by a Vacation Classes Coordinator. Choose that role.";
+  return null;
 }

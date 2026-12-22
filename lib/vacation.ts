@@ -293,7 +293,7 @@ export function confirmPayment(regId: ID, payment: { method: PaymentMethod; phon
   enroll(school.id, reg.sessionId, reg.classId, [reg.studentId], reg.subjectIds, true);
   const user = S().users.find((u) => u.id === reg.userId);
   S().notify({ userId: reg.userId, schoolId: null, kind: "system", title: "Vacation Classes: payment received", body: `${money(reg.amount)} received (ref ${reference}). You're enrolled in ${reg.subjectIds.length} subjects.`, href: "/student/dashboard" });
-  for (const admin of S().users.filter((u) => u.schoolId === school.id && u.roleId === "role_school_admin")) {
+  for (const admin of S().users.filter((u) => u.schoolId === school.id && u.roleId === "role_vacation_coordinator")) {
     S().notify({ userId: admin.id, schoolId: school.id, kind: "system", title: "New paid registration", body: `${user?.name} paid ${money(reg.amount)} (${PAYMENT_LABEL[payment.method]}).`, href: "/school/vacation/registrations" });
   }
   S().audit({ schoolId: school.id, action: "Vacation payment received", target: `${user?.name} · ${money(reg.amount)} · ${reference}`, category: "user" });

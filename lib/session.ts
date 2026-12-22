@@ -34,6 +34,7 @@ export function destinationAfterSignIn(next: string | null, portal: Portal): str
 export function portalFor(roles: Role[], schoolKind?: string | null): Portal {
   const keys = roles.map((r) => r.key);
   if (keys.includes("super_admin")) return "super-admin";
+  if (keys.includes("vacation_coordinator")) return "vacation";
   if (keys.includes("school_admin")) return schoolKind === "vacation" ? "vacation" : "school";
   if (keys.includes("teacher")) return "teacher";
   if (keys.includes("student")) return "student";

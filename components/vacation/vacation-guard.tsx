@@ -22,7 +22,7 @@ export function VacationGuard({ children }: { children: React.ReactNode }) {
   const country = countryIdOf(school);
   const runs = API_MODE ? workspace.data == null || !!workspace.data.country.vacation_classes : vacationRunsIn(settings, country);
   return (
-    <RequirePermission perm="students.view">
+    <RequirePermission perm="vacation.view">
       {!runs && (
         <Alert className="mb-4">
           <Sun />

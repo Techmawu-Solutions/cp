@@ -83,7 +83,7 @@ export function useRememberMe() {
   return (me: Me | null) => client.setQueryData(ME_KEY, me);
 }
 
-const BUILT_IN: readonly string[] = ["super_admin", "country_admin", "school_admin", "teacher", "student", "guardian"];
+const BUILT_IN: readonly string[] = ["super_admin", "country_admin", "school_admin", "vacation_coordinator", "teacher", "student", "guardian"];
 
 /**
  * The account in the shape the rest of cp uses (lib/session.ts CurrentUser).

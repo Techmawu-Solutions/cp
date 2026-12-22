@@ -575,8 +575,9 @@ Default roles:
 1. Super Administrator
 2. Country Administrator (one country; section 9.2)
 3. School Administrator
-4. Teacher
-5. Student
+4. Vacation Classes Coordinator (a country's Vacation Classes workspace only; section 49.1.6)
+5. Teacher
+6. Student
 
 Future roles can include:
 
@@ -3420,6 +3421,21 @@ Vacation Classes coordinators work in a **Vacation Classes portal**, separate fr
 - Teacher matching
 - Batches (Section 49.1.7)
 
+**The Vacation Classes Coordinator role.** Coordinators have a built-in role of their own, **Vacation Classes Coordinator** (school scope). It is given only in a Vacation Classes workspace, and a vacation workspace has no School Administrator: the Super Administrator adds its coordinators under Users, choosing the workspace. Country Administrators don't add them. Coordinators sign in with their email, because the workspace has no official code. Their role has a School Administrator's defaults inside the workspace (classes, subjects, courses, live classes, assessments, students, teachers) plus the **Vacation Classes** permission group, which only has an effect in a vacation workspace:
+
+| Permission | What it allows |
+|---|---|
+| View Vacation Classes | Overview, batches, prices, registrations, incentives and guardian alerts (read) |
+| Set up and close batches | New batches, their dates, and closing a batch |
+| Set prices and bundles | Subject fees and bundles |
+| Manage registrations, cash payments and join codes | Recording cash, cancelling registrations and groups, issuing join codes |
+| Grant and refuse refunds | Deciding a student's refund request |
+| Link and match teachers | Linking teachers from the country's schools and matching them to classes |
+| Manage incentives | Adding incentives and marking them issued |
+| Set guardian alerts | The guardian SMS alert settings |
+
+Money is kept apart: the Super Administrator can make a role that runs batches but can't record cash or grant refunds. Coordinators get the payment notices and appear as the workspace's administrators in Messages. When this role arrived, a vacation workspace's School Administrators became its coordinators.
+
 ## 49.1.7 Batches (cohorts)
 
 Vacation Classes run **periodically, as batches** — one per school holiday (e.g. #1 Long Vacation Classes, #2 October Vacation Classes, #3 Christmas Vacation Classes). Each batch is one session of the vacation workspace, so its classes, subjects, prices, bundles, registrations, enrolments, courses, live classes, assessments, grades, attendance and payments all belong to that batch. The sidebar selector reads **Batch** instead of Academic session in the vacation workspace.
@@ -4958,3 +4974,4 @@ The prototype and this specification are updated together; each change to the pr
 | 21 Dec 2026 | **Teacher form and generated staff IDs**: the Add teacher Title field is narrower. A blank staff ID is generated with hyphens and no spaces (e.g. `KATON-STF-014`). Phone country codes are shown without a plus sign, including in the teacher import template. The Teachers list shows each teacher's phone with the country code and no plus sign. A number written that way (`233 24 555 0110`) is read as international, not local, when its code is a platform country's and the rest has that country's length, and it is saved with the plus. | 10.1, 23.1, 23.2 |
 | 21 Dec 2026 | **Leaving a Vacation Classes workspace**: when the Super Administrator exits a vacation workspace, they return to the Vacation Classes page. The workspace is not treated as a missing school. | 49.1.0, 65.2.1 |
 | 21 Dec 2026 | **Class sizes set by the platform administrator**: Platform Settings → Class sizes holds the largest class capacity for schools (200 at first) and for Vacation Classes (1,000 at first), instead of a fixed 200. The class form and the server check the workspace's limit; a class above a lowered limit keeps its capacity. | 4, 18, 49.1.1 |
+| 22 Dec 2026 | **Vacation Classes Coordinator role and permissions**: a built-in role for running a country's Vacation Classes, given only in a vacation workspace (which no longer has a School Administrator), with a Vacation Classes permission group (view, batches, pricing, registrations and cash, refunds, teachers, incentives, guardian alerts). The coordinator tools check these permissions instead of the academic-session ones. Existing vacation School Administrators became coordinators. | 8, 49.1.6 |
