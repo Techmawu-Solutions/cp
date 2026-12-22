@@ -214,6 +214,10 @@
 .prose-lesson ol {
   @apply my-3 list-decimal space-y-1 pl-6;
 }
+/* The editor wraps each list item in a paragraph. */
+.prose-lesson li > p {
+  @apply my-0;
+}
 .prose-lesson blockquote {
   @apply my-3 border-l-4 border-border pl-3 text-muted-foreground italic;
 }

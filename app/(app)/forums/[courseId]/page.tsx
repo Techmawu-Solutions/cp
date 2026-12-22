@@ -109,7 +109,7 @@ export default function ForumPage() {
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>New thread</DialogTitle>
             <DialogDescription>

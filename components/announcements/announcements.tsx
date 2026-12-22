@@ -156,7 +156,7 @@ export function AnnounceDialog({ open, onOpenChange, title, description, to, onS
         onOpenChange(o);
       }}
     >
-      <DialogContent>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

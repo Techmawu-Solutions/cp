@@ -417,7 +417,7 @@ function AnnounceDialog({ open, onOpenChange, courseId }: { open: boolean; onOpe
   const course = d.byId.course.get(courseId)!;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Announcement to {course.title}</DialogTitle>
         </DialogHeader>
