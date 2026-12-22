@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
+import { RichTextEditor } from "@/components/common/rich-text-editor";
 import { QuestionImportDialog } from "@/components/assessment/question-import-dialog";
 import { ASSESSMENT_TYPES } from "@/components/assessment/assessments-table";
 import { uid } from "@/lib/helpers";
@@ -88,7 +89,7 @@ export function AssessmentBuilder({ courses, initial, sessionLabel, onSave, onCa
               <Input id="a-title" value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Quiz 3 — Networking" />
             </Field>
             <Field label="Description / instructions" htmlFor="a-desc" className="sm:col-span-2">
-              <Textarea id="a-desc" rows={3} value={v.description} onChange={(e) => set("description", e.target.value)} />
+              <RichTextEditor id="a-desc" value={v.description} onChange={(x) => set("description", x)} minHeight="10rem" placeholder="What students should do, what to bring, how it is marked" />
             </Field>
             <Field label="Subject & class" required>
               <AppSelect value={v.courseId} onChange={(x) => set("courseId", x)} options={courses.map((c) => ({ value: c.id, label: c.title }))} disabled={lockedCourse} placeholder="Select" />
@@ -259,7 +260,7 @@ function QuestionEditor({ q, index, onChange, onRemove, onMove, first, last }: {
           </Button>
         </div>
       </div>
-      <Textarea ref={prompt} rows={2} value={q.prompt} onChange={(e) => onChange({ prompt: e.target.value })} placeholder={q.type === "fill_blank" || q.type === "drag_words" ? "Use ______ (three or more underscores) to mark each blank" : "Question text"} />
+      <Textarea ref={prompt} className="min-h-24" value={q.prompt} onChange={(e) => onChange({ prompt: e.target.value })} placeholder={q.type === "fill_blank" || q.type === "drag_words" ? "Use ______ (three or more underscores) to mark each blank" : "Question text"} />
       {q.image && (
         <div className="mt-2 flex flex-wrap items-start gap-3 rounded-lg border bg-muted/30 p-2">
           <ZoomableImage src={q.image} alt={q.imageAlt} className="max-w-[16rem]" />

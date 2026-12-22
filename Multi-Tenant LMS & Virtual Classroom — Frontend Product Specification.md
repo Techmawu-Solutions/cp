@@ -1750,6 +1750,8 @@ Teachers should be able to add:
 - **SCORM package** (SCORM 1.2 and SCORM 2004): added by the **Super Administrator** only, see 26.2
 - **Interactive video**: a video lesson with questions at moments in the video, see 26.3
 
+**Formatting text.** Wherever a teacher writes text that students read (a text lesson, a section summary, the instructions of an assignment, quiz or assessment, an announcement, a forum post or reply), the box has a formatting toolbar as in a word processor, as in lmsNew: bold, italic, strikethrough, heading, subheading, bullet and numbered lists, quote, link, equation, undo and redo. Text pasted from Word or a web page keeps its bold, italics, headings, lists and links. Maths is typed as `$x^2$` (it turns into the equation as the closing `$` is typed) or built with the equation button, which opens the equation dialog of the live classroom board; double-clicking an equation changes it. The text is saved as Markdown, the format the platform already shows and exports (headings `##` and `###`, `-` and `1.` lists, `>` quotes, `**bold**`, `*italic*`, `~~struck~~`, `[links](https://…)`, LaTeX maths), so lessons written before keep showing as they did, and SCORM export and Katon AI Tutor read the same text. Links open only web addresses, email addresses and the platform's own pages. Underline, colours and fonts are not offered. Plain text boxes (marking feedback, outcomes, question text) are taller than before. Question text stays a plain box, because blanks are typed as underscores.
+
 **Documents.** PDFs, slides, e-books, worksheets and handouts are all one type, **Document**. The teacher uploads the file and the platform works out what it is, labelling it in the course with its own icon:
 - PDF;
 - Word document (.docx);
@@ -4593,7 +4595,7 @@ The architecture should leave room for:
 - Parent portal
 - Mobile applications
 - AI lesson planning
-- AI tutoring (Katon AI Tutor, section 30.3, is in the prototype with an on-device stand-in; connecting a model is still to come)
+- AI tutoring (Katon AI Tutor, section 30.3: the prototype answers with an on-device stand-in; the working version answers with a model through OpenRouter when the server has a key)
 - AI assessment generation
 - AI student analytics
 - Recommendation engine
@@ -4975,3 +4977,4 @@ The prototype and this specification are updated together; each change to the pr
 | 21 Dec 2026 | **Leaving a Vacation Classes workspace**: when the Super Administrator exits a vacation workspace, they return to the Vacation Classes page. The workspace is not treated as a missing school. | 49.1.0, 65.2.1 |
 | 21 Dec 2026 | **Class sizes set by the platform administrator**: Platform Settings → Class sizes holds the largest class capacity for schools (200 at first) and for Vacation Classes (1,000 at first), instead of a fixed 200. The class form and the server check the workspace's limit; a class above a lowered limit keeps its capacity. | 4, 18, 49.1.1 |
 | 22 Dec 2026 | **Vacation Classes Coordinator role and permissions**: a built-in role for running a country's Vacation Classes, given only in a vacation workspace (which no longer has a School Administrator), with a Vacation Classes permission group (view, batches, pricing, registrations and cash, refunds, teachers, incentives, guardian alerts). The coordinator tools check these permissions instead of the academic-session ones. Existing vacation School Administrators became coordinators. | 8, 49.1.6 |
+| 22 Dec 2026 | **Text formatting toolbar for teachers**: lesson text, section summaries, work instructions, announcements and forum posts are written in an editor with a word-processor toolbar (bold, italic, strikethrough, headings, lists, quotes, links, equations, undo and redo) and paste from Word; the text is still saved as Markdown, so earlier content, SCORM export and Katon AI Tutor are unchanged. Plain text boxes are taller. Katon AI Tutor now answers with a model through OpenRouter when the server has a key, and with the stand-in otherwise. | 26, 30.3, 41.3, 41.4 |

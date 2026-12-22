@@ -130,7 +130,7 @@ export default function LearnCoursePage() {
                   <Card key={a.id}>
                     <CardContent>
                       <p className="font-medium">{a.title}</p>
-                      <p className="mt-1 text-sm whitespace-pre-wrap text-muted-foreground">{a.body}</p>
+                      <RichText text={a.body} className="mt-1 text-sm text-muted-foreground" />
                       <p className="mt-2 text-xs text-muted-foreground">{fmtAgo(a.createdAt)}</p>
                     </CardContent>
                   </Card>

@@ -208,6 +208,32 @@
 .prose-lesson strong {
   @apply font-semibold;
 }
+.prose-lesson h3 {
+  @apply mt-5 mb-2 text-base font-semibold first:mt-0;
+}
+.prose-lesson ol {
+  @apply my-3 list-decimal space-y-1 pl-6;
+}
+.prose-lesson blockquote {
+  @apply my-3 border-l-4 border-border pl-3 text-muted-foreground italic;
+}
+.prose-lesson a {
+  @apply text-primary underline underline-offset-2;
+}
+.prose-lesson > :first-child {
+  @apply mt-0;
+}
+.prose-lesson > :last-child {
+  @apply mb-0;
+}
+/* The lesson editor shows text the way the page will. */
+.rich-editor .ProseMirror {
+  @apply outline-none;
+}
+.rich-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  @apply pointer-events-none float-left h-0 text-muted-foreground;
+}
 
 /* LaTeX maths (components/common/math-text.tsx) */
 .math-text .katex {

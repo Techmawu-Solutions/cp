@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { AlarmClock, CheckCircle2, Package, PenLine, PlayCircle, Send } from "lucide-react";
 import { LinkButton } from "@/components/common/link-button";
 import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
@@ -27,6 +27,7 @@ import { submitAssessment } from "@/lib/actions";
 import { fmtAgo, fmtDateTime } from "@/lib/helpers";
 import type { Assessment, Question } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { RichText } from "@/components/common/rich-text";
 
 /** Assignment / Quiz taking (spec section 64 screens 38–39): on the server, or from the demo store. */
 export default function TakeAssessmentPage() {
@@ -213,7 +214,7 @@ function Take({ a }: { a: Assessment }) {
         <Card className="mx-auto max-w-lg text-center">
           <CardHeader>
             <CardTitle>Ready to start?</CardTitle>
-            <CardDescription>{a.description}</CardDescription>
+            {a.description && <RichText text={a.description} className="text-sm text-muted-foreground" />}
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-3 gap-2 text-sm">
@@ -257,7 +258,9 @@ function Take({ a }: { a: Assessment }) {
         )}
         {a.description && (
           <Card>
-            <CardContent className="text-sm whitespace-pre-wrap">{a.description}</CardContent>
+            <CardContent className="text-sm">
+                  <RichText text={a.description} />
+                </CardContent>
           </Card>
         )}
         {questions.map((q, i) => (

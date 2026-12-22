@@ -5435,5 +5435,22 @@
   "No live-class attendance yet": "Ainda não há presença em aulas ao vivo",
   "The registrations couldn't be changed.": "As inscrições não puderam ser alteradas.",
   "That chat couldn't be opened.": "Não foi possível abrir esta conversa.",
-  "The register couldn't be saved.": "O registo não pôde ser guardado."
+  "The register couldn't be saved.": "O registo não pôde ser guardado.",
+  "Apply": "Aplicar",
+  "Bullet list": "Lista com marcadores",
+  "Format with the toolbar, as in a word processor. Text pasted from Word keeps its bold, italics, headings and lists. Type $x^2$, or use the equation button, for maths.": "Formate com a barra de ferramentas, como num processador de texto. O texto colado do Word mantém o negrito, o itálico, os títulos e as listas. Escreva $x^2$, ou use o botão de equação, para a matemática.",
+  "Formatting": "Formatação",
+  "It appears in the text exactly as previewed.": "Aparece no texto exatamente como na pré-visualização.",
+  "It appears on everyone's board exactly as previewed.": "Aparece no quadro de todos exatamente como na pré-visualização.",
+  "Link address": "Endereço do link",
+  "Numbered list": "Lista numerada",
+  "Quote": "Citação",
+  "Redo": "Refazer",
+  "Shown to students at the top of the section.": "Mostrado aos alunos no topo da secção.",
+  "Strikethrough": "Riscado",
+  "Subheading": "Subtítulo",
+  "What students should do, what to bring, how it is marked": "O que os alunos devem fazer, o que devem trazer, como é avaliado",
+  "Double-click to change the equation": "Faça duplo clique para alterar a equação",
+  "Change equation": "Alterar equação",
+  "Insert equation": "Inserir equação"
 }

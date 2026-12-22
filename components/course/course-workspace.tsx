@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/common/page-header";
@@ -41,6 +40,8 @@ import { fmtAgo, fmtDay, fmtTime, uid, avg } from "@/lib/helpers";
 import { useNow } from "@/lib/use-now";
 import { isLive } from "@/lib/publishing";
 import { isUpcomingOrLive } from "@/lib/live-reports";
+import { plainText } from "@/components/common/rich-text";
+import { RichTextEditor } from "@/components/common/rich-text-editor";
 
 /**
  * Course Workspace (spec section 29) for teachers (edit) and school staff (view /
@@ -288,7 +289,7 @@ function Overview({ courseId, base, canSchedule, canStart, onSchedule }: { cours
           {announcements.slice(0, 3).map((a) => (
             <div key={a.id}>
               <p className="text-sm font-medium">{a.title}</p>
-              <p className="line-clamp-2 text-xs text-muted-foreground">{a.body}</p>
+              <p className="line-clamp-2 text-xs text-muted-foreground">{plainText(a.body)}</p>
               <p className="text-[11px] text-muted-foreground">{fmtAgo(a.createdAt)}</p>
             </div>
           ))}
@@ -425,7 +426,7 @@ function AnnounceDialog({ open, onOpenChange, courseId }: { open: boolean; onOpe
             <Input id="an-t" value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
           <Field label="Message" htmlFor="an-b">
-            <Textarea id="an-b" rows={4} value={body} onChange={(e) => setBody(e.target.value)} />
+            <RichTextEditor id="an-b" value={body} onChange={setBody} minHeight="10rem" />
           </Field>
         </div>
         <DialogFooter>
@@ -436,7 +437,7 @@ function AnnounceDialog({ open, onOpenChange, courseId }: { open: boolean; onOpe
             disabled={title.trim().length < 3 || body.trim().length < 3}
             onClick={() => {
               useStore.getState().insert("announcements", { id: uid("ann"), schoolId: course.schoolId, sessionId: course.sessionId, courseId, authorId: me!.user.id, title: title.trim(), body: body.trim(), createdAt: new Date().toISOString() });
-              notifyCourseStudents(course, { kind: "announcement", title: title.trim(), body: body.trim(), href: `/learn/${course.id}` });
+              notifyCourseStudents(course, { kind: "announcement", title: title.trim(), body: plainText(body), href: `/learn/${course.id}` });
               toast.success("Announcement sent to students");
               setTitle("");
               setBody("");

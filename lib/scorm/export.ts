@@ -3,6 +3,7 @@
 import { sortInteractions, toQuestion } from "@/lib/interactive-video/engine";
 import { strToU8, zipSync } from "fflate";
 import { loadUpload } from "@/lib/file-registry";
+import { mathAt } from "@/lib/math-syntax";
 import { EXPORT_PASS_MARK, quizScoHtml } from "@/lib/scorm/quiz-sco";
 import type { Assessment, ContentItem, Course, CourseModule, VideoInteraction } from "@/lib/types";
 
@@ -18,28 +19,77 @@ export type ExportVersion = "1.2" | "2004";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
 
-/** Minimal version of the platform's lesson markup: ## headings, - bullets, **bold**. */
-function lessonHtml(body: string) {
-  const lines = body.split("\n");
+/**
+ * The platform's lesson Markdown as HTML (as RichText shows it): ## and ###
+ * headings, - and 1. lists, > quotes, **bold**, *italic*, ~~struck~~, links,
+ * escapes. Maths ($…$) is kept as written. cpback's CourseExport::lessonHtml
+ * does the same.
+ */
+export function lessonHtml(body: string) {
   const out: string[] = [];
-  let list = false;
-  for (const raw of lines) {
-    const line = esc(raw).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-    if (/^\s*[-*] /.test(raw)) {
-      if (!list) out.push("<ul>");
-      list = true;
-      out.push(`<li>${line.replace(/^\s*[-*] /, "")}</li>`);
+  let list: "ul" | "ol" | null = null;
+  let quote = false;
+  const close = () => {
+    if (list) out.push(`</${list}>`);
+    list = null;
+  };
+  for (const raw of body.replace(/\r\n?/g, "\n").split("\n")) {
+    const isQuote = /^\s*>/.test(raw);
+    if (quote && !isQuote) {
+      close();
+      out.push("</blockquote>");
+      quote = false;
+    }
+    let text = raw;
+    if (isQuote) {
+      if (!quote) {
+        close();
+        out.push("<blockquote>");
+        quote = true;
+      }
+      text = raw.replace(/^\s*>\s?/, "");
+    }
+    const kind = /^\s*[-*+]\s+/.test(text) ? "ul" : /^\s*\d+[.)]\s+/.test(text) ? "ol" : null;
+    if (kind) {
+      if (list !== kind) {
+        close();
+        out.push(`<${kind}>`);
+        list = kind;
+      }
+      out.push(`<li>${inlineHtml(text.replace(/^\s*([-*+]|\d+[.)])\s+/, ""))}</li>`);
       continue;
     }
-    if (list) {
-      out.push("</ul>");
-      list = false;
-    }
-    if (/^###? /.test(raw)) out.push(`<h2>${line.replace(/^#+ /, "")}</h2>`);
-    else if (raw.trim()) out.push(`<p>${line}</p>`);
+    close();
+    const heading = /^(#{1,6})\s+(.*)$/.exec(text.trim());
+    if (heading) out.push(heading[1]!.length <= 2 ? `<h2>${inlineHtml(heading[2]!)}</h2>` : `<h3>${inlineHtml(heading[2]!)}</h3>`);
+    else if (text.trim()) out.push(`<p>${inlineHtml(text.replace(/(\s{2,}|\\)$/, ""))}</p>`);
   }
-  if (list) out.push("</ul>");
+  close();
+  if (quote) out.push("</blockquote>");
   return out.join("\n");
+}
+
+function inlineHtml(text: string) {
+  const kept: string[] = [];
+  const keep = (html: string) => `\u0000${kept.push(html) - 1}\u0000`;
+  let s = "";
+  for (let i = 0; i < text.length; ) {
+    const m = mathAt(text, i);
+    if (m) {
+      s += keep(esc(text.slice(i, m.end)));
+      i = m.end;
+    } else if (text[i] === "\\" && /[\\`*_{}[\]()#+\-.!~|<>$]/.test(text[i + 1] ?? "")) {
+      s += keep(esc(text[i + 1]!));
+      i += 2;
+    } else s += text[i++];
+  }
+  return esc(s)
+    .replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\*\*(?=\S)(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/~~(?=\S)(.+?)~~/g, "<s>$1</s>")
+    .replace(/(^|[^*\w])\*(?=\S)([^*]+?)\*(?!\*)/g, "$1<em>$2</em>")
+    .replace(/(^|[^\w])_(?=\S)([^_]+?)_(?!\w)/g, "$1<em>$2</em>")
+    .replace(/\u0000(\d+)\u0000/g, (_, n: string) => kept[Number(n)]!);
 }
 
 function embedFor(item: ContentItem, fileHref?: string) {

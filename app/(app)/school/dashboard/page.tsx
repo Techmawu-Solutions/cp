@@ -20,6 +20,7 @@ import { useCurrentUser } from "@/lib/session";
 import { dailySeries } from "@/lib/analytics";
 import { useNow } from "@/lib/use-now";
 import { avg, fmtNumber, fmtTime, fmtAgo, greeting } from "@/lib/helpers";
+import { RichText } from "@/components/common/rich-text";
 
 /** School Administrator dashboard (spec section 14). */
 export default function SchoolDashboardPage() {
@@ -190,7 +191,7 @@ function SchoolDashboard() {
             {d.announcements.map((a) => (
               <div key={a.id} className="rounded-lg border p-3">
                 <p className="font-medium">{a.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{a.body}</p>
+                <RichText text={a.body} className="mt-1 text-sm text-muted-foreground" />
                 <p className="mt-2 text-xs text-muted-foreground">{fmtAgo(a.createdAt)}</p>
               </div>
             ))}

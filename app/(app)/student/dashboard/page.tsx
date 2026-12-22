@@ -17,6 +17,7 @@ import { useStudentData } from "@/lib/student";
 import { fmtAgo, fmtDay, fmtTime } from "@/lib/helpers";
 import { isUpcomingOrLive } from "@/lib/live-reports";
 import { useNow } from "@/lib/use-now";
+import { plainText } from "@/components/common/rich-text";
 
 /** Student learning dashboard (spec section 30). */
 export default function StudentDashboardPage() {
@@ -186,7 +187,7 @@ function StudentDashboard() {
             {announcements.map((a) => (
               <div key={a.id}>
                 <p className="text-sm font-medium">{a.title}</p>
-                <p className="line-clamp-2 text-xs text-muted-foreground">{a.body}</p>
+                <p className="line-clamp-2 text-xs text-muted-foreground">{plainText(a.body)}</p>
               </div>
             ))}
             {s.recordings.length > 0 && (

@@ -28,6 +28,7 @@ import { loadState } from "@/lib/sources/load";
 import { PORTAL_HOME, useCurrentUser, useScope } from "@/lib/session";
 import { avg, fmtDateTime } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
+import { RichText } from "@/components/common/rich-text";
 
 type Row = { id: string; student: { id: string; name: string; student_number: string; username: string }; submission: { id: string; submitted_at: string; score: number | null; status: "submitted" | "graded" | "late"; file_name: string | null; feedback: string | null } | null };
 
@@ -182,7 +183,9 @@ export function ApiAssessmentDetail({ id, base }: { id: string; base: "/teacher"
           <div className="space-y-3">
             {a.description && (
               <Card>
-                <CardContent className="text-sm whitespace-pre-wrap">{a.description}</CardContent>
+                <CardContent className="text-sm">
+                  <RichText text={a.description} />
+                </CardContent>
               </Card>
             )}
             {a.questions.map((q, i) => (

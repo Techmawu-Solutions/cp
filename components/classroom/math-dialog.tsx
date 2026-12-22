@@ -79,8 +79,19 @@ const EXAMPLES: { group: string; items: { label: string; tex: string }[] }[] = [
  * ready-made maths, physics and chemistry formulas, with a live preview of
  * exactly what goes on the board.
  */
-export function MathDialog({ open, onOpenChange, onInsert, color }: { open: boolean; onOpenChange: (o: boolean) => void; onInsert: (tex: string) => void; color: string }) {
-  const [tex, setTex] = useState("");
+/**
+ * `forText` is for the text editor (components/common/rich-text-editor.tsx),
+ * where the equation goes into the text rather than on the board; `initial`
+ * is the equation being changed.
+ */
+export function MathDialog({ open, onOpenChange, onInsert, color, forText = false, initial = "" }: { open: boolean; onOpenChange: (o: boolean) => void; onInsert: (tex: string) => void; color: string; forText?: boolean; initial?: string }) {
+  const [tex, setTex] = useState(initial);
+  const [opened, setOpened] = useState(open);
+  // Each opening starts from the equation being changed, or empty.
+  if (open !== opened) {
+    setOpened(open);
+    if (open) setTex(initial);
+  }
   const [preview, setPreview] = useState<{ tex: string; asset: MathAsset } | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
 
@@ -121,7 +132,7 @@ export function MathDialog({ open, onOpenChange, onInsert, color }: { open: bool
           <DialogTitle className="flex items-center gap-2">
             <Sigma className="size-5" /> Equation or formula
           </DialogTitle>
-          <DialogDescription>Type LaTeX, or start from a symbol or a ready-made formula. Chemistry equations use \ce{"{…}"}. It appears on everyone&apos;s board exactly as previewed.</DialogDescription>
+          <DialogDescription>Type LaTeX, or start from a symbol or a ready-made formula. Chemistry equations use \ce{"{…}"}. {forText ? "It appears in the text exactly as previewed." : "It appears on everyone's board exactly as previewed."}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-wrap gap-1">
@@ -171,7 +182,7 @@ export function MathDialog({ open, onOpenChange, onInsert, color }: { open: bool
               setTex("");
             }}
           >
-            <Sigma /> Put on the board
+            <Sigma /> {forText ? (initial ? "Change equation" : "Insert equation") : "Put on the board"}
           </Button>
         </DialogFooter>
       </DialogContent>

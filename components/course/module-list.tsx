@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RichText } from "@/components/common/rich-text";
+import { RichTextEditor } from "@/components/common/rich-text-editor";
 import { useDragDrop } from "@/components/common/use-drag-drop";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -405,7 +406,7 @@ function ModuleDialog({ course, src, value, onClose, nextOrder }: { course: Cour
   }
   return (
     <Dialog open={value !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{value === "new" ? `Add ${term.lower}` : `Edit ${term.lower}`}</DialogTitle>
           <DialogDescription>A {term.lower} groups related lessons, videos, documents and links — like a topic or week in Moodle.</DialogDescription>
@@ -427,8 +428,8 @@ function ModuleDialog({ course, src, value, onClose, nextOrder }: { course: Cour
           <Field label="Title" htmlFor="mt" required>
             <Input id="mt" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
           </Field>
-          <Field label="Summary" htmlFor="md" hint="Shown to students at the top of the section. Use ## for headings, - for bullets and **bold**.">
-            <Textarea id="md" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What students will learn in this section" />
+          <Field label="Summary" htmlFor="md" hint="Shown to students at the top of the section.">
+            <RichTextEditor id="md" value={description} onChange={setDescription} placeholder="What students will learn in this section" minHeight="8rem" />
           </Field>
           <Field label="Visibility" hint={`Publishing the ${term.lower} shows it with its published items; items can also be published or scheduled one by one.`}>
             <VisibilityField value={visibility} onChange={setVisibility} noun={term.lower} />
@@ -537,7 +538,7 @@ export function ContentDialog({
 
   return (
     <Dialog open={!!value} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className={cn("sm:max-w-2xl", type === "text" && "sm:max-w-4xl")}>
         <DialogHeader>
           <DialogTitle>{dialogTitle ?? (value?.item ? "Edit content" : "Add content")}</DialogTitle>
           <DialogDescription>
@@ -575,8 +576,8 @@ export function ContentDialog({
             <Input id="cd" value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
           {type === "text" && (
-            <Field label="Lesson content" htmlFor="cb" hint="Use ## for headings, - for bullet points and **bold**." required>
-              <Textarea id="cb" rows={10} value={body} onChange={(e) => (setBody(e.target.value), setErr(null))} className="font-mono text-xs" />
+            <Field label="Lesson content" htmlFor="cb" hint="Format with the toolbar, as in a word processor. Text pasted from Word keeps its bold, italics, headings and lists. Type $x^2$, or use the equation button, for maths." required>
+              <RichTextEditor id="cb" value={body} onChange={(v) => (setBody(v), setErr(null))} minHeight="22rem" />
             </Field>
           )}
           {needsUrl && (
@@ -617,10 +618,10 @@ export function ContentDialog({
                 <EyeOff className="size-3.5 shrink-0" /> Only teachers and administrators see these — never students. One per line.
               </p>
               <Field label="Learning outcomes" htmlFor="clo" hint="What learners will be able to do after this lesson.">
-                <Textarea id="clo" rows={3} value={outcomes} onChange={(e) => setOutcomes(e.target.value)} placeholder={"Learners can explain the four parts of a computer system.\nLearners can identify input and output devices."} />
+                <Textarea id="clo" className="min-h-28" value={outcomes} onChange={(e) => setOutcomes(e.target.value)} placeholder={"Learners can explain the four parts of a computer system.\nLearners can identify input and output devices."} />
               </Field>
               <Field label="Learning indicators" htmlFor="cli" hint="How you'll see that learners have achieved them.">
-                <Textarea id="cli" rows={3} value={indicators} onChange={(e) => setIndicators(e.target.value)} placeholder={"Name two input and two output devices.\nLabel the parts on a diagram of a computer."} />
+                <Textarea id="cli" className="min-h-28" value={indicators} onChange={(e) => setIndicators(e.target.value)} placeholder={"Name two input and two output devices.\nLabel the parts on a diagram of a computer."} />
               </Field>
             </fieldset>
           )}

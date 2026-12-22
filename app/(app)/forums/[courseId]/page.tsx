@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,6 +21,7 @@ import { useForum } from "@/lib/sources/forums";
 import { AuthorUsername } from "@/components/forum/author-username";
 import { fmtAgo } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
+import { RichTextEditor } from "@/components/common/rich-text-editor";
 
 export default function ForumPage() {
   const { courseId } = useParams<{ courseId: string }>();
@@ -137,7 +137,7 @@ export default function ForumPage() {
               <Input id="t-title" value={title} onChange={(e) => (setTitle(e.target.value), setErr(null))} maxLength={120} />
             </Field>
             <Field label="Message" htmlFor="t-body" required>
-              <Textarea id="t-body" rows={5} value={body} onChange={(e) => (setBody(e.target.value), setErr(null))} />
+              <RichTextEditor id="t-body" value={body} onChange={(v) => (setBody(v), setErr(null))} minHeight="10rem" />
             </Field>
             <label className="flex items-center justify-between gap-3 text-sm">
               This is a question that needs an answer

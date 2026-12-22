@@ -163,7 +163,7 @@ function Grading({ a, s, readOnly, onClose }: { a: Assessment; s: ApiSubmission;
             <label className="text-sm font-medium" htmlFor="g-fb">
               Feedback
             </label>
-            <Textarea id="g-fb" rows={2} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+            <Textarea id="g-fb" className="min-h-32" value={feedback} onChange={(e) => setFeedback(e.target.value)} />
           </div>
         </div>
       )}

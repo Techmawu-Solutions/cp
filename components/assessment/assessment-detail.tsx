@@ -34,6 +34,7 @@ import { gradeSubmission, publishAssessment } from "@/lib/actions";
 import { avg, fmtDateTime } from "@/lib/helpers";
 import type { Submission } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { RichText } from "@/components/common/rich-text";
 
 /** One assessment's page for staff (spec sections 35 to 38), from the demo store or the server. */
 export const AssessmentDetail: (props: { id: string; base: "/teacher" | "/school" }) => React.ReactNode = usesApi("school") ? ApiAssessmentDetail : DemoAssessmentDetail;
@@ -169,7 +170,9 @@ function DemoAssessmentDetail({ id, base }: { id: string; base: "/teacher" | "/s
           <div className="space-y-3">
             {a.description && (
               <Card>
-                <CardContent className="text-sm whitespace-pre-wrap">{a.description}</CardContent>
+                <CardContent className="text-sm">
+                  <RichText text={a.description} />
+                </CardContent>
               </Card>
             )}
             {a.questions.map((q, i) => (
@@ -264,7 +267,7 @@ function GradeDialog({ submission, onClose, readOnly = false }: { submission: Su
               <label className="text-sm font-medium" htmlFor="g-fb">
                 Feedback
               </label>
-              <Textarea id="g-fb" rows={2} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+              <Textarea id="g-fb" className="min-h-32" value={feedback} onChange={(e) => setFeedback(e.target.value)} />
             </div>
           </div>
         )}

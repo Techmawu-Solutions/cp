@@ -10,7 +10,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Field } from "@/components/forms/field";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EmptyState } from "@/components/common/empty-state";
@@ -22,6 +21,8 @@ import { useAnnouncements, useCourseAnnouncements, type AnnouncementRow, type Ne
 import { loadState } from "@/lib/sources/load";
 import { useScope } from "@/lib/session";
 import { fmtAgo, fmtDateTime } from "@/lib/helpers";
+import { RichText, plainText } from "@/components/common/rich-text";
+import { RichTextEditor } from "@/components/common/rich-text-editor";
 
 /**
  * Announcements on the server (spec section 41): the list as everyone reads
@@ -51,9 +52,9 @@ function AnnouncementCard({ a, showCourse, onDelete }: { a: AnnouncementRow; sho
               </span>
             )}
           </div>
-          <p className="mt-1 text-sm whitespace-pre-wrap text-muted-foreground" data-no-translate>
-            {a.body}
-          </p>
+          <div className="mt-1 text-sm text-muted-foreground" data-no-translate>
+            <RichText text={a.body} />
+          </div>
           <p className="mt-2 text-xs text-muted-foreground" title={fmtDateTime(a.created_at)}>
             <span data-no-translate>{a.author.name}</span> · {fmtAgo(a.created_at)}
           </p>
@@ -109,7 +110,7 @@ function AnnounceForm({ to, onSend, onDone }: { to: string; onSend: (a: NewAnnou
           <Input id="an-t" value={title} maxLength={190} onChange={(e) => setTitle(e.target.value)} />
         </Field>
         <Field label="Message" htmlFor="an-b">
-          <Textarea id="an-b" rows={5} value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} />
+          <RichTextEditor id="an-b" value={body} onChange={setBody} minHeight="10rem" />
         </Field>
         <div className="flex items-start gap-2">
           <Checkbox id="an-e" checked={email} onCheckedChange={(v) => setEmail(v === true)} className="mt-0.5" />
@@ -242,7 +243,7 @@ export function LatestAnnouncements({ limit = 3 }: { limit?: number }) {
               {a.title}
             </p>
             <p className="line-clamp-2 text-xs text-muted-foreground" data-no-translate>
-              {a.body}
+              {plainText(a.body)}
             </p>
             <p className="text-[11px] text-muted-foreground">
               {a.course ? <span data-no-translate>{a.course.title}</span> : "Whole school"} · {fmtAgo(a.created_at)}

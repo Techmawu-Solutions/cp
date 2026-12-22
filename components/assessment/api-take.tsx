@@ -4,7 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { useRouter } from "next/navigation";
 import { AlarmClock, CheckCircle2, Package, PenLine, PlayCircle, Send } from "lucide-react";
 import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,6 +30,7 @@ import { correctText, isAnswered } from "@/lib/questions";
 import { fmtAgo, fmtDateTime } from "@/lib/helpers";
 import type { Assessment, Question, Submission } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { RichText } from "@/components/common/rich-text";
 
 /**
  * Taking an assignment or quiz on the server (spec sections 36 and 37). The
@@ -252,7 +253,7 @@ function Take({ p, a }: { p: ApiStudentPaper; a: Assessment }) {
         <Card className="mx-auto max-w-lg text-center">
           <CardHeader>
             <CardTitle>Ready to start?</CardTitle>
-            <CardDescription>{a.description}</CardDescription>
+            {a.description && <RichText text={a.description} className="text-sm text-muted-foreground" />}
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-3 gap-2 text-sm">
@@ -296,7 +297,9 @@ function Take({ p, a }: { p: ApiStudentPaper; a: Assessment }) {
         )}
         {a.description && (
           <Card>
-            <CardContent className="text-sm whitespace-pre-wrap">{a.description}</CardContent>
+            <CardContent className="text-sm">
+                  <RichText text={a.description} />
+                </CardContent>
           </Card>
         )}
         {a.questions.map((q, i) => (

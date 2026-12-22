@@ -6,7 +6,6 @@ import { CheckCircle2, Lock, LockOpen, Pin, PinOff, ShieldAlert, Trash2 } from "
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/common/empty-state";
@@ -20,6 +19,7 @@ import { useCurrentUser } from "@/lib/session";
 import { useForumThread, type ForumAuthor } from "@/lib/sources/forums";
 import { fmtAgo, plural } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
+import { RichTextEditor } from "@/components/common/rich-text-editor";
 
 export default function ThreadPage() {
   const { courseId, threadId } = useParams<{ courseId: string; threadId: string }>();
@@ -134,7 +134,7 @@ export default function ThreadPage() {
                   toast.success("Reply posted");
                 }}
               >
-                <Textarea rows={3} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Write a reply…" />
+                <RichTextEditor value={reply} onChange={setReply} placeholder="Write a reply…" minHeight="7rem" ariaLabel="Reply" />
                 <div className="flex justify-end">
                   <Button type="submit" disabled={!reply.trim() || sending}>
                     Post reply
