@@ -293,6 +293,8 @@ export interface SchoolClass {
   classTeacherId?: ID;
   capacity: number;
   status: RecordStatus;
+  /** Cover picture (spec section 18): a data URL in the demo, a file address from cpback. */
+  thumbnailUrl?: string;
 }
 
 export interface Subject {
@@ -305,6 +307,8 @@ export interface Subject {
   code: string;
   description: string;
   color: string;
+  /** Cover picture (spec section 19): a data URL in the demo, a file address from cpback. */
+  thumbnailUrl?: string;
 }
 
 /** Teacher ↔ subject ↔ class (spec section 20). One row per class taught. */

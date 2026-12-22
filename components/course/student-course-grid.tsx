@@ -12,6 +12,7 @@ import { LinkButton } from "@/components/common/link-button";
 import { cn } from "@/lib/utils";
 import { PageLoading } from "@/components/api/load-state";
 import type { LearningSource } from "@/lib/sources/learning";
+import { Cover } from "@/components/academic/thumbnail";
 
 /** The student's subjects with their progress; the page passes its source so it reads them once. */
 export function StudentCourseGrid({ source, showContinue }: { source: LearningSource; showContinue?: boolean }) {
@@ -26,7 +27,7 @@ export function StudentCourseGrid({ source, showContinue }: { source: LearningSo
         const live = byCourse.get(c.id);
         return (
           <Card key={c.id} className={cn("overflow-hidden pt-0", live && "ring-2 ring-red-500/60")}>
-            <div className="h-2" style={{ background: c.subjectColor }} />
+            {c.subjectThumbnail ? <Cover url={c.subjectThumbnail} name={c.subjectName} className="aspect-auto h-28" /> : <div className="h-2" style={{ background: c.subjectColor }} />}
             <CardContent className="space-y-3">
               <div className="flex items-start gap-2">
                 <Link href={`/learn/${c.id}`} className="block min-w-0 flex-1">

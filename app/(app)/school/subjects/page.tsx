@@ -20,6 +20,7 @@ import { PageLoading } from "@/components/api/load-state";
 import { useSubjectsSource, type SubjectRow, type SubjectsSource } from "@/lib/sources/subjects";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { useRun } from "@/lib/use-run";
+import { Cover } from "@/components/academic/thumbnail";
 
 export default function SubjectsPage() {
   return (
@@ -72,7 +73,7 @@ function Subjects() {
         emptyTitle="No subjects in this session"
         emptyDescription="Select the subjects your school offers from the catalogue."
         columns={[
-          { key: "name", header: "Subject", sort: (s) => s.name, cell: (s) => (<span className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: s.color }} /><span className="font-medium">{s.name}</span></span>) },
+          { key: "name", header: "Subject", sort: (s) => s.name, cell: (s) => (<span className="flex items-center gap-2"><Cover size="icon" url={s.thumbnailUrl} color={s.color} name={s.name} /><span className="font-medium">{s.name}</span></span>) },
           { key: "code", header: "Code", cell: (s) => <code className="text-xs">{s.code}</code> },
           { key: "prog", header: "Programme", cell: (s) => (s.programmeId ? s.programmeName : <span className="text-muted-foreground">Core</span>) },
           {

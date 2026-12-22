@@ -12,6 +12,7 @@ import { useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { ID, Programme, Subject } from "@/lib/types";
 import type { SubjectValues } from "@/components/academic/forms";
+import { thumbnailChange } from "@/lib/images";
 
 export interface SubjectRow extends Subject {
   programmeName?: string;
@@ -55,7 +56,8 @@ function useDemoSource(): SubjectsSource {
     })),
     save: (s, v) => {
       const st = useStore.getState();
-      st.update("subjects", s.id, { ...v, code: v.code.toUpperCase(), programmeId: v.programmeId || undefined });
+      const { thumbnail, ...rest } = v;
+      st.update("subjects", s.id, { ...rest, code: v.code.toUpperCase(), programmeId: v.programmeId || undefined, thumbnailUrl: thumbnail || undefined });
       st.audit({ schoolId: d.schoolId, action: "Subject updated", target: v.name, category: "academic" });
     },
     remove: (s) => {
@@ -93,7 +95,15 @@ function useApiSource(): SubjectsSource {
     // The name and code are the catalogue's.
     save: async (s, v) => {
       await unwrap(api.PATCH("/v1/subjects/{subject}", { params: { path: { subject: s.id } }, headers, body: { description: v.description || null, color: v.color, programme_id: v.programmeId || null } }));
-      await refreshSchool(client, schoolId!);
+      // The picture after the rest (spec section 19).
+      const change = thumbnailChange(s.thumbnailUrl, v.thumbnail);
+      const call = { params: { path: { subject: s.id } }, headers };
+      try {
+        if (change === "remove") await unwrap(api.DELETE("/v1/subjects/{subject}/thumbnail", call));
+        else if (change) await unwrap(api.PUT("/v1/subjects/{subject}/thumbnail", { ...call, body: { image: change.put } }));
+      } finally {
+        await refreshSchool(client, schoolId!);
+      }
     },
     remove: async (s) => {
       await unwrap(api.DELETE("/v1/subjects/{subject}", { params: { path: { subject: s.id } }, headers }));

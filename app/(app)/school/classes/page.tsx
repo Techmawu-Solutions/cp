@@ -18,6 +18,7 @@ import { PageLoading } from "@/components/api/load-state";
 import { useClassesSource } from "@/lib/sources/classes";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { useRun } from "@/lib/use-run";
+import { Cover } from "@/components/academic/thumbnail";
 
 export default function ClassesPage() {
   return (
@@ -64,7 +65,7 @@ function Classes() {
         ]}
         emptyTitle="No classes in this session"
         columns={[
-          { key: "name", header: "Class", sort: (c) => c.name, cell: (c) => <span className="font-medium">{c.name}</span> },
+          { key: "name", header: "Class", sort: (c) => c.name, cell: (c) => (<span className="flex items-center gap-2"><Cover size="icon" url={c.thumbnailUrl} name={c.name} /><span className="font-medium">{c.name}</span></span>) },
           { key: "prog", header: "Programme", sort: (c) => c.programmeName, cell: (c) => c.programmeName },
           { key: "level", header: "Level", cell: (c) => c.level },
           { key: "teacher", header: "Class teacher", cell: (c) => c.teacherName },

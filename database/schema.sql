@@ -547,6 +547,8 @@ CREATE TABLE classes (
   class_teacher_id BIGINT UNSIGNED NULL,
   capacity         INT UNSIGNED NOT NULL DEFAULT 45,
   status           ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  -- A cover picture (files.purpose 'thumbnail'); a session copy shares it.
+  thumbnail_file_id BIGINT UNSIGNED NULL,
   created_at       DATETIME NULL,
   updated_at       DATETIME NULL,
   UNIQUE KEY classes_session_name (session_id, name),
@@ -568,6 +570,8 @@ CREATE TABLE subjects (
   code                 VARCHAR(20)  NOT NULL,
   description          TEXT NULL,
   color                CHAR(7) NOT NULL DEFAULT '#2563eb',
+  -- A cover picture (files.purpose 'thumbnail'); a session copy shares it.
+  thumbnail_file_id    BIGINT UNSIGNED NULL,
   created_at           DATETIME NULL,
   updated_at           DATETIME NULL,
   UNIQUE KEY subjects_session_code (session_id, code),
@@ -2761,6 +2765,12 @@ CREATE TABLE school_document_settings (
 -- A person's profile photo (purpose 'avatar').
 ALTER TABLE users
   ADD CONSTRAINT users_avatar FOREIGN KEY (avatar_file_id) REFERENCES files (id) ON DELETE SET NULL;
+
+-- Class and subject cover pictures (sections 18 and 19).
+ALTER TABLE classes
+  ADD CONSTRAINT classes_thumbnail FOREIGN KEY (thumbnail_file_id) REFERENCES files (id) ON DELETE SET NULL;
+ALTER TABLE subjects
+  ADD CONSTRAINT subjects_thumbnail FOREIGN KEY (thumbnail_file_id) REFERENCES files (id) ON DELETE SET NULL;
 
 -- A student's terminal report for one session (section 38.3). While 'draft' the
 -- scores are worked out live from the gradebook; publishing saves the numbers

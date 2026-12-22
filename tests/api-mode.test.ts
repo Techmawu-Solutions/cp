@@ -10,6 +10,8 @@ import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import { loadState } from "@/lib/sources/load";
 import { toCourse, toItem, toSection, type ApiCourse } from "@/lib/api/courses";
 import { placed } from "@/lib/helpers";
+import { thumbnailChange } from "@/lib/images";
+import { toClass, toSubject } from "@/lib/api/academic";
 import { toLearnItem } from "@/lib/api/learn";
 import { toChatEntry, toChatMeeting, toChatMessage } from "@/lib/api/chat";
 import { importRows } from "@/lib/sources/student-import";
@@ -462,8 +464,8 @@ describe("courses on the server", () => {
     title: "Physics — 2A1",
     description: null,
     section_label: "Week",
-    subject: { id: "sub1", name: "Physics", code: "PHY", color: "#123456" },
-    class: { id: "cls1", name: "2A1", level: "SHS2" },
+    subject: { id: "sub1", name: "Physics", code: "PHY", color: "#123456", thumbnail_url: "https://files.example/physics.jpg" },
+    class: { id: "cls1", name: "2A1", level: "SHS2", thumbnail_url: null },
     teacher: { id: "t1", name: "Mr. Kofi Asante" },
     counts: { students: 30, sections: 1, items: 1, published_items: 0 },
     sections: [
@@ -628,5 +630,23 @@ describe("chats from the server (spec section 41.2)", () => {
     assert.equal(m.schoolId, "s1");
     assert.equal(m.note, undefined);
     assert.equal(toChatMeeting({ ...meeting, student: null }, "s1").studentName, undefined);
+  });
+});
+
+describe("class and subject pictures", () => {
+  test("a form's picture value says what to send", () => {
+    assert.deepEqual(thumbnailChange(undefined, "data:image/jpeg;base64,AAA"), { put: "data:image/jpeg;base64,AAA" });
+    assert.deepEqual(thumbnailChange("https://files.example/a.jpg", "data:image/jpeg;base64,BBB"), { put: "data:image/jpeg;base64,BBB" });
+    assert.equal(thumbnailChange("https://files.example/a.jpg", "https://files.example/a.jpg"), null);
+    assert.equal(thumbnailChange("https://files.example/a.jpg", ""), "remove");
+    assert.equal(thumbnailChange(undefined, ""), null);
+  });
+
+  test("classes and subjects from the server carry their picture", () => {
+    const at = { schoolId: "sch1", sessionId: "s1" };
+    const cls = toClass(at, { id: "cls1", session_id: "s1", name: "2A1", level: "SHS 2", programme: { id: "p1", name: "Science" }, class_teacher: null, thumbnail_url: "https://files.example/2a1.jpg", capacity: 45, status: "active", counts: { students: 0, subjects: 0 } } as unknown as Parameters<typeof toClass>[1]);
+    const subject = toSubject(at, { id: "sub1", catalogue_id: null, name: "Physics", code: "PHY", description: null, color: "#123456", thumbnail_url: null, programme: null } as unknown as Parameters<typeof toSubject>[1]);
+    assert.equal(cls.thumbnailUrl, "https://files.example/2a1.jpg");
+    assert.equal(subject.thumbnailUrl, undefined);
   });
 });

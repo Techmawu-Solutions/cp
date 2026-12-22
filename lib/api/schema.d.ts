@@ -1174,6 +1174,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/classes/{class}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT classes/{class}/thumbnail: a cover picture, as a data URL (PNG, JPEG or WebP, 2 MB at most) */
+        put: operations["class.putThumbnail"];
+        post?: never;
+        /** DELETE classes/{class}/thumbnail: takes the cover picture away */
+        delete: operations["class.destroyThumbnail"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/classes/{class}/subjects": {
         parameters: {
             query?: never;
@@ -5385,6 +5403,24 @@ export interface paths {
         patch: operations["subject.update"];
         trace?: never;
     };
+    "/v1/subjects/{subject}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT subjects/{subject}/thumbnail: a cover picture, as a data URL (PNG, JPEG or WebP, 2 MB at most) */
+        put: operations["subject.putThumbnail"];
+        post?: never;
+        /** DELETE subjects/{subject}/thumbnail: takes the cover picture away */
+        delete: operations["subject.destroyThumbnail"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/submissions/{submission}": {
         parameters: {
             query?: never;
@@ -6934,6 +6970,7 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            thumbnail_url: string | null;
             capacity: number;
             /** @enum {string} */
             status: "active" | "inactive";
@@ -6946,6 +6983,7 @@ export interface components {
                 name: string;
                 code: string;
                 color: string;
+                thumbnail_url: string | null;
                 teacher: {
                     id: string;
                     name: string;
@@ -7030,11 +7068,13 @@ export interface components {
                 name: string;
                 code: string;
                 color: string;
+                thumbnail_url: string | null;
             };
             class: {
                 id: string;
                 name: string;
                 level: string;
+                thumbnail_url: string | null;
             };
             teacher: {
                 id: string;
@@ -7285,6 +7325,7 @@ export interface components {
                 name: string;
                 code: string;
                 color: string;
+                thumbnail_url: string | null;
             };
             class: {
                 id: string;
@@ -8431,6 +8472,7 @@ export interface components {
             code: string;
             description: string | null;
             color: string;
+            thumbnail_url: string | null;
             programme: {
                 id: string;
                 name: string;
@@ -11600,6 +11642,77 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "class.putThumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    image: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `ClassResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "class.destroyThumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The class ID */
+                class: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ClassResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "class.addSubject": {
         parameters: {
             query?: never;
@@ -12633,11 +12746,13 @@ export interface operations {
                                 class: {
                                     id: string;
                                     name: string;
+                                    thumbnail_url: string | null;
                                 };
                                 subject: {
                                     id: string;
                                     name: string;
                                     color: string;
+                                    thumbnail_url: string | null;
                                 };
                                 students: number;
                             }[];
@@ -14709,6 +14824,7 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color: string;
+                                thumbnail_url: string | null;
                             };
                             class: {
                                 id: string;
@@ -22027,6 +22143,77 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "subject.putThumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The subject ID */
+                subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    image: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `SubjectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubjectResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "subject.destroyThumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The subject ID */
+                subject: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubjectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubjectResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "submission.show": {

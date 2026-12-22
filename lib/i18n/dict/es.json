@@ -5490,5 +5490,10 @@
   "The payment partner refused the refund again": "El socio de pago volvió a rechazar el reembolso",
   "Refund sent to the payment partner again": "Reembolso enviado de nuevo al socio de pago",
   "The refund couldn't be sent again.": "No se pudo volver a enviar el reembolso.",
-  "The refund couldn't be recorded.": "No se pudo registrar el reembolso."
+  "The refund couldn't be recorded.": "No se pudo registrar el reembolso.",
+  "Choose a PNG, JPEG or WebP picture": "Elige una imagen PNG, JPEG o WebP",
+  "Choose picture": "Elegir imagen",
+  "Shown on the class's cards and lists. A wide picture works best.": "Se muestra en las tarjetas y listas de la clase. Una imagen ancha queda mejor.",
+  "Shown on the subject's cards, and on its courses for teachers and students. A wide picture works best.": "Se muestra en las tarjetas de la asignatura y en sus cursos, para docentes y estudiantes. Una imagen ancha queda mejor.",
+  "That picture couldn't be read. Choose another one.": "No se pudo leer esa imagen. Elige otra."
 }

@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Cover } from "@/components/academic/thumbnail";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/common/empty-state";
 import { UrlTabs } from "@/components/common/url-tabs";
@@ -43,7 +45,8 @@ function DemoTeacherClassesPage() {
                   const cls = d.byId.class.get(cid)!;
                   const mine = t.courses.filter((c) => c.classId === cid);
                   return (
-                    <Card key={cid}>
+                    <Card key={cid} className={cn({ "overflow-hidden pt-0": !!cls.thumbnailUrl })}>
+                      {cls.thumbnailUrl && <Cover url={cls.thumbnailUrl} name={cls.name} className="aspect-auto h-28" />}
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           {cls.name} {cls.classTeacherId === t.teacher?.id && <Badge variant="secondary">Form class</Badge>}

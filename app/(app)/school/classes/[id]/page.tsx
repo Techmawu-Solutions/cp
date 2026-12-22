@@ -27,6 +27,7 @@ import { useClassCandidates, useClassSource, type ClassSource, type RosterRow } 
 import { useCurrentUser, useScope } from "@/lib/session";
 import { useRun } from "@/lib/use-run";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
+import { Cover } from "@/components/academic/thumbnail";
 
 export default function ClassDetailPage() {
   return (
@@ -83,6 +84,7 @@ function ClassDetail() {
         }
       />
       <SessionBanner />
+      {cls.thumbnailUrl && <Cover url={cls.thumbnailUrl} name={cls.name} className="mb-4 aspect-auto h-36 rounded-xl sm:h-44" />}
       {graduating && d.schoolId && <GraduateClassDialog open onOpenChange={setGraduating} schoolId={d.schoolId} className={cls.name} students={roster} />}
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card size="sm" className="px-4">

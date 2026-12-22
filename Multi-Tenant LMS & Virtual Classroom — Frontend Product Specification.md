@@ -1202,6 +1202,8 @@ Capacity: 50
 
 **Level** is chosen from the school's own class levels (School Settings → Class levels, section 22.4). A class that still has a level the school has since removed keeps it until it is moved to another level.
 
+**Picture.** A class may have a cover picture, chosen when it is created or edited (PNG, JPEG or WebP). The browser cuts it to 16:9 from the middle and shrinks it before it is sent, and it can be changed or removed later. It shows beside the class in the Classes list, as a banner on the class's page and on the teacher's My Classes cards. A class without one shows its first letters instead. Copying a session's structure (section 22) carries the picture over, and the old picture is deleted only once no class uses it.
+
 ---
 
 # 19. Subject / Course Management
@@ -1232,6 +1234,8 @@ Academic Session
 ```
 
 Subjects are selected from the platform catalogue (see 17.1); subjects not in the catalogue are requested (see 17.2).
+
+**Picture.** A subject may have a cover picture, chosen when the subject is edited, in the same way as a class picture (section 18). It shows beside the subject in the Subjects list, on the teacher's My Subjects cards and on the student's subject cards on My Subjects and the dashboard. A subject without one keeps its colour.
 
 ---
 
@@ -4993,3 +4997,4 @@ The prototype and this specification are updated together; each change to the pr
 | 22 Dec 2026 | **Text formatting toolbar for teachers**: lesson text, section summaries, work instructions, announcements and forum posts are written in an editor with a word-processor toolbar (bold, italic, strikethrough, headings, lists, quotes, links, equations, undo and redo) and paste from Word; the text is still saved as Markdown, so earlier content, SCORM export and Katon AI Tutor are unchanged. Plain text boxes are taller. Katon AI Tutor now answers with a model through OpenRouter when the server has a key, and with the stand-in otherwise. | 26, 30.3, 41.3, 41.4 |
 | 22 Dec 2026 | **PowerPoint opens in the platform**: .pptx slides are drawn in the document viewer, one under another, like Word and Excel files, in the demo and on real data; teachers no longer save slides as PDF first. The old .ppt format is still refused. | 26 |
 | 22 Dec 2026 | **Vacation payments and refunds made safe**: no second Mobile Money prompt while the first can still be approved; a refused payment shows at once; a payment is applied once from wherever it is confirmed; second and late payments are refunded automatically; a granted refund goes back through the payment partner and the payment is marked refunded only once the money is back, with Try refund again and Paid back by hand for the coordinator; refund buttons follow the refunds permission; a student can finish an unpaid registration from My Vacation Classes, sees a waiting join code there, and can register again after a cancellation; "placed" means placed only after payment. | 8, 49.1.4, 49.1.4.3 |
+| 22 Dec 2026 | **Class and subject pictures**: a class or subject can have a cover picture (cut to 16:9 in the browser), shown in the school's lists, on the class page and on teachers' and students' cards. **Last active stays current**: a person's last active time now moves on through the day (every five minutes at most), not only at the first visit of the day. | 18, 19 |

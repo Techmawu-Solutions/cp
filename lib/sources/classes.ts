@@ -14,6 +14,7 @@ import { teacherName, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { ID, Programme, SchoolClass, Student, Teacher } from "@/lib/types";
 import type { ClassValues } from "@/components/academic/forms";
+import { thumbnailChange } from "@/lib/images";
 
 export interface ClassRow extends SchoolClass {
   programmeName: string;
@@ -52,7 +53,7 @@ function useDemoClassesSource(): ClassesSource {
     create: async (v) => {
       const st = useStore.getState();
       const id = uid("cls");
-      st.insert("classes", { id, schoolId: d.schoolId!, sessionId: d.sessionId!, name: v.name.trim(), programmeId: v.programmeId, level: v.level, classTeacherId: v.classTeacherId || undefined, capacity: v.capacity, status: v.status });
+      st.insert("classes", { id, schoolId: d.schoolId!, sessionId: d.sessionId!, name: v.name.trim(), programmeId: v.programmeId, level: v.level, classTeacherId: v.classTeacherId || undefined, capacity: v.capacity, status: v.status, thumbnailUrl: v.thumbnail || undefined });
       st.audit({ schoolId: d.schoolId, action: "Class created", target: v.name, category: "academic" });
       return id;
     },
@@ -60,6 +61,14 @@ function useDemoClassesSource(): ClassesSource {
 }
 
 const classBody = (v: ClassValues) => ({ name: v.name.trim(), programme_id: v.programmeId, level: v.level, class_teacher_id: v.classTeacherId || null, capacity: v.capacity, status: v.status });
+
+/** Saves the form's picture after the class itself (spec section 18). */
+async function saveClassThumbnail(schoolId: ID, sessionId: ID | null, id: ID, before: string | undefined, after: string) {
+  const change = thumbnailChange(before, after);
+  const call = { params: { path: { class: id } }, headers: scope(schoolId, sessionId) };
+  if (change === "remove") await unwrap(api.DELETE("/v1/classes/{class}/thumbnail", call));
+  else if (change) await unwrap(api.PUT("/v1/classes/{class}/thumbnail", { ...call, body: { image: change.put } }));
+}
 
 function useApiClassesSource(): ClassesSource {
   const { schoolId, sessionId } = useScope();
@@ -75,7 +84,11 @@ function useApiClassesSource(): ClassesSource {
     rows: (classes.data ?? []).map((c) => ({ ...toClass(at, c), programmeName: c.programme.name, teacherName: c.class_teacher?.name ?? UNASSIGNED, subjectCount: c.counts.subjects, studentCount: c.counts.students })),
     create: async (v) => {
       const { data } = await unwrap(api.POST("/v1/classes", { headers: scope(schoolId!, sessionId), body: classBody(v) }));
-      await refreshSchool(client, schoolId!);
+      try {
+        await saveClassThumbnail(schoolId!, sessionId, data.id, undefined, v.thumbnail);
+      } finally {
+        await refreshSchool(client, schoolId!);
+      }
       return data.id;
     },
   };
@@ -132,7 +145,8 @@ function useDemoClassSource(id: ID): ClassSource {
       }),
     update: (v) => {
       const st = useStore.getState();
-      st.update("classes", id, { ...v, name: v.name.trim(), classTeacherId: v.classTeacherId || undefined });
+      const { thumbnail, ...rest } = v;
+      st.update("classes", id, { ...rest, name: v.name.trim(), classTeacherId: v.classTeacherId || undefined, thumbnailUrl: thumbnail || undefined });
       st.audit({ schoolId: d.schoolId, action: "Class updated", target: v.name, category: "academic" });
     },
     removeStudents: (ids) => {
@@ -174,7 +188,11 @@ function useApiClassSource(id: ID): ClassSource {
     subjects: (cls?.subjects ?? []).map((s) => ({ id: s.id, subjectId: s.id, name: s.name, color: s.color, teacherName: s.teacher.name, enrolled: s.students_count })),
     update: async (v) => {
       await unwrap(api.PATCH("/v1/classes/{class}", { ...call, body: classBody(v) }));
-      await refresh();
+      try {
+        await saveClassThumbnail(schoolId!, sessionId, id, cls?.thumbnail_url ?? undefined, v.thumbnail);
+      } finally {
+        await refresh();
+      }
     },
     removeStudents: async (ids) => {
       await unwrap(api.POST("/v1/classes/{class}/placements/remove", { ...call, body: { student_ids: ids } }));

@@ -12,7 +12,9 @@ import type { Course, ID } from "@/lib/types";
 export interface CourseRow extends Course {
   subjectName: string;
   subjectColor: string;
+  subjectThumbnail?: string;
   className: string;
+  classThumbnail?: string;
   classLevel: string;
   teacherName: string;
   students: number;
@@ -46,7 +48,9 @@ function useDemoCoursesSource(mine: boolean): CoursesSource {
           ...c,
           subjectName: subject?.name ?? "",
           subjectColor: subject?.color ?? "",
+          subjectThumbnail: subject?.thumbnailUrl,
           className: cls?.name ?? "",
+          classThumbnail: cls?.thumbnailUrl,
           classLevel: cls?.level ?? "",
           teacherName: teacherName(d.byId.teacher.get(c.teacherId)),
           students: d.enrollments.filter((e) => e.classId === c.classId && e.subjectId === c.subjectId).length,
@@ -64,7 +68,9 @@ export const toCourseRow = (at: { schoolId: ID; sessionId: ID }, c: ApiCourse): 
   ...toCourse(at, c),
   subjectName: c.subject.name,
   subjectColor: c.subject.color,
+  subjectThumbnail: c.subject.thumbnail_url ?? undefined,
   className: c.class.name,
+  classThumbnail: c.class.thumbnail_url ?? undefined,
   classLevel: c.class.level,
   teacherName: c.teacher.name,
   students: c.counts.students,

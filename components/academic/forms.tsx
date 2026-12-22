@@ -1,6 +1,6 @@
 "use client";
 
-import { Controller, useFieldArray, useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
+import { ThumbnailPicker } from "@/components/academic/thumbnail";
 import { useScope } from "@/lib/session";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { isCalendarYearName, suggestYear, yearNameProblem } from "@/lib/academic-year";
@@ -161,6 +162,8 @@ const classSchema = z.object({
   classTeacherId: z.string(),
   capacity: z.coerce.number().int().min(1, "At least 1"),
   status: z.enum(["active", "inactive"]),
+  /** "" for none, the address it has, or a new picture as a data URL. */
+  thumbnail: z.string(),
 });
 export type ClassValues = z.infer<typeof classSchema>;
 
@@ -183,8 +186,9 @@ export function ClassForm({ initial, levels, programmes, teachers, takenNames, o
         .refine((v) => !takenNames.includes(v.name.trim().toLowerCase()), { message: "A class with this name already exists this session", path: ["name"] })
         .refine((v) => v.capacity <= maxCapacity, { message: `At most ${maxCapacity}. The platform administrator can raise this limit in Platform Settings.`, path: ["capacity"] }),
     ),
-    defaultValues: { name: initial?.name ?? "", programmeId: initial?.programmeId ?? "", level: initial?.level ?? levels[0] ?? "", classTeacherId: initial?.classTeacherId ?? "", capacity: initial?.capacity ?? 45, status: initial?.status ?? "active" },
+    defaultValues: { name: initial?.name ?? "", programmeId: initial?.programmeId ?? "", level: initial?.level ?? levels[0] ?? "", classTeacherId: initial?.classTeacherId ?? "", capacity: initial?.capacity ?? 45, status: initial?.status ?? "active", thumbnail: initial?.thumbnailUrl ?? "" },
   });
+  const className = useWatch({ control: form.control, name: "name" });
   const e = form.formState.errors;
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2" noValidate>
@@ -206,6 +210,9 @@ export function ClassForm({ initial, levels, programmes, teachers, takenNames, o
       <Field label="Status">
         <Controller control={form.control} name="status" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]} />} />
       </Field>
+      <Field label="Picture" hint="Shown on the class's cards and lists. A wide picture works best." className="sm:col-span-2">
+        <Controller control={form.control} name="thumbnail" render={({ field }) => <ThumbnailPicker value={field.value} onChange={field.onChange} name={className} />} />
+      </Field>
       <Actions onCancel={onCancel} label="Save class" busy={form.formState.isSubmitting} />
     </form>
   );
@@ -219,6 +226,8 @@ const subjectSchema = z.object({
   description: z.string().trim(),
   programmeId: z.string(),
   color: z.string(),
+  /** "" for none, the address it has, or a new picture as a data URL. */
+  thumbnail: z.string(),
 });
 export type SubjectValues = z.infer<typeof subjectSchema>;
 const COLORS = ["#2563eb", "#16a34a", "#db2777", "#ea580c", "#7c3aed", "#0891b2", "#ca8a04", "#dc2626", "#4f46e5", "#059669"];
@@ -226,8 +235,9 @@ const COLORS = ["#2563eb", "#16a34a", "#db2777", "#ea580c", "#7c3aed", "#0891b2"
 export function SubjectForm({ initial, programmes, takenCodes, onSubmit, onCancel, lockIdentity }: { initial?: Partial<Subject>; programmes: Programme[]; takenCodes: string[]; onSubmit: (v: SubjectValues) => unknown; onCancel: () => void; lockIdentity?: boolean }) {
   const form = useForm<SubjectValues>({
     resolver: zodResolver(subjectSchema.refine((v) => !takenCodes.includes(v.code.toUpperCase()), { message: "Code already used this session", path: ["code"] })),
-    defaultValues: { name: initial?.name ?? "", code: initial?.code ?? "", description: initial?.description ?? "", programmeId: initial?.programmeId ?? "", color: initial?.color ?? COLORS[0]! },
+    defaultValues: { name: initial?.name ?? "", code: initial?.code ?? "", description: initial?.description ?? "", programmeId: initial?.programmeId ?? "", color: initial?.color ?? COLORS[0]!, thumbnail: initial?.thumbnailUrl ?? "" },
   });
+  const [subjectName, subjectColor] = useWatch({ control: form.control, name: ["name", "color"] });
   const e = form.formState.errors;
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2" noValidate>
@@ -255,6 +265,9 @@ export function SubjectForm({ initial, programmes, takenCodes, onSubmit, onCance
       </Field>
       <Field label="Description" htmlFor="sd" className="sm:col-span-2">
         <Textarea id="sd" rows={2} {...form.register("description")} />
+      </Field>
+      <Field label="Picture" hint="Shown on the subject's cards, and on its courses for teachers and students. A wide picture works best." className="sm:col-span-2">
+        <Controller control={form.control} name="thumbnail" render={({ field }) => <ThumbnailPicker value={field.value} onChange={field.onChange} color={subjectColor} name={subjectName} />} />
       </Field>
       <Actions onCancel={onCancel} label="Save subject" busy={form.formState.isSubmitting} />
     </form>

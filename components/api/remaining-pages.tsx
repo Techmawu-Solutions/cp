@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Cover } from "@/components/academic/thumbnail";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/common/page-header";
@@ -349,7 +350,8 @@ export function ServerTeacherClassesPage() {
                   const cls = mine[0]!.class;
                   const formClass = form.find((c) => c.id === cid);
                   return (
-                    <Card key={cid}>
+                    <Card key={cid} className={cn({ "overflow-hidden pt-0": !!cls.thumbnail_url })}>
+                      {cls.thumbnail_url && <Cover url={cls.thumbnail_url} name={cls.name} className="aspect-auto h-28" />}
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           {cls.name} {formClass && <Badge variant="secondary">Form class</Badge>}

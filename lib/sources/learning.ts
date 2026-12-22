@@ -12,6 +12,7 @@ export interface LearnRow {
   id: ID;
   subjectName: string;
   subjectColor: string;
+  subjectThumbnail?: string;
   teacherName: string;
   progress: { done: number; total: number; percent: number; next?: { id: ID; title: string } };
 }
@@ -32,7 +33,7 @@ function useDemoLearningSource(): LearningSource {
     state: READY,
     rows: s.courses.map((c) => {
       const subject = d.byId.subject.get(c.subjectId);
-      return { id: c.id, subjectName: subject?.name ?? "", subjectColor: subject?.color ?? "", teacherName: teacherName(d.byId.teacher.get(c.teacherId)), progress: s.progressOf(c.id) };
+      return { id: c.id, subjectName: subject?.name ?? "", subjectColor: subject?.color ?? "", subjectThumbnail: subject?.thumbnailUrl, teacherName: teacherName(d.byId.teacher.get(c.teacherId)), progress: s.progressOf(c.id) };
     }),
     overall: s.overall,
   };
@@ -45,6 +46,7 @@ function useApiLearningSource(): LearningSource {
     id: c.id,
     subjectName: c.subject.name,
     subjectColor: c.subject.color,
+    subjectThumbnail: c.subject.thumbnail_url ?? undefined,
     teacherName: c.teacher.name,
     progress: { done: c.progress.done, total: c.progress.total, percent: percent(c.progress.done, c.progress.total), next: c.progress.next ?? undefined },
   }));

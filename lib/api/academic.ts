@@ -26,9 +26,9 @@ interface In {
 
 export const toProgramme = (at: In, p: ApiProgramme): Programme => ({ id: p.id, ...at, catalogueId: p.catalogue_id ?? undefined, name: p.name, code: p.code, description: p.description ?? "", status: p.status });
 
-export const toSubject = (at: In, s: ApiSubject): Subject => ({ id: s.id, ...at, catalogueId: s.catalogue_id ?? undefined, programmeId: s.programme?.id, name: s.name, code: s.code, description: s.description ?? "", color: s.color });
+export const toSubject = (at: In, s: ApiSubject): Subject => ({ id: s.id, ...at, catalogueId: s.catalogue_id ?? undefined, programmeId: s.programme?.id, name: s.name, code: s.code, description: s.description ?? "", color: s.color, thumbnailUrl: s.thumbnail_url ?? undefined });
 
-export const toClass = (at: In, c: ApiClass): SchoolClass => ({ id: c.id, ...at, programmeId: c.programme.id, name: c.name, level: c.level, classTeacherId: c.class_teacher?.id, capacity: c.capacity, status: c.status });
+export const toClass = (at: In, c: ApiClass): SchoolClass => ({ id: c.id, ...at, programmeId: c.programme.id, name: c.name, level: c.level, classTeacherId: c.class_teacher?.id, capacity: c.capacity, status: c.status, thumbnailUrl: c.thumbnail_url ?? undefined });
 
 export const toTeacher = (schoolId: ID, t: ApiTeacher): Teacher => ({
   id: t.id,

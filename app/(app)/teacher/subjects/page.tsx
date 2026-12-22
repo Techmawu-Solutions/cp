@@ -12,6 +12,7 @@ import { useScope } from "@/lib/session";
 import { useLiveNow } from "@/lib/live";
 import { LiveBadge } from "@/components/classroom/live-badge";
 import { cn } from "@/lib/utils";
+import { Cover } from "@/components/academic/thumbnail";
 
 /** Teacher: My Subjects — each subject/class pair is a course workspace (spec section 29). */
 export default function TeacherSubjectsPage() {
@@ -32,14 +33,15 @@ export default function TeacherSubjectsPage() {
           return (
             <section key={subjectId}>
               <h2 className="mb-2 flex items-center gap-2 font-semibold">
-                <span className="size-3 rounded-full" style={{ background: subject.subjectColor }} /> {subject.subjectName}
+                {subject.subjectThumbnail ? <Cover size="icon" url={subject.subjectThumbnail} name={subject.subjectName} className="size-6" /> : <span className="size-3 rounded-full" style={{ background: subject.subjectColor }} />} {subject.subjectName}
                 <span className="text-sm font-normal text-muted-foreground">· {courses.length} classes</span>
                 {courses.some((c) => byCourse.has(c.id)) && <LiveBadge />}
               </h2>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {courses.map((c) => (
                   <Link key={c.id} href={`/teacher/courses/${c.id}`}>
-                    <Card className={cn("h-full transition-shadow hover:shadow-md hover:ring-primary/30", byCourse.has(c.id) && "ring-2 ring-red-500/60")}>
+                    <Card className={cn("h-full transition-shadow hover:shadow-md hover:ring-primary/30", { "overflow-hidden pt-0": !!c.subjectThumbnail, "ring-2 ring-red-500/60": byCourse.has(c.id) })}>
+                      {c.subjectThumbnail && <Cover url={c.subjectThumbnail} name={c.subjectName} className="aspect-auto h-24" />}
                       <CardContent className="space-y-3">
                         <div>
                           <p className="flex items-start justify-between gap-2 font-semibold">
