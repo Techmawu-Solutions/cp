@@ -2297,7 +2297,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GET learn/courses: the subjects the student is registered for in the session, with their progress */
+        /**
+         * GET learn/courses: the subjects the student is registered for in the session, with their progress.
+         *     `waiting` lists registered subjects with no teacher yet, so no course to open
+         */
         get: operations["learn.index"];
         put?: never;
         post?: never;
@@ -15190,6 +15193,19 @@ export interface operations {
                                     id: string;
                                     title: string;
                                 } | null;
+                            };
+                        }[];
+                        waiting: {
+                            subject: {
+                                id: string;
+                                name: string;
+                                color: string;
+                                thumbnail_url: string | null;
+                            };
+                            class: {
+                                id: string;
+                                name: string;
+                                level: string;
                             };
                         }[];
                     };

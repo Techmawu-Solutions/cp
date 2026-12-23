@@ -5893,5 +5893,20 @@
   "Sent {0}{1}": "Envoyé : {0}{1}",
   "Students now take at least {0} {1}": "Les élèves prennent désormais au moins {0} {1}",
   "Text {0}": "SMS à {0}",
-  "Up to {0}: {1} {2} a fee.": "Jusqu'à {0} : {1} {2} des frais."
+  "Up to {0}: {1} {2} a fee.": "Jusqu'à {0} : {1} {2} des frais.",
+  "Nothing to pay": "Rien à payer",
+  "Your choice is free. Finish registering to take your place.": "Votre choix est gratuit. Terminez l'inscription pour prendre votre place.",
+  "Finish registering": "Terminer l'inscription",
+  "Finishing…": "Finalisation…",
+  "Your registration couldn't be finished. Try again in a moment.": "Votre inscription n'a pas pu être terminée. Réessayez dans un instant.",
+  "Add or change subjects. You pay only for subjects with a fee.": "Ajoutez ou modifiez des matières. Vous ne payez que celles qui ont des frais.",
+  "You're registered, with nothing to pay. You can still add subjects; you pay only for those with a fee.": "Vous êtes inscrit, sans rien à payer. Vous pouvez encore ajouter des matières ; vous ne payez que celles qui ont des frais.",
+  "Your choice couldn't be saved. Try again.": "Votre choix n'a pas pu être enregistré. Réessayez.",
+  "Your choice couldn't be saved.": "Votre choix n'a pas pu être enregistré.",
+  "Save and pay": "Enregistrer et payer",
+  "e.g. ICT, Mathematics — press Enter or a comma after each": "ex. TIC, Mathématiques — appuyez sur Entrée ou une virgule après chacune",
+  "Paystack's only Ghana test number is on MTN, so choose MTN Mobile Money while testing.": "Le seul numéro de test Paystack au Ghana est sur MTN : choisissez MTN Mobile Money pendant les tests.",
+  "Teacher being assigned": "Enseignant en cours d'attribution",
+  "Test payments are on, so this is Paystack's test number and it can't be changed. With live keys you type your own number.": "Les paiements de test sont activés : voici le numéro de test Paystack, qui ne peut pas être modifié. Avec les clés réelles, vous saisissez votre propre numéro.",
+  "Your teacher is being assigned. This subject opens here as soon as they are.": "Votre enseignant est en cours d'attribution. Cette matière s'ouvrira ici dès que ce sera fait."
 }

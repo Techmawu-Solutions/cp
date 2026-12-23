@@ -19,6 +19,8 @@ export type VacationCataloguePage = {
   payment_methods: PaymentMethod[];
   payment_driver?: string;
   card_checkout?: "form" | "hosted";
+  /** Paystack's test Mobile Money number while a test key is set; null with a live key. Older servers leave it out. */
+  test_phone?: string | null;
   classes: { id: string; name: string; level: string; capacity: number }[];
   subjects: { id: string; name: string; code: string; color: string | null }[];
   /** compulsory: in every registration for its classes (spec section 49.1.3). Older servers leave it out. */
@@ -40,6 +42,11 @@ export type VacationRegistrationRow = {
   email: string | null;
   class_id: string | null;
   class_name: string | null;
+  /** The Vacation Classes as named in Settings, and the batch (for the receipt). */
+  vacation_name?: string | null;
+  batch_name?: string | null;
+  /** The payment reference, or for a free registration a fixed EVF… number. */
+  receipt_number?: string | null;
   bundle_id: string | null;
   bundle_name: string | null;
   subject_ids: string[];

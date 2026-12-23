@@ -24,6 +24,7 @@ import { downloadBlob } from "@/lib/helpers";
 import { loadState } from "@/lib/sources/load";
 import { cn } from "@/lib/utils";
 import type { Country, PaymentMethod } from "@/lib/types";
+import { TestPhoneNote } from "@/components/vacation/test-phone-note";
 import { countryById } from "@/lib/data/geography";
 import { ReceiptActions } from "@/components/vacation/receipt";
 import { usePrintOnly } from "@/components/print/print-only";
@@ -246,7 +247,10 @@ function Receipt({ order, page, country, startPay, onChange }: { order: Vacation
   const [paying, setPaying] = useState(startPay && order.status === "awaiting_payment");
   const methods = page?.payment_methods ?? [];
   const [method, setMethod] = useState<PaymentMethod>(methods[0] ?? "card");
-  const [phone, setPhone] = useState(order.payer_phone);
+  const [typed, setPhone] = useState(order.payer_phone);
+  // With Paystack test keys only Paystack's test number works, so it is filled in and locked (spec section 49.1.4).
+  const testPhone = page?.test_phone ?? null;
+  const phone = testPhone ?? typed;
   const [card, setCard] = useState({ number: "", expiry: "", cvc: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -396,7 +400,8 @@ function Receipt({ order, page, country, startPay, onChange }: { order: Vacation
             </div>
             {momo ? (
               <Field label={`${PAYMENT_LABEL[method]} number`}>
-                <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <Input type="tel" value={phone} readOnly={!!testPhone} onChange={(e) => setPhone(e.target.value)} data-no-translate />
+                {testPhone && <TestPhoneNote method={method} />}
               </Field>
             ) : hostedCard ? (
               <p className="text-sm text-muted-foreground">You will continue to the payment partner&apos;s card page. Card numbers are not typed here.</p>

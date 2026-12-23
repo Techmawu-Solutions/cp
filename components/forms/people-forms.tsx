@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
 import { PhoneInput } from "@/components/forms/phone-input";
+import { TagInput } from "@/components/forms/tag-input";
 import type { ID, SchoolClass, Student, Teacher } from "@/lib/types";
 import { admissionYearProblem, indexNumberOf, type StudentRules } from "@/lib/students";
 import { cn } from "@/lib/utils";
@@ -243,7 +244,8 @@ export function TeacherForm({ initial, takenEmails, onSubmit, onCancel, suggeste
         <Controller control={form.control} name="status" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={[{ value: "active", label: "Active" }, { value: "on_leave", label: "On leave" }, { value: "inactive", label: "Inactive" }]} />} />
       </Field>
       <Field label="Specialisation" htmlFor="tsp" error={e.specialization?.message} required className="sm:col-span-6">
-        <Input id="tsp" placeholder="e.g. ICT, Mathematics" {...form.register("specialization")} />
+        {/* Each specialisation is a tag: a comma or Enter starts the next one. Saved as "ICT, Mathematics". */}
+        <Controller control={form.control} name="specialization" render={({ field }) => <TagInput id="tsp" value={field.value} onChange={field.onChange} placeholder="e.g. ICT, Mathematics — press Enter or a comma after each" invalid={!!e.specialization} />} />
       </Field>
       <Field label="Email" htmlFor="te" error={e.email?.message} required className="sm:col-span-3">
         <Input id="te" type="email" {...form.register("email")} />

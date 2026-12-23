@@ -1,6 +1,6 @@
 "use client";
 
-import { useApiLearnCourses } from "@/lib/api/learn";
+import { useApiLearnCourses, useApiLearnWaiting } from "@/lib/api/learn";
 import { usesApi } from "@/lib/api/mode";
 import { loadState, READY, type LoadState } from "@/lib/sources/load";
 import { teacherName, useScope } from "@/lib/session";
@@ -17,9 +17,20 @@ export interface LearnRow {
   progress: { done: number; total: number; percent: number; next?: { id: ID; title: string } };
 }
 
+/** A subject the student is registered for that has no teacher yet, so no course to open. */
+export interface WaitingRow {
+  key: string;
+  subjectName: string;
+  subjectColor: string;
+  subjectThumbnail?: string;
+  className: string;
+}
+
 export interface LearningSource {
   state: LoadState;
   rows: LearnRow[];
+  /** Registered subjects still waiting for a teacher (a paid vacation student before matching, spec section 49.1.4). */
+  waiting: WaitingRow[];
   /** Everything completed across the subjects, as a percentage of everything there is. */
   overall: number;
 }
@@ -35,6 +46,7 @@ function useDemoLearningSource(): LearningSource {
       const subject = d.byId.subject.get(c.subjectId);
       return { id: c.id, subjectName: subject?.name ?? "", subjectColor: subject?.color ?? "", subjectThumbnail: subject?.thumbnailUrl, teacherName: teacherName(d.byId.teacher.get(c.teacherId)), progress: s.progressOf(c.id) };
     }),
+    waiting: [],
     overall: s.overall,
   };
 }
@@ -42,6 +54,14 @@ function useDemoLearningSource(): LearningSource {
 function useApiLearningSource(): LearningSource {
   const { schoolId, sessionId } = useScope();
   const q = useApiLearnCourses(schoolId, sessionId);
+  const w = useApiLearnWaiting(schoolId, sessionId);
+  const waiting: WaitingRow[] = (w.data ?? []).map((x) => ({
+    key: `${x.class.id}:${x.subject.id}`,
+    subjectName: x.subject.name,
+    subjectColor: x.subject.color,
+    subjectThumbnail: x.subject.thumbnail_url ?? undefined,
+    className: x.class.name,
+  }));
   const rows: LearnRow[] = (q.data ?? []).map((c) => ({
     id: c.id,
     subjectName: c.subject.name,
@@ -52,7 +72,7 @@ function useApiLearningSource(): LearningSource {
   }));
   const done = rows.reduce((a, r) => a + r.progress.done, 0);
   const total = rows.reduce((a, r) => a + r.progress.total, 0);
-  return { state: loadState(true, q), rows, overall: percent(done, total) };
+  return { state: loadState(true, q), rows, waiting, overall: percent(done, total) };
 }
 
 export const useLearningSource: () => LearningSource = usesApi("school") ? useApiLearningSource : useDemoLearningSource;

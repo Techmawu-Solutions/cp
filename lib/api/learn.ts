@@ -40,14 +40,21 @@ export const toLearnItem = (courseId: ID, i: ApiLearnItem | ApiLearnMaterial, or
 const on = (schoolId: ID | null, sessionId: ID | null) => usesApi("school") && !!schoolId && !!sessionId;
 const learnKey = (schoolId: ID | null, ...rest: (string | null)[]) => schoolKey(schoolId, "learn", ...rest);
 
+const learnCourses = (schoolId: ID | null, sessionId: ID | null, enabled: boolean) => ({
+  queryKey: learnKey(schoolId, sessionId),
+  queryFn: async () => unwrap(api.GET("/v1/learn/courses", { headers: scope(schoolId!, sessionId) })),
+  enabled: on(schoolId, sessionId) && enabled,
+  retry: retryUnlessRefused,
+});
+
 /** The student's subjects in the session, with how far they are. */
 export function useApiLearnCourses(schoolId: ID | null, sessionId: ID | null, enabled = true) {
-  return useQuery({
-    queryKey: learnKey(schoolId, sessionId),
-    queryFn: async () => (await unwrap(api.GET("/v1/learn/courses", { headers: scope(schoolId!, sessionId) }))).data,
-    enabled: on(schoolId, sessionId) && enabled,
-    retry: retryUnlessRefused,
-  });
+  return useQuery({ ...learnCourses(schoolId, sessionId, enabled), select: (body) => body.data });
+}
+
+/** Subjects the student is registered for that have no teacher yet, so nothing to open (one request with the list above). */
+export function useApiLearnWaiting(schoolId: ID | null, sessionId: ID | null, enabled = true) {
+  return useQuery({ ...learnCourses(schoolId, sessionId, enabled), select: (body) => body.waiting });
 }
 
 export function useApiLearnCourse(schoolId: ID | null, sessionId: ID | null, courseId: ID) {

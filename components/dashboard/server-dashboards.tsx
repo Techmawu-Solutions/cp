@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Activity, AlertTriangle, ArrowRight, BookMarked, BookOpen, CalendarClock, ClipboardCheck, Clock, Globe, HardDrive, Layers, MessagesSquare, NotebookPen, Plus, Rocket, School, Upload, UserCheck, Users, UserSquare2 } from "lucide-react";
+import { Activity, AlertTriangle, ArrowRight, BookMarked, BookOpen, CalendarClock, ClipboardCheck, Clock, Globe, HardDrive, Hourglass, Layers, MessagesSquare, NotebookPen, Plus, Rocket, School, Upload, UserCheck, Users, UserSquare2 } from "lucide-react";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/common/page-header";
@@ -565,7 +565,7 @@ export function ServerStudentDashboard() {
                 </div>
               </div>
             )}
-            {learning.rows.length === 0 && <p className="text-sm text-muted-foreground">You aren&apos;t registered for any subjects this session yet.</p>}
+            {learning.rows.length === 0 && learning.waiting.length === 0 && <p className="text-sm text-muted-foreground">You aren&apos;t registered for any subjects this session yet.</p>}
             <div className="grid gap-3 sm:grid-cols-2">
               {learning.rows.slice(0, 8).map((r) => (
                 <Link key={r.id} href={`/learn/${r.id}`} className="rounded-lg border p-3 hover:bg-muted/50">
@@ -576,6 +576,17 @@ export function ServerStudentDashboard() {
                   </div>
                   <Progress value={r.progress.percent} />
                 </Link>
+              ))}
+              {learning.waiting.slice(0, Math.max(0, 8 - learning.rows.length)).map((w) => (
+                <div key={w.key} className="rounded-lg border border-dashed p-3">
+                  <div className="mb-1 flex items-center gap-2">
+                    <span className="size-2.5 rounded-full" style={{ background: w.subjectColor }} />
+                    <span className="truncate text-sm font-medium">{w.subjectName}</span>
+                  </div>
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Hourglass className="size-3 shrink-0" /> Teacher being assigned
+                  </p>
+                </div>
               ))}
             </div>
           </CardContent>

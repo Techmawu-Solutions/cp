@@ -503,6 +503,28 @@ function PaymentStep({ reg, onPaid }: { reg: VacationRegistration; onPaid: (r: V
     }, momo ? 2600 : 1600);
   };
 
+
+  // Nothing to pay (free subjects only): no payment form (cpback ConfirmPayment::free).
+  if (reg.amount === 0)
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Nothing to pay</CardTitle>
+          <CardDescription>Your choice is free. Finish registering to take your place.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            className="w-full"
+            onClick={() => {
+              const placed = placeFree(reg.id);
+              if (placed) onPaid(placed);
+            }}
+          >
+            Finish registering <ArrowRight />
+          </Button>
+        </CardContent>
+      </Card>
+    );
   return (
     <Card>
       <CardHeader>

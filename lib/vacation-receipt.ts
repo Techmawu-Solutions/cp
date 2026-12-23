@@ -29,6 +29,8 @@ export interface ReceiptData {
   refunds: { label: string; amount: string }[];
   notes: string[];
   platform: { name: string; supportEmail: string };
+  /** The Vacation Classes as named in Settings, shown under the platform's name. */
+  issuer?: string | null;
 }
 
 export const RECEIPT_STATUS: Record<ReceiptStatus, string> = { paid: "Paid", awaiting_payment: "Awaiting payment", cancelled: "Cancelled", refunded: "Refunded" };
@@ -53,16 +55,20 @@ const selection = (bundle: string | null | undefined, subjects: string[]) => (bu
 /** One student's registration, from the server (`money` formats minor units). */
 export function registrationReceipt(reg: VacationRegistrationRow, money: (minor: number) => string, platform: ReceiptData["platform"]): ReceiptData {
   const refunds = (reg.refunds ?? []).filter((r) => r.reason === "granted" && r.status === "completed");
+  // Free subjects only: registered with nothing to pay, so no payment, but still a receipt.
+  const free = reg.status === "paid" && reg.amount_minor === 0 && !reg.payment;
+  const what = [reg.batch_name, reg.class_name].filter(Boolean).join(" — ");
   return {
-    number: reg.payment?.reference ?? "—",
+    number: reg.receipt_number ?? reg.payment?.reference ?? "—",
     status: statusOf(reg.status, !!reg.payment),
     billedTo: { name: reg.name, lines: lines([["Username:", reg.username], [undefined, reg.email], [undefined, reg.home_school_name]]) },
-    payment: paymentRows(reg.payment && { method: reg.payment.method, phone: reg.payment.phone, last4: reg.payment.last4, paidAt: reg.payment.paid_at }),
-    items: [{ title: reg.class_name ? `Vacation Classes — ${reg.class_name}` : "Vacation Classes", detail: selection(reg.bundle_name, reg.subject_names), amount: money(reg.amount_minor) }],
+    payment: free ? [["Payment", "Nothing to pay"], ["Registered", fmtDateTime(reg.created_at)]] : paymentRows(reg.payment && { method: reg.payment.method, phone: reg.payment.phone, last4: reg.payment.last4, paidAt: reg.payment.paid_at }),
+    items: [{ title: what || "Vacation Classes", detail: selection(reg.bundle_name, reg.subject_names), amount: money(reg.amount_minor) }],
     total: money(reg.amount_minor),
     refunds: refunds.map((r) => ({ label: "Refunded", amount: `− ${money(r.amount_minor)}` })),
     notes: reg.join_code ? [`Your personal join code is ${reg.join_code}. Only you can use it, and only for this batch.`] : [],
     platform,
+    issuer: reg.vacation_name,
   };
 }
 
@@ -198,7 +204,8 @@ export async function downloadReceipt(data: ReceiptData, fileName: string): Prom
     text(data.platform.name, M + 108, 34, 700, NAVY);
     text(t("Receipt").toUpperCase(), W - M, 48, 700, NAVY, "right", serif);
     y += 34;
-    text(t("Vacation Classes"), M + 108, 24, 400, MUTED);
+    // The Vacation Classes' own name as set in Settings is the person's own text: not translated.
+    text(data.issuer ? data.issuer : t("Vacation Classes"), M + 108, 24, 400, MUTED);
     scratch.font = font(600, 24);
     text(`${t("No.")} ${data.number}`, W - M, 24, 600, INK, "right");
     y += 40;

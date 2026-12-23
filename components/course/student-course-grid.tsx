@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Sparkles, Video } from "lucide-react";
+import { ArrowRight, Hourglass, Sparkles, Video } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/common/empty-state";
@@ -11,7 +11,7 @@ import { LiveBadge } from "@/components/classroom/live-badge";
 import { LinkButton } from "@/components/common/link-button";
 import { cn } from "@/lib/utils";
 import { PageLoading } from "@/components/api/load-state";
-import type { LearningSource } from "@/lib/sources/learning";
+import type { LearningSource, WaitingRow } from "@/lib/sources/learning";
 import { Cover } from "@/components/academic/thumbnail";
 
 /** The student's subjects with their progress; the page passes its source so it reads them once. */
@@ -19,7 +19,7 @@ export function StudentCourseGrid({ source, showContinue }: { source: LearningSo
   const { byCourse } = useLiveNow();
   const { school } = useTenant();
   if (source.state.pending || source.state.error) return <PageLoading state={source.state} />;
-  if (source.rows.length === 0) return <EmptyState title="You're not registered for any subjects yet" description="Your school registers you for subjects at the start of each session." />;
+  if (source.rows.length === 0 && source.waiting.length === 0) return <EmptyState title="You're not registered for any subjects yet" description="Your school registers you for subjects at the start of each session." />;
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {source.rows.map((c) => {
@@ -64,6 +64,29 @@ export function StudentCourseGrid({ source, showContinue }: { source: LearningSo
           </Card>
         );
       })}
+      {source.waiting.map((w) => (
+        <WaitingCard key={w.key} row={w} />
+      ))}
     </div>
+  );
+}
+
+/** A registered subject with no teacher yet: shown, so a paid student sees what they paid for, but with nothing to open. */
+export function WaitingCard({ row }: { row: WaitingRow }) {
+  return (
+    <Card className="overflow-hidden pt-0">
+      {row.subjectThumbnail ? <Cover url={row.subjectThumbnail} name={row.subjectName} className="aspect-auto h-28" /> : <div className="h-2" style={{ background: row.subjectColor }} />}
+      <CardContent className="space-y-2">
+        <div>
+          <p className="font-semibold">{row.subjectName}</p>
+          <p className="text-sm text-muted-foreground" data-no-translate>
+            {row.className}
+          </p>
+        </div>
+        <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+          <Hourglass className="mt-0.5 size-3.5 shrink-0" /> Your teacher is being assigned. This subject opens here as soon as they are.
+        </p>
+      </CardContent>
+    </Card>
   );
 }

@@ -34,6 +34,7 @@ import { loadState } from "@/lib/sources/load";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { cn } from "@/lib/utils";
 import type { Country, PaymentMethod, SchoolType } from "@/lib/types";
+import { TestPhoneNote } from "@/components/vacation/test-phone-note";
 import { useQueryClient } from "@tanstack/react-query";
 
 const STEPS = ["Level", "Subjects", "Account", "Payment", "Done"] as const;
@@ -94,11 +95,28 @@ function Register() {
           <CardHeader>
             <CardTitle>{`You're already registered for ${page.session.name}`}</CardTitle>
             <CardDescription>
-              {existing.status === "paid" ? "Your registration is paid. To change your subjects, ask the coordinator." : existing.status === "refunded" ? "Your registration for this batch was refunded." : "You were registered in a group. The person who registered the group pays for it."}
+              {existing.status === "paid" && existing.amount_minor === 0 ? "You're registered, with nothing to pay. You can still add subjects; you pay only for those with a fee." : existing.status === "paid" ? "Your registration is paid. To change your subjects, ask the coordinator." : existing.status === "refunded" ? "Your registration for this batch was refunded." : "You were registered in a group. The person who registered the group pays for it."}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-wrap gap-2">
             <LinkButton href="/vacation/mine">My Vacation Classes</LinkButton>
+            {/* Placed for free: they can still add subjects, and pay for what they add. */}
+            {existing.status === "paid" && existing.amount_minor === 0 && !existing.bulk_order_id && (
+              <Button
+                variant="outline"
+                title="Add or change subjects. You pay only for subjects with a fee."
+                onClick={() => {
+                  setClassId(existing.class_id ?? "");
+                  setMode(existing.bundle_id ? "bundle" : "subjects");
+                  setBundleId(existing.bundle_id ?? "");
+                  setPicked(new Set(existing.bundle_id ? [] : existing.subject_ids));
+                  setReg(existing);
+                  setStep(1);
+                }}
+              >
+                <ArrowLeft /> Change my choice
+              </Button>
+            )}
           </CardContent>
         </Card>
       </main>
@@ -632,7 +650,10 @@ function PaymentStep({ page, country, reg, onPaid }: { page: VacationCataloguePa
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
   const methods = page.payment_methods;
   const [method, setMethod] = useState<PaymentMethod>(methods[0]!);
-  const [phone, setPhone] = useState("");
+  const [typed, setPhone] = useState("");
+  // With Paystack test keys only Paystack's test number works, so it is filled in and locked (spec section 49.1.4).
+  const testPhone = page.test_phone ?? null;
+  const phone = testPhone ?? typed;
   const [card, setCard] = useState({ number: "", expiry: "", cvc: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -675,6 +696,40 @@ function PaymentStep({ page, country, reg, onPaid }: { page: VacationCataloguePa
     }
   };
 
+  // Nothing to pay (free subjects only): no payment form. Opening the registration places the student (cpback ConfirmPayment::free).
+  if (reg.amount_minor === 0)
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Nothing to pay</CardTitle>
+          <CardDescription>Your choice is free. Finish registering to take your place.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {err && <p className="text-sm text-destructive">{err}</p>}
+          <Button
+            className="w-full"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setErr(null);
+              try {
+                const placed = await getVacationRegistration(reg.id);
+                await refreshMe();
+                if (placed.status === "paid") onPaid(placed);
+                else setErr("Your registration couldn't be finished. Try again in a moment.");
+              } catch (e) {
+                setErr(errorText(e, "Your registration couldn't be finished. Try again in a moment."));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? "Finishing…" : "Finish registering"} <ArrowRight />
+          </Button>
+        </CardContent>
+      </Card>
+    );
+
   return (
     <Card>
       <CardHeader>
@@ -692,7 +747,8 @@ function PaymentStep({ page, country, reg, onPaid }: { page: VacationCataloguePa
         </div>
         {momo ? (
           <Field label={`${PAYMENT_LABEL[method]} number`} htmlFor="pay-phone">
-            <Input id="pay-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={example} />
+            <Input id="pay-phone" type="tel" value={phone} readOnly={!!testPhone} onChange={(e) => setPhone(e.target.value)} placeholder={example} data-no-translate />
+            {testPhone && <TestPhoneNote method={method} />}
           </Field>
         ) : hostedCard ? (
           <p className="text-sm text-muted-foreground">You will continue to the payment partner&apos;s card page. Card numbers are not typed here.</p>

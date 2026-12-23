@@ -5893,5 +5893,20 @@
   "Sent {0}{1}": "Enviado: {0}{1}",
   "Students now take at least {0} {1}": "Os alunos agora fazem pelo menos {0} {1}",
   "Text {0}": "SMS a {0}",
-  "Up to {0}: {1} {2} a fee.": "Até {0}: {1} {2} uma propina."
+  "Up to {0}: {1} {2} a fee.": "Até {0}: {1} {2} uma propina.",
+  "Nothing to pay": "Nada a pagar",
+  "Your choice is free. Finish registering to take your place.": "A sua escolha é gratuita. Conclua a inscrição para ficar com o seu lugar.",
+  "Finish registering": "Concluir a inscrição",
+  "Finishing…": "A concluir…",
+  "Your registration couldn't be finished. Try again in a moment.": "Não foi possível concluir a sua inscrição. Tente novamente daqui a pouco.",
+  "Add or change subjects. You pay only for subjects with a fee.": "Adicione ou altere disciplinas. Paga só as que têm propina.",
+  "You're registered, with nothing to pay. You can still add subjects; you pay only for those with a fee.": "Está inscrito, sem nada a pagar. Ainda pode adicionar disciplinas; paga só as que têm propina.",
+  "Your choice couldn't be saved. Try again.": "Não foi possível guardar a sua escolha. Tente novamente.",
+  "Your choice couldn't be saved.": "Não foi possível guardar a sua escolha.",
+  "Save and pay": "Guardar e pagar",
+  "e.g. ICT, Mathematics — press Enter or a comma after each": "ex.: TIC, Matemática — prima Enter ou uma vírgula depois de cada uma",
+  "Paystack's only Ghana test number is on MTN, so choose MTN Mobile Money while testing.": "O único número de teste da Paystack no Gana é da MTN; escolha MTN Mobile Money durante os testes.",
+  "Teacher being assigned": "Professor a ser atribuído",
+  "Test payments are on, so this is Paystack's test number and it can't be changed. With live keys you type your own number.": "Os pagamentos de teste estão ativos, por isso este é o número de teste da Paystack e não pode ser alterado. Com as chaves reais, escreve o seu próprio número.",
+  "Your teacher is being assigned. This subject opens here as soon as they are.": "O seu professor está a ser atribuído. Esta disciplina abre aqui assim que for."
 }

@@ -5893,5 +5893,20 @@
   "Sent {0}{1}": "Enviado: {0}{1}",
   "Students now take at least {0} {1}": "Los estudiantes ahora toman al menos {0} {1}",
   "Text {0}": "SMS a {0}",
-  "Up to {0}: {1} {2} a fee.": "Hasta {0}: {1} {2} una tarifa."
+  "Up to {0}: {1} {2} a fee.": "Hasta {0}: {1} {2} una tarifa.",
+  "Nothing to pay": "Nada que pagar",
+  "Your choice is free. Finish registering to take your place.": "Tu elección es gratuita. Termina la inscripción para ocupar tu lugar.",
+  "Finish registering": "Terminar la inscripción",
+  "Finishing…": "Terminando…",
+  "Your registration couldn't be finished. Try again in a moment.": "No se pudo terminar tu inscripción. Inténtalo de nuevo en un momento.",
+  "Add or change subjects. You pay only for subjects with a fee.": "Añade o cambia asignaturas. Solo pagas las que tienen tarifa.",
+  "You're registered, with nothing to pay. You can still add subjects; you pay only for those with a fee.": "Estás inscrito, sin nada que pagar. Aún puedes añadir asignaturas; solo pagas las que tienen tarifa.",
+  "Your choice couldn't be saved. Try again.": "No se pudo guardar tu elección. Inténtalo de nuevo.",
+  "Your choice couldn't be saved.": "No se pudo guardar tu elección.",
+  "Save and pay": "Guardar y pagar",
+  "e.g. ICT, Mathematics — press Enter or a comma after each": "p. ej., TIC, Matemáticas — pulsa Intro o una coma después de cada una",
+  "Paystack's only Ghana test number is on MTN, so choose MTN Mobile Money while testing.": "El único número de prueba de Paystack en Ghana es de MTN; elige MTN Mobile Money mientras pruebas.",
+  "Teacher being assigned": "Profesor en asignación",
+  "Test payments are on, so this is Paystack's test number and it can't be changed. With live keys you type your own number.": "Los pagos de prueba están activados, así que este es el número de prueba de Paystack y no se puede cambiar. Con las claves reales escribes tu propio número.",
+  "Your teacher is being assigned. This subject opens here as soon as they are.": "Se está asignando tu profesor. Esta asignatura se abrirá aquí en cuanto lo esté."
 }

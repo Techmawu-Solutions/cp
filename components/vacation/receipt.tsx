@@ -26,7 +26,13 @@ export function ReceiptDocument({ data, className }: { data: ReceiptData; classN
             <p className="text-lg leading-tight font-bold text-katon-navy" data-no-translate>
               {data.platform.name}
             </p>
-            <p className="text-sm text-slate-500">Vacation Classes</p>
+            {data.issuer ? (
+              <p className="text-sm text-slate-500" data-no-translate>
+                {data.issuer}
+              </p>
+            ) : (
+              <p className="text-sm text-slate-500">Vacation Classes</p>
+            )}
           </div>
         </div>
         <div className="text-right">
