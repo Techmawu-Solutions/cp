@@ -5770,5 +5770,12 @@
   "No students in any subject yet.": "Aún no hay alumnos en ninguna asignatura.",
   "{0} subjects · {1} have no students yet": "{0} asignaturas · {1} aún sin alumnos",
   "{0} subjects · 1 has no students yet": "{0} asignaturas · 1 aún sin alumnos",
-  "Show all {0}": "Mostrar todas ({0})"
+  "Show all {0}": "Mostrar todas ({0})",
+  "Schools & People": "Escuelas y personas",
+  "Teaching & Assessment": "Enseñanza y evaluación",
+  "Communication": "Comunicación",
+  "Reports & Records": "Informes y registros",
+  "My Teaching": "Mi enseñanza",
+  "Assessment & Reports": "Evaluación e informes",
+  "Classes & Content": "Clases y contenidos"
 }

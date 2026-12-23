@@ -33,7 +33,6 @@ import {
   BookMarked,
   Presentation,
   Rocket,
-  MessageSquare,
   MessagesSquare,
   Sun,
   Target,
@@ -183,7 +182,6 @@ export const NAV: Record<Portal, NavItem[]> = {
       icon: Settings,
       children: [
         { label: "Notifications", href: "/notifications" },
-        { label: "Messages", href: "/messages" },
         { label: "Audit Logs", href: "/super-admin/audit-logs" },
         { label: "Email Outbox", href: "/super-admin/emails" },
         { label: "SMS Log", href: "/super-admin/sms" },
@@ -273,7 +271,6 @@ export const NAV: Record<Portal, NavItem[]> = {
     { label: "Grades", href: "/school/grades", icon: FileSpreadsheet, perm: ["assessments.grade", "assessments.export"] },
     { label: "Attendance", href: "/school/attendance", icon: ListChecks, perm: ["students.view"] },
     { label: "Forums", href: "/forums", icon: MessagesSquare, perm: ["courses.view"] },
-    { label: "Messages", href: "/messages", icon: MessageSquare },
     ...(API_MODE ? [{ label: "Announcements", href: "/announcements", icon: Megaphone }] : []),
     { label: "Analytics", href: "/school/analytics", icon: BarChart3, perm: ["analytics.school"] },
     { label: "Calendar", href: "/calendar", icon: CalendarDays },
@@ -352,7 +349,6 @@ export const NAV: Record<Portal, NavItem[]> = {
     { label: "Grades", href: "/school/grades", icon: FileSpreadsheet, perm: ["assessments.grade", "assessments.export"] },
     { label: "Attendance", href: "/school/attendance", icon: ListChecks, perm: ["students.view"] },
     { label: "Forums", href: "/forums", icon: MessagesSquare, perm: ["courses.view"] },
-    { label: "Messages", href: "/messages", icon: MessageSquare },
     ...(API_MODE ? [{ label: "Announcements", href: "/announcements", icon: Megaphone }] : []),
     { label: "Analytics", href: "/school/analytics", icon: BarChart3, perm: ["analytics.school"] },
     { label: "Calendar", href: "/calendar", icon: CalendarDays },
@@ -385,7 +381,6 @@ export const NAV: Record<Portal, NavItem[]> = {
       : []),
     { label: "Students", href: "/teacher/students", icon: Users },
     { label: "Forums", href: "/forums", icon: MessagesSquare },
-    { label: "Messages", href: "/messages", icon: MessageSquare },
     ...(API_MODE ? [{ label: "Announcements", href: "/announcements", icon: Megaphone }] : []),
     { label: "Analytics", href: "/teacher/analytics", icon: BarChart3 },
     { label: "Calendar", href: "/calendar", icon: CalendarDays },
@@ -412,7 +407,6 @@ export const NAV: Record<Portal, NavItem[]> = {
     { label: "Katon AI Tutor", href: "/student/tutor", icon: Sparkles, aiTutorOnly: true },
     { label: "Explore Beyond Class", href: "/student/explore", icon: Compass },
     { label: "Forums", href: "/forums", icon: MessagesSquare },
-    { label: "Messages", href: "/messages", icon: MessageSquare },
     ...(API_MODE ? [{ label: "Announcements", href: "/announcements", icon: Megaphone }] : []),
     { label: "Calendar", href: "/calendar", icon: CalendarDays },
     { label: "Academic Sessions", href: "/student/academic-sessions", icon: CalendarRange, perm: ["academic_sessions.view"] },
@@ -421,7 +415,6 @@ export const NAV: Record<Portal, NavItem[]> = {
   parent: [
     { label: "Dashboard", href: "/parent/dashboard", icon: LayoutDashboard },
     { label: "My Children", href: "/parent/children", icon: Users },
-    { label: "Messages", href: "/messages", icon: MessageSquare },
     ...(API_MODE ? [{ label: "Announcements", href: "/announcements", icon: Megaphone }] : []),
     { label: "Notifications", href: "/notifications", icon: Bell },
   ],
@@ -454,11 +447,61 @@ export function filterNav(items: NavItem[], can: (p: string[]) => boolean, ctx: 
   return fixedOrder ? shown : shown.sort((a, b) => byLabel(a, b, ctx.labelOf ?? ((l) => l)));
 }
 
+/**
+ * Each portal's menu in sections (spec section 50.1): a heading per section, in this order,
+ * listing the top-level items named here. Items not named (Dashboard, a child's page) sit
+ * above the first heading. Messages aren't in any menu: the message button in the top bar
+ * opens them from every page.
+ */
+export const SECTIONS: Record<Portal, [title: string, labels: string[]][]> = {
+  "super-admin": [
+    ["Schools & People", ["Schools", "Users", "Vacation Classes"]],
+    ["Learning", ["Academic", "Import Data", "Content", "Assessments", "Live Classroom"]],
+    ["Reports", ["Analytics"]],
+    ["Settings", ["Access Control", "System"]],
+  ],
+  school: [
+    ["Classes & Content", ["Academic", "Courses", "Class Materials", "Learning Outcomes"]],
+    ["People", ["Students", "Teachers"]],
+    ["Teaching & Assessment", ["Live Classes", "Assessments", "Grades", "Attendance"]],
+    ["Communication", ["Forums", "Announcements", "Calendar"]],
+    ["Reports & Records", ["Analytics", "Audit Logs"]],
+    ["Settings", ["School Settings", "Setup Guide"]],
+  ],
+  vacation: [
+    ["Vacation Classes", ["Registrations & Payments", "Batches & Pricing", "Guardian Alerts", "Public Page"]],
+    ["Classes & Content", ["Classes & Subjects", "Courses", "Class Materials", "Learning Outcomes"]],
+    ["People", ["Students", "Teachers"]],
+    ["Teaching & Assessment", ["Live Classes", "Assessments", "Grades", "Attendance"]],
+    ["Communication", ["Forums", "Announcements", "Calendar"]],
+    ["Reports & Records", ["Analytics", "Audit Logs"]],
+    ["Settings", ["Settings"]],
+  ],
+  teacher: [
+    ["My Teaching", ["My Classes", "My Subjects", "Students", "Content", "Class Materials", "Live Classes", "Academic Sessions"]],
+    ["Assessment & Reports", ["Assessments", "Grades", "Report Cards", "Certificates", "Analytics"]],
+    ["Communication", ["Forums", "Announcements", "Calendar"]],
+  ],
+  student: [
+    ["Learning", ["My Classes", "My Subjects", "Learning", "Class Materials", "Live Classes", "Katon AI Tutor", "Explore Beyond Class", "Academic Sessions"]],
+    ["Assessment", ["Assessments", "Grades", "Certificates"]],
+    ["Communication", ["Forums", "Announcements", "Calendar", "Notifications"]],
+  ],
+  parent: [["Communication", ["Announcements", "Notifications"]]],
+};
+
+/** The menu's items under their section headings, in SECTIONS order; empty sections are left out. Order inside a section is the menu's own. */
+export function navSections(portal: Portal, items: NavItem[]): { title: string | null; items: NavItem[] }[] {
+  const sections = SECTIONS[portal];
+  const sectionOf = new Map(sections.flatMap(([title, labels]) => labels.map((l) => [l, title] as const)));
+  return [{ title: null, items: items.filter((i) => !sectionOf.has(i.label)) }, ...sections.map(([title]) => ({ title, items: items.filter((i) => sectionOf.get(i.label) === title) }))].filter((g) => g.items.length > 0);
+}
+
 /** Portals whose top-level items keep the order written in NAV instead of A–Z. */
 export const FIXED_ORDER: ReadonlySet<Portal> = new Set<Portal>(["super-admin"]);
 
 /**
- * Other menus read A–Z at every level, in the language on screen (`labelOf` gives the displayed label);
+ * Other menus read A–Z at every level (inside each section, see SECTIONS), in the language on screen (`labelOf` gives the displayed label);
  * Dashboard stays first as each portal's home (spec section 50.1).
  */
 const byLabel = (a: NavItem, b: NavItem, labelOf: (label: string) => string) =>

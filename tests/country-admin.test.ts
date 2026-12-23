@@ -92,7 +92,7 @@ describe("a country administrator's menu", () => {
     // Content holds only their class materials (spec section 25.4); the rest is platform-wide.
     assert.deepEqual(section("Content")!.children!.map((c) => c.href), ["/super-admin/class-materials"]);
     assert.deepEqual(section("Schools")!.children!.map((c) => c.label), ["Add School", "All Schools", "Import Schools", "School Administrators"]);
-    assert.deepEqual(section("System")!.children!.map((c) => c.label), ["Audit Logs", "Messages", "Notifications"]);
+    assert.deepEqual(section("System")!.children!.map((c) => c.label), ["Audit Logs", "Notifications"]);
     const national = section("Analytics")!.children!.find((c) => c.label === "National");
     assert.equal(national?.href, "/super-admin/analytics/countries/gh", "the link points at their own country");
     assert.ok(!section("Analytics")!.children!.some((c) => c.label === "Global" || c.label === "Countries"));
