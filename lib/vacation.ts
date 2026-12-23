@@ -322,6 +322,36 @@ export function confirmPayment(regId: ID, payment: { method: PaymentMethod; phon
   return S().vacationRegistrations.find((r) => r.id === regId);
 }
 
+/** A choice that costs nothing (free subjects only) needs no payment: the student is placed at once (cpback ConfirmPayment::free). */
+export function placeFree(regId: ID) {
+  const s = S();
+  const reg = s.vacationRegistrations.find((r) => r.id === regId);
+  if (!reg || reg.status !== "awaiting_payment" || reg.amount !== 0) return reg;
+  const school = vacationSchoolOfSession(s, reg.sessionId)!;
+  s.update("vacationRegistrations", regId, { status: "paid" });
+  if (!s.placements.some((p) => p.studentId === reg.studentId && p.sessionId === reg.sessionId)) {
+    s.insert("placements", { id: uid("plc"), schoolId: school.id, sessionId: reg.sessionId, studentId: reg.studentId, classId: reg.classId });
+  }
+  enroll(school.id, reg.sessionId, reg.classId, [reg.studentId], reg.subjectIds, true);
+  const user = S().users.find((u) => u.id === reg.userId);
+  S().notify({ userId: reg.userId, schoolId: null, kind: "system", title: "Vacation Classes: you're registered", body: `Nothing to pay. You're enrolled in ${reg.subjectIds.length} subjects.`, href: "/student/dashboard" });
+  S().audit({ schoolId: school.id, action: "Vacation registration placed: nothing to pay", target: user?.name ?? regId, category: "user" });
+  oweVacationIncentives(reg.sessionId, reg.id, reg.studentId, school.id);
+  return S().vacationRegistrations.find((r) => r.id === regId);
+}
+
+/** The student goes back from payment and changes their choice (cpback ChangeRegistrationChoice): new subjects, new price. */
+export function changeRegistrationChoice(regId: ID, input: { classId: ID; bundleId?: ID; subjectIds: ID[] }) {
+  const s = S();
+  const reg = s.vacationRegistrations.find((r) => r.id === regId);
+  if (!reg || reg.status !== "awaiting_payment") throw new Error("This registration can't be changed.");
+  const q = quote(s, { bundleId: input.bundleId, subjectIds: input.subjectIds, classId: input.classId });
+  if (q.short > 0) throw new Error(shortText(q.minSubjects, q.short));
+  s.update("vacationRegistrations", regId, { classId: input.classId, bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, createdAt: new Date().toISOString() });
+  s.audit({ schoolId: vacationSchoolOfSession(s, reg.sessionId)?.id ?? null, action: "Vacation registration changed", target: s.users.find((u) => u.id === reg.userId)?.name ?? regId, category: "user" });
+  return placeFree(regId) ?? S().vacationRegistrations.find((r) => r.id === regId)!;
+}
+
 /** After payment, every active incentive of the batch is owed to that student. */
 export function oweVacationIncentives(sessionId: ID, registrationId: ID, studentId: ID, schoolId: ID) {
   const s = S();

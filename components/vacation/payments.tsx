@@ -118,6 +118,18 @@ export function PaymentsList({
       ),
     },
     {
+      key: "recorded",
+      header: "Recorded by",
+      cell: (r) =>
+        r.recorded_by ? (
+          <span className="text-xs" data-no-translate>
+            {r.recorded_by}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        ),
+    },
+    {
       key: "status",
       header: "Status",
       cell: (r) => (
@@ -174,6 +186,15 @@ export function PaymentsList({
             <label className="flex items-center gap-2 text-sm">
               <Switch checked={!!filters.flagged} onCheckedChange={(v) => onFilters({ ...filters, flagged: v, page: 1 })} /> Differences only
             </label>
+            {(page?.recorders.length ?? 0) > 0 && (
+              <AppSelect
+                className="h-8 w-48"
+                aria-label="Recorded by"
+                value={filters.recordedBy ?? "__all"}
+                onChange={(v) => onFilters({ ...filters, recordedBy: v === "__all" ? undefined : v, page: 1 })}
+                options={[{ value: "__all", label: "Anyone (cash)" }, ...(page?.recorders ?? []).map((u) => ({ value: u.id, label: u.name }))]}
+              />
+            )}
             {loading && <InlineLoading />}
             {extraToolbar}
           </div>
@@ -418,7 +439,7 @@ export function UnpaidList({
                 )}
               </p>
             )}
-            <Button size="sm" variant="outline" className="h-7" onClick={(e) => (e.stopPropagation(), setNoting(r))}>
+            <Button size="sm" variant="outline" className="h-7" title="Write down what happened when you called them or they replied" onClick={(e) => (e.stopPropagation(), setNoting(r))}>
               <NotebookPen /> Note a call
             </Button>
           </div>
@@ -476,10 +497,10 @@ export function UnpaidList({
         ]}
         toolbar={
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="outline" disabled={ids.length === 0 || pending} onClick={() => void send(["sms"])}>
+            <Button size="sm" variant="outline" title="Text a reminder to finish paying to the people ticked, and to their guardians" disabled={ids.length === 0 || pending} onClick={() => void send(["sms"])}>
               <MessageSquareText /> {ids.length ? `Text ${ids.length}` : "Text"}
             </Button>
-            <Button size="sm" variant="outline" disabled={ids.length === 0 || pending} onClick={() => void send(["email"])}>
+            <Button size="sm" variant="outline" title="Email a reminder to finish paying to the people ticked" disabled={ids.length === 0 || pending} onClick={() => void send(["email"])}>
               <Mail /> {ids.length ? `Email ${ids.length}` : "Email"}
             </Button>
           </div>

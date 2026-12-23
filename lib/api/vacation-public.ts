@@ -188,6 +188,11 @@ export async function payVacationRegistration(id: string, body: { method: Exclud
   return (await unwrap(api.POST("/v1/vacation/registrations/{registration}/pay", { params: { path: { registration: id } }, headers: idempotency(), body }))).data as VacationRegistrationRow;
 }
 
+/** The student goes back from payment and changes their class, bundle or subjects (cpback ChangeRegistrationChoice). */
+export async function changeVacationChoice(id: string, body: { class_id: string; bundle_id?: string | null; subject_ids?: string[] }): Promise<VacationRegistrationRow> {
+  return (await unwrap(api.PUT("/v1/vacation/registrations/{registration}/choice", { params: { path: { registration: id } }, body }))).data as VacationRegistrationRow;
+}
+
 export async function getVacationRegistration(id: string): Promise<VacationRegistrationRow> {
   return (await unwrap(api.GET("/v1/vacation/registrations/{registration}", { params: { path: { registration: id } } }))).data as VacationRegistrationRow;
 }

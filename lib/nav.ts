@@ -40,6 +40,7 @@ import {
   FolderOpen,
   Globe,
   Receipt,
+  Wallet,
 } from "lucide-react";
 import type { Portal } from "@/lib/session";
 
@@ -203,13 +204,27 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "All Users", href: "/super-admin/users" },
       ],
     },
-    { label: "Vacation Classes", href: "/super-admin/vacation", icon: Sun, perm: ["schools.view"] },
+    API_MODE
+      ? {
+          label: "Vacation Classes",
+          href: "/super-admin/vacation",
+          icon: Sun,
+          perm: ["schools.view"],
+          children: [
+            { label: "Countries", href: "/super-admin/vacation", exact: true },
+            // The payments audit and the check against Paystack come from the live server (spec section 49.1.4.4).
+            { label: "Payments", href: "/super-admin/vacation/payments" },
+          ],
+        }
+      : { label: "Vacation Classes", href: "/super-admin/vacation", icon: Sun, perm: ["schools.view"] },
   ],
   // Vacation Classes are a module of their own, not a school (spec section 49.1.6): the coordinator's
   // menu is about batches, registrations and teaching, and has no school-year or school-profile pages.
   vacation: [
     { label: "Dashboard", href: "/school/vacation", icon: LayoutDashboard, perm: ["vacation.view"], exact: true },
     { label: "Registrations & Payments", href: "/school/vacation/registrations", icon: Receipt, perm: ["vacation.view"] },
+    // What the payment partner said about each attempt, and reminders to people who haven't paid (live server only).
+    ...(API_MODE ? [{ label: "Payments & Reminders", href: "/school/vacation/payments", icon: Wallet, perm: ["vacation.view"] }] : []),
     {
       label: "Batches & Pricing",
       href: "/school/vacation/batches",
@@ -290,6 +305,7 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Batches", href: "/school/vacation/batches" },
         { label: "Bundles & Pricing", href: "/school/vacation/pricing" },
         { label: "Registrations & Payments", href: "/school/vacation/registrations" },
+        ...(API_MODE ? [{ label: "Payments & Reminders", href: "/school/vacation/payments" }] : []),
         { label: "Incentives", href: "/school/vacation/incentives" },
         { label: "Teacher Matching", href: "/school/vacation/matching" },
         { label: "Teacher Pay", href: "/school/vacation/teacher-pay", perm: ["vacation.pay"] },
@@ -469,7 +485,7 @@ export const SECTIONS: Record<Portal, [title: string, labels: string[]][]> = {
     ["Settings", ["School Settings", "Setup Guide"]],
   ],
   vacation: [
-    ["Vacation Classes", ["Registrations & Payments", "Batches & Pricing", "Guardian Alerts", "Public Page"]],
+    ["Vacation Classes", ["Registrations & Payments", "Payments & Reminders", "Batches & Pricing", "Guardian Alerts", "Public Page"]],
     ["Classes & Content", ["Classes & Subjects", "Courses", "Class Materials", "Learning Outcomes"]],
     ["People", ["Students", "Teachers"]],
     ["Teaching & Assessment", ["Live Classes", "Assessments", "Grades", "Attendance"]],

@@ -28,6 +28,8 @@ export interface PaymentFilters {
   from?: string;
   to?: string;
   flagged?: boolean;
+  /** Staff member who took a cash payment (user id). */
+  recordedBy?: string;
   page: number;
   country?: string;
 }
@@ -39,6 +41,7 @@ const clean = (f: PaymentFilters) => ({
   ...(f.from ? { from: f.from } : {}),
   ...(f.to ? { to: f.to } : {}),
   ...(f.flagged ? { flagged: "1" } : {}),
+  ...(f.recordedBy ? { recorded_by: f.recordedBy } : {}),
   page: f.page,
 });
 

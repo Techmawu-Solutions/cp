@@ -3324,6 +3324,14 @@ Students either:
 - Choose a **bundle** — a set of subjects for one fee (e.g. "WASSCE Science Bundle: Core Maths, English, Integrated Science, Physics, Chemistry, Biology — GHS 900"), or
 - **Select individual subjects**, each with its own fee (the total updates as they choose).
 
+**A bundle costs what its subjects cost together**: its price is the sum of its subjects' fees, worked out by the server and changed whenever one of those fees changes. A subject without a fee can't go in a bundle. The bundle window shows the price read-only.
+
+**Compulsory subjects.** On Bundles & Pricing the coordinator can mark a subject **compulsory**, fee and all. A compulsory subject is in every registration for the levels it is offered to: ticked and locked on the subjects list, and added to any bundle a student picks (the bundle card shows "+ compulsory" and its cost).
+
+**A minimum number of subjects.** **Registration rules** sets the fewest subjects a student takes (compulsory ones count). A student with fewer can't go on to payment; the summary says how many more are needed. The server checks it too.
+
+**Free subjects.** A subject's fee can be zero. If a student's whole choice costs nothing, there is no payment step: the last button reads **Register** and they are placed at once, with no payment record. If only some subjects are free, they pay for the rest as usual.
+
 ## 49.1.4 Registration and payment
 
 ```text
@@ -3354,7 +3362,9 @@ Existing students **must still pay**; their details are reused so they don't fil
 
 **One registration per batch, and payments that can't go wrong:**
 
-- A student has **one registration per batch**. Coming back to Register with an unpaid one goes straight to payment ("Finish paying"); with a paid, refunded or group registration, the page says they are already registered and links to My Vacation Classes. To change an unpaid choice, the coordinator cancels it and the student registers again (the cancelled registration is used again; its old payments stay on record).
+- A student has **one registration per batch**. Coming back to Register with an unpaid one goes straight to payment ("Finish paying"); with a paid, refunded or group registration, the page says they are already registered and links to My Vacation Classes.
+- **Changing an unpaid choice.** On the payment step and on Finish paying, **Change my choice** takes the student back to the subjects with their choice kept. **Save and pay** replaces the registration's class, bundle or subjects and works out the price again. It is refused while a payment is still going through (about five minutes), and after registration closes. A payment started before the change no longer matches and is refunded if it arrives.
+- **Account checks.** The new-account form says at once when an email already has an account (with **Sign in with it instead**); an email belongs to one account on the whole platform. The password needs at least 8 characters, a letter and a number, and must not contain the student's name or email; a strength meter and checklist show this as they type, and the server checks it too.
 - **My Vacation Classes** shows a **Finish payment** button on an unpaid registration, says when a payment is waiting for approval or was not approved, and shows a waiting join code to its own student.
 - While a Mobile Money prompt **can still be approved** (about five minutes), paying again does not send a second prompt: the same payment is shown. A payment the partner refuses shows as not approved at once, and the student can try again straight away.
 - A payment that goes through is applied **once**, wherever the confirmation comes from (the reply, the partner's notice, a page refresh, or a check every two minutes): the student is placed and the payment marked applied in one step.
@@ -3440,6 +3450,19 @@ When a refund is granted:
 An unpaid registration is cancelled, not refunded (section 49.1.4). A refund is refused after the batch is closed; a refund already granted can still be followed through after it closes.
 
 Refund buttons appear only for someone whose role has the **refunds** permission (section 8); the server checks it too.
+
+## 49.1.4.4 Payments audit and reminders
+
+**Payments & Reminders** (coordinator, live server only) has two tabs:
+
+- **Transactions**: every attempt to pay, newest first, with the payer, amount, method, partner, **Recorded by** (the staff member who took a cash payment), status, what the partner said (its status and reason, in its own words, staff only), and the reference. Filters: status, method, dates, who recorded the cash, and **Differences only**. Opening one shows its history: started, refused (with the partner's reason), checked, notices from the partner, status changes, refunds and any difference found.
+- **Not paid yet**: people who registered but haven't paid, with their contact details, what they tried, and the reminders and follow-ups so far. The coordinator can **Text** or **Email** a reminder to the people ticked (not more than once an hour per person), **Note a call** (called, no answer, will pay, not interested, or something else with a note), and switch **automatic reminders** on or off.
+
+**Automatic reminders**: 3 hours and 24 hours after someone registers without paying, a text to the student and the guardian (once if they share a phone) and an email to the student, only between 7 am and 9 pm, then no more. Groups are left out: their payer pays for them.
+
+**The Super Administrator** sees **Vacation Payments** for every country (with a country filter) and can **Check against Paystack** for up to 31 days: Paystack's own list is compared with ours; a payment Paystack took that was never applied here is applied, and any other difference is flagged. The check also runs every night for the day before.
+
+When Paystack refuses to start a mobile money charge, the person paying is told to check the number, network and wallet; Paystack's reason goes in the payment's history for staff.
 
 ## 49.1.5 Vacation teachers and matching
 
@@ -5049,3 +5072,5 @@ The prototype and this specification are updated together; each change to the pr
 | 23 Dec 2026 | **Vacation Classes are not a school, in Settings too**: the coordinator's Settings page has no school profile (no WAEC or ministry code, region, district, ownership or categories). It shows **Vacation Classes details** instead: name, country, email, phone and the levels taught. A country's Vacation Classes teach **Basic school, JHS and SHS** (Basic 1 to SHS 3), not SHS only; workspaces made before keep any level they added. The overview's **Enrolments by subject** is a ranked list (full name, students, a bar), eight at a time with **Show all**, and subjects nobody has taken are counted in one line instead of listed. | 49.1.6 |
 | 23 Dec 2026 | **The side menu is in sections**: every portal's menu is grouped under small headings (for a school: Classes & Content, People, Teaching & Assessment, Communication, Reports & Records, Settings), A–Z inside each section; the collapsed rail shows a line between sections. **Messages** left every menu: the top bar's message button opens them. | 50.1 |
 | 23 Dec 2026 | **Vacation Classes sign their own documents**: in Settings, Who signs your documents takes a typed name and title (vacation titles suggested) instead of a head of school chosen from staff, and a **Vacation Classes logo** in place of the school stamp. Schools are unchanged. | 49.1.1 |
+| 23 Dec 2026 | **Vacation registration rules and payments audit**: a bundle costs the sum of its subjects' fees; subjects can be compulsory (in every registration, bundles included); a batch sets the fewest subjects a student takes; a choice that costs nothing skips payment and places the student at once. Students can go back from payment with **Change my choice**. The account step checks the email and the password as they type. **Payments & Reminders** shows what the payment partner said about each attempt, who took each cash payment, and who hasn't paid, with text and email reminders (two automatic ones), follow-up notes, and for the Super Administrator a check against Paystack. | 49.1.3, 49.1.4, 49.1.4.4 |
+| 23 Dec 2026 | **Every action button explains itself**: hovering or focusing a button that shows only an icon shows its name; buttons whose purpose needs a word more (send reminders, note a call, change my choice) show a short explanation. | 57 |

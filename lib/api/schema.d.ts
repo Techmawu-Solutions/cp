@@ -6615,6 +6615,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/registrations/{registration}/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT vacation/registrations/{registration}/choice: the student goes back from payment and changes their class, bundle or subjects */
+        put: operations["vacationPublic.changeChoice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/registrations/{registration}/refund-request": {
         parameters: {
             query?: never;
@@ -24712,6 +24729,10 @@ export interface operations {
                             total: number;
                             page: number;
                             per_page: number;
+                            recorders: {
+                                id: string;
+                                name: string;
+                            }[];
                             totals: {
                                 succeeded_minor: number;
                                 fees_minor: number;
@@ -24859,6 +24880,7 @@ export interface operations {
                                 provider_status: string | null;
                                 provider_message: string | null;
                                 channel: string | null;
+                                recorded_by: string | null;
                                 fees_minor: number | null;
                                 provider_amount_minor: number | null;
                                 provider_checked_at: string | null;
@@ -24870,6 +24892,10 @@ export interface operations {
                             total: number;
                             page: number;
                             per_page: number;
+                            recorders: {
+                                id: string;
+                                name: string;
+                            }[];
                             totals: {
                                 succeeded_minor: number;
                                 fees_minor: number;
@@ -25814,6 +25840,86 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPublic.changeChoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    class_id: string;
+                    bundle_id?: string | null;
+                    subject_ids?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            session_id: string;
+                            user_id: string;
+                            student_id: string;
+                            name: string;
+                            username: string | null;
+                            email: string | null;
+                            class_id: string | null;
+                            class_name: string | null;
+                            bundle_id: string | null;
+                            bundle_name: string | null;
+                            subject_ids: string[];
+                            subject_names: string[];
+                            amount_minor: number;
+                            currency: string;
+                            status: string;
+                            source: string;
+                            home_school_id: string | null;
+                            home_school_name: string | null;
+                            home_school_type: string | null;
+                            refund_requested_at: string | null;
+                            refund_reason: string | null;
+                            refunded_at: string | null;
+                            created_at: string;
+                            placed: boolean;
+                            join_code_waiting: boolean;
+                            join_code: string | null;
+                            payment: {
+                                method: string;
+                                reference: string;
+                                status: string;
+                                phone: string | null;
+                                last4: string | null;
+                                paid_at: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "vacationPublic.requestRefund": {

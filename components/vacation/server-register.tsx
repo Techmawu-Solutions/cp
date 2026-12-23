@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, GraduationCap, 
 import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
 import { registrationReceipt } from "@/lib/vacation-receipt";
 import { toast } from "sonner";
+import { errorText } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -27,7 +28,7 @@ import { useServerVacationCountry } from "@/components/vacation/server-country";
 import { useCurrentUser } from "@/lib/session";
 import { signIn, signOut, useRememberMe } from "@/lib/api/identity";
 import { ApiError } from "@/lib/api/client";
-import { getVacationRegistration, payVacationRegistration, startVacationRegistration, useMyVacationRegistrations, useVacationEmailTaken, useRefreshMe, useVacationCatalogue, useVacationSchools, type VacationCataloguePage, type VacationRegistrationRow } from "@/lib/api/vacation-public";
+import { changeVacationChoice, getVacationRegistration, payVacationRegistration, startVacationRegistration, useMyVacationRegistrations, useVacationEmailTaken, useRefreshMe, useVacationCatalogue, useVacationSchools, type VacationCataloguePage, type VacationRegistrationRow } from "@/lib/api/vacation-public";
 import { PAYMENT_LABEL, fmtMoney, isMobileMoney, momoNumberOk } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
 import { usePlatformInfo } from "@/lib/sources/platform";
@@ -78,6 +79,7 @@ function Register() {
   const [bundleId, setBundleId] = useState(presetBundle?.id ?? "");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [reg, setReg] = useState<VacationRegistrationRow | null>(null);
+  const [saving, setSaving] = useState(false);
 
   if (state.pending || state.error) return <div className="p-8"><PageLoading state={state} /></div>;
   if (!country || !page) return <EmptyState title="Registration isn't open right now" description="Check back before the next school vacation." className="m-8" />;
@@ -109,7 +111,22 @@ function Register() {
         <p className="mt-1 text-muted-foreground">
           {resuming.class_name} · {resuming.bundle_name ?? resuming.subject_names.join(", ")}
         </p>
-        <p className="mt-1 mb-6 text-sm text-muted-foreground">To change your choice, ask the coordinator to cancel this registration, then register again.</p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-3 mb-6"
+          title="Go back to the subjects and change what you chose. You pay for the new choice."
+          onClick={() => {
+            setClassId(resuming.class_id ?? "");
+            setMode(resuming.bundle_id ? "bundle" : "subjects");
+            setBundleId(resuming.bundle_id ?? "");
+            setPicked(new Set(resuming.bundle_id ? [] : resuming.subject_ids));
+            setReg(resuming);
+            setStep(1);
+          }}
+        >
+          <ArrowLeft /> Change my choice
+        </Button>
         <PaymentStep
           page={page}
           country={country}
@@ -134,6 +151,24 @@ function Register() {
   const hasPick = mode === "bundle" ? !!bundle : picked.size > 0 || compulsory.size > 0;
   const chosenIds = hasPick ? quote.subjectIds : [];
   const canContinue = step === 0 ? !!classId : step === 1 ? hasPick && quote.short === 0 : true;
+  // Back from payment: the registration exists, so the new choice replaces its subjects and price.
+  const saveChoice = async () => {
+    if (!reg) return;
+    setSaving(true);
+    try {
+      const changed = await changeVacationChoice(reg.id, {
+        class_id: classId,
+        bundle_id: mode === "bundle" ? bundleId : null,
+        subject_ids: mode === "subjects" ? [...picked].filter((id) => !alreadyPaid.has(id)) : undefined,
+      });
+      setReg(changed);
+      setStep(changed.status === "paid" ? 4 : 3);
+    } catch (e) {
+      toast.error(errorText(e, "Your choice couldn't be saved. Try again."));
+    } finally {
+      setSaving(false);
+    }
+  };
   const isStaff = me && me.portal !== "student";
 
   return (
@@ -228,6 +263,7 @@ function Register() {
               page={page}
               countryCode={country.code}
               isStaff={!!isStaff}
+              free={hasPick && quote.total === 0}
               onReady={async (input) => {
                 try {
                   const created = await startVacationRegistration({
@@ -238,7 +274,8 @@ function Register() {
                     new_student: input,
                   });
                   setReg(created);
-                  setStep(3);
+                  // Nothing to pay (free subjects only): the server has placed them already.
+                  setStep(created.status === "paid" ? 4 : 3);
                 } catch (e) {
                   toast.error(e instanceof ApiError ? e.message : "The registration couldn't be started.");
                 }
@@ -284,7 +321,7 @@ function Register() {
               {step === 1 && hasPick && quote.short > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">{shortText(page.min_subjects ?? 1, quote.short)}</p>}
               <p className="flex justify-between border-t pt-3 text-lg font-bold">
                 <span>Total</span>
-                <span>{money(reg?.amount_minor ?? (hasPick ? quote.total : 0))}</span>
+                <span>{money(step >= 3 && reg ? reg.amount_minor : hasPick ? quote.total : 0)}</span>
               </p>
               {step < 2 && (
                 <div className="flex gap-2 pt-2">
@@ -293,14 +330,19 @@ function Register() {
                       <ArrowLeft /> Back
                     </Button>
                   )}
-                  <Button className="flex-1" disabled={!canContinue} onClick={() => setStep(step + 1)}>
-                    Continue <ArrowRight />
+                  <Button className="flex-1" disabled={!canContinue || saving} onClick={() => (reg && step === 1 ? void saveChoice() : setStep(step + 1))}>
+                    {saving ? "Saving…" : reg && step === 1 ? (hasPick && quote.total === 0 ? "Register" : "Save and pay") : "Continue"} <ArrowRight />
                   </Button>
                 </div>
               )}
               {step === 2 && (
-                <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
+                <Button variant="ghost" size="sm" onClick={() => setStep(1)} title="Go back to the subjects">
                   <ArrowLeft /> Change subjects
+                </Button>
+              )}
+              {step === 3 && reg && (
+                <Button variant="ghost" size="sm" onClick={() => setStep(1)} title="Go back to the subjects and change what you chose. You pay for the new choice.">
+                  <ArrowLeft /> Change my choice
                 </Button>
               )}
             </CardContent>
@@ -324,11 +366,14 @@ function AccountStep({
   page,
   countryCode,
   isStaff,
+  free,
   onReady,
 }: {
   page: VacationCataloguePage;
   countryCode: string;
   isStaff: boolean;
+  /** The choice costs nothing: the last button registers instead of going to payment. */
+  free: boolean;
   onReady: (input?: {
     first_name: string;
     middle_name?: string | null;
@@ -373,7 +418,7 @@ function AccountStep({
           <Row label="Email" value={me.user.email ?? "—"} />
           <Row label="Username" value={me.user.username ?? "—"} />
           <Button className="mt-3 w-full" disabled={busy} onClick={() => (setBusy(true), onReady().finally(() => setBusy(false)))}>
-            Continue to payment <ArrowRight />
+            {free ? "Register" : "Continue to payment"} <ArrowRight />
           </Button>
           <button
             className="w-full text-center text-xs text-muted-foreground underline"
@@ -552,7 +597,7 @@ function AccountStep({
                 }
               }}
             >
-              Continue to payment <ArrowRight />
+              {free ? "Register" : "Continue to payment"} <ArrowRight />
             </Button>
           </CardContent>
         </Card>
@@ -688,7 +733,7 @@ function Receipt({ reg, money, onGo }: { reg: VacationRegistrationRow; money: (n
       <div className="text-center">
         <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
         <h2 className="mt-2 text-2xl font-bold">You&apos;re registered!</h2>
-        <p className="text-muted-foreground">Payment received — welcome to Vacation Classes, {reg.name.split(" ")[0]}.</p>
+        <p className="text-muted-foreground">{reg.amount_minor === 0 ? `Nothing to pay — welcome to Vacation Classes, ${reg.name.split(" ")[0]}.` : `Payment received — welcome to Vacation Classes, ${reg.name.split(" ")[0]}.`}</p>
       </div>
       {reg.join_code && (
         <Alert>

@@ -2430,6 +2430,7 @@ CREATE TABLE payments (
   -- duplicate or late payment) a refund recorded. Empty = still to apply, so
   -- applying it again after a crash is safe (spec section 49.1.4).
   settled_at      DATETIME NULL,
+  recorded_by     BIGINT UNSIGNED NULL,      -- the staff member who took a cash payment (spec section 49.1.4.4)
   -- What the payment partner says about it (spec section 49.1.4.4), for the payments audit.
   -- provider: the gateway that took it (paystack, saopay, test, record); empty for cash.
   provider        VARCHAR(20)  NULL,
@@ -2444,8 +2445,10 @@ CREATE TABLE payments (
   provider_checked_at DATETIME NULL,
   KEY payments_registration_idx (registration_id),
   KEY payments_bulk_order_idx (bulk_order_id),
+  KEY payments_recorder_idx (recorded_by),
   CONSTRAINT payments_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id),
   CONSTRAINT payments_bulk_order   FOREIGN KEY (bulk_order_id)   REFERENCES vacation_bulk_orders (id),
+  CONSTRAINT payments_recorder     FOREIGN KEY (recorded_by)     REFERENCES users (id) ON DELETE SET NULL,
   CONSTRAINT payments_one_target CHECK ((registration_id IS NULL) <> (bulk_order_id IS NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

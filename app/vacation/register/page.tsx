@@ -23,7 +23,7 @@ import { Field } from "@/components/forms/field";
 import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
-import { PAYMENT_LABEL, confirmPayment, homeProfile, isMobileMoney, momoNumberOk, moneyOf, paymentMethodsFor, quote, startRegistration, useVacationCatalogue, useVacationCountry, vacationSchoolOfSession, type NewStudentInput } from "@/lib/vacation";
+import { PAYMENT_LABEL, changeRegistrationChoice, confirmPayment, placeFree, homeProfile, isMobileMoney, momoNumberOk, moneyOf, paymentMethodsFor, quote, startRegistration, useVacationCatalogue, useVacationCountry, vacationSchoolOfSession, type NewStudentInput } from "@/lib/vacation";
 import { countryById, countryIdOf } from "@/lib/data/geography";
 import type { PaymentMethod, SchoolType, VacationRegistration } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -161,10 +161,13 @@ function Register() {
               schoolName={v.school.name}
               countryId={country?.id}
               isStaff={!!isStaff}
+              free={chosenIds.length > 0 && q.total === 0}
               onReady={(input) => {
                 const r = startRegistration({ sessionId: v.session!.id, classId, bundleId: mode === "bundle" ? bundleId : undefined, subjectIds: chosenIds.filter((id) => !alreadyPaid.has(id)), ...input });
-                setReg(r);
-                setStep(3);
+                // Nothing to pay (free subjects only): placed at once, no payment step.
+                const placed = r.amount === 0 ? placeFree(r.id) ?? r : r;
+                setReg(placed);
+                setStep(placed.status === "paid" ? 4 : 3);
               }}
             />
           )}
@@ -212,7 +215,7 @@ function Register() {
               {step === 1 && q.short > 0 && (hasPick || compulsory.size > 0) && <p className="text-xs text-amber-700 dark:text-amber-400">{shortText(q.minSubjects, q.short)}</p>}
               <p className="flex justify-between border-t pt-3 text-lg font-bold">
                 <span>Total</span>
-                <span>{fmtGhs(reg?.amount ?? (chosenIds.length > 0 ? q.total : 0))}</span>
+                <span>{fmtGhs(step >= 3 && reg ? reg.amount : chosenIds.length > 0 ? q.total : 0)}</span>
               </p>
               {step < 2 && (
                 <div className="flex gap-2 pt-2">
@@ -221,14 +224,33 @@ function Register() {
                       <ArrowLeft /> Back
                     </Button>
                   )}
-                  <Button className="flex-1" disabled={!canContinue} onClick={() => setStep(step + 1)}>
-                    Continue <ArrowRight />
+                  <Button
+                    className="flex-1"
+                    disabled={!canContinue}
+                    onClick={() => {
+                      if (!(reg && step === 1)) return setStep(step + 1);
+                      // Back from payment: the new choice replaces the registration's subjects and price.
+                      try {
+                        const changed = changeRegistrationChoice(reg.id, { classId, bundleId: mode === "bundle" ? bundleId : undefined, subjectIds: chosenIds.filter((id) => !alreadyPaid.has(id)) });
+                        setReg(changed);
+                        setStep(changed.status === "paid" ? 4 : 3);
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : "Your choice couldn't be saved.");
+                      }
+                    }}
+                  >
+                    {reg && step === 1 ? (q.total === 0 ? "Register" : "Save and pay") : "Continue"} <ArrowRight />
                   </Button>
                 </div>
               )}
               {step === 2 && (
-                <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
+                <Button variant="ghost" size="sm" onClick={() => setStep(1)} title="Go back to the subjects">
                   <ArrowLeft /> Change subjects
+                </Button>
+              )}
+              {step === 3 && reg && (
+                <Button variant="ghost" size="sm" onClick={() => setStep(1)} title="Go back to the subjects and change what you chose. You pay for the new choice.">
+                  <ArrowLeft /> Change my choice
                 </Button>
               )}
             </CardContent>
@@ -243,7 +265,7 @@ function Register() {
 type NewStudentForm = Omit<NewStudentInput, "gender"> & { gender: NewStudentInput["gender"] | "" };
 
 /** Existing users sign in and their details are picked up; new students create an account (spec section 49.1.4). */
-function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a: { existingUserId?: string; newStudent?: NewStudentInput }) => void; isStaff: boolean; schoolName: string; countryId?: string }) {
+function AccountStep({ onReady, isStaff, schoolName, countryId, free }: { onReady: (a: { existingUserId?: string; newStudent?: NewStudentInput }) => void; isStaff: boolean; schoolName: string; countryId?: string; /** Nothing to pay: the last button registers. */ free: boolean }) {
   const me = useCurrentUser();
   const db = useStore();
   const [email, setEmail] = useState("");
@@ -268,7 +290,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
           {home.className && <Row label="Class" value={home.className} />}
           {home.student?.guardianName && <Row label="Guardian" value={`${home.student.guardianName} · ${home.student.guardianPhone}`} />}
           <Button className="mt-3 w-full" onClick={() => onReady({ existingUserId: me.user.id })}>
-            Continue to payment <ArrowRight />
+            {free ? "Register" : "Continue to payment"} <ArrowRight />
           </Button>
           <button className="w-full text-center text-xs text-muted-foreground underline" onClick={() => useStore.getState().logout()}>
             Not you? Sign out
@@ -424,7 +446,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
                 onReady({ newStudent: { ...n, gender, firstName: n.firstName.trim(), middleName: n.middleName?.trim() || undefined, lastName: n.lastName.trim() } });
               }}
             >
-              Continue to payment <ArrowRight />
+              {free ? "Register" : "Continue to payment"} <ArrowRight />
             </Button>
           </CardContent>
         </Card>
@@ -552,7 +574,7 @@ function Receipt({ reg, onGo }: { reg: VacationRegistration; onGo: () => void })
       <div className="text-center">
         <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
         <h2 className="mt-2 text-2xl font-bold">You&apos;re registered!</h2>
-        <p className="text-muted-foreground">Payment received — welcome to Vacation Classes, {user?.name.split(" ")[0]}.</p>
+        <p className="text-muted-foreground">{reg.amount === 0 ? `Nothing to pay — welcome to Vacation Classes, ${user?.name.split(" ")[0] ?? ""}.` : `Payment received — welcome to Vacation Classes, ${user?.name.split(" ")[0] ?? ""}.`}</p>
       </div>
       <ReceiptDocument data={data} className="rounded-xl border shadow-xs" />
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
