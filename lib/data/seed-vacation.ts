@@ -67,7 +67,8 @@ export function seedVacation(db: DB, t: Time) {
     guardianAlerts: { enabled: true, lateAfterMinutes: 10, awayMinutes: 5 },
     name: "Katon360 Classroom Vacation Classes",
     shortName: "EVC",
-    categories: ["SHS"],
+    // Students come from basic schools, JHS and SHS alike (spec section 49.1).
+    categories: ["Primary", "JHS", "SHS"],
     ownership: "private",
     waecCode: "",
     emisCode: "",

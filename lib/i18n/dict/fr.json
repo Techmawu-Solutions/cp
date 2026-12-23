@@ -5758,5 +5758,17 @@
   "Check what you entered and try again.": "Vérifiez ce que vous avez saisi et réessayez.",
   "The payment could not be started. Try again in a moment, or choose another way to pay.": "Le paiement n'a pas pu démarrer. Réessayez dans un instant, ou choisissez un autre moyen de paiement.",
   "The payment partner did not accept the refund. Try again, or refund by hand and record it.": "Le partenaire de paiement n'a pas accepté le remboursement. Réessayez, ou remboursez à la main et enregistrez-le.",
-  "This is taking longer than usual. Check your connection; the page fills in as soon as it can.": "Cela prend plus de temps que d'habitude. Vérifiez votre connexion ; la page se remplira dès que possible."
+  "This is taking longer than usual. Check your connection; the page fills in as soon as it can.": "Cela prend plus de temps que d'habitude. Vérifiez votre connexion ; la page se remplira dès que possible.",
+  "Vacation Classes belong to the platform, not to a school, so they have no WAEC or ministry code. Students join from any school in {0}. The Super Administrator set these up when Vacation Classes were turned on.": "Les cours de vacances appartiennent à la plateforme, pas à une école : ils n'ont donc ni code WAEC ni code du ministère. Les élèves viennent de n'importe quelle école du pays ({0}). Le super administrateur les a configurés à l'activation des cours de vacances.",
+  "Basic school": "École de base",
+  "Branding and who signs the documents for Vacation Classes, and what they are.": "L'identité visuelle et les signataires des documents des cours de vacances, et ce qu'ils sont.",
+  "Levels taught": "Niveaux enseignés",
+  "Vacation Classes details": "Détails des cours de vacances",
+  "JHS": "JHS",
+  "SHS": "SHS",
+  "1 student": "1 élève",
+  "No students in any subject yet.": "Aucun élève dans aucune matière pour l'instant.",
+  "{0} subjects · {1} have no students yet": "{0} matières · {1} n'ont pas encore d'élèves",
+  "{0} subjects · 1 has no students yet": "{0} matières · 1 n'a pas encore d'élèves",
+  "Show all {0}": "Tout afficher ({0})"
 }

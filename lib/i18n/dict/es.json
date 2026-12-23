@@ -5758,5 +5758,17 @@
   "Check what you entered and try again.": "Revisa lo que escribiste e inténtalo de nuevo.",
   "The payment could not be started. Try again in a moment, or choose another way to pay.": "No se pudo iniciar el pago. Inténtalo de nuevo en un momento o elige otra forma de pago.",
   "The payment partner did not accept the refund. Try again, or refund by hand and record it.": "El socio de pago no aceptó el reembolso. Inténtalo de nuevo, o reembolsa a mano y regístralo.",
-  "This is taking longer than usual. Check your connection; the page fills in as soon as it can.": "Está tardando más de lo habitual. Comprueba tu conexión; la página se completará en cuanto pueda."
+  "This is taking longer than usual. Check your connection; the page fills in as soon as it can.": "Está tardando más de lo habitual. Comprueba tu conexión; la página se completará en cuanto pueda.",
+  "Vacation Classes belong to the platform, not to a school, so they have no WAEC or ministry code. Students join from any school in {0}. The Super Administrator set these up when Vacation Classes were turned on.": "Las clases de vacaciones pertenecen a la plataforma, no a una escuela, así que no tienen código WAEC ni del ministerio. Los alumnos vienen de cualquier escuela del país ({0}). El superadministrador las configuró al activar las clases de vacaciones.",
+  "Basic school": "Escuela básica",
+  "Branding and who signs the documents for Vacation Classes, and what they are.": "La identidad visual y quién firma los documentos de las clases de vacaciones, y qué son.",
+  "Levels taught": "Niveles impartidos",
+  "Vacation Classes details": "Detalles de las clases de vacaciones",
+  "JHS": "JHS",
+  "SHS": "SHS",
+  "1 student": "1 alumno",
+  "No students in any subject yet.": "Aún no hay alumnos en ninguna asignatura.",
+  "{0} subjects · {1} have no students yet": "{0} asignaturas · {1} aún sin alumnos",
+  "{0} subjects · 1 has no students yet": "{0} asignaturas · 1 aún sin alumnos",
+  "Show all {0}": "Mostrar todas ({0})"
 }

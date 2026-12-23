@@ -5758,5 +5758,17 @@
   "Check what you entered and try again.": "Verifique o que introduziu e tente de novo.",
   "The payment could not be started. Try again in a moment, or choose another way to pay.": "Não foi possível iniciar o pagamento. Tente de novo dentro de momentos, ou escolha outra forma de pagar.",
   "The payment partner did not accept the refund. Try again, or refund by hand and record it.": "O parceiro de pagamento não aceitou o reembolso. Tente de novo, ou reembolse manualmente e registe-o.",
-  "This is taking longer than usual. Check your connection; the page fills in as soon as it can.": "Está a demorar mais do que o habitual. Verifique a ligação; a página preenche-se assim que possível."
+  "This is taking longer than usual. Check your connection; the page fills in as soon as it can.": "Está a demorar mais do que o habitual. Verifique a ligação; a página preenche-se assim que possível.",
+  "Vacation Classes belong to the platform, not to a school, so they have no WAEC or ministry code. Students join from any school in {0}. The Super Administrator set these up when Vacation Classes were turned on.": "As aulas de férias pertencem à plataforma, não a uma escola, por isso não têm código WAEC nem do ministério. Os alunos vêm de qualquer escola do país ({0}). O Super Administrador configurou-as quando as aulas de férias foram ativadas.",
+  "Basic school": "Escola básica",
+  "Branding and who signs the documents for Vacation Classes, and what they are.": "A identidade visual e quem assina os documentos das aulas de férias, e o que são.",
+  "Levels taught": "Níveis lecionados",
+  "Vacation Classes details": "Detalhes das aulas de férias",
+  "JHS": "JHS",
+  "SHS": "SHS",
+  "1 student": "1 aluno",
+  "No students in any subject yet.": "Ainda não há alunos em nenhuma disciplina.",
+  "{0} subjects · {1} have no students yet": "{0} disciplinas · {1} ainda sem alunos",
+  "{0} subjects · 1 has no students yet": "{0} disciplinas · 1 ainda sem alunos",
+  "Show all {0}": "Mostrar todas ({0})"
 }

@@ -8,7 +8,8 @@ import { PageHeader } from "@/components/common/page-header";
 import { LinkButton } from "@/components/common/link-button";
 import { StatusBadge } from "@/components/common/status-badge";
 import { StatCard } from "@/components/dashboard/stat-card";
-import { ActivityChart, ChartLegend, CHART_COLORS, DonutChart, UsageChart } from "@/components/dashboard/charts";
+import { ActivityChart, ChartLegend, CHART_COLORS, DonutChart } from "@/components/dashboard/charts";
+import { SubjectEnrolments } from "@/components/vacation/subject-enrolments";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
 import { ServerOverview } from "@/components/vacation/server-overview";
 import { usesApi } from "@/lib/api/mode";
@@ -108,7 +109,7 @@ function Overview() {
             <CardTitle>Enrolments by subject</CardTitle>
           </CardHeader>
           <CardContent>
-            <UsageChart data={bySubject} series={[{ key: "students", label: "Students" }]} layout="vertical" height={Math.max(220, bySubject.length * 30)} />
+            <SubjectEnrolments rows={bySubject} />
           </CardContent>
         </Card>
         <Card>

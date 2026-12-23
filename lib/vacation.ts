@@ -144,7 +144,8 @@ export function setVacationCountry(countryId: ID, on: boolean): School | undefin
       guardianAlerts: { enabled: true, lateAfterMinutes: 10, awayMinutes: 5 },
       name: `Katon360 Classroom Vacation Classes ${country.name}`,
       shortName: `EVC ${country.code}`,
-      categories: ["SHS"],
+      // Students come from basic schools, JHS and SHS alike (spec section 49.1).
+      categories: ["Primary", "JHS", "SHS"],
       ownership: "private",
       waecCode: "",
       emisCode: "",

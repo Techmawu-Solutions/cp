@@ -10,6 +10,7 @@ import { LevelsSettings } from "@/components/school/levels-settings";
 import { ServerBrandingSettings } from "@/components/school/server-branding";
 import { ReportCardSettingsCard } from "@/components/report-cards/report-card-settings";
 import { SchoolGradingSettings } from "@/components/assessment/grading-scheme-editor";
+import { VacationDetails } from "@/components/vacation/vacation-details";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { PageLoading } from "@/components/api/load-state";
 import { usesApi } from "@/lib/api/mode";
@@ -24,9 +25,12 @@ export default function SchoolSettingsPage() {
   const onServer = usesApi("school");
   if (state.pending || state.error) return <PageLoading state={state} />;
   if (!school) return null;
+  const vacation = school.kind === "vacation";
   return (
     <RequirePermission perm="academic_sessions.update">
-      <PageHeader title="School Settings" description={onServer ? "Your school's profile, branding, who signs its documents, class levels, grading and report cards." : "Your school's profile, branding, who signs its documents, content rules, class levels and grading."} />
+      <PageHeader
+        title={vacation ? "Settings" : "School Settings"}
+        description={vacation ? "Branding and who signs the documents for Vacation Classes, and what they are." : onServer ? "Your school's profile, branding, who signs its documents, class levels, grading and report cards." : "Your school's profile, branding, who signs its documents, content rules, class levels and grading."} />
       <div className="space-y-4">
         {onServer ? <ServerBrandingSettings school={school} /> : (
           <>
@@ -35,9 +39,10 @@ export default function SchoolSettingsPage() {
           </>
         )}
         {!onServer && <ContentProtectionSettings school={school} />}
-        {school.kind !== "vacation" && <LevelsSettings key={`levels-${school.id}`} school={school} canEdit />}
-        {school.kind !== "vacation" && <SchoolGradingSettings />}
-        {onServer && school.kind !== "vacation" && <ReportCardSettingsCard />}
+        {!vacation && <LevelsSettings key={`levels-${school.id}`} school={school} canEdit />}
+        {!vacation && <SchoolGradingSettings />}
+        {onServer && !vacation && <ReportCardSettingsCard />}
+        {vacation ? <VacationDetails school={school} /> : (
         <Card className="max-w-3xl">
           <CardHeader>
             <CardTitle>School profile</CardTitle>
@@ -60,6 +65,7 @@ export default function SchoolSettingsPage() {
             />
           </CardContent>
         </Card>
+        )}
       </div>
     </RequirePermission>
   );
