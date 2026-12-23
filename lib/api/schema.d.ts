@@ -25086,7 +25086,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": 201;
+                    "application/json": {
+                        data: {
+                            outcome: string;
+                            note: string | null;
+                            created_at: string;
+                        };
+                    };
                 };
             };
             422: components["responses"]["ValidationException"];

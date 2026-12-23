@@ -225,7 +225,7 @@ export function RulesCard({ min, offered, compulsory, editable, pending, onSave 
         <CardTitle>Registration rules</CardTitle>
         <CardDescription>
           {compulsory > 0 ? `${compulsory} compulsory ${compulsory === 1 ? "subject is" : "subjects are"} added to every registration they're offered to. ` : "No subject is compulsory yet. "}
-          Students can't go on to payment with fewer subjects than the minimum, compulsory ones included.
+          Students can&apos;t go on to payment with fewer subjects than the minimum, compulsory ones included.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap items-end gap-3">

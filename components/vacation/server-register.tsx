@@ -358,6 +358,8 @@ function AccountStep({
   const [confirm, setConfirm] = useState("");
   const [n, setN] = useState<NewStudent>({ firstName: "", middleName: "", lastName: "", gender: "", email: "", phone: "", dateOfBirth: "", currentSchool: "", guardianName: "", guardianPhone: "", password: "" });
   const schools = useVacationSchools(countryCode, n.currentSchoolType ?? null);
+  // Before the early returns: hooks run in the same order every time. Signed in, there is nothing to check.
+  const emailTaken = useVacationEmailTaken(me ? "" : n.email);
 
   if (me && !isStaff) {
     return (
@@ -398,7 +400,6 @@ function AccountStep({
     );
 
   const set = (k: keyof NewStudent, val: string) => (setN((x) => ({ ...x, [k]: val })), setErr(null));
-  const emailTaken = useVacationEmailTaken(n.email);
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Do you have an account?">
