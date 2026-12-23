@@ -11,8 +11,7 @@ import { SignaturePad } from "@/components/common/signature-pad";
 import { imageToDataUrl } from "@/lib/images";
 import { useStore } from "@/lib/store";
 import type { School } from "@/lib/types";
-
-const HEAD_TITLES = ["Headmaster", "Headmistress", "Head teacher", "Principal", "Director", "Rector"];
+import { HEAD_TITLES, VACATION_SIGNER_TITLES } from "@/lib/school-meta";
 
 /** Demo School Settings: choose the head from staff and sign or upload a signature. */
 export function DemoSigningSettings({ school }: { school: School }) {
@@ -23,10 +22,18 @@ export function DemoSigningSettings({ school }: { school: School }) {
     const role = roles.find((r) => r.id === u.roleId);
     return role && role.key !== "student" && role.key !== "guardian";
   });
+  const vacation = school.kind === "vacation";
   const [headId, setHeadId] = useState(school.headUserId ?? "");
+  // Vacation Classes have no head of school: the signer's name is typed (spec section 49.1.1).
+  const [name, setName] = useState(school.headName ?? "");
   const [title, setTitle] = useState(school.headTitle ?? "");
   const [signing, setSigning] = useState(false);
   const saveHead = () => {
+    if (vacation) {
+      if (!name.trim()) return toast.error("Type the name to print");
+      useStore.getState().update("schools", school.id, { headUserId: undefined, headName: name.trim(), headTitle: title.trim() || undefined });
+      return toast.success("Saved");
+    }
     const person = staff.find((s) => s.id === headId);
     if (!person) return toast.error("Choose the head from the staff list");
     useStore.getState().update("schools", school.id, { headUserId: person.id, headName: person.name, headTitle: title.trim() || undefined });
@@ -38,32 +45,43 @@ export function DemoSigningSettings({ school }: { school: School }) {
         <CardTitle className="flex items-center gap-2">
           <PenLine className="size-4" /> Who signs your documents
         </CardTitle>
-        <CardDescription>Choose the head from the staff list. Their name, title and signature, and the school stamp, are printed on report cards and certificates.</CardDescription>
+        <CardDescription>
+          {vacation
+            ? "Type the name and title to print on Vacation Classes report cards and certificates, with the signature and logo below. They don't have to be someone with an account here."
+            : "Choose the head from the staff list. Their name, title and signature, and the school stamp, are printed on report cards and certificates."}
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="demo-head">Head of school</Label>
-            <select id="demo-head" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={headId} onChange={(e) => setHeadId(e.target.value)}>
-              <option value="">Choose from staff</option>
-              {staff.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {vacation ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="demo-signer">Signed by</Label>
+              <Input id="demo-signer" value={name} maxLength={120} placeholder="Full name" onChange={(e) => setName(e.target.value)} data-no-translate />
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label htmlFor="demo-head">Head of school</Label>
+              <select id="demo-head" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={headId} onChange={(e) => setHeadId(e.target.value)}>
+                <option value="">Choose from staff</option>
+                {staff.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="demo-title">Title</Label>
-            <Input id="demo-title" value={title} maxLength={60} list="demo-head-titles" placeholder="Headmistress" onChange={(e) => setTitle(e.target.value)} />
+            <Input id="demo-title" value={title} maxLength={60} list="demo-head-titles" placeholder={vacation ? "Vacation Classes Coordinator" : "Headmistress"} onChange={(e) => setTitle(e.target.value)} />
             <datalist id="demo-head-titles">
-              {HEAD_TITLES.map((t) => (
+              {(vacation ? VACATION_SIGNER_TITLES : HEAD_TITLES).map((t) => (
                 <option key={t} value={t} />
               ))}
             </datalist>
           </div>
         </div>
-        <Button onClick={saveHead}>Save head and title</Button>
+        <Button onClick={saveHead}>{vacation ? "Save name and title" : "Save head and title"}</Button>
         <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
           <DemoPicture school={school} field="signatureUrl" label="Signature" icon={PenLine} extra={
             <div className="space-y-2">
@@ -81,7 +99,8 @@ export function DemoSigningSettings({ school }: { school: School }) {
               )}
             </div>
           } />
-          <DemoPicture school={school} field="stampUrl" label="School stamp" icon={Stamp} />
+          {/* Vacation Classes have no school stamp: their logo is printed in its place (spec section 49.1.1). */}
+          <DemoPicture school={school} field="stampUrl" label={vacation ? "Vacation Classes logo" : "School stamp"} icon={vacation ? ImageUp : Stamp} />
         </div>
       </CardContent>
     </Card>

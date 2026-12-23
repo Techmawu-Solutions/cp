@@ -15,8 +15,7 @@ import { imageToDataUrl } from "@/lib/images";
 import { loadState } from "@/lib/sources/load";
 import type { School } from "@/lib/types";
 import { errorText } from "@/lib/errors";
-
-const HEAD_TITLES = ["Headmaster", "Headmistress", "Head teacher", "Principal", "Director", "Rector"];
+import { HEAD_TITLES, VACATION_SIGNER_TITLES } from "@/lib/school-meta";
 
 /**
  * School Settings → Branding and who signs documents, on the platform's server
@@ -43,8 +42,81 @@ export function ServerBrandingSettings({ school }: { school: School }) {
           },
         }}
       />
-      <SigningSettings data={data} save={branding} />
+      {school.kind === "vacation" ? <VacationSigningSettings data={data} save={branding} /> : <SigningSettings data={data} save={branding} />}
     </>
+  );
+}
+
+/**
+ * Vacation Classes have no head of school or staff list to choose from, so the
+ * signer's name and title are typed (spec section 49.1.1).
+ */
+function VacationSigningSettings({ data, save }: { data: ServerBranding; save: ReturnType<typeof useServerBranding> }) {
+  const [name, setName] = useState(data.head_name ?? "");
+  const [title, setTitle] = useState(data.head_title ?? "");
+  const [busy, setBusy] = useState(false);
+  const [signing, setSigning] = useState(false);
+  const changed = name.trim() !== (data.head_name ?? "") || title.trim() !== (data.head_title ?? "");
+  const run = (work: () => Promise<unknown>, done: string) => {
+    setBusy(true);
+    work()
+      .then(() => toast.success(done))
+      .catch((e: unknown) => toast.error(errorText(e, "That couldn't be saved")))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Card className="max-w-3xl">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <PenLine className="size-4" /> Who signs your documents
+        </CardTitle>
+        <CardDescription>Type the name and title to print on Vacation Classes report cards and certificates, with the signature and logo below. They don&apos;t have to be someone with an account here.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="signer-name">Signed by</Label>
+            <Input id="signer-name" value={name} maxLength={120} placeholder="Full name" onChange={(e) => setName(e.target.value)} data-no-translate />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="signer-title">Title</Label>
+            <Input id="signer-title" value={title} maxLength={60} list="signer-titles" placeholder="Vacation Classes Coordinator" onChange={(e) => setTitle(e.target.value)} />
+            <datalist id="signer-titles">
+              {VACATION_SIGNER_TITLES.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+          </div>
+        </div>
+        <div>
+          <Button disabled={!changed || busy || !name.trim()} onClick={() => run(() => save.saveDetails({ head_user_id: null, head_name: name.trim(), head_title: title.trim() || null }), "Saved")}>
+            Save name and title
+          </Button>
+        </div>
+        <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
+          <PictureField kind="signature" label="Signature" icon={PenLine} picture={data.signature} busy={busy} run={run} save={save} hint="Upload a picture, or sign here. The drawing is saved as the signature." extra={
+            <div className="space-y-2">
+              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setSigning((v) => !v)}>
+                {signing ? "Hide signing pad" : "Sign digitally"}
+              </Button>
+              {signing && (
+                <SignaturePad
+                  disabled={busy}
+                  onSave={(image) =>
+                    run(async () => {
+                      await save.putPicture("signature", image);
+                      setSigning(false);
+                    }, "Signature saved")
+                  }
+                />
+              )}
+            </div>
+          } />
+          {/* Vacation Classes have no school stamp: their logo is printed in its place (spec section 49.1.1). */}
+          <PictureField kind="stamp" label="Vacation Classes logo" icon={ImageUp} picture={data.stamp} busy={busy} run={run} save={save} hint="Printed on report cards and certificates where a school puts its stamp. It can be the same picture as the logo under Branding. A PNG with a clear background prints best." />
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

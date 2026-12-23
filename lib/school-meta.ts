@@ -66,3 +66,8 @@ export function parseOwnership(raw: string | undefined): SchoolOwnership | null 
   if (["private", "mission/private"].includes(v) || v.startsWith("priv")) return "private";
   return null;
 }
+
+/** Suggested titles for whoever signs a school's report cards and certificates (spec section 5.3); any title can be typed. */
+export const HEAD_TITLES = ["Headmaster", "Headmistress", "Head teacher", "Principal", "Director", "Rector"];
+/** The same for Vacation Classes, which have no head of school: the signer's name and title are typed (spec section 49.1.1). */
+export const VACATION_SIGNER_TITLES = ["Vacation Classes Coordinator", "Head of Vacation Classes", "Programme Director", "Director of Academics", "Country Coordinator"];

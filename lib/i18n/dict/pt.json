@@ -5777,5 +5777,12 @@
   "Reports & Records": "Relatórios e registos",
   "My Teaching": "O meu ensino",
   "Assessment & Reports": "Avaliação e relatórios",
-  "Classes & Content": "Turmas e conteúdos"
+  "Classes & Content": "Turmas e conteúdos",
+  "Printed on report cards and certificates where a school puts its stamp. It can be the same picture as the logo under Branding. A PNG with a clear background prints best.": "Impresso nos boletins e certificados onde uma escola põe o carimbo. Pode ser a mesma imagem que o logótipo da identidade visual. Um PNG com fundo transparente imprime melhor.",
+  "Signed by": "Assinado por",
+  "Type the name and title to print on Vacation Classes report cards and certificates, with the signature and logo below. They don't have to be someone with an account here.": "Escreva o nome e o cargo a imprimir nos boletins e certificados das aulas de férias, com a assinatura e o logótipo abaixo. Não precisa de ser alguém com conta aqui.",
+  "Type the name and title to print on Vacation Classes report cards and certificates, with the signature and stamp below. They don't have to be someone with an account here.": "Escreva o nome e o cargo a imprimir nos boletins e certificados das aulas de férias, com a assinatura e o logótipo abaixo. Não precisa de ser alguém com conta aqui.",
+  "Vacation Classes logo": "Logótipo das aulas de férias",
+  "Type the name to print": "Escreva o nome a imprimir",
+  "Upload a picture, or sign here. The drawing is saved as the signature.": "Carregue uma imagem, ou assine aqui. O desenho fica guardado como assinatura."
 }
