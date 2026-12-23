@@ -22,6 +22,7 @@ import { API_MODE } from "@/lib/api/mode";
 import { imageToDataUrl } from "@/lib/images";
 import { rememberMe, removeMyPhoto, saveMyPhoto, saveMyProfile } from "@/lib/api/profile";
 import { LinkButton } from "@/components/common/link-button";
+import { errorText } from "@/lib/errors";
 
 export default function ProfilePage() {
   const me = useCurrentUser();
@@ -47,7 +48,7 @@ export default function ProfilePage() {
         rememberMe(client, await saveMyPhoto(image));
         toast.success("Photo saved");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "That photo couldn't be saved");
+        toast.error(errorText(e, "That photo couldn't be saved"));
       } finally {
         setBusy(false);
       }
@@ -64,7 +65,7 @@ export default function ProfilePage() {
         rememberMe(client, await saveMyProfile({ first_name: name.firstName.trim(), middle_name: name.middleName?.trim() || null, last_name: name.lastName.trim(), phone: phone.trim() || null }));
         toast.success("Profile saved");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "That couldn't be saved");
+        toast.error(errorText(e, "That couldn't be saved"));
       } finally {
         setBusy(false);
       }
@@ -108,7 +109,7 @@ export default function ProfilePage() {
                         rememberMe(client, await removeMyPhoto());
                         toast.success("Photo removed");
                       } catch (e) {
-                        toast.error(e instanceof Error ? e.message : "That photo couldn't be removed");
+                        toast.error(errorText(e, "That photo couldn't be removed"));
                       } finally {
                         setBusy(false);
                       }
@@ -134,7 +135,7 @@ export default function ProfilePage() {
                       try {
                         rememberMe(client, await saveMyProfile({ first_name: u.firstName ?? name.firstName, middle_name: u.middleName ?? null, last_name: u.lastName ?? name.lastName, avatar_color: c }));
                       } catch (e) {
-                        toast.error(e instanceof Error ? e.message : "That colour couldn't be saved");
+                        toast.error(errorText(e, "That colour couldn't be saved"));
                       }
                     } else useStore.getState().update("users", u.id, { avatarColor: c });
                   }}

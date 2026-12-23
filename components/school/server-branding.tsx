@@ -14,6 +14,7 @@ import { useServerBranding, type BrandingPictureKind, type ServerBranding } from
 import { imageToDataUrl } from "@/lib/images";
 import { loadState } from "@/lib/sources/load";
 import type { School } from "@/lib/types";
+import { errorText } from "@/lib/errors";
 
 const HEAD_TITLES = ["Headmaster", "Headmistress", "Head teacher", "Principal", "Director", "Rector"];
 
@@ -59,7 +60,7 @@ function SigningSettings({ data, save }: { data: ServerBranding; save: ReturnTyp
     setBusy(true);
     work()
       .then(() => toast.success(done))
-      .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "That couldn't be saved"))
+      .catch((e: unknown) => toast.error(errorText(e, "That couldn't be saved")))
       .finally(() => setBusy(false));
   };
   return (

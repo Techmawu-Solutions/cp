@@ -18,6 +18,7 @@ import { useReportCard } from "@/lib/api/report-cards";
 import { fmtDate } from "@/lib/helpers";
 import { loadState } from "@/lib/sources/load";
 import { useTenant } from "@/lib/session";
+import { errorText } from "@/lib/errors";
 
 /** One report card, to read and print (spec section 38.3); people who prepare them can withdraw a published one. */
 export default function ReportCardPage() {
@@ -98,7 +99,7 @@ export default function ReportCardPage() {
                     setWithdrawing(false);
                     setReason("");
                   })
-                  .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "That couldn't be saved"))
+                  .catch((e: unknown) => toast.error(errorText(e, "That couldn't be saved")))
               }
             >
               Withdraw

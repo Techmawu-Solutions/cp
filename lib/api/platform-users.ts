@@ -5,6 +5,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
 import { useApiCountries, useApiSchools } from "@/lib/api/schools";
+import { useServerVacationClasses } from "@/lib/api/vacation-classes";
+import { useCurrentUser } from "@/lib/session";
 import { retryUnlessRefused } from "@/lib/api/workspace";
 import { COUNTRIES } from "@/lib/data/geography";
 import type { TableQuery } from "@/components/tables/data-table";
@@ -33,6 +35,9 @@ export function usePlatformUsers(query: TableQuery, onlyRole: string | undefined
   const client = useQueryClient();
   const countries = useApiCountries();
   const schools = useApiSchools();
+  // Each country's Vacation Classes, for adding coordinators; only the Super Administrator adds them.
+  const me = useCurrentUser();
+  const vacation = useServerVacationClasses(!me?.countryScope).query;
   const roles = useQuery({
     queryKey: [...KEY, "roles"],
     queryFn: async () => (await unwrap(api.GET("/v1/platform/users/roles"))).data,
@@ -91,8 +96,9 @@ export function usePlatformUsers(query: TableQuery, onlyRole: string | undefined
       roles: (roles.data ?? []).map((r) => ({ id: r.id, key: r.key as User["roleId"], name: r.name, scope: r.scope as "platform" | "school" })),
       schools: (schools.data ?? []).filter((s) => s.status !== "archived").map((s) => ({ id: s.id, name: s.name })),
       countries: (countries.data ?? []).map((c) => ({ value: cpCountry.get(c.id)!, label: c.name })),
+      vacations: (vacation.data ?? []).flatMap((r) => (r.workspace ? [{ id: r.workspace.id, label: r.country.name }] : [])),
     }),
-    [roles.data, schools.data, countries.data, cpCountry],
+    [roles.data, schools.data, countries.data, cpCountry, vacation.data],
   );
   const assignable = useMemo(() => (roles.data ?? []).filter((r) => r.assignable).map((r) => r.id), [roles.data]);
 

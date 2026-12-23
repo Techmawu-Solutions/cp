@@ -31,6 +31,7 @@ import { fmtMoney, useVacationMoney } from "@/lib/vacation";
 import { cn } from "@/lib/utils";
 import { fromServer, PAY_METHODS, teacherPay, toMinor, type TeacherPayRow, type TeacherPaySheet } from "@/lib/vacation-pay";
 import type { TeacherPayMethod } from "@/lib/types";
+import { errorText } from "@/lib/errors";
 
 /** What a teacher is owed for the batch and what they were paid (spec section 49.1.5). */
 export default function VacationTeacherPayPage() {
@@ -113,7 +114,7 @@ function DemoTeacherPay() {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
-const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : "That couldn't be saved");
+const fail = (e: unknown) => toast.error(errorText(e, "That couldn't be saved"));
 
 function PayBoard({ sheet, currency, actions }: { sheet: TeacherPaySheet; currency: string; actions: Actions }) {
   const canPay = !!useCurrentUser()?.can("vacation.pay");

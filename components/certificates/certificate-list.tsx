@@ -20,8 +20,9 @@ import { fmtDate } from "@/lib/helpers";
 import { loadState } from "@/lib/sources/load";
 import { useTenant } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { errorText } from "@/lib/errors";
 
-const failed = (e: unknown) => toast.error(e instanceof Error ? e.message : "That couldn't be saved");
+const failed = (e: unknown) => toast.error(errorText(e, "That couldn't be saved"));
 
 /**
  * The certificates a member of staff may see (spec section 38.4): all of the

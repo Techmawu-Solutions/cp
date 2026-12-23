@@ -12,7 +12,7 @@ import { Field } from "@/components/forms/field";
 import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
 import { nameFields, namePartsOf, namePartsSchema } from "@/lib/names";
 import { PhoneInput } from "@/components/forms/phone-input";
-import { COUNTRY_OPTIONS, countryIdOf } from "@/lib/data/geography";
+import { COUNTRY_OPTIONS, countryById, countryIdOf } from "@/lib/data/geography";
 import { phoneProblem } from "@/lib/phone";
 import { useStore } from "@/lib/store";
 import { roleWorkspaceProblem } from "@/lib/permissions";
@@ -43,6 +43,8 @@ export interface UserFormOptions {
   roles: Pick<Role, "id" | "key" | "name" | "scope">[];
   schools: { id: string; name: string }[];
   countries: { value: string; label: string }[];
+  /** Each country's Vacation Classes, by country name, for coordinators (spec section 49.1.6). */
+  vacations?: { id: string; label: string }[];
 }
 
 /**
@@ -83,15 +85,19 @@ export function UserForm({
   const available = roles.filter((r) => !allowedRoleIds || allowedRoleIds.includes(r.id));
   const scopeOf = (roleId: string) => roles.find((r) => r.id === roleId)?.scope;
   const keyOf = (roleId: string) => roles.find((r) => r.id === roleId)?.key;
+  // Vacation Classes aren't a school (spec section 49.1.0): a coordinator is given a country's Vacation Classes, not a school.
+  const vacations = options ? (options.vacations ?? []) : storeSchools.filter((s) => s.kind === "vacation").map((s) => ({ id: s.id, label: countryById(countryIdOf(s))?.name ?? s.name }));
+  const isVacation = (schoolId: string) => vacations.some((v) => v.id === schoolId);
   // A school's kind, where it's known: the server checks the role against it either way.
-  const kindOf = (schoolId: string) => (schoolOptions as { id: string; kind?: "school" | "vacation" }[]).find((s) => s.id === schoolId)?.kind ?? storeSchools.find((s) => s.id === schoolId)?.kind;
+  const kindOf = (schoolId: string) => (isVacation(schoolId) ? "vacation" : ((schoolOptions as { id: string; kind?: "school" | "vacation" }[]).find((s) => s.id === schoolId)?.kind ?? storeSchools.find((s) => s.id === schoolId)?.kind));
 
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(
       schema
         .refine((v) => !!v.email || keyOf(v.roleId) === "student", { message: "Enter a valid email", path: ["email"] })
         .refine((v) => !taken.has(v.email.toLowerCase()), { message: "A user with this email already exists", path: ["email"] })
-        .refine((v) => scopeOf(v.roleId) !== "school" || !!v.schoolId, { message: "This role belongs to a school — choose the school", path: ["schoolId"] })
+        .refine((v) => keyOf(v.roleId) !== "vacation_coordinator" || !!v.schoolId, { message: "Choose the country whose Vacation Classes they run", path: ["schoolId"] })
+        .refine((v) => keyOf(v.roleId) === "vacation_coordinator" || scopeOf(v.roleId) !== "school" || !!v.schoolId, { message: "This role belongs to a school — choose the school", path: ["schoolId"] })
         .refine((v) => keyOf(v.roleId) !== "country_admin" || !!v.countryId, { message: "Choose the country they look after", path: ["countryId"] })
         .superRefine((v, ctx) => {
           const problem = roleWorkspaceProblem(keyOf(v.roleId), kindOf(v.schoolId));
@@ -113,7 +119,8 @@ export function UserForm({
   // The dialling code follows the user's school, where they have one.
   const school = storeSchools.find((s) => s.id === form.watch("schoolId"));
   const countryId = school ? countryIdOf(school) : form.watch("countryId") || undefined;
-  const needsSchool = scopeOf(roleId) === "school";
+  const isCoordinator = keyOf(roleId) === "vacation_coordinator";
+  const needsSchool = scopeOf(roleId) === "school" && !isCoordinator;
   const isStudent = keyOf(roleId) === "student";
 
   return (
@@ -141,7 +148,10 @@ export function UserForm({
               value={field.value}
               onValueChange={(v) => {
                 field.onChange(String(v));
-                if (scopeOf(String(v)) === "platform" && !lockSchoolId) form.setValue("schoolId", "");
+                if (lockSchoolId) return;
+                // A school doesn't carry over to a coordinator, nor a country's Vacation Classes to a school role.
+                const picked = form.getValues("schoolId");
+                if (scopeOf(String(v)) === "platform" || (keyOf(String(v)) === "vacation_coordinator") !== isVacation(picked)) form.setValue("schoolId", "");
               }}
               className="grid gap-2 sm:grid-cols-2"
             >
@@ -150,7 +160,7 @@ export function UserForm({
                   <RadioGroupItem value={r.id} className="mt-0.5" />
                   <span>
                     {r.name}
-                    <span className="block text-xs text-muted-foreground">{r.scope === "platform" ? (r.key === "country_admin" ? "One country" : "Platform-wide") : "School"}</span>
+                    <span className="block text-xs text-muted-foreground">{r.scope === "platform" ? (r.key === "country_admin" ? "One country" : "Platform-wide") : r.key === "vacation_coordinator" ? "Vacation Classes" : "School"}</span>
                   </span>
                 </label>
               ))}
@@ -170,11 +180,23 @@ export function UserForm({
                 placeholder="Select school"
                 options={schoolOptions
                   .filter((s) => !allowedSchoolIds || allowedSchoolIds.includes(s.id))
+                  // Vacation Classes are offered to coordinators only, under their country (below).
+                  .filter((s) => s.id === initial?.schoolId || (!isVacation(s.id) && (s as { kind?: string }).kind !== "vacation"))
                   .sort((a, b) => a.name.localeCompare(b.name))
                   .map((s) => ({ value: s.id, label: s.name }))}
               />
             )}
           />
+        </Field>
+      )}
+      {!lockSchoolId && isCoordinator && (
+        <Field
+          label="Vacation Classes in"
+          error={e.schoolId?.message}
+          required
+          hint={vacations.length ? "The country whose Vacation Classes they run. A coordinator belongs to no school." : "Vacation Classes aren't running in any country yet. Turn them on under Vacation Classes first."}
+        >
+          <Controller control={form.control} name="schoolId" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} placeholder="Select country" options={vacations.map((v) => ({ value: v.id, label: v.label }))} aria-label="Vacation Classes in" />} />
         </Field>
       )}
       {keyOf(roleId) === "country_admin" && (

@@ -25,6 +25,7 @@ import { COUNTRIES, countryIdOf } from "@/lib/data/geography";
 import { fmtMoney, moneyOf, setVacationCountry, vacationCountryIds, vacationSchools } from "@/lib/vacation";
 import { fmtDate } from "@/lib/helpers";
 import type { Country, School } from "@/lib/types";
+import { errorText } from "@/lib/errors";
 
 /**
  * Platform view of Vacation Classes (spec section 49.1). It runs per country
@@ -64,7 +65,7 @@ function DemoVacation() {
       setShown(country.id);
       toast.success(`Vacation Classes is on in ${country.name}`, { description: created ? "It's set up. Add its coordinator under Coordinators; they set up the first batch." : "It's back on the public page and taking registrations." });
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorText(e));
     }
   };
 

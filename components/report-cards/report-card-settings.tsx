@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useReportCardSettings, type ReportCardSettings } from "@/lib/api/report-cards";
 import { useTenant } from "@/lib/session";
+import { errorText } from "@/lib/errors";
 
 /** School Settings → Report cards (spec section 38.3): the class share, positions and the pass mark for certificates. */
 export function ReportCardSettingsCard() {
@@ -30,7 +31,7 @@ function SettingsForm({ data, save }: { data: ReportCardSettings; save: (body: P
     setBusy(true);
     save({ class_share: share, show_positions: positions, certificate_pass_mark: passMark })
       .then(() => toast.success("Report card settings saved"))
-      .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "That couldn't be saved"))
+      .catch((e: unknown) => toast.error(errorText(e, "That couldn't be saved")))
       .finally(() => setBusy(false));
   };
 

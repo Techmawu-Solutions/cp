@@ -19,8 +19,9 @@ import { usesApi } from "@/lib/api/mode";
 import { fmtDate } from "@/lib/helpers";
 import { loadState } from "@/lib/sources/load";
 import { useTenant } from "@/lib/session";
+import { errorText } from "@/lib/errors";
 
-const failed = (e: unknown) => toast.error(e instanceof Error ? e.message : "That couldn't be saved");
+const failed = (e: unknown) => toast.error(errorText(e, "That couldn't be saved"));
 
 /** One certificate, to read and print (spec section 38.4); withdrawing it, or giving a withdrawn one again. */
 export default function CertificatePage() {

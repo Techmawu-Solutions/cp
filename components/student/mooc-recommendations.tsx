@@ -18,6 +18,7 @@ import { useScope } from "@/lib/session";
 import { loadState, READY, type LoadState } from "@/lib/sources/load";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
+import { errorText } from "@/lib/errors";
 
 /**
  * The student's Katon360 Classroom Open recommendations (spec section 49.2): their own
@@ -82,7 +83,7 @@ function useApiMoocRecommendations(): MoocRecommendationsView {
         if (!data) return;
         saveMut.mutate(
           { interests: patch.moocInterests ?? data.interests, hidden: patch.moocHidden ?? data.hidden },
-          { onError: (e) => toast.error(e instanceof Error ? e.message : "That didn't work. Try again.") },
+          { onError: (e) => toast.error(errorText(e, "That didn't work. Try again.")) },
         );
       },
     };

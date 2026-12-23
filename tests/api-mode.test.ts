@@ -5,6 +5,7 @@ import { apiCodes, apiPlace, cpPlace, formErrors, toSchool, type ApiCountry, typ
 import { currentUserFrom, type Me } from "@/lib/api/identity";
 import { fromApi, toPatch } from "@/lib/api/platform-settings";
 import { ApiError, toApiError } from "@/lib/api/client";
+import { CONNECTION_PROBLEM, errorText, isReadable, SOMETHING_WENT_WRONG } from "@/lib/errors";
 import { scope, sessionsOf, toWorkspaceSchool, type ApiWorkspace } from "@/lib/api/workspace";
 import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import { loadState } from "@/lib/sources/load";
@@ -337,7 +338,40 @@ describe("errors from the server", () => {
 
   test("no answer at all reads as a connection problem", () => {
     assert.equal(toApiError(0, null).code, "NETWORK");
-    assert.equal(toApiError(502, "<html>").code, "UNEXPECTED");
+    assert.equal(toApiError(0, null).message, CONNECTION_PROBLEM);
+  });
+
+  test("an answer with no message for people gets one by its status", () => {
+    assert.equal(toApiError(502, "<html>").code, "UNAVAILABLE");
+    assert.equal(toApiError(413, null).message, "That is too large to send. Choose a smaller file.");
+    assert.equal(toApiError(419, { message: "CSRF token mismatch." }).code, "PAGE_EXPIRED");
+    assert.equal(toApiError(500, { message: "Server Error" }).code, "SERVER_ERROR");
+    assert.ok(!toApiError(500, { message: "SQLSTATE[HY000]" }).message.includes("SQLSTATE"));
+  });
+
+  test("a technical message inside the envelope is replaced", () => {
+    const e = toApiError(500, { error: { code: "SERVER_ERROR", message: "SQLSTATE[42S22]: Column not found in App\\Models\\School", details: [] } });
+    assert.equal(e.code, "SERVER_ERROR");
+    assert.ok(!e.message.includes("SQLSTATE"));
+  });
+});
+
+describe("what people see when something fails", () => {
+  test("a lost connection says so", () => {
+    assert.equal(errorText(new TypeError("Failed to fetch"), "That couldn't be saved"), CONNECTION_PROBLEM);
+    assert.equal(errorText(new Error("NetworkError when attempting to fetch resource.")), CONNECTION_PROBLEM);
+  });
+
+  test("a bug in the code shows the fallback, never its own text", () => {
+    assert.equal(errorText(new TypeError("Cannot read properties of undefined (reading 'name')"), "That couldn't be saved"), "That couldn't be saved");
+    assert.equal(errorText(new Error("Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON"), "That couldn't be saved"), "That couldn't be saved");
+    assert.equal(errorText(undefined), SOMETHING_WENT_WRONG);
+  });
+
+  test("messages written for people show as written", () => {
+    assert.equal(errorText(new ApiError(422, "BATCH_CLOSED", "This batch is closed.")), "This batch is closed.");
+    assert.equal(errorText(new Error("A class with this name already exists in this session.")), "A class with this name already exists in this session.");
+    assert.ok(isReadable("Missing required column: email. Download the template to see the expected format."));
   });
 });
 

@@ -12,6 +12,7 @@ import { BRAND_PRESETS, isHex, logoColour, logoToDataUrl, mix, readableOn } from
 import { useStore } from "@/lib/store";
 import type { School } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { errorText } from "@/lib/errors";
 
 const DEFAULT_PRIMARY = "#0066ff";
 
@@ -60,7 +61,7 @@ export function BrandingSettings({ school, backend }: { school: School; backend?
       backend
         .save({ logo, logoChanged: logo !== school.logoUrl, primary: isDefault ? null : primary, sidebar: isDefault ? null : (sidebarHex ?? null) })
         .then(() => toast.success("Branding saved — everyone in your school now sees it"))
-        .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Branding couldn't be saved"))
+        .catch((e: unknown) => toast.error(errorText(e, "Branding couldn't be saved")))
         .finally(() => setBusy(false));
       return;
     }

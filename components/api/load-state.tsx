@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { LoadState } from "@/lib/sources/load";
+import { errorText } from "@/lib/errors";
 
 /** A page while the server answers, or when it couldn't. The demo data is always there, so it never shows this. */
 export function PageLoading({ state }: { state: LoadState }) {
@@ -11,7 +12,7 @@ export function PageLoading({ state }: { state: LoadState }) {
     return (
       <EmptyState
         title="This page couldn't be loaded"
-        description={state.error.message}
+        description={errorText(state.error, "Try again in a moment.")}
         action={
           <Button variant="outline" onClick={state.retry}>
             Try again

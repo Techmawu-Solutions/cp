@@ -22,10 +22,11 @@ import { fmtScore } from "@/components/report-cards/report-card-document";
 import { missingLabel, useReportCardCourse, useReportCardOverview, useReportCardSheet, type ReportCardCourse, type ReportCardEntries, type ReportCardSheetRow } from "@/lib/api/report-cards";
 import { loadState } from "@/lib/sources/load";
 import { useScope } from "@/lib/session";
+import { errorText } from "@/lib/errors";
 
 type SheetRow = ReportCardSheetRow & { id: string };
 
-const failed = (e: unknown) => toast.error(e instanceof Error ? e.message : "That couldn't be saved");
+const failed = (e: unknown) => toast.error(errorText(e, "That couldn't be saved"));
 
 /**
  * Preparing report cards (spec section 38.3): the classes and courses on

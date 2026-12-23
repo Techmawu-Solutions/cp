@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { components } from "@/lib/api/schema";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
+import { CONNECTION_PROBLEM } from "@/lib/errors";
 import { retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
 import type { ContentItem, Course, CourseModule, ID } from "@/lib/types";
 
@@ -156,7 +157,7 @@ export function sendBytes(url: string, headers: Record<string, string>, file: Fi
       const e = (body as { error?: { code?: string; message?: string } } | null)?.error;
       reject(new ApiError(xhr.status, e?.code ?? "UPLOAD_FAILED", e?.message ?? "The file couldn't be uploaded. Try again."));
     };
-    xhr.onerror = () => reject(new ApiError(0, "NETWORK", "Can't reach the server. Check your connection and try again."));
+    xhr.onerror = () => reject(new ApiError(0, "NETWORK", CONNECTION_PROBLEM));
     xhr.send(file);
   });
 }

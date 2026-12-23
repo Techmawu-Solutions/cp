@@ -3,6 +3,7 @@
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { errorText } from "@/lib/errors";
 
 /** Whether the public Vacation Classes page lists this batch's teachers (spec section 49.1.5). */
 export function PublicTeachersSwitch({ checked, disabled, onChange }: { checked: boolean; disabled?: boolean; onChange: (show: boolean) => Promise<void> }) {
@@ -15,7 +16,7 @@ export function PublicTeachersSwitch({ checked, disabled, onChange }: { checked:
         onCheckedChange={(show) =>
           onChange(show)
             .then(() => toast.success(show ? "Teachers are shown on the Vacation Classes page" : "Teachers are hidden from the Vacation Classes page"))
-            .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "That couldn't be saved"))
+            .catch((e: unknown) => toast.error(errorText(e, "That couldn't be saved")))
         }
       />
       <label htmlFor="public-teachers" className="text-sm">

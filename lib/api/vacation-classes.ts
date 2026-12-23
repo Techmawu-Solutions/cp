@@ -12,12 +12,13 @@ export type VacationCountryRow = Paths["/v1/platform/vacation-classes"]["get"]["
 
 const KEY = ["platform", "vacation-classes"] as const;
 
-export function useServerVacationClasses() {
+/** `wanted` false skips the request, for people who may not read the list (country administrators). */
+export function useServerVacationClasses(wanted = true) {
   const client = useQueryClient();
   const query = useQuery({
     queryKey: KEY,
     queryFn: async () => (await unwrap(api.GET("/v1/platform/vacation-classes"))).data,
-    enabled: usesApi("schools"),
+    enabled: usesApi("schools") && wanted,
     retry: retryUnlessRefused,
   });
   const set = useMutation({

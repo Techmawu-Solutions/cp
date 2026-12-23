@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
+import { errorText } from "@/lib/errors";
 
 export interface ImportIssue {
   field: string;
@@ -155,7 +156,7 @@ export function ImportWizard<T extends Record<string, string>>({
       setApproved(new Set());
       setStep(1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't read that file.");
+      setError(errorText(e, "Couldn't read that file."));
     } finally {
       setBusy(false);
     }

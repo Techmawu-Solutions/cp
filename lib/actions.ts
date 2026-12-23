@@ -55,6 +55,7 @@ import { schemeProblem, tidyScheme, type GradingScheme } from "@/lib/grading";
 import { tutorEngine } from "@/lib/tutor";
 import { isAssessmentItem } from "@/lib/assessment-items";
 import type { TutorConfidence, TutorContext, TutorGoal, TutorStyle, TutorTurn } from "@/lib/tutor/types";
+import { errorText } from "@/lib/errors";
 
 /**
  * Composite operations — each maps to one future Laravel endpoint. They keep
@@ -254,7 +255,7 @@ export async function askTutor(input: { schoolId: ID; sessionId: ID; studentId: 
     S().update("tutorChats", chatId, { updatedAt: new Date().toISOString() });
     return { ok: true };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "The tutor couldn't answer just now. Try again." };
+    return { ok: false, error: errorText(e, "The tutor couldn't answer just now. Try again.") };
   }
 }
 

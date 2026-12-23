@@ -1,6 +1,7 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import type { paths } from "@/lib/api/schema";
 import { API_URL } from "@/lib/api/mode";
+import { CONNECTION_PROBLEM, isReadable, SOMETHING_WENT_WRONG } from "@/lib/errors";
 
 /** The server's error envelope (BACKEND_PLAN.md section 8.2). */
 export class ApiError extends Error {
@@ -25,10 +26,27 @@ export class ApiError extends Error {
   }
 }
 
+/** What to say when the server's answer has no message written for people (a proxy's error page, a lost connection). */
+const BY_STATUS: Record<number, [string, string]> = {
+  0: ["NETWORK", CONNECTION_PROBLEM],
+  401: ["UNAUTHENTICATED", "Your session has ended. Sign in again."],
+  403: ["FORBIDDEN", "You are not allowed to do that."],
+  404: ["NOT_FOUND", "That could not be found. It may have been removed."],
+  408: ["TIMEOUT", "That took too long. Try again."],
+  413: ["TOO_LARGE", "That is too large to send. Choose a smaller file."],
+  419: ["PAGE_EXPIRED", "This page has expired. Reload it and try again."],
+  429: ["RATE_LIMITED", "Too many requests. Wait a moment and try again."],
+  502: ["UNAVAILABLE", "Katon360 Classroom is not answering just now. Try again in a few minutes."],
+  503: ["UNAVAILABLE", "Katon360 Classroom is being updated. Try again in a few minutes."],
+  504: ["TIMEOUT", "Katon360 Classroom took too long to answer. Try again."],
+};
+
 export function toApiError(status: number, body: unknown): ApiError {
   const e = (body as { error?: { code?: string; message?: string; details?: ApiError["details"] } } | null)?.error;
-  if (e?.code) return new ApiError(status, e.code, e.message ?? "Something went wrong.", Array.isArray(e.details) ? e.details : []);
-  return new ApiError(status, status === 0 ? "NETWORK" : "UNEXPECTED", status === 0 ? "Can't reach the server. Check your connection and try again." : "Something went wrong. Try again.");
+  const [code, said] = BY_STATUS[status] ?? (status >= 500 ? ["SERVER_ERROR", "Something went wrong on our side. Try again in a moment."] : ["UNEXPECTED", SOMETHING_WENT_WRONG]);
+  // The server words its errors for people; anything else (an old server, a proxy) gets ours.
+  if (e?.code) return new ApiError(status, e.code, isReadable(e.message) ? e.message : said, Array.isArray(e.details) ? e.details : []);
+  return new ApiError(status, code, said);
 }
 
 function readCookie(name: string): string | null {

@@ -19,6 +19,7 @@ import { useScope, useTenant } from "@/lib/session";
 import type { TutorIntake } from "@/lib/tutor/context";
 import type { TutorLearner } from "@/lib/tutor/types";
 import { cn } from "@/lib/utils";
+import { errorText } from "@/lib/errors";
 
 /** Katon AI Tutor on the server (spec section 30.3). The browser never sends the tutor's knowledge. */
 export function ApiTutorChat({ initialCourseId }: { initialCourseId?: string }) {
@@ -105,7 +106,7 @@ function ApiConversation({ courseId, subject }: { courseId: string; subject: str
     try {
       await ask.mutateAsync({ courseId, message: text, opening });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "The tutor couldn't answer just now. Try again.");
+      toast.error(errorText(e, "The tutor couldn't answer just now. Try again."));
       setDraft(text);
     }
     box.current?.focus();
@@ -153,7 +154,7 @@ function ApiConversation({ courseId, subject }: { courseId: string; subject: str
                 if (messages.length === 0) void send("", true);
                 else toast.success("Saved. The tutor will use this from your next message.");
               } catch (e) {
-                toast.error(e instanceof Error ? e.message : "That didn't work. Try again.");
+                toast.error(errorText(e, "That didn't work. Try again."));
               }
             }}
           />
@@ -239,7 +240,7 @@ function ApiConversation({ courseId, subject }: { courseId: string; subject: str
         confirmLabel="Start over"
         destructive
         onConfirm={() => {
-          void clear.mutateAsync(courseId).catch((e) => toast.error(e instanceof Error ? e.message : "That didn't work. Try again."));
+          void clear.mutateAsync(courseId).catch((e) => toast.error(errorText(e, "That didn't work. Try again.")));
           setConfirmClear(false);
         }}
       />

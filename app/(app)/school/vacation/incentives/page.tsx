@@ -19,6 +19,7 @@ import { useStore } from "@/lib/store";
 import { uid } from "@/lib/helpers";
 import { loadState } from "@/lib/sources/load";
 import type { VacationIncentive, VacationIncentiveAward } from "@/lib/types";
+import { errorText } from "@/lib/errors";
 
 export default function VacationIncentivesPage() {
   return (
@@ -177,7 +178,7 @@ function IncentiveBoard({
               <Input id="inc-unit" value={unit} onChange={(e) => setUnit(e.target.value)} />
             </Field>
             <div className="sm:col-span-3">
-              <Button disabled={name.trim().length < 2} onClick={() => onCreate().catch((e: unknown) => toast.error(e instanceof Error ? e.message : "That couldn't be saved"))}>
+              <Button disabled={name.trim().length < 2} onClick={() => onCreate().catch((e: unknown) => toast.error(errorText(e, "That couldn't be saved")))}>
                 Add incentive
               </Button>
             </div>
@@ -212,7 +213,7 @@ function IncentiveBoard({
                   {editable && a.status === "pending" && (
                     <div className="ml-auto flex gap-2">
                       <Input className="h-8 w-40" placeholder="Bundle reference" value={refs[a.id] ?? ""} onChange={(e) => setRefs({ ...refs, [a.id]: e.target.value })} />
-                      <Button size="sm" onClick={() => onIssue(a.id).catch((e: unknown) => toast.error(e instanceof Error ? e.message : "That couldn't be saved"))}>
+                      <Button size="sm" onClick={() => onIssue(a.id).catch((e: unknown) => toast.error(errorText(e, "That couldn't be saved")))}>
                         Mark issued
                       </Button>
                     </div>
