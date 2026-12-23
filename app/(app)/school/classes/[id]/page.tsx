@@ -28,6 +28,7 @@ import { useCurrentUser, useScope } from "@/lib/session";
 import { useRun } from "@/lib/use-run";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import { Cover } from "@/components/academic/thumbnail";
+import { cn } from "@/lib/utils";
 
 export default function ClassDetailPage() {
   return (
@@ -84,27 +85,30 @@ function ClassDetail() {
         }
       />
       <SessionBanner />
-      {cls.thumbnailUrl && <Cover url={cls.thumbnailUrl} name={cls.name} className="mb-4 aspect-auto h-36 rounded-xl sm:h-44" />}
       {graduating && d.schoolId && <GraduateClassDialog open onOpenChange={setGraduating} schoolId={d.schoolId} className={cls.name} students={roster} />}
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card size="sm" className="px-4">
-          <p className="text-xs text-muted-foreground">Students</p>
-          <p className="text-xl font-semibold">
-            {roster.length} <span className="text-sm font-normal text-muted-foreground">/ {cls.capacity}</span>
-          </p>
-        </Card>
-        <Card size="sm" className="px-4">
-          <p className="text-xs text-muted-foreground">Subjects</p>
-          <p className="text-xl font-semibold">{subjects.length}</p>
-        </Card>
-        <Card size="sm" className="px-4">
-          <p className="text-xs text-muted-foreground">Level</p>
-          <p className="text-xl font-semibold">{cls.level}</p>
-        </Card>
-        <Card size="sm" className="px-4">
-          <p className="text-xs text-muted-foreground">Status</p>
-          <StatusBadge status={cls.status} className="mt-1.5" />
-        </Card>
+      {/* The cover keeps its 16:9 shape beside the figures, instead of a thin strip across the page. */}
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+        {cls.thumbnailUrl && <Cover url={cls.thumbnailUrl} name={cls.name} className="rounded-xl border sm:w-72 lg:w-80" />}
+        <div className={cn("grid flex-1 auto-rows-fr grid-cols-2 gap-3", !cls.thumbnailUrl && "sm:grid-cols-4")}>
+          <Card size="sm" className="justify-center px-4">
+            <p className="text-xs text-muted-foreground">Students</p>
+            <p className="text-xl font-semibold">
+              {roster.length} <span className="text-sm font-normal text-muted-foreground">/ {cls.capacity}</span>
+            </p>
+          </Card>
+          <Card size="sm" className="justify-center px-4">
+            <p className="text-xs text-muted-foreground">Subjects</p>
+            <p className="text-xl font-semibold">{subjects.length}</p>
+          </Card>
+          <Card size="sm" className="justify-center px-4">
+            <p className="text-xs text-muted-foreground">Level</p>
+            <p className="text-xl font-semibold">{cls.level}</p>
+          </Card>
+          <Card size="sm" className="justify-center px-4">
+            <p className="text-xs text-muted-foreground">Status</p>
+            <p className="text-xl font-semibold">{cls.status.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase())}</p>
+          </Card>
+        </div>
       </div>
 
       <Tabs defaultValue="students">

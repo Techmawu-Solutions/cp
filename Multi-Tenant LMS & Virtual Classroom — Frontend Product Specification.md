@@ -1202,7 +1202,7 @@ Capacity: 50
 
 **Level** is chosen from the school's own class levels (School Settings → Class levels, section 22.4). A class that still has a level the school has since removed keeps it until it is moved to another level.
 
-**Picture.** A class may have a cover picture, chosen when it is created or edited (PNG, JPEG or WebP). The browser cuts it to 16:9 from the middle and shrinks it before it is sent, and it can be changed or removed later. It shows beside the class in the Classes list, as a banner on the class's page and on the teacher's My Classes cards. A class without one shows its first letters instead. Copying a session's structure (section 22) carries the picture over, and the old picture is deleted only once no class uses it.
+**Picture.** A class may have a cover picture, chosen when it is created or edited (PNG, JPEG or WebP). The browser cuts it to 16:9 from the middle and shrinks it before it is sent, and it can be changed or removed later. It shows beside the class in the Classes list, on the class's page (whole, at 16:9, beside the Students, Subjects, Level and Status figures; above them on a phone) and on the teacher's My Classes cards. A class without one shows its first letters instead. Copying a session's structure (section 22) carries the picture over, and the old picture is deleted only once no class uses it.
 
 ---
 
@@ -5027,3 +5027,4 @@ The prototype and this specification are updated together; each change to the pr
 | 22 Dec 2026 | **Equation editor**: maths is typed as it looks instead of as LaTeX, and an equation already in the text opens to be changed; **Edit as LaTeX** stays for anyone who prefers it and for chemistry. | 36.1 |
 | 22 Dec 2026 | **One assignment, quiz or assessment for several classes**: **Subjects & classes** takes one or more of the teacher's classes; each gets its own copy, with its own submissions and marks. | 36, 36.1 |
 | 22 Dec 2026 | **Bundles & Pricing**: a search box over subject fees; the New bundle window explains where its subjects come from when there aren't enough; with no batch yet, Bundles & Pricing and Registrations & Payments link to Batches instead of loading for ever. | 49.1.3, 65.2.1 |
+| 23 Dec 2026 | **Class page picture and status**: the class picture is shown whole at 16:9 beside the class's figures (above them on a phone), not as a thin banner across the page. Status reads as plain text like the other figures, without a coloured badge. | 18 |
