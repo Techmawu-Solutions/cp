@@ -214,6 +214,8 @@ export interface VacationBatch {
   teacherHourlyRate?: number;
   /** Whether the public Vacation Classes page lists the batch's teachers; unset = yes. */
   showTeachers?: boolean;
+  /** The fewest subjects a registration needs, compulsory ones included (spec section 49.1.3); unset = 1. */
+  minSubjects?: number;
 }
 
 export interface BatchCloseout {
@@ -1230,9 +1232,11 @@ export interface VacationPrice {
   fee: number; // GHS
   /** Vacation classes (levels) this subject is offered to. */
   classIds: ID[];
+  /** Every registration in those classes includes it, at this fee, whatever bundle or subjects they pick (spec section 49.1.3). */
+  compulsory?: boolean;
 }
 
-/** A set of subjects sold together for one fee. */
+/** A set of subjects sold together. Its price is the sum of its subjects' fees (spec section 49.1.3). */
 export interface VacationBundle {
   id: ID;
   sessionId: ID;
@@ -1241,6 +1245,7 @@ export interface VacationBundle {
   /** Class (level cohort) the bundle is for; empty = any level. */
   classIds: ID[];
   subjectIds: ID[];
+  /** The sum of its subjects' fees when last saved; read it through quote(), which works it out from today's fees. */
   price: number; // GHS
   active: boolean;
   featured: boolean;

@@ -14,12 +14,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PageHeader } from "@/components/common/page-header";
 import { Field } from "@/components/forms/field";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
-import { ServerPricing } from "@/components/vacation/server-pricing";
+import { RulesCard, ServerPricing } from "@/components/vacation/server-pricing";
 import { usesApi } from "@/lib/api/mode";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
 import { useVacationMoney, quote } from "@/lib/vacation";
 import { uid } from "@/lib/helpers";
+import { cn } from "@/lib/utils";
 import type { VacationBundle } from "@/lib/types";
 
 /** Subject fees and bundles for the selected vacation session (spec section 49.1.3). */
@@ -46,6 +47,21 @@ function Pricing() {
     const p = prices.find((x) => x.subjectId === subjectId);
     if (p) st.update("vacationPrices", p.id, { fee });
     else st.insert("vacationPrices", { id: uid("vp"), sessionId: d.sessionId!, subjectId, fee, classIds: d.classes.map((c) => c.id) });
+    reprice(subjectId);
+  };
+  const session = db.academicSessions.find((x) => x.id === d.sessionId);
+  const setCompulsory = (subjectId: string, name: string, on: boolean) => {
+    const p = prices.find((x) => x.subjectId === subjectId);
+    if (!p) return;
+    useStore.getState().update("vacationPrices", p.id, { compulsory: on });
+    toast.success(on ? `${name} is now compulsory` : `${name} is now optional`);
+  };
+  /** A bundle costs the sum of its subjects' fees, so a new fee reprices the bundles that have the subject. */
+  const reprice = (subjectId: string) => {
+    const st = useStore.getState();
+    for (const b of st.vacationBundles.filter((x) => x.sessionId === d.sessionId && x.subjectIds.includes(subjectId))) {
+      st.update("vacationBundles", b.id, { price: quote(useStore.getState(), { bundleId: b.id, subjectIds: [] }).total });
+    }
   };
   const toggleClass = (subjectId: string, classId: string, on: boolean) => {
     const p = prices.find((x) => x.subjectId === subjectId);
@@ -57,10 +73,26 @@ function Pricing() {
     <>
       <PageHeader title="Bundles & Pricing" description={"What students pay. Subjects come from the catalogue — add more on the Subjects page."} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Bundles & Pricing" }]} />
 
+      <RulesCard
+        key={session?.batch?.minSubjects ?? 1}
+        min={session?.batch?.minSubjects ?? 1}
+        offered={prices.length}
+        compulsory={prices.filter((p) => p.compulsory).length}
+        editable
+        pending={false}
+        onSave={async (n) => {
+          if (!session) return;
+          const st = useStore.getState();
+          st.update("academicSessions", session.id, { batch: { number: 1, ...session.batch, minSubjects: n } });
+          st.audit({ schoolId: d.schoolId, action: "Vacation minimum subjects set", target: `${session.name}: ${n}`, category: "academic" });
+          toast.success(`Students now take at least ${n} ${n === 1 ? "subject" : "subjects"}`);
+        }}
+      />
+
       <Card className="mb-4">
         <CardHeader>
           <CardTitle>Subject fees</CardTitle>
-          <CardDescription>Fee per subject and the levels it&apos;s offered to. Changes apply to new registrations.</CardDescription>
+          <CardDescription>Fee per subject and the levels it&apos;s offered to. A compulsory subject is in every registration for those levels, bundles included. Changes apply to new registrations.</CardDescription>
           <div className="relative mt-2 max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search subjects" aria-label="Search subjects" className="pl-8" />
@@ -72,6 +104,7 @@ function Pricing() {
               <tr>
                 <th className="px-4 py-2 text-left font-medium">Subject</th>
                 <th className="px-4 py-2 text-left font-medium">{`Fee (${money.currency})`}</th>
+                <th className="px-2 py-2 text-center font-medium">Compulsory</th>
                 {d.classes.map((c) => (
                   <th key={c.id} className="px-2 py-2 text-center font-medium">
                     {c.level}
@@ -82,7 +115,7 @@ function Pricing() {
             <tbody>
               {shownSubjects.length === 0 && (
                 <tr>
-                  <td colSpan={d.classes.length + 2} className="px-4 py-6 text-center text-muted-foreground">
+                  <td colSpan={d.classes.length + 3} className="px-4 py-6 text-center text-muted-foreground">
                     {d.subjects.length ? "No subject matches your search." : "No subjects yet. Add them on the Subjects page."}
                   </td>
                 </tr>
@@ -94,6 +127,9 @@ function Pricing() {
                     <td className="px-4 py-2 font-medium">{s.name}</td>
                     <td className="px-4 py-2">
                       <Input type="number" min={0} className="h-8 w-28" defaultValue={p?.fee ?? ""} placeholder="Not offered" onBlur={(e) => e.target.value && Number(e.target.value) !== p?.fee && (setFee(s.id, Number(e.target.value)), toast.success(`${s.name}: ${money(Number(e.target.value))}`))} />
+                    </td>
+                    <td className="px-2 py-2 text-center">
+                      <Switch disabled={!p} checked={!!p?.compulsory} onCheckedChange={(on) => setCompulsory(s.id, s.name, on)} aria-label={`${s.name} is compulsory`} />
                     </td>
                     {d.classes.map((c) => (
                       <td key={c.id} className="px-2 py-2 text-center">
@@ -129,8 +165,7 @@ function Pricing() {
                 <p className="text-sm">{b.subjectIds.map((id) => d.byId.subject.get(id)?.name).join(" · ")}</p>
                 <div className="flex items-end justify-between border-t pt-2">
                   <span>
-                    <span className="text-xl font-bold">{money(b.price)}</span>
-                    {q.saving > 0 && <span className="ml-2 text-xs text-emerald-700 dark:text-emerald-400">saves {money(q.saving)}</span>}
+                    <span className="text-xl font-bold">{money(q.total)}</span>
                   </span>
                   <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
                     <Pencil /> Edit
@@ -157,16 +192,18 @@ function BundleDialog({ value, onClose }: { value: VacationBundle | "new" | null
     setLoaded(key);
     setDraft(value && value !== "new" ? { name: value.name, description: value.description, classIds: value.classIds, subjectIds: value.subjectIds, price: value.price, active: value.active, featured: value.featured } : { name: "", description: "", classIds: [], subjectIds: [], price: 0, active: true, featured: false });
   }
-  const full = quote(db, { subjectIds: draft.subjectIds }).total;
+  // The price is the sum of the subjects' fees (spec section 49.1.3), so only subjects with a fee can go in.
+  const feeOf = (id: string) => db.vacationPrices.find((p) => p.sessionId === d.sessionId && p.subjectId === id)?.fee;
+  const full = draft.subjectIds.reduce((t, id) => t + (feeOf(id) ?? 0), 0);
   const toggle = (k: "classIds" | "subjectIds", id: string, on: boolean) => setDraft({ ...draft, [k]: on ? [...draft[k], id] : draft[k].filter((x) => x !== id) });
-  const valid = draft.name.trim().length >= 3 && draft.subjectIds.length >= 2 && draft.price > 0;
+  const valid = draft.name.trim().length >= 3 && draft.subjectIds.length >= 2 && draft.subjectIds.every((id) => feeOf(id) !== undefined);
 
   return (
     <Dialog open={value !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{value === "new" ? "New bundle" : "Edit bundle"}</DialogTitle>
-          <DialogDescription>A set of subjects sold for one price.</DialogDescription>
+          <DialogDescription>A set of subjects chosen together. It costs what its subjects cost together.</DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[60vh] gap-3 overflow-y-auto pr-1">
           <Field label="Name" required>
@@ -184,18 +221,25 @@ function BundleDialog({ value, onClose }: { value: VacationBundle | "new" | null
               ))}
             </div>
           </Field>
-          <Field label="Subjects (at least 2)" required>
+          <Field label="Subjects (at least 2)" required hint="Tick the subjects in the bundle. A subject needs a fee first.">
             <div className="grid grid-cols-2 gap-1.5">
-              {d.subjects.map((s) => (
-                <label key={s.id} className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={draft.subjectIds.includes(s.id)} onCheckedChange={(on) => toggle("subjectIds", s.id, !!on)} /> {s.name}
-                </label>
-              ))}
+              {d.subjects.map((s) => {
+                const fee = feeOf(s.id);
+                const ticked = draft.subjectIds.includes(s.id);
+                return (
+                  <label key={s.id} className={cn("flex items-center gap-2 text-sm", fee === undefined && !ticked && "text-muted-foreground")}>
+                    <Checkbox checked={ticked} disabled={fee === undefined && !ticked} onCheckedChange={(on) => toggle("subjectIds", s.id, !!on)} /> {s.name}
+                    <span className="ml-auto text-xs text-muted-foreground tabular-nums">{fee === undefined ? "No fee yet" : money(fee)}</span>
+                  </label>
+                );
+              })}
             </div>
           </Field>
-          <Field label={`Bundle price (${money.currency})`} required hint={`Subjects bought separately: ${money(full)}${draft.price > 0 && draft.price < full ? ` — students save ${money(full - draft.price)}` : ""}`}>
-            <Input type="number" min={1} value={draft.price || ""} onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })} className="w-40" />
-          </Field>
+          <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+            <span className="text-muted-foreground">Bundle price: </span>
+            <span className="font-semibold">{money(full)}</span>
+            <span className="block text-xs text-muted-foreground">The sum of the subjects&apos; fees. It changes when one of their fees changes.</span>
+          </div>
           <label className="flex items-center justify-between text-sm">
             Show on the landing page
             <Switch checked={draft.active} onCheckedChange={(v) => setDraft({ ...draft, active: v })} />
@@ -213,7 +257,7 @@ function BundleDialog({ value, onClose }: { value: VacationBundle | "new" | null
             disabled={!valid}
             onClick={() => {
               const st = useStore.getState();
-              const payload = { ...draft, name: draft.name.trim() };
+              const payload = { ...draft, name: draft.name.trim(), price: full };
               if (value === "new") st.insert("vacationBundles", { id: uid("vb"), sessionId: d.sessionId!, ...payload });
               else if (value) st.update("vacationBundles", value.id, payload);
               st.audit({ schoolId: d.schoolId, action: value === "new" ? "Vacation bundle created" : "Vacation bundle updated", target: `${payload.name} · ${money(payload.price)}`, category: "academic" });

@@ -169,6 +169,9 @@ CREATE TABLE schools (
   guardian_alerts_enabled      BOOLEAN NOT NULL DEFAULT TRUE,
   guardian_alert_late_minutes  TINYINT UNSIGNED NOT NULL DEFAULT 10,
   guardian_alert_away_minutes  TINYINT UNSIGNED NOT NULL DEFAULT 5,
+  -- Vacation Classes: remind people who registered but haven't paid, by SMS and email,
+  -- 3 hours and 24 hours after they registered (spec section 49.1.4.4).
+  payment_reminders_enabled    BOOLEAN NOT NULL DEFAULT TRUE,
   -- Parents may sign in and follow their wards (spec section 22.3). Set by the Super
   -- Administrator at onboarding (default: on when it runs Primary or JHS); never by the school.
   parent_access                BOOLEAN NOT NULL DEFAULT FALSE,
@@ -467,6 +470,9 @@ CREATE TABLE vacation_batches (
   teacher_hourly_rate_minor INT UNSIGNED NULL,
   -- The public Vacation Classes page lists the batch's teachers (name, photo, subjects).
   show_teachers         BOOLEAN NOT NULL DEFAULT TRUE,
+  -- The fewest subjects a registration may have, compulsory ones included,
+  -- before it can be paid for (spec section 49.1.3).
+  min_subjects          TINYINT UNSIGNED NOT NULL DEFAULT 1,
   CONSTRAINT vacation_batches_session FOREIGN KEY (session_id)            REFERENCES academic_sessions (id) ON DELETE CASCADE,
   CONSTRAINT vacation_batches_closer  FOREIGN KEY (closed_by)             REFERENCES users (id),
   CONSTRAINT vacation_batches_invited FOREIGN KEY (invited_to_session_id) REFERENCES academic_sessions (id)
@@ -1877,7 +1883,7 @@ CREATE TABLE sms_outbox (
   school_id       BIGINT UNSIGNED NOT NULL,
   student_id      BIGINT UNSIGNED NULL,
   live_session_id BIGINT UNSIGNED NULL,
-  kind            ENUM('live_absent','live_left_early','signin_code') NOT NULL,
+  kind            ENUM('live_absent','live_left_early','signin_code','payment_reminder') NOT NULL,
   to_phone        VARCHAR(20)  NOT NULL,
   body            VARCHAR(480) NOT NULL,
   status          ENUM('queued','sent','delivered','failed') NOT NULL DEFAULT 'queued',
@@ -2179,6 +2185,9 @@ CREATE TABLE vacation_prices (
   subject_id BIGINT UNSIGNED NOT NULL,
   fee_minor  BIGINT UNSIGNED NOT NULL,   -- in minor units of currency (pesewas for GHS)
   currency   CHAR(3) NOT NULL,
+  -- Every registration in the classes it is offered to includes it, at this fee,
+  -- whatever subjects or bundle they pick (spec section 49.1.3).
+  compulsory BOOLEAN NOT NULL DEFAULT FALSE,
   UNIQUE KEY vacation_prices_session_subject (session_id, subject_id),
   CONSTRAINT vacation_prices_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id),
   CONSTRAINT vacation_prices_subject FOREIGN KEY (subject_id) REFERENCES subjects (id)
@@ -2192,7 +2201,8 @@ CREATE TABLE vacation_price_classes (
   CONSTRAINT vpc_class FOREIGN KEY (class_id)          REFERENCES classes (id)         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Subjects sold together for one fee. No class rows = open to any level.
+-- Subjects sold together. No class rows = open to any level. Its price is
+-- the sum of its subjects' fees, kept up to date when a fee changes (spec section 49.1.3).
 CREATE TABLE vacation_bundles (
   id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   session_id  BIGINT UNSIGNED NOT NULL,
@@ -2420,6 +2430,18 @@ CREATE TABLE payments (
   -- duplicate or late payment) a refund recorded. Empty = still to apply, so
   -- applying it again after a crash is safe (spec section 49.1.4).
   settled_at      DATETIME NULL,
+  -- What the payment partner says about it (spec section 49.1.4.4), for the payments audit.
+  -- provider: the gateway that took it (paystack, saopay, test, record); empty for cash.
+  provider        VARCHAR(20)  NULL,
+  provider_id     VARCHAR(40)  NULL,          -- the partner's own transaction id
+  -- The partner's last status (Paystack: success, failed, abandoned, ongoing, pending,
+  -- reversed…) and its reason in its own words (Paystack gateway_response). Staff only.
+  provider_status VARCHAR(30)  NULL,
+  provider_message VARCHAR(255) NULL,
+  channel         VARCHAR(30)  NULL,          -- how it was paid at the partner: mobile_money, card…
+  fees_minor      BIGINT UNSIGNED NULL,       -- the partner's fee
+  provider_amount_minor BIGINT UNSIGNED NULL, -- what the partner says was paid; flagged when it differs
+  provider_checked_at DATETIME NULL,
   KEY payments_registration_idx (registration_id),
   KEY payments_bulk_order_idx (bulk_order_id),
   CONSTRAINT payments_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id),
@@ -2459,6 +2481,67 @@ CREATE TABLE payment_refunds (
   CONSTRAINT payment_refunds_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id),
   CONSTRAINT payment_refunds_requester    FOREIGN KEY (requested_by)    REFERENCES users (id),
   CONSTRAINT payment_refunds_settler      FOREIGN KEY (settled_by)      REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Everything that passed between the platform and a payment partner (spec section
+-- 49.1.4.4): a charge started or refused, each status check, every webhook (also
+-- the ones whose signature failed, with no payment), status changes, refunds, and
+-- what the check against the partner's own list found. Never keys or card numbers.
+CREATE TABLE payment_events (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  payment_id      BIGINT UNSIGNED NULL,
+  provider        VARCHAR(20)  NOT NULL,
+  reference       VARCHAR(80)  NULL,
+  -- started = the partner took the charge; refused = it would not start it;
+  -- checked = we asked for its status; webhook = a signed notice arrived;
+  -- webhook_rejected = a notice whose signature failed; status = our status changed;
+  -- refund = a refund was sent or its status checked;
+  -- mismatch = the partner's list disagrees with ours (amount, status, or a payment we don't have).
+  kind            ENUM('started','refused','checked','webhook','webhook_rejected','status','refund','mismatch') NOT NULL,
+  provider_status VARCHAR(30)  NULL,
+  message         VARCHAR(300) NULL,
+  amount_minor    BIGINT UNSIGNED NULL,
+  details         JSON NULL,                  -- the partner's fields we keep (channel, fees, attempts…)
+  user_id         BIGINT UNSIGNED NULL,       -- staff who caused it, if any
+  created_at      DATETIME NOT NULL,
+  KEY payment_events_payment_idx (payment_id, id),
+  KEY payment_events_reference_idx (reference),
+  KEY payment_events_created_idx (created_at),
+  CONSTRAINT payment_events_payment FOREIGN KEY (payment_id) REFERENCES payments (id),
+  CONSTRAINT payment_events_user    FOREIGN KEY (user_id)    REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Reminders to finish paying (spec section 49.1.4.4): by SMS to the student and the
+-- guardian, and by email to the student. auto_step 1 and 2 are the automatic
+-- reminders (3 and 24 hours after registering), at most once each per address;
+-- manual reminders a coordinator sent have no step.
+CREATE TABLE payment_reminders (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  registration_id BIGINT UNSIGNED NOT NULL,
+  channel         ENUM('sms','email') NOT NULL,
+  to_address      VARCHAR(190) NOT NULL,
+  auto_step       TINYINT UNSIGNED NULL,
+  sent_by         BIGINT UNSIGNED NULL,
+  sms_id          BIGINT UNSIGNED NULL,
+  created_at      DATETIME NOT NULL,
+  UNIQUE KEY payment_reminders_auto (registration_id, auto_step, to_address),
+  KEY payment_reminders_registration_idx (registration_id, created_at),
+  CONSTRAINT payment_reminders_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id),
+  CONSTRAINT payment_reminders_sender       FOREIGN KEY (sent_by)         REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT payment_reminders_sms          FOREIGN KEY (sms_id)          REFERENCES sms_outbox (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A coordinator's notes on following up someone who hasn't paid (spec section 49.1.4.4).
+CREATE TABLE payment_follow_ups (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  registration_id BIGINT UNSIGNED NOT NULL,
+  outcome         ENUM('called','no_answer','will_pay','not_interested','other') NOT NULL,
+  note            VARCHAR(500) NULL,
+  user_id         BIGINT UNSIGNED NULL,
+  created_at      DATETIME NOT NULL,
+  KEY payment_follow_ups_registration_idx (registration_id, created_at),
+  CONSTRAINT payment_follow_ups_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id),
+  CONSTRAINT payment_follow_ups_user         FOREIGN KEY (user_id)         REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------

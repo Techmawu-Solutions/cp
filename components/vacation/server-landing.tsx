@@ -47,7 +47,6 @@ export function ServerVacationLanding() {
   const priceOf = (subjectId: string) => page.prices.find((p) => p.subject_id === subjectId)?.fee_minor ?? 0;
   const bundles = [...page.bundles].sort((a, b) => Number(b.featured) - Number(a.featured));
   const levelName = (ids: string[]) => (ids.length === 0 ? "All levels" : ids.map((id) => page.classes.find((c) => c.id === id)?.name).join(", "));
-  const savingOf = (b: (typeof page.bundles)[number]) => b.subject_ids.reduce((a, id) => a + priceOf(id), 0) - b.price_minor;
 
   return (
     <main>
@@ -119,11 +118,9 @@ export function ServerVacationLanding() {
       <section id="bundles" className="scroll-mt-16 bg-muted/40 py-14">
         <div className="mx-auto max-w-6xl px-4">
           <h2 className="text-2xl font-bold">Subject bundles</h2>
-          <p className="mt-1 text-muted-foreground">Everything you need for your exam, at a lower price than buying subjects separately.</p>
+          <p className="mt-1 text-muted-foreground">Everything you need for your exam in one choice. A bundle costs what its subjects cost together.</p>
           <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {bundles.map((b) => {
-              const saving = savingOf(b);
-              const full = b.price_minor + Math.max(0, saving);
               return (
                 <Card key={b.id} className={cn("relative", b.featured && "ring-2 ring-primary")}>
                   {b.featured && <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground">Popular</Badge>}
@@ -143,11 +140,6 @@ export function ServerVacationLanding() {
                     <div className="mt-auto flex items-end justify-between gap-2 border-t pt-3">
                       <div>
                         <p className="text-2xl font-bold">{money(b.price_minor)}</p>
-                        {saving > 0 && (
-                          <p className="text-xs text-emerald-700 dark:text-emerald-400">
-                            Save {money(saving)} <span className="text-muted-foreground line-through">{money(full)}</span>
-                          </p>
-                        )}
                       </div>
                       <LinkButton href={`/vacation/register?bundle=${b.id}${b.class_ids.length === 1 ? `&class=${b.class_ids[0]}` : ""}`}>Choose</LinkButton>
                     </div>

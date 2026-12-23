@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { API_MODE } from "@/lib/api/mode";
@@ -20,7 +21,10 @@ export type VacationCataloguePage = {
   card_checkout?: "form" | "hosted";
   classes: { id: string; name: string; level: string; capacity: number }[];
   subjects: { id: string; name: string; code: string; color: string | null }[];
-  prices: { subject_id: string; fee_minor: number; class_ids: string[] }[];
+  /** compulsory: in every registration for its classes (spec section 49.1.3). Older servers leave it out. */
+  prices: { subject_id: string; fee_minor: number; compulsory?: boolean; class_ids: string[] }[];
+  /** The fewest subjects a registration needs, compulsory ones included. Older servers leave it out (1). */
+  min_subjects?: number;
   bundles: { id: string; name: string; description: string; price_minor: number; class_ids: string[]; subject_ids: string[]; active: boolean; featured: boolean }[];
   /** The batch's teachers, unless the coordinator hides them (spec section 49.1.5). Older servers leave it out. */
   teachers?: { id: string; name: string; photo_url: string | null; avatar_color: string; specialization: string | null; subjects: string[] }[];
@@ -119,6 +123,29 @@ export function useVacationSchools(country: string | null, level: string | null)
     enabled: API_MODE && !!country && !!level,
     retry: retryUnlessRefused,
   });
+}
+
+/**
+ * Whether a new student can register with this email (GET vacation/email-check),
+ * asked once the student stops typing for a moment. `taken` is true only when
+ * the server says so; a check that fails says nothing, and registering checks again.
+ */
+export function useVacationEmailTaken(email: string) {
+  const [settled, setSettled] = useState("");
+  const trimmed = email.trim().toLowerCase();
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(trimmed), 700);
+    return () => clearTimeout(t);
+  }, [trimmed]);
+  const valid = /^\S+@\S+\.\S+$/.test(settled);
+  const query = useQuery({
+    queryKey: ["vacation-email-check", settled],
+    queryFn: async () => (await unwrap(api.GET("/v1/vacation/email-check", { params: { query: { email: settled } } }))).data,
+    enabled: API_MODE && valid,
+    retry: false,
+    staleTime: 60_000,
+  });
+  return settled === trimmed && valid && query.data?.available === false;
 }
 
 export function useMyVacationRegistrations(enabled: boolean) {

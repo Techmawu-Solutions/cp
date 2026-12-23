@@ -119,7 +119,7 @@ function DemoVacationLanding() {
       <section id="bundles" className="scroll-mt-16 bg-muted/40 py-14">
         <div className="mx-auto max-w-6xl px-4">
           <h2 className="text-2xl font-bold">Subject bundles</h2>
-          <p className="mt-1 text-muted-foreground">Everything you need for your exam, at a lower price than buying subjects separately.</p>
+          <p className="mt-1 text-muted-foreground">Everything you need for your exam in one choice. A bundle costs what its subjects cost together.</p>
           <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {bundles.map((b) => {
               const q = quote(db, { bundleId: b.id, subjectIds: [] });
@@ -141,12 +141,7 @@ function DemoVacationLanding() {
                     </ul>
                     <div className="mt-auto flex items-end justify-between gap-2 border-t pt-3">
                       <div>
-                        <p className="text-2xl font-bold">{fmtGhs(b.price)}</p>
-                        {q.saving > 0 && (
-                          <p className="text-xs text-emerald-700 dark:text-emerald-400">
-                            Save {fmtGhs(q.saving)} <span className="text-muted-foreground line-through">{fmtGhs(q.full)}</span>
-                          </p>
-                        )}
+                        <p className="text-2xl font-bold">{fmtGhs(q.total)}</p>
                       </div>
                       <LinkButton href={`/vacation/register?bundle=${b.id}${b.classIds.length === 1 ? `&class=${b.classIds[0]}` : ""}`}>
                         Choose

@@ -1,0 +1,99 @@
+/**
+ * Vacation Classes registration rules (spec section 49.1.3), the same in demo
+ * mode and on the server (cpback VacationQuote):
+ * - a compulsory subject is in every registration for the classes it is offered to;
+ * - a bundle costs the sum of its subjects' fees, and compulsory subjects it
+ *   doesn't have are added at their own fee;
+ * - a registration needs at least the batch's minimum number of subjects,
+ *   compulsory ones included, before it can be paid for.
+ * Fees are in whatever unit the caller uses (GHS in demo mode, minor units from the API).
+ */
+
+export interface FeeRule {
+  subjectId: string;
+  fee: number;
+  compulsory?: boolean;
+  /** Classes it is offered to; empty = every class. */
+  classIds: string[];
+}
+
+export function offeredTo(rule: FeeRule, classId: string) {
+  return rule.classIds.length === 0 || rule.classIds.includes(classId);
+}
+
+/** The compulsory subjects for a class. */
+export function compulsoryIds(prices: FeeRule[], classId: string): string[] {
+  return prices.filter((p) => p.compulsory && offeredTo(p, classId)).map((p) => p.subjectId);
+}
+
+/** What subjects cost together: a bundle's price. */
+export function feesOf(prices: FeeRule[], subjectIds: string[]) {
+  return subjectIds.reduce((sum, id) => sum + (prices.find((p) => p.subjectId === id)?.fee ?? 0), 0);
+}
+
+export interface Selection {
+  /** Everything the registration includes: the bundle or the picked subjects, plus compulsory ones. */
+  subjectIds: string[];
+  /** Compulsory subjects for the class (always included). */
+  compulsoryIds: string[];
+  /** Compulsory subjects added on top of a bundle that doesn't have them. */
+  extraIds: string[];
+  /** The bundle's own price, when a bundle is chosen. */
+  bundleTotal: number | null;
+  total: number;
+  /** How many more subjects are needed to reach the minimum (0 = enough). */
+  short: number;
+}
+
+export function selection(input: { prices: FeeRule[]; classId: string; bundleSubjectIds?: string[] | null; picked?: string[]; minSubjects?: number; skip?: Set<string> }): Selection {
+  const skip = input.skip ?? new Set<string>();
+  const compulsory = input.classId ? compulsoryIds(input.prices, input.classId).filter((id) => !skip.has(id)) : [];
+  const base = (input.bundleSubjectIds ?? input.picked ?? []).filter((id) => !skip.has(id));
+  const extraIds = compulsory.filter((id) => !base.includes(id));
+  const subjectIds = [...base, ...extraIds];
+  const bundleTotal = input.bundleSubjectIds ? feesOf(input.prices, input.bundleSubjectIds) : null;
+  const total = bundleTotal !== null ? bundleTotal + feesOf(input.prices, extraIds) : feesOf(input.prices, subjectIds);
+  const min = Math.max(1, input.minSubjects ?? 1);
+  return { subjectIds, compulsoryIds: compulsory, extraIds, bundleTotal, total, short: Math.max(0, min - subjectIds.length) };
+}
+
+/** The sentence for a selection that is short of the minimum. */
+export function shortText(minSubjects: number, short: number) {
+  return short === 1 ? `Choose 1 more subject: at least ${minSubjects} are needed, compulsory ones included.` : `Choose ${short} more subjects: at least ${minSubjects} are needed, compulsory ones included.`;
+}
+
+export interface PasswordCheck {
+  key: "length" | "letter" | "number" | "personal";
+  label: string;
+  ok: boolean;
+}
+
+/**
+ * The password rules cpback enforces (StartRegistrationRequest and
+ * StartRegistration::checkPassword): 8 characters with a letter and a number,
+ * not the student's name or email. Strength 0–4 is for the meter only.
+ */
+export function passwordChecks(password: string, person: { email?: string; firstName?: string; lastName?: string }): { checks: PasswordCheck[]; ok: boolean; strength: 0 | 1 | 2 | 3 | 4 } {
+  const pw = password.toLowerCase();
+  const parts = [(person.email ?? "").split("@")[0], person.firstName ?? "", person.lastName ?? ""].map((x) => x.trim().toLowerCase()).filter((x) => x.length >= 3);
+  const checks: PasswordCheck[] = [
+    { key: "length", label: "At least 8 characters", ok: password.length >= 8 },
+    { key: "letter", label: "A letter", ok: /\p{L}/u.test(password) },
+    { key: "number", label: "A number", ok: /\d/.test(password) },
+    { key: "personal", label: "Not your name or email", ok: password.length > 0 && !parts.some((p) => pw.includes(p)) },
+  ];
+  const ok = checks.every((c) => c.ok);
+  let strength = 0;
+  if (password.length > 0) {
+    strength = 1;
+    if (ok) {
+      strength = 2;
+      const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(password)).length;
+      if (password.length >= 10 && kinds >= 3) strength = 3;
+      if (password.length >= 12 && kinds >= 3) strength = 4;
+    }
+  }
+  return { checks, ok, strength: strength as 0 | 1 | 2 | 3 | 4 };
+}
+
+export const STRENGTH_LABEL = ["", "Too weak", "Fair", "Good", "Strong"] as const;

@@ -13,6 +13,7 @@ import { assignTeacher, enroll, requirePlatformWide } from "@/lib/actions";
 import { nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
 import { categoryOfLevel } from "@/lib/promotion";
+import { selection, shortText } from "@/lib/vacation-rules";
 import type { AcademicSession, Country, Gender, ID, PaymentMethod, PlatformSettings, School, SchoolType, Student, VacationRegistration } from "@/lib/types";
 
 /**
@@ -195,15 +196,19 @@ export function batchTeachers(db: Pick<DB, "teachers" | "teachingAssignments" | 
     .map((t) => ({ ...t, subjects: [...new Set(assigned.filter((a) => a.teacherId === t.id).map((a) => db.subjects.find((x) => x.id === a.subjectId)?.name ?? ""))].filter(Boolean).sort() }));
 }
 
-export function quote(db: Pick<DB, "vacationBundles" | "vacationPrices">, pick: { bundleId?: ID; subjectIds: ID[] }) {
+/**
+ * The price of a bundle or a list of subjects (spec section 49.1.3). A bundle
+ * costs the sum of its subjects' fees. With a class, the class's compulsory
+ * subjects are added, and `short` says how many more subjects the batch's
+ * minimum needs (lib/vacation-rules.ts, the same rules as cpback).
+ */
+export function quote(db: Pick<DB, "vacationBundles" | "vacationPrices" | "academicSessions" | "classes">, pick: { bundleId?: ID; subjectIds: ID[]; classId?: ID; skip?: Set<ID> }) {
   const bundle = db.vacationBundles.find((b) => b.id === pick.bundleId);
-  const fees = (ids: ID[]) => ids.reduce((a, id) => a + (db.vacationPrices.find((p) => p.subjectId === id)?.fee ?? 0), 0);
-  if (bundle) {
-    const full = fees(bundle.subjectIds);
-    return { total: bundle.price, full, saving: Math.max(0, full - bundle.price), subjectIds: bundle.subjectIds };
-  }
-  const total = fees(pick.subjectIds);
-  return { total, full: total, saving: 0, subjectIds: pick.subjectIds };
+  const sessionId = bundle?.sessionId ?? db.classes.find((c) => c.id === pick.classId)?.sessionId ?? db.vacationPrices.find((p) => pick.subjectIds.includes(p.subjectId))?.sessionId;
+  const prices = db.vacationPrices.filter((p) => !sessionId || p.sessionId === sessionId);
+  const minSubjects = db.academicSessions.find((x) => x.id === sessionId)?.batch?.minSubjects ?? 1;
+  const sel = selection({ prices, classId: pick.classId ?? "", bundleSubjectIds: bundle ? bundle.subjectIds : null, picked: pick.subjectIds, minSubjects, skip: pick.skip });
+  return { total: sel.total, full: sel.total, saving: 0, subjectIds: sel.subjectIds, extraIds: sel.extraIds, compulsoryIds: sel.compulsoryIds, bundleTotal: sel.bundleTotal, short: sel.short, minSubjects };
 }
 
 /** The student's home record (from their school) used to prefill registration for existing users. */
@@ -284,7 +289,8 @@ export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?
     };
     S().insert("students", student);
   }
-  const q = quote(S(), { bundleId: input.bundleId, subjectIds: input.subjectIds });
+  const q = quote(S(), { bundleId: input.bundleId, subjectIds: input.subjectIds, classId: input.classId });
+  if (q.short > 0) throw new Error(shortText(q.minSubjects, q.short));
   const reg: VacationRegistration = { id: uid("vreg"), sessionId: input.sessionId, userId: userId!, studentId: student.id, classId: input.classId, bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, status: "awaiting_payment", source, homeSchoolId, homeSchoolName, homeSchoolType, createdAt: new Date().toISOString() };
   S().insert("vacationRegistrations", reg);
   S().audit({ schoolId: school.id, action: "Vacation registration started", target: `${user.name} · ${money(q.total)}`, category: "user" });

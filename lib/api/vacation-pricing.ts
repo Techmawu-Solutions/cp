@@ -42,5 +42,9 @@ export function useServerVacationPricing(schoolId: ID | null, sessionId: ID | nu
       (await unwrap(api.PATCH("/v1/vacation/bundles/{bundle}", { params: { path: { bundle: id } }, headers: scope(schoolId!, sessionId), body }))).data,
     onSuccess: refresh,
   });
-  return { query, savePrice, createBundle, updateBundle };
+  const saveRules = useMutation({
+    mutationFn: async (min_subjects: number) => (await unwrap(api.PUT("/v1/vacation/registration-rules", { headers: scope(schoolId!, sessionId), body: { min_subjects } }))).data,
+    onSuccess: refresh,
+  });
+  return { query, savePrice, createBundle, updateBundle, saveRules };
 }

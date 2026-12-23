@@ -12,6 +12,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import { shortText } from "@/lib/vacation-rules";
+import { NewPasswordFields, newPasswordProblem } from "@/components/forms/new-password-fields";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CATEGORY_LABEL, STUDENT_SCHOOL_LEVELS, categoriesLabel } from "@/lib/school-meta";
@@ -61,9 +63,12 @@ function Register() {
   const cls = v.classes.find((c) => c.id === classId);
   const bundles = classId ? v.bundlesFor(classId) : [];
   const subjects = classId ? v.subjectsFor(classId) : [];
-  const q = quote(db, mode === "bundle" ? { bundleId, subjectIds: [] } : { subjectIds: [...picked] });
-  const chosenIds = mode === "bundle" ? (bundles.find((b) => b.id === bundleId)?.subjectIds ?? []) : [...picked];
-  const canContinue = step === 0 ? !!classId : step === 1 ? chosenIds.length > 0 : true;
+  // Compulsory subjects are always in, and the batch may need a minimum number (spec section 49.1.3).
+  const hasPick = mode === "bundle" ? !!bundles.find((b) => b.id === bundleId) : picked.size > 0;
+  const q = quote(db, mode === "bundle" ? { bundleId: bundles.some((b) => b.id === bundleId) ? bundleId : undefined, subjectIds: [], classId } : { subjectIds: [...picked], classId });
+  const compulsory = new Set(q.compulsoryIds);
+  const chosenIds = hasPick || compulsory.size > 0 ? q.subjectIds : [];
+  const canContinue = step === 0 ? !!classId : step === 1 ? (hasPick || (mode === "subjects" && compulsory.size > 0)) && q.short === 0 : true;
 
   if (!v.session || !v.school) return <p className="p-8 text-center text-muted-foreground">Registration isn&apos;t open right now.</p>;
   const isStaff = me && me.portal !== "student";
@@ -109,7 +114,7 @@ function Register() {
               <TabsContent value="bundle" className="grid gap-3 sm:grid-cols-2">
                 {bundles.length === 0 && <p className="text-sm text-muted-foreground">No bundles for {cls?.name} — pick subjects instead.</p>}
                 {bundles.map((b) => {
-                  const bq = quote(db, { bundleId: b.id, subjectIds: [] });
+                  const bq = quote(db, { bundleId: b.id, subjectIds: [], classId });
                   const overlap = b.subjectIds.filter((id) => alreadyPaid.has(id)).length;
                   return (
                     <button key={b.id} onClick={() => setBundleId(b.id)} disabled={overlap === b.subjectIds.length} className={cn("rounded-xl border p-4 text-left transition-colors hover:border-primary/60 disabled:opacity-50", bundleId === b.id && "border-primary bg-primary/5 ring-2 ring-primary/30")}>
@@ -118,8 +123,12 @@ function Register() {
                         {b.featured && <Badge className="bg-primary text-primary-foreground">Popular</Badge>}
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">{b.subjectIds.map((id) => v.subjects.find((x) => x.id === id)?.name).join(" · ")}</p>
-                      <p className="mt-3 text-xl font-bold">{fmtGhs(b.price)}</p>
-                      {bq.saving > 0 && <p className="text-xs text-emerald-700 dark:text-emerald-400">Save {fmtGhs(bq.saving)}</p>}
+                      <p className="mt-3 text-xl font-bold">{fmtGhs(bq.bundleTotal ?? bq.total)}</p>
+                      {bq.extraIds.length > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          + compulsory {bq.extraIds.map((id) => v.subjects.find((x) => x.id === id)?.name).join(", ")}: {fmtGhs(bq.total - (bq.bundleTotal ?? 0))}
+                        </p>
+                      )}
                       {overlap > 0 && <p className="mt-1 text-xs text-amber-700">You already paid for {overlap} of these subjects</p>}
                     </button>
                   );
@@ -129,11 +138,15 @@ function Register() {
                 <div className="grid gap-2 sm:grid-cols-2">
                   {subjects.map((s) => {
                     const paid = alreadyPaid.has(s.id);
+                    const must = compulsory.has(s.id);
                     return (
-                      <label key={s.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-3", picked.has(s.id) && "border-primary bg-primary/5", paid && "cursor-not-allowed opacity-60")}>
-                        <Checkbox disabled={paid} checked={picked.has(s.id)} onCheckedChange={(c) => setPicked((p) => { const n = new Set(p); if (c) n.add(s.id); else n.delete(s.id); return n; })} />
+                      <label key={s.id} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border p-3", (picked.has(s.id) || must) && "border-primary bg-primary/5", (paid || must) && "cursor-not-allowed", paid && "opacity-60")}>
+                        <Checkbox disabled={paid || must} checked={must || picked.has(s.id)} onCheckedChange={(c) => setPicked((p) => { const n = new Set(p); if (c) n.add(s.id); else n.delete(s.id); return n; })} />
                         <span className="size-2.5 rounded-full" style={{ background: s.color }} />
-                        <span className="flex-1 text-sm font-medium">{s.name}</span>
+                        <span className="flex-1 text-sm font-medium">
+                          {s.name}
+                          {must && <Badge variant="secondary" className="ml-2">Compulsory</Badge>}
+                        </span>
                         <span className="text-sm tabular-nums">{paid ? "Registered" : fmtGhs(v.priceOf(s.id))}</span>
                       </label>
                     );
@@ -187,21 +200,19 @@ function Register() {
               <ul className="space-y-1">
                 {chosenIds.map((id) => (
                   <li key={id} className="flex justify-between gap-2">
-                    <span className={cn(alreadyPaid.has(id) && "line-through text-muted-foreground")}>{v.subjects.find((x) => x.id === id)?.name}</span>
-                    {mode === "subjects" && <span className="tabular-nums">{fmtGhs(v.priceOf(id))}</span>}
+                    <span className={cn(alreadyPaid.has(id) && "line-through text-muted-foreground")}>
+                      {v.subjects.find((x) => x.id === id)?.name}
+                      {compulsory.has(id) && <span className="ml-1 text-xs text-muted-foreground">(compulsory)</span>}
+                    </span>
+                    {(mode === "subjects" || q.extraIds.includes(id)) && <span className="tabular-nums">{fmtGhs(v.priceOf(id))}</span>}
                   </li>
                 ))}
                 {chosenIds.length === 0 && <li className="text-muted-foreground">Nothing selected yet</li>}
               </ul>
-              {q.saving > 0 && (
-                <p className="flex justify-between text-emerald-700 dark:text-emerald-400">
-                  <span>Bundle saving</span>
-                  <span>−{fmtGhs(q.saving)}</span>
-                </p>
-              )}
+              {step === 1 && q.short > 0 && (hasPick || compulsory.size > 0) && <p className="text-xs text-amber-700 dark:text-amber-400">{shortText(q.minSubjects, q.short)}</p>}
               <p className="flex justify-between border-t pt-3 text-lg font-bold">
                 <span>Total</span>
-                <span>{fmtGhs(reg?.amount ?? q.total)}</span>
+                <span>{fmtGhs(reg?.amount ?? (chosenIds.length > 0 ? q.total : 0))}</span>
               </p>
               {step < 2 && (
                 <div className="flex gap-2 pt-2">
@@ -239,6 +250,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [who, setWho] = useState<"new" | "existing" | null>(null);
+  const [confirm, setConfirm] = useState("");
   const [n, setN] = useState<NewStudentForm>({ firstName: "", lastName: "", gender: "", email: "", phone: "", dateOfBirth: "", currentSchool: "", currentSchoolType: undefined, guardianName: "", guardianPhone: "", password: "" });
 
   if (me && !isStaff) {
@@ -278,6 +290,8 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
     );
 
   const set = (k: keyof NewStudentForm, val: string) => (setN((x) => ({ ...x, [k]: val })), setErr(null));
+  // Said as soon as it is typed, not only when the form is sent.
+  const emailTaken = /^\S+@\S+\.\S+$/.test(n.email.trim()) && db.users.some((u) => u.email?.toLowerCase() === n.email.trim().toLowerCase());
   return (
     <div className="space-y-4">
       {/* Two clearly different paths: create a new account, or sign in so details are picked up. */}
@@ -354,8 +368,13 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
             <NameFields id="vac-name" className="sm:col-span-2" bind={(part) => ({ value: n[NAME_KEYS[part]] ?? "", onChange: (e) => set(NAME_KEYS[part], e.target.value) })} />
-            <Field label="Email" required>
-              <Input type="email" value={n.email} onChange={(e) => set("email", e.target.value)} />
+            <Field label="Email" required error={emailTaken ? "An account with this email already exists." : undefined}>
+              <Input type="email" autoComplete="email" value={n.email} onChange={(e) => set("email", e.target.value)} aria-invalid={emailTaken} />
+              {emailTaken && (
+                <button type="button" className="text-xs text-primary underline" onClick={() => (setEmail(n.email.trim()), setWho("existing"))}>
+                  Sign in with it instead
+                </button>
+              )}
             </Field>
             <Field label="Phone" required>
               <Input type="tel" value={n.phone} onChange={(e) => set("phone", e.target.value)} placeholder="024 000 0000" />
@@ -387,9 +406,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
             <Field label="Parent / guardian phone" required>
               <Input type="tel" value={n.guardianPhone} onChange={(e) => set("guardianPhone", e.target.value)} />
             </Field>
-            <Field label="Create a password" hint="At least 8 characters" required className="sm:col-span-2">
-              <Input type="password" value={n.password} onChange={(e) => set("password", e.target.value)} />
-            </Field>
+            <NewPasswordFields id="vac" className="sm:col-span-2" password={n.password} confirm={confirm} onPassword={(v) => set("password", v)} onConfirm={(v) => (setConfirm(v), setErr(null))} person={n} />
             {err && <p className="text-sm text-destructive sm:col-span-2">{err}</p>}
             <Button
               className="sm:col-span-2"
@@ -402,7 +419,8 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
                 const gender = n.gender;
                 if (!n.currentSchoolType) return setErr("Select the level of your current school (Basic, JHS or SHS)");
                 if (!n.guardianName.trim() || !/^\+?[\d\s]{9,16}$/.test(n.guardianPhone)) return setErr("Enter your parent/guardian's name and phone");
-                if (n.password.length < 8) return setErr("Password must be at least 8 characters");
+                const pwProblem = newPasswordProblem(n.password, confirm, n);
+                if (pwProblem) return setErr(pwProblem);
                 onReady({ newStudent: { ...n, gender, firstName: n.firstName.trim(), middleName: n.middleName?.trim() || undefined, lastName: n.lastName.trim() } });
               }}
             >

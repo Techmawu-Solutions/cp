@@ -6236,6 +6236,159 @@ export interface paths {
         patch: operations["vacationOverview.saveAlerts"];
         trace?: never;
     };
+    "/v1/platform/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/payments: payments across Vacation Classes (platform administrator) */
+        get: operations["vacationPayments.platformIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/payments/{payment}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/payments/{payment}/events */
+        get: operations["vacationPayments.platformEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/payments/paystack-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/payments/paystack-check: compare our payments with Paystack's list, for up to 31 days */
+        post: operations["vacationPayments.paystackCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/payments: the batch's payment attempts, newest first, 50 a page */
+        get: operations["vacationPayments.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/payments/{payment}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/payments/{payment}/events: one payment's timeline */
+        get: operations["vacationPayments.events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/unpaid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/unpaid: registrations awaiting payment, to follow up */
+        get: operations["vacationPayments.unpaid"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/reminders: send payment reminders now */
+        post: operations["vacationPayments.remind"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/payment-reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH vacation/payment-reminders: automatic reminders on or off */
+        patch: operations["vacationPayments.setReminders"];
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/registrations/{registration}/follow-ups: note a call or a reply */
+        post: operations["vacationPayments.followUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/pricing": {
         parameters: {
             query?: never;
@@ -6304,6 +6457,23 @@ export interface paths {
         patch: operations["vacationPricing.updateBundle"];
         trace?: never;
     };
+    "/v1/vacation/registration-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT vacation/registration-rules: the fewest subjects a registration needs, compulsory ones included */
+        put: operations["vacationPricing.saveRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/countries": {
         parameters: {
             query?: never;
@@ -6347,6 +6517,27 @@ export interface paths {
         };
         /** GET vacation/schools: active schools of that country, optionally at one level */
         get: operations["vacationPublic.schools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/email-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET vacation/email-check: whether a new student can register with this
+         *     email. Registering says the same when the form is sent; this lets the
+         *     form say it while the student is still typing
+         */
+        get: operations["vacationPublic.emailCheck"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7942,7 +8133,8 @@ export interface components {
         SaveBundleRequest: {
             name: string;
             description?: string | null;
-            price_minor: number;
+            /** @description Ignored if sent: the price is the sum of the subjects' fees. */
+            price_minor?: number | null;
             class_ids: string[];
             subject_ids: string[];
             active: boolean;
@@ -8026,6 +8218,7 @@ export interface components {
         SavePriceRequest: {
             fee_minor: number;
             class_ids?: string[];
+            compulsory?: boolean;
         };
         /**
          * SaveTeacherRateRequest
@@ -8218,6 +8411,7 @@ export interface components {
                 home_school_name?: string | null;
                 guardian_name?: string;
                 guardian_phone?: string;
+                /** @description The same rule as a password reset: at least 8 characters with a letter and a number. */
                 password?: string;
             } | null;
         };
@@ -24494,6 +24688,410 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "vacationPayments.platformIndex": {
+        parameters: {
+            query?: {
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            rows: {
+                                [key: string]: unknown;
+                            }[];
+                            total: number;
+                            page: number;
+                            per_page: number;
+                            totals: {
+                                succeeded_minor: number;
+                                fees_minor: number;
+                                failed: number;
+                                pending: number;
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPayments.platformEvents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            payment: {
+                                [key: string]: unknown;
+                            };
+                            events: {
+                                id: string;
+                                kind: string;
+                                provider: string;
+                                provider_status: string | null;
+                                message: string | null;
+                                amount_minor: number | null;
+                                details: {
+                                    [key: string]: unknown;
+                                } | null;
+                                by: string | null;
+                                created_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationPayments.paystackCheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    from: string;
+                    /** Format: date-time */
+                    to: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            from: string;
+                            to: string;
+                            checked: number;
+                            matched: number;
+                            applied: number;
+                            issues: {
+                                reference: string;
+                                issue: string;
+                                ours: string | null;
+                                paystack: string | null;
+                                ours_amount_minor: number | null;
+                                paystack_amount_minor: number | null;
+                                payment_id: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationPayments.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            rows: {
+                                id: string;
+                                reference: string;
+                                for: string;
+                                registration_id: string | null;
+                                bulk_order_id: string | null;
+                                payer_name: string | null;
+                                payer_email: string | null;
+                                payer_phone: string | null;
+                                method: string;
+                                amount_minor: number;
+                                currency: string;
+                                status: string;
+                                phone: string | null;
+                                card_last4: string | null;
+                                provider: string | null;
+                                provider_id: string | null;
+                                provider_status: string | null;
+                                provider_message: string | null;
+                                channel: string | null;
+                                fees_minor: number | null;
+                                provider_amount_minor: number | null;
+                                provider_checked_at: string | null;
+                                flags: number;
+                                created_at: string;
+                                paid_at: string | null;
+                                settled_at: string | null;
+                            }[];
+                            total: number;
+                            page: number;
+                            per_page: number;
+                            totals: {
+                                succeeded_minor: number;
+                                fees_minor: number;
+                                failed: number;
+                                pending: number;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationPayments.events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            payment: {
+                                [key: string]: unknown;
+                            };
+                            events: {
+                                id: string;
+                                kind: string;
+                                provider: string;
+                                provider_status: string | null;
+                                message: string | null;
+                                amount_minor: number | null;
+                                details: {
+                                    [key: string]: unknown;
+                                } | null;
+                                by: string | null;
+                                created_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationPayments.unpaid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            reminders_enabled: boolean;
+                            steps_hours: number[];
+                            rows: {
+                                id: string;
+                                name: string;
+                                username: string | null;
+                                email: string | null;
+                                phone: string | null;
+                                guardian_name: string | null;
+                                guardian_phone: string | null;
+                                home_school_name: string | null;
+                                class_name: string | null;
+                                bundle_name: string | null;
+                                subject_names: string[];
+                                amount_minor: number;
+                                currency: string;
+                                created_at: string;
+                                attempts: number;
+                                paying_now: boolean;
+                                last_attempt: {
+                                    method: string;
+                                    status: string;
+                                    provider_status: string | null;
+                                    provider_message: string | null;
+                                    created_at: string;
+                                } | null;
+                                can_text: boolean;
+                                can_email: boolean;
+                                auto_reminders_sent: number[];
+                                reminders: {
+                                    channel: string;
+                                    to: string;
+                                    auto_step: number | null;
+                                    by: string | null;
+                                    created_at: string;
+                                }[];
+                                follow_ups: {
+                                    outcome: string;
+                                    note: string | null;
+                                    by: string | null;
+                                    created_at: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationPayments.remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    registration_ids: string[];
+                    channels: ("sms" | "email")[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sms: number;
+                            email: number;
+                            skipped: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationPayments.setReminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            enabled: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPayments.followUp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    outcome: "called" | "no_answer" | "will_pay" | "not_interested" | "other";
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "vacationPricing.show": {
         parameters: {
             query?: never;
@@ -24525,8 +25123,10 @@ export interface operations {
                                 id: string;
                                 subject_id: string;
                                 fee_minor: number;
+                                compulsory: boolean;
                                 class_ids: string[];
                             }[];
+                            min_subjects: number;
                             bundles: {
                                 id: string;
                                 name: string;
@@ -24569,6 +25169,7 @@ export interface operations {
                             id: string;
                             subject_id: string;
                             fee_minor: number;
+                            compulsory: boolean;
                             class_ids: string[];
                         };
                     };
@@ -24649,6 +25250,36 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPricing.saveRules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    min_subjects: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            min_subjects: number;
+                        };
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
@@ -24739,8 +25370,10 @@ export interface operations {
                             prices: {
                                 subject_id: string;
                                 fee_minor: number;
+                                compulsory: boolean;
                                 class_ids: string[];
                             }[];
+                            min_subjects: number;
                             bundles: {
                                 id: string;
                                 name: string;
@@ -24801,6 +25434,44 @@ export interface operations {
                             name: string;
                             categories: string[];
                         }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "vacationPublic.emailCheck": {
+        parameters: {
+            query: {
+                email: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            available: boolean;
+                        };
                     };
                 };
             };

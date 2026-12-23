@@ -22,6 +22,7 @@ import { useServerVacationPricing, type VacationBundleRow, type VacationPricingP
 import { useScope } from "@/lib/session";
 import { fmtMoney } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
+import { cn } from "@/lib/utils";
 
 const major = (minor: number) => minor / 100;
 const minor = (amount: number) => Math.round(amount * 100);
@@ -30,7 +31,7 @@ const minor = (amount: number) => Math.round(amount * 100);
 export function ServerPricing() {
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
-  const { query, savePrice, createBundle, updateBundle } = useServerVacationPricing(schoolId, sessionId);
+  const { query, savePrice, createBundle, updateBundle, saveRules } = useServerVacationPricing(schoolId, sessionId);
   const state = loadState(true, query);
   const [editing, setEditing] = useState<VacationBundleRow | "new" | null>(null);
   const [search, setSearch] = useState("");
@@ -46,6 +47,16 @@ export function ServerPricing() {
     try {
       await savePrice.mutateAsync({ subjectId, body: { fee_minor: minor(fee) } });
       toast.success(`${name}: ${money(fee)}`);
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "The fee couldn't be saved.");
+    }
+  };
+  const setCompulsory = async (subjectId: string, name: string, on: boolean) => {
+    const p = page.prices.find((x) => x.subject_id === subjectId);
+    if (!p) return;
+    try {
+      await savePrice.mutateAsync({ subjectId, body: { fee_minor: p.fee_minor, compulsory: on } });
+      toast.success(on ? `${name} is now compulsory` : `${name} is now optional`);
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : "The fee couldn't be saved.");
     }
@@ -66,10 +77,27 @@ export function ServerPricing() {
       <SessionBanner />
       <PageHeader title="Bundles & Pricing" description={"What students pay. Subjects come from the catalogue — add more on the Subjects page."} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Bundles & Pricing" }]} />
 
+      <RulesCard
+        key={page.min_subjects}
+        min={page.min_subjects}
+        offered={page.prices.length}
+        compulsory={page.prices.filter((p) => p.compulsory).length}
+        editable={editable}
+        pending={saveRules.isPending}
+        onSave={async (n) => {
+          try {
+            await saveRules.mutateAsync(n);
+            toast.success(`Students now take at least ${n} ${n === 1 ? "subject" : "subjects"}`);
+          } catch (e) {
+            toast.error(e instanceof ApiError ? e.message : "The minimum couldn't be saved.");
+          }
+        }}
+      />
+
       <Card className="mb-4">
         <CardHeader>
           <CardTitle>Subject fees</CardTitle>
-          <CardDescription>Fee per subject and the levels it&apos;s offered to. Changes apply to new registrations.</CardDescription>
+          <CardDescription>Fee per subject and the levels it&apos;s offered to. A compulsory subject is in every registration for those levels, bundles included. Changes apply to new registrations.</CardDescription>
           <div className="relative mt-2 max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search subjects" aria-label="Search subjects" className="pl-8" />
@@ -81,6 +109,7 @@ export function ServerPricing() {
               <tr>
                 <th className="px-4 py-2 text-left font-medium">Subject</th>
                 <th className="px-4 py-2 text-left font-medium">{`Fee (${page.currency})`}</th>
+                <th className="px-2 py-2 text-center font-medium">Compulsory</th>
                 {page.classes.map((c) => (
                   <th key={c.id} className="px-2 py-2 text-center font-medium">
                     {c.level}
@@ -91,7 +120,7 @@ export function ServerPricing() {
             <tbody>
               {shownSubjects.length === 0 && (
                 <tr>
-                  <td colSpan={page.classes.length + 2} className="px-4 py-6 text-center text-muted-foreground">
+                  <td colSpan={page.classes.length + 3} className="px-4 py-6 text-center text-muted-foreground">
                     {page.subjects.length ? "No subject matches your search." : "No subjects yet. Add them on the Subjects page."}
                   </td>
                 </tr>
@@ -114,6 +143,9 @@ export function ServerPricing() {
                         placeholder="Not offered"
                         onBlur={(e) => e.target.value && Number(e.target.value) !== (p ? major(p.fee_minor) : undefined) && void setFee(s.id, s.name, Number(e.target.value))}
                       />
+                    </td>
+                    <td className="px-2 py-2 text-center">
+                      <Switch disabled={!editable || !p} checked={!!p?.compulsory} onCheckedChange={(on) => void setCompulsory(s.id, s.name, on)} aria-label={`${s.name} is compulsory`} />
                     </td>
                     {page.classes.map((c) => (
                       <td key={c.id} className="px-2 py-2 text-center">
@@ -138,7 +170,6 @@ export function ServerPricing() {
       </div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {page.bundles.map((b) => {
-          const saving = bundleSaving(page, b);
           return (
             <Card key={b.id} className={b.active ? "" : "opacity-60"}>
               <CardContent className="space-y-2">
@@ -156,7 +187,6 @@ export function ServerPricing() {
                 <div className="flex items-end justify-between border-t pt-2">
                   <span>
                     <span className="text-xl font-bold">{money(major(b.price_minor))}</span>
-                    {saving > 0 && <span className="ml-2 text-xs text-emerald-700 dark:text-emerald-400">{`saves ${money(major(saving))}`}</span>}
                   </span>
                   {editable && (
                     <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
@@ -184,9 +214,32 @@ export function ServerPricing() {
   );
 }
 
-function bundleSaving(page: VacationPricingPage, b: VacationBundleRow) {
-  const full = b.subject_ids.reduce((t, id) => t + (page.prices.find((p) => p.subject_id === id)?.fee_minor ?? 0), 0);
-  return full - b.price_minor;
+/** The fewest subjects a registration needs before it can be paid for (spec section 49.1.3). */
+export function RulesCard({ min, offered, compulsory, editable, pending, onSave }: { min: number; offered: number; compulsory: number; editable: boolean; pending: boolean; onSave: (n: number) => Promise<void> }) {
+  const [value, setValue] = useState(String(min));
+  const n = Number(value);
+  const valid = Number.isInteger(n) && n >= 1 && n <= 20 && (offered === 0 || n <= offered);
+  return (
+    <Card className="mb-4">
+      <CardHeader>
+        <CardTitle>Registration rules</CardTitle>
+        <CardDescription>
+          {compulsory > 0 ? `${compulsory} compulsory ${compulsory === 1 ? "subject is" : "subjects are"} added to every registration they're offered to. ` : "No subject is compulsory yet. "}
+          Students can't go on to payment with fewer subjects than the minimum, compulsory ones included.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-end gap-3">
+        <Field label="Fewest subjects a student takes" htmlFor="min-subjects" hint={offered > 0 ? `Up to ${Math.min(20, offered)}: ${offered} ${offered === 1 ? "subject has" : "subjects have"} a fee.` : undefined} error={value !== "" && !valid ? "Enter a whole number the subjects on offer can reach." : undefined}>
+          <Input id="min-subjects" type="number" min={1} max={20} className="w-28" disabled={!editable} value={value} onChange={(e) => setValue(e.target.value)} />
+        </Field>
+        {editable && (
+          <Button variant="outline" disabled={!valid || n === min || pending} onClick={() => void onSave(n)}>
+            Save minimum
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
 function BundleDialog({
@@ -201,30 +254,32 @@ function BundleDialog({
   page: VacationPricingPage;
   money: (n: number) => string;
   pending: boolean;
-  onSave: (body: { name: string; description: string; price_minor: number; class_ids: string[]; subject_ids: string[]; active: boolean; featured: boolean }, id?: string) => Promise<void>;
+  onSave: (body: { name: string; description: string; class_ids: string[]; subject_ids: string[]; active: boolean; featured: boolean }, id?: string) => Promise<void>;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState({ name: "", description: "", classIds: [] as string[], subjectIds: [] as string[], price: 0, active: true, featured: false });
+  const [draft, setDraft] = useState({ name: "", description: "", classIds: [] as string[], subjectIds: [] as string[], active: true, featured: false });
   const [loaded, setLoaded] = useState<string | null>(null);
   const key = value === "new" ? "new" : value?.id ?? null;
   if (key !== loaded) {
     setLoaded(key);
     setDraft(
       value && value !== "new"
-        ? { name: value.name, description: value.description, classIds: value.class_ids, subjectIds: value.subject_ids, price: major(value.price_minor), active: value.active, featured: value.featured }
-        : { name: "", description: "", classIds: [], subjectIds: [], price: 0, active: true, featured: false },
+        ? { name: value.name, description: value.description, classIds: value.class_ids, subjectIds: value.subject_ids, active: value.active, featured: value.featured }
+        : { name: "", description: "", classIds: [], subjectIds: [], active: true, featured: false },
     );
   }
-  const full = draft.subjectIds.reduce((t, id) => t + major(page.prices.find((p) => p.subject_id === id)?.fee_minor ?? 0), 0);
+  // The price is the sum of the subjects' fees (spec section 49.1.3), so only subjects with a fee can go in.
+  const feeOf = (id: string) => page.prices.find((p) => p.subject_id === id)?.fee_minor;
+  const full = draft.subjectIds.reduce((t, id) => t + major(feeOf(id) ?? 0), 0);
   const toggle = (k: "classIds" | "subjectIds", id: string, on: boolean) => setDraft({ ...draft, [k]: on ? [...draft[k], id] : draft[k].filter((x) => x !== id) });
-  const valid = draft.name.trim().length >= 3 && draft.subjectIds.length >= 2 && draft.price > 0;
+  const valid = draft.name.trim().length >= 3 && draft.subjectIds.length >= 2 && draft.subjectIds.every((id) => feeOf(id) !== undefined);
 
   return (
     <Dialog open={value !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{value === "new" ? "New bundle" : "Edit bundle"}</DialogTitle>
-          <DialogDescription>A set of subjects sold for one price.</DialogDescription>
+          <DialogDescription>A set of subjects chosen together. It costs what its subjects cost together.</DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[60vh] gap-3 overflow-y-auto pr-1">
           <Field label="Name" required>
@@ -243,19 +298,26 @@ function BundleDialog({
               ))}
             </div>
           </Field>
-          <Field label="Subjects (at least 2)" required hint={page.subjects.length > 0 ? "Tick the subjects in the bundle." : undefined}>
+          <Field label="Subjects (at least 2)" required hint={page.subjects.length > 0 ? "Tick the subjects in the bundle. A subject needs a fee first." : undefined}>
             {page.subjects.length < 2 && <NoneYet what="subjects" href="/school/subjects" page="Subjects" />}
             <div className="grid grid-cols-2 gap-1.5">
-              {page.subjects.map((s) => (
-                <label key={s.id} className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={draft.subjectIds.includes(s.id)} onCheckedChange={(on) => toggle("subjectIds", s.id, !!on)} /> <span data-no-translate>{s.name}</span>
-                </label>
-              ))}
+              {page.subjects.map((s) => {
+                const fee = feeOf(s.id);
+                const ticked = draft.subjectIds.includes(s.id);
+                return (
+                  <label key={s.id} className={cn("flex items-center gap-2 text-sm", fee === undefined && !ticked && "text-muted-foreground")}>
+                    <Checkbox checked={ticked} disabled={fee === undefined && !ticked} onCheckedChange={(on) => toggle("subjectIds", s.id, !!on)} /> <span data-no-translate>{s.name}</span>
+                    <span className="ml-auto text-xs text-muted-foreground tabular-nums">{fee === undefined ? "No fee yet" : money(major(fee))}</span>
+                  </label>
+                );
+              })}
             </div>
           </Field>
-          <Field label={`Bundle price (${page.currency})`} required hint={`Subjects bought separately: ${money(full)}${draft.price > 0 && draft.price < full ? ` — students save ${money(full - draft.price)}` : ""}`}>
-            <Input type="number" min={1} value={draft.price || ""} onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })} className="w-40" />
-          </Field>
+          <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+            <span className="text-muted-foreground">Bundle price: </span>
+            <span className="font-semibold">{money(full)}</span>
+            <span className="block text-xs text-muted-foreground">The sum of the subjects&apos; fees. It changes when one of their fees changes.</span>
+          </div>
           <label className="flex items-center justify-between text-sm">
             Show on the landing page
             <Switch checked={draft.active} onCheckedChange={(v) => setDraft({ ...draft, active: v })} />
@@ -278,7 +340,6 @@ function BundleDialog({
                     {
                       name: draft.name.trim(),
                       description: draft.description,
-                      price_minor: minor(draft.price),
                       class_ids: draft.classIds,
                       subject_ids: draft.subjectIds,
                       active: draft.active,
