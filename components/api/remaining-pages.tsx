@@ -58,6 +58,7 @@ import { useCurrentUser, useScope } from "@/lib/session";
 import { fmtAgo, fmtDateTime, fmtDuration } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 import type { ReportPeriod } from "@/lib/api/recordings";
+import { InlineLoading } from "@/components/common/loading";
 
 const nameOf = (s: { first_name: string; middle_name?: string | null; last_name: string }) => [s.first_name, s.middle_name, s.last_name].filter(Boolean).join(" ");
 const refused = (e: unknown, fallback: string) => {
@@ -389,7 +390,7 @@ export function ServerTeacherClassesPage() {
 function CoursePerformance({ courseId, studentId, title }: { courseId: string; studentId: string; title: string }) {
   const { schoolId, sessionId } = useScope();
   const book = useApiGradebook(schoolId, sessionId, courseId);
-  if (!book.data || !schoolId || !sessionId) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!book.data || !schoolId || !sessionId) return <InlineLoading />;
   const assessments = book.data.assessments.map((a) => gradeAssessment(schoolId, sessionId, courseId, a));
   const submissions = book.data.scores.map(gradeSubmission);
   return (

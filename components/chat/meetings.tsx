@@ -18,6 +18,7 @@ import { useStore } from "@/lib/store";
 import type { ChatMeeting, ID, MeetingHours, User } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
+import { InlineLoading } from "@/components/common/loading";
 
 export const PHASE: Record<MeetingPhase, { label: string; tone: string }> = {
   waiting: { label: "Waiting for an answer", tone: "bg-amber-500/15 text-amber-800 dark:text-amber-300" },
@@ -208,7 +209,7 @@ export function MeetingDialog({ conversationId, schoolId, me, other, meeting, on
             With {other.name}. {hours ? "Pick one of their free times." : "They accept the time, or suggest another."}
           </DialogDescription>
         </DialogHeader>
-        {!ready && <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>}
+        {!ready && <InlineLoading />}
         <div className={cn("space-y-4", !ready && "hidden")}>
           {!meeting && (
             <Field label="What is it about?" required htmlFor="meeting-title" error={tried ? (titleProblem ?? undefined) : undefined}>
@@ -300,7 +301,7 @@ export function MeetingHoursDialog({ me, schoolId, onClose }: { me: User; school
           <DialogHeader>
             <DialogTitle>Meeting hours</DialogTitle>
           </DialogHeader>
-          <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
+          <InlineLoading />
         </DialogContent>
       </Dialog>
     );

@@ -5757,5 +5757,6 @@
   "Sign in first.": "Connectez-vous d'abord.",
   "Check what you entered and try again.": "Vérifiez ce que vous avez saisi et réessayez.",
   "The payment could not be started. Try again in a moment, or choose another way to pay.": "Le paiement n'a pas pu démarrer. Réessayez dans un instant, ou choisissez un autre moyen de paiement.",
-  "The payment partner did not accept the refund. Try again, or refund by hand and record it.": "Le partenaire de paiement n'a pas accepté le remboursement. Réessayez, ou remboursez à la main et enregistrez-le."
+  "The payment partner did not accept the refund. Try again, or refund by hand and record it.": "Le partenaire de paiement n'a pas accepté le remboursement. Réessayez, ou remboursez à la main et enregistrez-le.",
+  "This is taking longer than usual. Check your connection; the page fills in as soon as it can.": "Cela prend plus de temps que d'habitude. Vérifiez votre connexion ; la page se remplira dès que possible."
 }

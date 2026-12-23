@@ -278,3 +278,33 @@
     background: #fff;
   }
 }
+
+/* Loading (components/common/loading.tsx): a flat bar that slides across, and a fade-in that waits a moment
+   so quick loads never flash anything. Slower for people who ask for less motion. */
+@keyframes katon-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}
+@keyframes katon-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@utility animate-indeterminate {
+  animation: katon-indeterminate 1.1s ease-in-out infinite;
+}
+@utility animate-appear-late {
+  animation: katon-appear 0.2s ease-out 0.15s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-indeterminate {
+    animation-duration: 2.6s;
+  }
+}

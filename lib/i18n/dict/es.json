@@ -5757,5 +5757,6 @@
   "Sign in first.": "Inicia sesión primero.",
   "Check what you entered and try again.": "Revisa lo que escribiste e inténtalo de nuevo.",
   "The payment could not be started. Try again in a moment, or choose another way to pay.": "No se pudo iniciar el pago. Inténtalo de nuevo en un momento o elige otra forma de pago.",
-  "The payment partner did not accept the refund. Try again, or refund by hand and record it.": "El socio de pago no aceptó el reembolso. Inténtalo de nuevo, o reembolsa a mano y regístralo."
+  "The payment partner did not accept the refund. Try again, or refund by hand and record it.": "El socio de pago no aceptó el reembolso. Inténtalo de nuevo, o reembolsa a mano y regístralo.",
+  "This is taking longer than usual. Check your connection; the page fills in as soon as it can.": "Está tardando más de lo habitual. Comprueba tu conexión; la página se completará en cuanto pueda."
 }

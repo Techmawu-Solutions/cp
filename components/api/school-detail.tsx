@@ -41,6 +41,7 @@ import { usesApi } from "@/lib/api/mode";
 import { useStore } from "@/lib/store";
 import { addAdministrator, saveSchoolProfile, setAiTutor, setParentAccess, setProgression, setSchoolStatus, useApiCountries, useApiSchool, useApiSchoolActivity, type SchoolRow } from "@/lib/api/schools";
 import type { ProgressionModel, School } from "@/lib/types";
+import { InlineLoading } from "@/components/common/loading";
 
 /** A country administrator can't move a school to another country. */
 const COUNTRY_LOCKED: ReadonlySet<string> = new Set(["countryId"]);
@@ -287,7 +288,7 @@ function Detail({ school }: { school: SchoolRow }) {
 
         <TabsContent value="activity">
           <Card>
-            <CardContent>{activity.isPending ? <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p> : activity.error ? <p className="py-6 text-center text-sm text-muted-foreground">{message(activity.error)}</p> : <RecentActivity logs={activity.data ?? []} limit={50} />}</CardContent>
+            <CardContent>{activity.isPending ? <InlineLoading /> : activity.error ? <p className="py-6 text-center text-sm text-muted-foreground">{message(activity.error)}</p> : <RecentActivity logs={activity.data ?? []} limit={50} />}</CardContent>
           </Card>
         </TabsContent>
       </Tabs>
