@@ -8,7 +8,7 @@ export function NoBatch() {
     <EmptyState
       icon={CalendarRange}
       title="No batch yet"
-      description="Fees, bundles and registrations belong to a batch. Add the first batch, then they fill in here."
+      description="Prices, registrations, teachers and incentives all belong to a batch. Add the first batch, then this page fills in."
       action={<LinkButton href="/school/vacation/batches">Batches</LinkButton>}
     />
   );

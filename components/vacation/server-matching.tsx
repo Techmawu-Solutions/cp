@@ -14,6 +14,7 @@ import { AppSelect } from "@/components/common/app-select";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { LinkButton } from "@/components/common/link-button";
 import { PageLoading } from "@/components/api/load-state";
+import { NoBatch } from "@/components/vacation/no-batch";
 import { PublicTeachersSwitch } from "@/components/vacation/public-teachers-switch";
 import { useSessionEditable } from "@/components/academic/session-banner";
 import { ApiError } from "@/lib/api/client";
@@ -30,6 +31,7 @@ export function ServerMatching() {
   const page = query.data;
   const ranking = useMemo(() => new Map((page?.ranking ?? []).map((row) => [row.subject_id, row.teachers])), [page]);
 
+  if (schoolId && !sessionId) return <NoBatch />;
   if (!page) return <PageLoading state={loadState(true, query)} />;
 
   return (

@@ -18,6 +18,7 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { ExportButton } from "@/components/tables/export-button";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
 import { PageLoading } from "@/components/api/load-state";
+import { NoBatch } from "@/components/vacation/no-batch";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { API_MODE } from "@/lib/api/mode";
 import { useServerTeacherPay } from "@/lib/api/vacation-teacher-pay";
@@ -53,6 +54,7 @@ type Actions = {
 function ServerTeacherPay() {
   const { schoolId, sessionId } = useScope();
   const { query, setDefaultRate, setTeacherRate, pay, remove } = useServerTeacherPay(schoolId, sessionId);
+  if (schoolId && !sessionId) return <NoBatch />;
   if (!query.data) return <PageLoading state={loadState(true, query)} />;
   return (
     <PayBoard

@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { StatusBadge } from "@/components/common/status-badge";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
 import { PageLoading } from "@/components/api/load-state";
+import { NoBatch } from "@/components/vacation/no-batch";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { API_MODE } from "@/lib/api/mode";
 import { useServerIncentives } from "@/lib/api/vacation-incentives";
@@ -36,6 +37,7 @@ function ServerIncentives() {
   const [quantity, setQuantity] = useState("2");
   const [unit, setUnit] = useState("GB");
   const [refs, setRefs] = useState<Record<string, string>>({});
+  if (schoolId && !sessionId) return <NoBatch />;
   if (!query.data) return <PageLoading state={loadState(true, query)} />;
   return (
     <IncentiveBoard

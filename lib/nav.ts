@@ -39,6 +39,8 @@ import {
   Target,
   Compass,
   FolderOpen,
+  Globe,
+  Receipt,
 } from "lucide-react";
 import type { Portal } from "@/lib/session";
 
@@ -60,6 +62,8 @@ export interface NavItem {
   countryOnly?: boolean;
   /** Hidden in the Vacation Classes workspace, which has batches instead of school years. */
   schoolOnly?: boolean;
+  /** Active on its own page only, not on the pages below it (a dashboard whose address starts the others'). */
+  exact?: boolean;
   children?: NavItem[];
 }
 
@@ -203,35 +207,32 @@ export const NAV: Record<Portal, NavItem[]> = {
     },
     { label: "Vacation Classes", href: "/super-admin/vacation", icon: Sun, perm: ["schools.view"] },
   ],
+  // Vacation Classes are a module of their own, not a school (spec section 49.1.6): the coordinator's
+  // menu is about batches, registrations and teaching, and has no school-year or school-profile pages.
   vacation: [
-    { label: "Dashboard", href: "/school/dashboard", icon: LayoutDashboard },
+    { label: "Dashboard", href: "/school/vacation", icon: LayoutDashboard, perm: ["vacation.view"], exact: true },
+    { label: "Registrations & Payments", href: "/school/vacation/registrations", icon: Receipt, perm: ["vacation.view"] },
     {
-      label: "Vacation Classes",
-      href: "/school/vacation",
-      icon: Sun,
+      label: "Batches & Pricing",
+      href: "/school/vacation/batches",
+      icon: CalendarRange,
       perm: ["vacation.view"],
       children: [
-        { label: "Overview", href: "/school/vacation" },
         { label: "Batches", href: "/school/vacation/batches" },
         { label: "Bundles & Pricing", href: "/school/vacation/pricing" },
-        { label: "Registrations & Payments", href: "/school/vacation/registrations" },
         { label: "Incentives", href: "/school/vacation/incentives" },
-        { label: "Teacher Matching", href: "/school/vacation/matching", perm: ["vacation.teachers"] },
-        { label: "Teacher Pay", href: "/school/vacation/teacher-pay", perm: ["vacation.pay"] },
-        { label: "Guardian Alerts", href: "/school/vacation/alerts" },
-        { label: "Landing Page", href: "/vacation" },
       ],
     },
     {
-      label: "Academic",
-      href: "/school/academic-sessions",
+      label: "Classes & Subjects",
+      href: "/school/classes",
       icon: GraduationCap,
-      perm: ["academic_sessions.view", "programmes.view", "classes.view", "subjects.view", "report_cards.manage", "certificates.issue"],
+      perm: ["programmes.view", "classes.view", "subjects.view", "subjects.assign", "report_cards.manage", "certificates.issue"],
       children: [
-        { label: "Batches", href: "/school/vacation/batches", perm: ["vacation.view"] },
-        { label: "Programmes", href: "/school/programmes", perm: ["programmes.view"] },
         { label: "Classes", href: "/school/classes", perm: ["classes.view"] },
         { label: "Subjects", href: "/school/subjects", perm: ["subjects.view"] },
+        { label: "Programmes", href: "/school/programmes", perm: ["programmes.view"] },
+        { label: "Enrolments", href: "/school/enrolments", perm: ["subjects.assign"] },
         ...(API_MODE
           ? [
               { label: "Report Cards", href: "/school/report-cards", perm: ["report_cards.manage"] },
@@ -248,19 +249,22 @@ export const NAV: Record<Portal, NavItem[]> = {
       children: [
         { label: "All Students", href: "/school/students" },
         { label: "Import Students", href: "/school/students/import", perm: ["students.import"] },
-        { label: "Enrolments", href: "/school/enrolments", perm: ["subjects.assign"] },
       ],
     },
     {
       label: "Teachers",
       href: "/school/teachers",
       icon: UserCog,
-      perm: ["teachers.view"],
+      perm: ["teachers.view", "vacation.teachers", "vacation.pay"],
       children: [
-        { label: "All Teachers", href: "/school/teachers" },
+        { label: "All Teachers", href: "/school/teachers", perm: ["teachers.view"] },
+        { label: "Teacher Matching", href: "/school/vacation/matching", perm: ["vacation.teachers"] },
+        { label: "Teacher Pay", href: "/school/vacation/teacher-pay", perm: ["vacation.pay"] },
         { label: "Import Teachers", href: "/school/teachers/import", perm: ["teachers.create"] },
       ],
     },
+    { label: "Guardian Alerts", href: "/school/vacation/alerts", icon: Bell, perm: ["vacation.view"] },
+    { label: "Public Page", href: "/vacation", icon: Globe },
     { label: "Courses", href: "/school/courses", icon: BookOpen, perm: ["courses.view"] },
     { label: "Class Materials", href: "/school/class-materials", icon: FolderOpen, perm: ["class_materials.manage", "classes.view"] },
     { label: "Learning Outcomes", href: "/school/learning-outcomes", icon: Target, perm: ["courses.view"] },
@@ -459,6 +463,11 @@ export const FIXED_ORDER: ReadonlySet<Portal> = new Set<Portal>(["super-admin"])
  */
 const byLabel = (a: NavItem, b: NavItem, labelOf: (label: string) => string) =>
   a.label === "Dashboard" ? -1 : b.label === "Dashboard" ? 1 : labelOf(a.label).localeCompare(labelOf(b.label), undefined, { sensitivity: "base" });
+
+/** Whether a menu item is the page being viewed (see `exact`). */
+export function itemActive(item: NavItem, pathname: string, search: string) {
+  return item.exact ? pathname === item.href : isActive(pathname, search, item.href);
+}
 
 /** Whether a link covers the page being viewed: the page itself, or one below it. */
 export function isActive(pathname: string, search: string, href: string) {

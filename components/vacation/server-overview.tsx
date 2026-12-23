@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ActivityChart, ChartLegend, CHART_COLORS, DonutChart, UsageChart } from "@/components/dashboard/charts";
 import { PageLoading } from "@/components/api/load-state";
+import { NoBatch } from "@/components/vacation/no-batch";
 import { useServerVacationOverview } from "@/lib/api/vacation-overview";
 import { PAYMENT_LABEL, fmtMoney } from "@/lib/vacation";
 import { useScope } from "@/lib/session";
@@ -21,6 +22,7 @@ export function ServerOverview() {
   const { schoolId, sessionId } = useScope();
   const query = useServerVacationOverview(schoolId, sessionId);
   const page = query.data;
+  if (schoolId && !sessionId) return <NoBatch />;
   if (!page) return <PageLoading state={loadState(true, query)} />;
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
   const byDay = page.revenue_by_day.map((d) => ({ label: d.label, value: d.amount_minor / 100 }));
@@ -31,7 +33,7 @@ export function ServerOverview() {
     <>
       <PageHeader
         title="Vacation Classes"
-        description={`${page.session_name} · registrations, payments and teaching.`}
+        description="Registrations, payments and teaching, for students from any school or none."
         actions={
           <LinkButton href="/vacation" variant="outline" target="_blank">
             <ExternalLink /> View landing page

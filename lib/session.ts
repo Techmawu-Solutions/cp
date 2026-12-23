@@ -14,7 +14,7 @@ export type Portal = "super-admin" | "school" | "vacation" | "teacher" | "studen
 export const PORTAL_HOME: Record<Portal, string> = {
   "super-admin": "/super-admin/dashboard",
   school: "/school/dashboard",
-  vacation: "/school/dashboard",
+  vacation: "/school/vacation",
   teacher: "/teacher/dashboard",
   student: "/student/dashboard",
   parent: "/parent/dashboard",

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { ChevronRight } from "lucide-react";
-import { activeLink, filterNav, FIXED_ORDER, isActive, NAV, PORTAL_LABEL, type NavItem } from "@/lib/nav";
+import { activeLink, filterNav, FIXED_ORDER, isActive, itemActive, NAV, PORTAL_LABEL, type NavItem } from "@/lib/nav";
 import { languageVersion, subscribeLanguage, translateDocument } from "@/lib/i18n/dom-translator";
 import { useCurrentUser, useTenant, type Portal } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -82,7 +82,7 @@ function LiveCount({ count }: { count: number }) {
 
 function RailEntry({ item, pathname, search, liveCount }: { item: NavItem; pathname: string; search: string; liveCount: number }) {
   const router = useRouter();
-  const active = isActive(pathname, search, item.href) || !!item.children?.some((c) => isActive(pathname, search, c.href));
+  const active = itemActive(item, pathname, search) || !!item.children?.some((c) => isActive(pathname, search, c.href));
   const Icon = item.icon;
   const live = item.live && liveCount > 0;
   const label = live ? `${item.label} (${liveCount} live now)` : item.label;
@@ -123,7 +123,7 @@ function RailEntry({ item, pathname, search, liveCount }: { item: NavItem; pathn
 function NavEntry({ item, pathname, search, onNavigate, liveCount }: { item: NavItem; pathname: string; search: string; onNavigate?: () => void; liveCount: number }) {
   const current = item.children && activeLink(item.children, pathname, search);
   const childActive = !!current;
-  const selfActive = isActive(pathname, search, item.href);
+  const selfActive = itemActive(item, pathname, search);
   const [open, setOpen] = useState(childActive || selfActive);
   const Icon = item.icon;
   const base = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors";

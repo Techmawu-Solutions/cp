@@ -4,7 +4,7 @@ import { useLiveAutoEnd } from "@/lib/live";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Eye, LogOut, Menu, PanelLeftClose, PanelLeftOpen, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Eye, LogOut, Menu, PanelLeftClose, PanelLeftOpen, ShieldAlert, Sun } from "lucide-react";
 import { MessageBell } from "@/components/layout/message-bell";
 import { ApiMessageIcon } from "@/components/api/message-icon";
 import { useUi } from "@/lib/ui-store";
@@ -129,7 +129,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {canEnterSchool && school && (
+        {/* Vacation Classes are the Super Administrator's own module, not a school they step into: no bar (the top bar has the way back). */}
+        {canEnterSchool && school && school.kind !== "vacation" && (
           <div className="flex flex-wrap items-center gap-2 bg-amber-500/15 px-4 py-2 text-sm text-amber-900 dark:text-amber-200 print:hidden">
             <Eye className="size-4" />
             <span>
@@ -157,11 +158,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
           {school && navPortal !== "super-admin" && (
             <Link href={PORTAL_HOME[navPortal]} className="flex min-w-0 items-center gap-2.5 rounded-lg px-1 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-              <SchoolLogo name={school.name} color={school.logoColor} src={school.logoUrl} size="sm" />
+              {school.kind === "vacation" ? (
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <Sun className="size-4" />
+                </span>
+              ) : (
+                <SchoolLogo name={school.name} color={school.logoColor} src={school.logoUrl} size="sm" />
+              )}
               <span className="line-clamp-2 min-w-0 text-sm leading-tight font-semibold sm:truncate sm:text-base" title={school.name}>
                 {school.kind === "vacation" ? vacationLabel(school) : school.name}
               </span>
             </Link>
+          )}
+          {canEnterSchool && school?.kind === "vacation" && (
+            <Button
+              size="xs"
+              variant="outline"
+              className="shrink-0"
+              title="Back to Vacation Classes in every country"
+              onClick={() => {
+                router.push("/super-admin/vacation");
+                setActingSchool(null);
+              }}
+            >
+              <ArrowLeft /> <span className="max-sm:hidden">All countries</span>
+            </Button>
           )}
           {navPortal === "super-admin" && me.countryScope && (
             // Country administrators work in one country (spec section 9.2); the top bar says which.

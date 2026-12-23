@@ -29,7 +29,8 @@ import type { Country, School } from "@/lib/types";
 /**
  * Platform view of Vacation Classes (spec section 49.1). It runs per country
  * (section 49.1.0): the Super Admin turns it on where the platform sells it,
- * and each such country has its own vacation workspace.
+ * and each such country has its own Vacation Classes, run by its coordinators
+ * (on a workspace of its own behind the scenes, never a school).
  */
 export default function SuperAdminVacationPage() {
   return (
@@ -61,7 +62,7 @@ function DemoVacation() {
       const created = !workspaceOf(country.id);
       setVacationCountry(country.id, true);
       setShown(country.id);
-      toast.success(`Vacation Classes is on in ${country.name}`, { description: created ? "Its workspace is ready. Open it to add a coordinator, then set up the first batch." : "It's back on the public page and taking registrations." });
+      toast.success(`Vacation Classes is on in ${country.name}`, { description: created ? "It's set up. Add its coordinator under Coordinators; they set up the first batch." : "It's back on the public page and taking registrations." });
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -72,7 +73,7 @@ function DemoVacation() {
     <>
       <PageHeader
         title="Vacation Classes"
-        description="Paid vacation programme open to students from any school, or none. It runs per country, each with its own workspace, batches and prices."
+        description="Paid vacation programme open to students from any school, or none. It runs per country, each with its own coordinators, batches and prices."
       />
       <Card>
         <CardHeader>
@@ -106,7 +107,7 @@ function DemoVacation() {
       </Card>
 
       {!school ? (
-        <EmptyState icon={Sun} title="No vacation workspace yet" description="Turn Vacation Classes on in a country to create its workspace." className="mt-6" />
+        <EmptyState icon={Sun} title="Not running in any country yet" description="Turn Vacation Classes on in a country to set it up there." className="mt-6" />
       ) : (
         <Workspace school={school} running={on.includes(shown)} enter={enter} onLanding={() => pickLanding(shown)} />
       )}
@@ -115,7 +116,7 @@ function DemoVacation() {
         open={!!turningOff}
         onOpenChange={(o) => !o && setTurningOff(null)}
         title={`Turn off Vacation Classes in ${turningOff?.name ?? ""}?`}
-        description="It leaves the public page and stops taking registrations. Students who already paid keep their classes until the batch ends. The workspace and its records stay, and you can turn it back on at any time."
+        description="It leaves the public page and stops taking registrations. Students who already paid keep their classes until the batch ends. Its batches, registrations and payments stay, and you can turn it back on at any time."
         confirmLabel="Turn off"
         destructive
         onConfirm={() => {
@@ -145,8 +146,11 @@ function Workspace({ school, running, enter, onLanding }: { school: School; runn
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
         <Button onClick={() => enter(school, "/school/vacation")}>
-          <LogIn /> Open workspace
+          <LogIn /> Manage Vacation Classes
         </Button>
+        <LinkButton href="/super-admin/users?role=vacation_coordinator" variant="outline">
+          <Users /> Coordinators
+        </LinkButton>
         {running && (
           <LinkButton href="/vacation" variant="outline" target="_blank" onClick={onLanding}>
             <ExternalLink /> This country&apos;s public page
@@ -162,7 +166,7 @@ function Workspace({ school, running, enter, onLanding }: { school: School; runn
       <Card className="mt-4">
         <CardHeader>
           <CardTitle>Batches</CardTitle>
-          <CardDescription>Set up new batches from the workspace&apos;s Batches page.</CardDescription>
+          <CardDescription>The coordinator sets up new batches on the Batches page.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2">
           {sessions.length === 0 && <p className="text-sm text-muted-foreground">No batches yet.</p>}
@@ -246,21 +250,21 @@ function ServerVacationReady({
     void onSet(row.country.id, true)
       .then(() => {
         setShown(row.country.id);
-        toast.success(`Vacation Classes is on in ${row.country.name}`, { description: created ? "Its workspace is ready. Open it to add a coordinator, then set up the first batch." : "It's back on the public page and taking registrations." });
+        toast.success(`Vacation Classes is on in ${row.country.name}`, { description: created ? "It's set up. Add its coordinator under Coordinators; they set up the first batch." : "It's back on the public page and taking registrations." });
       })
       .catch(fail);
   };
 
   const enter = (schoolId: string) => {
     useStore.getState().setActingSchool(schoolId);
-    router.push("/school/dashboard");
+    router.push("/school/vacation");
   };
 
   return (
     <>
       <PageHeader
         title="Vacation Classes"
-        description="Paid vacation programme open to students from any school, or none. It runs per country, each with its own workspace, batches and prices."
+        description="Paid vacation programme open to students from any school, or none. It runs per country, each with its own coordinators, batches and prices."
       />
       <Card>
         <CardHeader>
@@ -292,7 +296,7 @@ function ServerVacationReady({
       </Card>
 
       {!current?.workspace ? (
-        <EmptyState icon={Sun} title="No vacation workspace yet" description="Turn Vacation Classes on in a country to create its workspace." className="mt-6" />
+        <EmptyState icon={Sun} title="Not running in any country yet" description="Turn Vacation Classes on in a country to set it up there." className="mt-6" />
       ) : (
         <ServerWorkspace row={current} enter={enter} />
       )}
@@ -301,7 +305,7 @@ function ServerVacationReady({
         open={!!turningOff}
         onOpenChange={(o) => !o && setTurningOff(null)}
         title={`Turn off Vacation Classes in ${turningOff?.country.name ?? ""}?`}
-        description="It leaves the public page and stops taking registrations. Students who already paid keep their classes until the batch ends. The workspace and its records stay, and you can turn it back on at any time."
+        description="It leaves the public page and stops taking registrations. Students who already paid keep their classes until the batch ends. Its batches, registrations and payments stay, and you can turn it back on at any time."
         confirmLabel="Turn off"
         destructive
         onConfirm={() => {
@@ -329,8 +333,11 @@ function ServerWorkspace({ row, enter }: { row: VacationCountryRow; enter: (scho
       {usesApi("school") && (
         <div className="mb-4 flex flex-wrap gap-2">
           <Button onClick={() => enter(w.id)}>
-            <LogIn /> Open workspace
+            <LogIn /> Manage Vacation Classes
           </Button>
+          <LinkButton href="/super-admin/users?role=vacation_coordinator" variant="outline">
+            <Users /> Coordinators
+          </LinkButton>
         </div>
       )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -342,7 +349,7 @@ function ServerWorkspace({ row, enter }: { row: VacationCountryRow; enter: (scho
       <Card className="mt-4">
         <CardHeader>
           <CardTitle>Batches</CardTitle>
-          <CardDescription>Set up new batches from the workspace&apos;s Batches page.</CardDescription>
+          <CardDescription>The coordinator sets up new batches on the Batches page.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2">
           {w.sessions.length === 0 && <p className="text-sm text-muted-foreground">No batches yet.</p>}

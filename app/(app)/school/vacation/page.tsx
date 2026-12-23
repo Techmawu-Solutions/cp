@@ -57,7 +57,7 @@ function Overview() {
     <>
       <PageHeader
         title="Vacation Classes"
-        description={"Registrations, payments and teaching."}
+        description="Registrations, payments and teaching, for students from any school or none."
         actions={
           <LinkButton href="/vacation" variant="outline" target="_blank">
             <ExternalLink /> View landing page

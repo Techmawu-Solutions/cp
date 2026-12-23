@@ -2,7 +2,8 @@
 
 import { ServerSchoolDashboard } from "@/components/dashboard/server-dashboards";
 import { usesApi } from "@/lib/api/mode";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BookMarked, Layers, Rocket, UserCheck, Users, UserSquare2, Video, Megaphone } from "lucide-react";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +17,7 @@ import { LinkButton } from "@/components/common/link-button";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
-import { useCurrentUser } from "@/lib/session";
+import { useCurrentUser, useTenant } from "@/lib/session";
 import { dailySeries } from "@/lib/analytics";
 import { useNow } from "@/lib/use-now";
 import { avg, fmtNumber, fmtTime, fmtAgo, greeting } from "@/lib/helpers";
@@ -24,6 +25,14 @@ import { RichText } from "@/components/common/rich-text";
 
 /** School Administrator dashboard (spec section 14). */
 export default function SchoolDashboardPage() {
+  const { school } = useTenant();
+  const router = useRouter();
+  // Vacation Classes aren't a school: their dashboard is the Vacation Classes one (spec section 49.1.6).
+  const vacation = school?.kind === "vacation";
+  useEffect(() => {
+    if (vacation) router.replace("/school/vacation");
+  }, [vacation, router]);
+  if (vacation) return null;
   return usesApi("school") ? <ServerSchoolDashboard /> : <SchoolDashboard />;
 }
 

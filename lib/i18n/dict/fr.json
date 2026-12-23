@@ -5711,5 +5711,18 @@
   "No subject matches your search.": "Aucune matière ne correspond à votre recherche.",
   "No subjects yet. Add them on the Subjects page.": "Pas encore de matières. Ajoutez-les sur la page Matières.",
   "No batch yet": "Pas encore de session",
-  "Fees, bundles and registrations belong to a batch. Add the first batch, then they fill in here.": "Les frais, forfaits et inscriptions appartiennent à une session. Ajoutez la première session, puis ils s'affichent ici."
+  "Prices, registrations, teachers and incentives all belong to a batch. Add the first batch, then this page fills in.": "Les prix, les inscriptions, les enseignants et les avantages appartiennent tous à une session. Ajoutez la première session, puis cette page se remplit.",
+  "Back to Vacation Classes in every country": "Retour aux cours de vacances de tous les pays",
+  "Batches & Pricing": "Sessions et tarifs",
+  "Classes & Subjects": "Classes et matières",
+  "Coordinators": "Coordinateurs",
+  "It leaves the public page and stops taking registrations. Students who already paid keep their classes until the batch ends. Its batches, registrations and payments stay, and you can turn it back on at any time.": "Ils quittent la page publique et n'acceptent plus d'inscriptions. Les élèves qui ont déjà payé gardent leurs cours jusqu'à la fin de la session. Les sessions, inscriptions et paiements sont conservés, et vous pouvez les réactiver à tout moment.",
+  "Manage Vacation Classes": "Gérer les cours de vacances",
+  "Not running in any country yet": "Actifs dans aucun pays pour l'instant",
+  "Paid vacation programme open to students from any school, or none. It runs per country, each with its own coordinators, batches and prices.": "Programme de vacances payant, ouvert aux élèves de toute école, ou d'aucune. Il fonctionne par pays, chacun avec ses coordinateurs, ses sessions et ses prix.",
+  "Public Page": "Page publique",
+  "Registrations, payments and teaching, for students from any school or none.": "Inscriptions, paiements et enseignement, pour les élèves de toute école ou d'aucune.",
+  "The coordinator sets up new batches on the Batches page.": "Le coordinateur crée les nouvelles sessions sur la page Sessions.",
+  "Turn Vacation Classes on in a country to set it up there.": "Activez les cours de vacances dans un pays pour les y mettre en place.",
+  "It's set up. Add its coordinator under Coordinators; they set up the first batch.": "C'est prêt. Ajoutez son coordinateur sous Coordinateurs ; il crée la première session."
 }

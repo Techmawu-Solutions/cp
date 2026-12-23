@@ -3285,7 +3285,7 @@ Vacation Classes run **only in the countries where the platform administrator tu
 - **New students pick their current school** from that country's schools only, and the coordinator links teachers from that country's schools only (section 49.1.5).
 - **Turning it off** takes the country off the public page and stops new registrations (they are refused even from an open form). Batches already paid for run to the end, students keep their classes, and **nothing is deleted**: the workspace stays for the Super Admin and its coordinators, with a notice that it is off. Turning it on again brings it back as it was.
 - The workspace switcher and the top bar name a vacation workspace with its country: "Vacation Classes · Ghana".
-- The Super Administrator can open a country's vacation workspace and work in it, with the same **Exit school** bar as a school. **Exit school** returns to the Vacation Classes page, not to a school profile. Country administrators don't open the workspace. Day-to-day running — batches, prices, registrations, matching and incentives — is the Vacation Classes coordinator's. A school administrator can register that school's students.
+- **Vacation Classes are a module of their own, not a school** (decided 23 December 2026). They are run by the country's **coordinators**, whoever the applicants are: students from any school, or from none, register and are managed in the same place. The Super Administrator manages them from Platform Administration: **Manage Vacation Classes** opens the country's Vacation Classes with the coordinators' menu and no "You are viewing … as Super Administrator" bar, which is only for stepping into a school. The top bar names it ("Vacation Classes · Ghana", with the Vacation Classes sign rather than a school logo) and has **All countries** to go back. **Coordinators** on the same page lists and adds the coordinators. Country administrators don't open it. Day-to-day running (batches, prices, registrations, matching and incentives) is the coordinators'. A school administrator can register that school's students. Behind the scenes each country's Vacation Classes still keep their records apart in a workspace of their own (section 49.1.1), so courses, live classes and assessments work as they do in a school.
 
 The prototype runs it in Ghana only at first; Mozambique can be turned on from the page. On the working version the Super Administrator's Vacation Classes page reads and saves this switch on the server: turning a country on for the first time creates its workspace and current academic year there, and turning it off keeps every record.
 
@@ -3303,7 +3303,7 @@ Students and teachers who also belong to a school get a **workspace switcher** i
 
 The switcher appears **only for someone who is currently in both**: a teacher with an active teacher record, or a student with an active student record, in their school and in Vacation Classes. Everyone else has one workspace and sees no switcher at all. Records left behind by a closed batch don't count: teachers released at close-out and withdrawn students no longer get it.
 
-Vacation Classes coordinators work in a **Vacation Classes portal**, separate from a school's School Administration portal. After sign-in the sidebar is labelled Vacation Classes and lists the coordinator tools in section 49.1.6.
+Vacation Classes coordinators work in a **Vacation Classes portal**, separate from a school's School Administration portal. After sign-in the sidebar is labelled Vacation Classes and lists the coordinator tools in section 49.1.6. The workspace is how the records are kept apart; people never meet it as a school (section 49.1.0).
 
 ## 49.1.2 Landing page
 
@@ -3451,9 +3451,14 @@ Refund buttons appear only for someone whose role has the **refunds** permission
 
 ## 49.1.6 Vacation coordinator tools
 
-Vacation Classes coordinators work in a **Vacation Classes portal**, separate from a school's School Administration portal. After sign-in they see **Vacation Classes** in the sidebar, not School Administration. The Super Administrator still turns countries on from Platform Administration. Coordinators keep the academic tools a vacation workspace needs (classes, subjects, courses, live classes, grades, attendance, analytics), plus:
+Vacation Classes coordinators work in a **Vacation Classes portal**, separate from a school's School Administration portal. After sign-in they land on the Vacation Classes **Dashboard** (registrations, payments and teaching), and the sidebar has no school pages: no school dashboard, setup guide, school years or school profile. The Super Administrator still turns countries on from Platform Administration. The menu (A to Z after Dashboard) is:
 
-- Overview: registrations, paid vs pending, revenue, enrolments per subject
+- **Dashboard**: registrations, paid vs pending, revenue, payment methods, enrolments per subject, bundles sold, and subject classes still without a teacher
+- **Registrations & Payments**; **Batches & Pricing** (Batches, Bundles & Pricing, Incentives); **Classes & Subjects** (Classes, Subjects, Programmes, Enrolments, and on the working version Report Cards and Certificates); **Students**; **Teachers** (All Teachers, Teacher Matching, Teacher Pay, Import Teachers); **Guardian Alerts**; **Public Page**
+- the teaching tools (Courses, Class Materials, Learning Outcomes, Live Classes, Assessments, Grades, Attendance, Forums), Messages, Announcements, Calendar, Analytics, Audit Logs and Settings
+- Before the first batch, the Dashboard, Bundles & Pricing, Registrations & Payments, Incentives, Teacher Matching and Teacher Pay say **No batch yet** and link to Batches.
+
+The tools in detail:
 - Bundles & pricing (subject fees, bundles, active/inactive)
 - Registrations & payments (filter, export, mark cash payment, receipt)
 - **Incentives**, such as free internet data: the coordinator adds an incentive for the batch (name, amount and unit, for example 2 GB). Every paid student is listed as waiting. When the data or other gift is given, the coordinator marks it issued and may record a bundle reference. A granted refund cancels a waiting award. Students see their own incentives on **My Vacation Classes**.
@@ -5028,3 +5033,4 @@ The prototype and this specification are updated together; each change to the pr
 | 22 Dec 2026 | **One assignment, quiz or assessment for several classes**: **Subjects & classes** takes one or more of the teacher's classes; each gets its own copy, with its own submissions and marks. | 36, 36.1 |
 | 22 Dec 2026 | **Bundles & Pricing**: a search box over subject fees; the New bundle window explains where its subjects come from when there aren't enough; with no batch yet, Bundles & Pricing and Registrations & Payments link to Batches instead of loading for ever. | 49.1.3, 65.2.1 |
 | 23 Dec 2026 | **Class page picture and status**: the class picture is shown whole at 16:9 beside the class's figures (above them on a phone), not as a thin banner across the page. Status reads as plain text like the other figures, without a coloured badge. | 18 |
+| 23 Dec 2026 | **Vacation Classes as a module of their own**: coordinators land on a Vacation Classes Dashboard and their menu has no school pages (Registrations & Payments, Batches & Pricing, Classes & Subjects, Students, Teachers with matching and pay, Guardian Alerts, Public Page and the teaching tools). The Super Administrator manages a country's Vacation Classes from Platform Administration without the "viewing as" bar, goes back with **All countries**, and finds the coordinators under **Coordinators**. Pages that need a batch say **No batch yet** instead of loading. Records stay per country as before. | 49.1.0, 49.1.1, 49.1.6 |

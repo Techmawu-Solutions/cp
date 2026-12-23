@@ -5711,5 +5711,18 @@
   "No subject matches your search.": "Nenhuma disciplina corresponde à sua pesquisa.",
   "No subjects yet. Add them on the Subjects page.": "Ainda não há disciplinas. Adicione-as na página Disciplinas.",
   "No batch yet": "Ainda não há lote",
-  "Fees, bundles and registrations belong to a batch. Add the first batch, then they fill in here.": "As propinas, pacotes e inscrições pertencem a um lote. Adicione o primeiro lote e depois aparecem aqui."
+  "Prices, registrations, teachers and incentives all belong to a batch. Add the first batch, then this page fills in.": "Os preços, as inscrições, os professores e os incentivos pertencem todos a um lote. Adicione o primeiro lote e esta página fica preenchida.",
+  "Back to Vacation Classes in every country": "Voltar às aulas de férias de todos os países",
+  "Batches & Pricing": "Lotes e preços",
+  "Classes & Subjects": "Turmas e disciplinas",
+  "Coordinators": "Coordenadores",
+  "It leaves the public page and stops taking registrations. Students who already paid keep their classes until the batch ends. Its batches, registrations and payments stay, and you can turn it back on at any time.": "Deixa a página pública e deixa de aceitar inscrições. Os alunos que já pagaram mantêm as suas aulas até ao fim do lote. Os lotes, inscrições e pagamentos ficam guardados, e pode voltar a ligá-lo a qualquer momento.",
+  "Manage Vacation Classes": "Gerir as aulas de férias",
+  "Not running in any country yet": "Ainda não funciona em nenhum país",
+  "Paid vacation programme open to students from any school, or none. It runs per country, each with its own coordinators, batches and prices.": "Programa de férias pago, aberto a alunos de qualquer escola, ou de nenhuma. Funciona por país, cada um com os seus coordenadores, lotes e preços.",
+  "Public Page": "Página pública",
+  "Registrations, payments and teaching, for students from any school or none.": "Inscrições, pagamentos e ensino, para alunos de qualquer escola ou de nenhuma.",
+  "The coordinator sets up new batches on the Batches page.": "O coordenador cria os novos lotes na página Lotes.",
+  "Turn Vacation Classes on in a country to set it up there.": "Ligue as aulas de férias num país para as preparar lá.",
+  "It's set up. Add its coordinator under Coordinators; they set up the first batch.": "Está pronto. Adicione o coordenador em Coordenadores; ele cria o primeiro lote."
 }
