@@ -39,7 +39,8 @@ type NewStudent = {
   firstName: string;
   middleName: string;
   lastName: string;
-  gender: "M" | "F";
+  /** Empty until the student picks one: there is no default. */
+  gender: "M" | "F" | "";
   email: string;
   phone: string;
   dateOfBirth: string;
@@ -348,7 +349,7 @@ function AccountStep({
   const [err, setErr] = useState<string | null>(null);
   const [who, setWho] = useState<"new" | "existing" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [n, setN] = useState<NewStudent>({ firstName: "", middleName: "", lastName: "", gender: "F", email: "", phone: "", dateOfBirth: "", currentSchool: "", guardianName: "", guardianPhone: "", password: "" });
+  const [n, setN] = useState<NewStudent>({ firstName: "", middleName: "", lastName: "", gender: "", email: "", phone: "", dateOfBirth: "", currentSchool: "", guardianName: "", guardianPhone: "", password: "" });
   const schools = useVacationSchools(countryCode, n.currentSchoolType ?? null);
 
   if (me && !isStaff) {
@@ -412,6 +413,12 @@ function AccountStep({
             <Field label="Password" htmlFor="ex-pw">
               <Input id="ex-pw" type="password" value={password} onChange={(e) => (setPassword(e.target.value), setErr(null))} />
             </Field>
+            {/* A new tab, so this registration page is still here, as it was, after the reset. */}
+            <p className="-mt-1 text-right text-xs">
+              <a href="/forgot-password" target="_blank" rel="noopener" className="text-primary hover:underline">
+                Forgot password?
+              </a>
+            </p>
             {err && <p className="text-sm text-destructive">{err}</p>}
             <Button
               className="w-full bg-sky-600 text-white hover:bg-sky-500"
@@ -457,8 +464,9 @@ function AccountStep({
             <Field label="Phone" required>
               <Input type="tel" value={n.phone} onChange={(e) => set("phone", e.target.value)} placeholder="024 000 0000" />
             </Field>
-            <Field label="Gender">
-              <AppSelect value={n.gender} onChange={(g) => set("gender", g)} options={[{ value: "F", label: "Female" }, { value: "M", label: "Male" }]} />
+            <Field label="Gender" required>
+              {/* No default: the student says which. */}
+              <AppSelect value={n.gender || null} onChange={(g) => set("gender", g)} placeholder="Select gender" options={[{ value: "F", label: "Female" }, { value: "M", label: "Male" }]} />
             </Field>
             <Field label="Date of birth">
               <Input type="date" value={n.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} />
@@ -502,6 +510,8 @@ function AccountStep({
                 if (!n.firstName.trim() || !n.lastName.trim()) return setErr("Enter your name");
                 if (!/^\S+@\S+\.\S+$/.test(n.email)) return setErr("Enter a valid email");
                 if (!/^\+?[\d\s]{9,16}$/.test(n.phone)) return setErr("Enter a valid phone number");
+                if (!n.gender) return setErr("Select your gender");
+                const gender = n.gender;
                 if (!n.currentSchoolType || !["Primary", "JHS", "SHS"].includes(n.currentSchoolType)) return setErr("Select the level of your current school (Basic, JHS or SHS)");
                 if (!n.guardianName.trim() || !/^\+?[\d\s]{9,16}$/.test(n.guardianPhone)) return setErr("Enter your parent/guardian's name and phone");
                 if (n.password.length < 8) return setErr("Password must be at least 8 characters");
@@ -511,7 +521,7 @@ function AccountStep({
                     first_name: n.firstName.trim(),
                     middle_name: n.middleName.trim() || null,
                     last_name: n.lastName.trim(),
-                    gender: n.gender,
+                    gender,
                     date_of_birth: n.dateOfBirth || null,
                     email: n.email.trim(),
                     phone: n.phone.trim(),

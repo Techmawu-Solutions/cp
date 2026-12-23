@@ -228,6 +228,9 @@ function Register() {
   );
 }
 
+/** The new-student form: gender starts empty, so nobody is entered as Female by default. */
+type NewStudentForm = Omit<NewStudentInput, "gender"> & { gender: NewStudentInput["gender"] | "" };
+
 /** Existing users sign in and their details are picked up; new students create an account (spec section 49.1.4). */
 function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a: { existingUserId?: string; newStudent?: NewStudentInput }) => void; isStaff: boolean; schoolName: string; countryId?: string }) {
   const me = useCurrentUser();
@@ -236,7 +239,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [who, setWho] = useState<"new" | "existing" | null>(null);
-  const [n, setN] = useState<NewStudentInput>({ firstName: "", lastName: "", gender: "F", email: "", phone: "", dateOfBirth: "", currentSchool: "", currentSchoolType: undefined, guardianName: "", guardianPhone: "", password: "" });
+  const [n, setN] = useState<NewStudentForm>({ firstName: "", lastName: "", gender: "", email: "", phone: "", dateOfBirth: "", currentSchool: "", currentSchoolType: undefined, guardianName: "", guardianPhone: "", password: "" });
 
   if (me && !isStaff) {
     const home = homeProfile(db, me.user.id);
@@ -274,7 +277,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
       </Alert>
     );
 
-  const set = (k: keyof NewStudentInput, val: string) => (setN((x) => ({ ...x, [k]: val })), setErr(null));
+  const set = (k: keyof NewStudentForm, val: string) => (setN((x) => ({ ...x, [k]: val })), setErr(null));
   return (
     <div className="space-y-4">
       {/* Two clearly different paths: create a new account, or sign in so details are picked up. */}
@@ -314,6 +317,12 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
             <Field label="Password" htmlFor="ex-pw" hint="Your school username, platform username or email. Demo: every seeded account uses “password”, e.g. john.mensah@ridgeview.edu.gh">
               <Input id="ex-pw" type="password" value={password} onChange={(e) => (setPassword(e.target.value), setErr(null))} />
             </Field>
+            {/* A new tab, so this registration page is still here, as it was, after the reset. */}
+            <p className="-mt-1 text-right text-xs">
+              <a href="/forgot-password" target="_blank" rel="noopener" className="text-primary hover:underline">
+                Forgot password?
+              </a>
+            </p>
             {err && <p className="text-sm text-destructive">{err}</p>}
             <Button
               className="w-full bg-sky-600 text-white hover:bg-sky-500"
@@ -351,8 +360,9 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
             <Field label="Phone" required>
               <Input type="tel" value={n.phone} onChange={(e) => set("phone", e.target.value)} placeholder="024 000 0000" />
             </Field>
-            <Field label="Gender">
-              <AppSelect value={n.gender} onChange={(g) => set("gender", g)} options={[{ value: "F", label: "Female" }, { value: "M", label: "Male" }]} />
+            <Field label="Gender" required>
+              {/* No default: the student says which. */}
+              <AppSelect value={n.gender || null} onChange={(g) => set("gender", g)} placeholder="Select gender" options={[{ value: "F", label: "Female" }, { value: "M", label: "Male" }]} />
             </Field>
             <Field label="Date of birth">
               <Input type="date" value={n.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} />
@@ -388,10 +398,12 @@ function AccountStep({ onReady, isStaff, schoolName, countryId }: { onReady: (a:
                 if (!/^\S+@\S+\.\S+$/.test(n.email)) return setErr("Enter a valid email");
                 if (db.users.some((u) => u.email?.toLowerCase() === n.email.trim().toLowerCase())) return setErr("An account with this email already exists — choose “I already have an account”.");
                 if (!/^\+?[\d\s]{9,16}$/.test(n.phone)) return setErr("Enter a valid phone number");
+                if (!n.gender) return setErr("Select your gender");
+                const gender = n.gender;
                 if (!n.currentSchoolType) return setErr("Select the level of your current school (Basic, JHS or SHS)");
                 if (!n.guardianName.trim() || !/^\+?[\d\s]{9,16}$/.test(n.guardianPhone)) return setErr("Enter your parent/guardian's name and phone");
                 if (n.password.length < 8) return setErr("Password must be at least 8 characters");
-                onReady({ newStudent: { ...n, firstName: n.firstName.trim(), middleName: n.middleName?.trim() || undefined, lastName: n.lastName.trim() } });
+                onReady({ newStudent: { ...n, gender, firstName: n.firstName.trim(), middleName: n.middleName?.trim() || undefined, lastName: n.lastName.trim() } });
               }}
             >
               Continue to payment <ArrowRight />
