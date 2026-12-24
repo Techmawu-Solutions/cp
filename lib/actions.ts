@@ -329,6 +329,9 @@ export function createAcademicYear(schoolId: ID, input: { name: string; startDat
     "academicSessions",
     input.sessions.map((x) => ({ id: uid("ses"), schoolId, academicYearId: yearId, type: input.type, name: x.name, startDate: x.startDate, endDate: x.endDate, status: "upcoming" }) as AcademicSession),
   );
+  // The newest year's structure is the school's from now on: moving from terms to semesters, or back.
+  const school = s.schools.find((x) => x.id === schoolId);
+  if (school && school.kind !== "vacation" && input.type !== "vacation" && school.sessionStructure !== input.type) s.update("schools", schoolId, { sessionStructure: input.type });
   s.audit({ schoolId, action: "Academic year created", target: input.name, category: "academic" });
   return yearId;
 }

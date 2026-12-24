@@ -6,10 +6,10 @@ import type { Country, District, Region, School } from "@/lib/types";
  * schools, so analytics can compare countries.
  */
 export const COUNTRIES: Country[] = [
-  { id: "gh", code: "GH", name: "Ghana", currency: "GHS", regionLabel: "Region", districtLabel: "District", subregion: "West Africa", waec: ["JHS", "SHS"], bece: true, schoolCodeLabel: "GES EMIS code", dialCode: "+233", phoneDigits: [9, 9], trunkZero: true, calendarYear: false, timezone: "Africa/Accra" },
-  { id: "mz", code: "MZ", name: "Mozambique", currency: "MZN", regionLabel: "Province", districtLabel: "District", subregion: "Southern Africa", waec: null, bece: false, schoolCodeLabel: "Código da Escola", dialCode: "+258", phoneDigits: [8, 9], trunkZero: false, calendarYear: true, timezone: "Africa/Maputo" },
-  { id: "ng", code: "NG", name: "Nigeria", currency: "NGN", regionLabel: "State", districtLabel: "LGA", subregion: "West Africa", waec: ["SHS"], bece: false, schoolCodeLabel: "NEMIS school code", dialCode: "+234", phoneDigits: [8, 10], trunkZero: true, calendarYear: false, timezone: "Africa/Lagos" },
-  { id: "ci", code: "CI", name: "Côte d'Ivoire", currency: "XOF", regionLabel: "Region", districtLabel: "Department", subregion: "West Africa", waec: null, bece: false, schoolCodeLabel: "Code établissement", dialCode: "+225", phoneDigits: [10, 10], trunkZero: false, calendarYear: false, timezone: "Africa/Abidjan" },
+  { id: "gh", code: "GH", name: "Ghana", currency: "GHS", regionLabel: "Region", districtLabel: "District", subregion: "West Africa", waec: ["JHS", "SHS"], bece: true, schoolCodeLabel: "GES EMIS code", dialCode: "+233", phoneDigits: [9, 9], trunkZero: true, calendarYear: false, semesterCategories: ["SHS", "TVET", "College", "University"], timezone: "Africa/Accra" },
+  { id: "mz", code: "MZ", name: "Mozambique", currency: "MZN", regionLabel: "Province", districtLabel: "District", subregion: "Southern Africa", waec: null, bece: false, schoolCodeLabel: "Código da Escola", dialCode: "+258", phoneDigits: [8, 9], trunkZero: false, calendarYear: true, semesterCategories: ["College", "University"], timezone: "Africa/Maputo" },
+  { id: "ng", code: "NG", name: "Nigeria", currency: "NGN", regionLabel: "State", districtLabel: "LGA", subregion: "West Africa", waec: ["SHS"], bece: false, schoolCodeLabel: "NEMIS school code", dialCode: "+234", phoneDigits: [8, 10], trunkZero: true, calendarYear: false, semesterCategories: ["College", "University"], timezone: "Africa/Lagos" },
+  { id: "ci", code: "CI", name: "Côte d'Ivoire", currency: "XOF", regionLabel: "Region", districtLabel: "Department", subregion: "West Africa", waec: null, bece: false, schoolCodeLabel: "Code établissement", dialCode: "+225", phoneDigits: [10, 10], trunkZero: false, calendarYear: false, semesterCategories: ["College", "University"], timezone: "Africa/Abidjan" },
 ];
 export const DEFAULT_COUNTRY = "gh";
 /** For a country select, grouped by part of the continent. */

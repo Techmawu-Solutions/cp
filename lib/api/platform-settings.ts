@@ -22,7 +22,6 @@ export function fromApi(s: ApiSettings): EditableSettings {
   return {
     platformName: s.platform_name,
     supportEmail: s.support_email,
-    defaultSessionStructure: s.default_session_structure === "term" ? "term" : "semester",
     allowSelfRegistration: s.allow_self_registration,
     maintenanceMode: s.maintenance_mode,
     maxUploadMb: s.max_upload_mb,
@@ -38,7 +37,6 @@ export function toPatch(before: EditableSettings, after: EditableSettings): ApiP
   const names: Record<keyof EditableSettings, keyof ApiPatch> = {
     platformName: "platform_name",
     supportEmail: "support_email",
-    defaultSessionStructure: "default_session_structure",
     allowSelfRegistration: "allow_self_registration",
     maintenanceMode: "maintenance_mode",
     maxUploadMb: "max_upload_mb",

@@ -613,7 +613,7 @@ function PlatformLiveBody() {
           </>
         ) : (
           <div className="space-y-4">
-            <AppSelect className="sm:w-48" value={period} onChange={(v) => setPeriod(v as ReportPeriod)} options={[{ value: "week", label: "This week" }, { value: "month", label: "This month" }, { value: "term", label: "This term" }, { value: "year", label: "Academic year" }]} />
+            <AppSelect className="sm:w-48" value={period} onChange={(v) => setPeriod(v as ReportPeriod)} options={[{ value: "week", label: "This week" }, { value: "month", label: "This month" }, { value: "term", label: "This term or semester" }, { value: "year", label: "Academic year" }]} />
             {teachers.isPending || students.isPending ? (
               <PageLoading state={loadState(true, teachers, students)} />
             ) : (

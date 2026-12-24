@@ -85,7 +85,8 @@ import { parentAccessDefault } from "@/lib/school-meta";
 import { OUT_OF_20, WAEC } from "@/lib/grading";
 import { addDays, levelsOf } from "@/lib/promotion";
 import { AVATAR_COLORS, hashString, rng } from "@/lib/helpers";
-import { DISTRICTS, DISTRICT_TOWNS, REGIONS, regionById } from "./geography";
+import { DISTRICTS, DISTRICT_TOWNS, REGIONS, countryById, regionById } from "./geography";
+import { structureFor } from "@/lib/academic-year";
 import { CATALOGUE_PROGRAMMES, CATALOGUE_SUBJECTS, catProgrammeId, catSubjectId } from "./catalogue";
 import { ICT_CURRICULUM, ICT_INTERACTIVE_QUESTIONS, ICT_QUIZ_QUESTIONS, MATH_QUIZ_QUESTIONS, SAMPLE_VIDEO_URL, genericModules } from "./content-library";
 
@@ -226,7 +227,7 @@ const sampled = (countryId: string) =>
     ? Object.entries(SAMPLED[countryId]).flatMap(([regionId, names]) => names.map((name) => DISTRICTS.find((d) => d.regionId === regionId && d.name === name)!))
     : DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === countryId);
 
-export const DB_VERSION = 65;
+export const DB_VERSION = 66;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -330,7 +331,6 @@ export function createSeed(now = new Date()): DB {
     settings: {
       platformName: "Katon360 Classroom",
       supportEmail: "support@katon360classroom.com",
-      defaultSessionStructure: "semester",
       allowSelfRegistration: false,
       maintenanceMode: false,
       moocRecommendations: true,
@@ -481,7 +481,7 @@ export function createSeed(now = new Date()): DB {
         logoColor: gen.pick(AVATAR_COLORS),
         status,
         dateOnboarded: at(-gen.int(20, 720)),
-        sessionStructure: gen.chance(0.8) ? "semester" : "term",
+        sessionStructure: structureFor(countryById("gh")!, categories),
         parentAccess: parentAccessDefault(categories),
         stats: status === "active" || status === "suspended"
           ? {
@@ -541,7 +541,7 @@ export function createSeed(now = new Date()): DB {
         logoColor: abroad.pick(AVATAR_COLORS),
         status,
         dateOnboarded: at(-abroad.int(10, 240)),
-        sessionStructure: countryId === "ci" || countryId === "mz" ? "term" : abroad.chance(0.5) ? "term" : "semester",
+        sessionStructure: structureFor(countryById(countryId)!, [level]),
         parentAccess: parentAccessDefault([level]),
         stats: status === "active"
           ? {
@@ -667,19 +667,18 @@ export function createSeed(now = new Date()): DB {
       logoColor: "#16a34a",
       status: "active",
       dateOnboarded: "2026-06-15T09:00:00.000Z",
-      sessionStructure: "term",
+      sessionStructure: "semester",
       parentAccess: false,
       aiTutor: true,
       stats: emptyStats,
     },
     years: [
       { name: "2026/2027", start: "2026-09-08", end: "2027-07-30", sessions: [
-        { key: "2627t1", name: "Term 1", start: "2026-09-08", end: "2026-12-11", status: "active" },
-        { key: "2627t2", name: "Term 2", start: "2027-01-11", end: "2027-04-09", status: "upcoming" },
-        { key: "2627t3", name: "Term 3", start: "2027-04-26", end: "2027-07-30", status: "upcoming" },
+        { key: "2627s1", name: "Semester 1", start: "2026-09-08", end: "2026-12-18", status: "active" },
+        { key: "2627s2", name: "Semester 2", start: "2027-01-11", end: "2027-07-23", status: "upcoming" },
       ] },
     ],
-    dataSessions: ["2627t1"],
+    dataSessions: ["2627s1"],
     levels: ["SHS 1", "SHS 2"],
     studentsPerClass: 15,
     programmes: [

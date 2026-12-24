@@ -168,6 +168,8 @@ Global
   | Dialling code | +233 | +258 | +234 | +225 |
   | Students' BECE index number | Asked for by level (section 22.1) | Not used | Not used | Not used |
   | School year | Crosses two years (`2026/2027`) | One calendar year (`2027`) | Crosses two years | Crosses two years |
+  | Semesters | SHS, TVET, College, University | College, University | College, University | College, University |
+  | Terms | Basic School, JHS | Basic School, JHS, SHS, TVET | Basic School, JHS, SHS, TVET | Basic School, JHS, SHS, TVET |
   | Currency | GHS | MZN | NGN | XOF |
 
 - **Every region and district is listed, under the region it belongs to.** A school is placed by choosing its country, then its region, then one of that region's districts. The lists were checked in December 2026 against the United Nations' administrative lists and Wikipedia's.
@@ -246,6 +248,7 @@ The categories decide:
 - the class levels the school starts with, and so its final year (section 22.4.1);
 - whether a WAEC code is required (section 4.1);
 - what is asked for about each student, by class (section 22.1);
+- whether the school starts with semesters or terms, together with its country (section 6.3);
 - the starting setting for parent access (section 22.3) and for progression (below).
 
 Lists show them together, e.g. "Basic + JHS". Filtering by a category finds every school that runs it, alone or with others. The platform administrator changes a school's categories (section 5.3).
@@ -444,7 +447,13 @@ Term 2
 Term 3
 ```
 
-The school should be able to configure its academic structure.
+**Which one a school uses depends on its country and its categories.** Each country lists the categories that run semesters; the others run terms (the table in section 4.1). In Ghana, senior high schools run two semesters and basic schools (Primary and JHS) run three terms.
+
+- **Add School** selects semesters or terms from the country and categories. Whoever adds the school can change it.
+- **Import Schools** gives each school in the file its own, by the row's country and categories.
+- **A school has one structure at a time**, because only one session is active (section 6.4). A school that mixes both kinds, such as JHS and SHS in Ghana, starts with terms, and Add School says so and asks for the one it follows.
+- **Changing it later:** the school chooses semesters or terms each time it creates an academic year, and the newest year's choice becomes the school's.
+- **Report cards** say "Next semester begins" or "Next term begins" to match their session.
 
 ---
 
@@ -5167,3 +5176,4 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **Deleting referral codes and incentives**: a code the coordinator made can be deleted until it is used; an incentive can be deleted until a student has received it, and stopped or started again at any time | 49.1.4.6, 49.1.6 |
 | 24 Dec 2026 | **The template check is hidden**: templates no longer show a `katon360_template_` column; a hidden sheet does the same job and can't be deleted by mistake. Import templates are Excel only; files made from the first templates still work | 23.1 |
 | 24 Dec 2026 | **More than one web address**: the working version can also run at a second address, which stays in the browser; same accounts and data, signed in separately | 65.2 |
+| 24 Dec 2026 | **Semesters or terms by country and school type**: in Ghana, SHS runs semesters and basic schools run terms; Add School and Import Schools set it from each country's list, and creating a year with the other structure changes the school's. The platform-wide default is gone; schema `countries.semester_categories` added, `platform_settings.default_session_structure` removed | 4.1, 6.3 |

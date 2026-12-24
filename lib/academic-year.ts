@@ -1,4 +1,4 @@
-import type { SessionType } from "@/lib/types";
+import type { Country, SchoolType, SessionType } from "@/lib/types";
 
 /**
  * Academic years (spec section 6.1). Most countries' school year runs from
@@ -14,6 +14,16 @@ export function yearNameProblem(name: string): string | null {
 }
 
 export const isCalendarYearName = (name: string) => /^\d{4}$/.test(name);
+
+/**
+ * Semesters or terms for a new school, by its country and what it teaches (spec
+ * section 6.3): in Ghana, SHS runs semesters and basic schools run terms. A
+ * school runs one structure at a time, so one that mixes both starts with terms.
+ */
+export const structureFor = (country: Pick<Country, "semesterCategories">, categories: readonly SchoolType[]): "semester" | "term" => (categories.every((c) => country.semesterCategories.includes(c)) ? "semester" : "term");
+
+/** Whether these categories include some that run semesters and some that run terms. */
+export const mixesStructures = (country: Pick<Country, "semesterCategories">, categories: readonly SchoolType[]) => categories.some((c) => country.semesterCategories.includes(c)) && structureFor(country, categories) === "term";
 
 export interface SuggestedYear {
   name: string;

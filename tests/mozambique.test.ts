@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isCalendarYearName, suggestYear, yearNameProblem } from "@/lib/academic-year";
-import { COUNTRIES, DISTRICTS, REGIONS, countryIdOf, districtsOf, findDistrict, findRegion, regionTitle, regionsOf } from "@/lib/data/geography";
+import { isCalendarYearName, mixesStructures, structureFor, suggestYear, yearNameProblem } from "@/lib/academic-year";
+import { COUNTRIES, DISTRICTS, REGIONS, countryById, countryIdOf, districtsOf, findDistrict, findRegion, regionTitle, regionsOf } from "@/lib/data/geography";
 import { createSeed } from "@/lib/data/seed";
 import { schoolCodeFields, schoolCodesText } from "@/lib/school-codes";
 import { missingProfileFields } from "@/lib/school-profile";
@@ -85,4 +85,17 @@ test("a calendar-year school year is named by one year and its terms stay inside
       assert.equal(y.sessions.length, type === "term" ? 3 : 2);
       y.sessions.forEach((s, i) => assert.ok(s.startDate < s.endDate && s.startDate >= y.startDate && s.endDate <= y.endDate && (!i || s.startDate > y.sessions[i - 1]!.endDate)));
     }
+});
+
+test("semesters or terms follow the country and what the school teaches", () => {
+  const [gh, mz] = [countryById("gh")!, countryById("mz")!];
+  assert.equal(structureFor(gh, ["SHS"]), "semester");
+  assert.equal(structureFor(gh, ["SHS", "TVET"]), "semester");
+  assert.equal(structureFor(gh, ["Primary", "JHS"]), "term");
+  assert.equal(structureFor(gh, ["JHS", "SHS"]), "term");
+  assert.equal(structureFor(mz, ["SHS"]), "term");
+  assert.equal(structureFor(mz, ["University"]), "semester");
+  assert.ok(mixesStructures(gh, ["JHS", "SHS"]));
+  assert.ok(!mixesStructures(gh, ["Primary", "JHS"]) && !mixesStructures(gh, ["SHS"]) && !mixesStructures(gh, []));
+  assert.ok(createSeed().schools.filter((s) => s.kind !== "vacation").every((s) => s.sessionStructure === structureFor(countryById(countryIdOf(s))!, s.categories)));
 });

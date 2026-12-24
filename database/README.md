@@ -154,6 +154,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `COUNTRIES[].subregion`, `dialCode` | `countries.subregion`, `dial_code`. The length of phone numbers (`phoneDigits`, `trunkZero`) stays in code |
 | `schools[].categories` | `school_categories` (one row per category) |
 | `COUNTRIES[].calendarYear` | `countries.calendar_year` |
+| `COUNTRIES[].semesterCategories` | `countries.semester_categories` |
 | Ghana as the only country (geography, GHS prices) | `countries`; `schools.country_id`, `timezone`, `currency`, `locale` |
 | Prices and payments in cedis (`fee`, `price`, `amount`) | `*_minor` columns in pesewas, with `currency` |
 | `roles[].permissions` | `permissions`, `role_permissions` |

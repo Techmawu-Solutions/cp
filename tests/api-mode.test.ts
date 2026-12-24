@@ -599,11 +599,10 @@ describe("the learning area on the server", () => {
 });
 
 describe("Platform Settings on the server", () => {
-  const saved = fromApi({ platform_name: "Katon360 Classroom", support_email: "info@techmawu.com", default_session_structure: "semester", allow_self_registration: false, maintenance_mode: false, max_upload_mb: 200, max_class_capacity: 200, max_vacation_class_capacity: 1000, recording_retention_days: 365, mooc_recommendations: true, updated_at: null });
+  const saved = fromApi({ platform_name: "Katon360 Classroom", support_email: "info@techmawu.com", allow_self_registration: false, maintenance_mode: false, max_upload_mb: 200, max_class_capacity: 200, max_vacation_class_capacity: 1000, recording_retention_days: 365, mooc_recommendations: true, updated_at: null });
 
   test("reads the server's names as cp's", () => {
     assert.equal(saved.platformName, "Katon360 Classroom");
-    assert.equal(saved.defaultSessionStructure, "semester");
     assert.equal(saved.maxUploadMb, 200);
   });
 

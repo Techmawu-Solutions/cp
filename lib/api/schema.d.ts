@@ -13002,6 +13002,8 @@ export interface operations {
                             region_label: string;
                             district_label: string;
                             calendar_year: boolean;
+                            /** @description School categories that run semesters; the others run terms. */
+                            semester_categories: unknown[];
                             school_codes: {
                                 code: string;
                                 name: string;
@@ -20084,7 +20086,6 @@ export interface operations {
                         data: {
                             platform_name: string;
                             support_email: string;
-                            default_session_structure: string;
                             allow_self_registration: boolean;
                             maintenance_mode: boolean;
                             max_upload_mb: number;
@@ -20112,8 +20113,6 @@ export interface operations {
                     platform_name?: string;
                     /** Format: email */
                     support_email?: string;
-                    /** @enum {string} */
-                    default_session_structure?: "semester" | "term";
                     allow_self_registration?: boolean;
                     maintenance_mode?: boolean;
                     max_upload_mb?: number;
@@ -20134,7 +20133,6 @@ export interface operations {
                         data: {
                             platform_name: string;
                             support_email: string;
-                            default_session_structure: string;
                             allow_self_registration: boolean;
                             maintenance_mode: boolean;
                             max_upload_mb: number;
@@ -21053,6 +21051,7 @@ export interface operations {
                             session: {
                                 id: string;
                                 name: string;
+                                type: string;
                                 status: string;
                             };
                             writable: boolean;

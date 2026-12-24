@@ -5,7 +5,7 @@ export const DEMO_ACCOUNTS = [
   { email: "admin@ridgeview.edu.gh", label: "School Administrator", description: "Grace Asamoah · KATON School (semesters)" },
   { email: "eric.dzontoh@ridgeview.edu.gh", label: "Teacher", description: "Mr. Eric Dzontoh · ICT, KATON School" },
   { email: "john.mensah@ridgeview.edu.gh", label: "Student", description: "John Mensah · SHS 1A, KATON School" },
-  { email: "admin@lakeside.edu.gh", label: "School Administrator (2nd tenant)", description: "Kwabena Owusu · Lakeside SHS (terms) · profile incomplete" },
+  { email: "admin@lakeside.edu.gh", label: "School Administrator (2nd tenant)", description: "Kwabena Owusu · Lakeside SHS · profile incomplete" },
   { email: "vacation@katon360classroom.com", label: "Vacation Classes Coordinator", description: "Bundles, registrations, payments, teacher matching" },
   { email: "akosua.mensah@gmail.com", label: "Parent", description: "Mrs. Akosua Mensah · follows John and a sibling at KATON School" },
   { email: "ama.boateng@ridgeview.edu.gh", label: "Student in school + Vacation", description: "Ama Boateng · switch between KATON School and Vacation Classes" },

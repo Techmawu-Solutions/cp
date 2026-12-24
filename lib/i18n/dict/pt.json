@@ -1234,7 +1234,7 @@
 "Keeps all":"Mantém tudo",
 "Keeps every page editable in Live Classes → Flip charts. The pages are also added to the course as images either way.":"Mantém todas as páginas editáveis em Aulas ao vivo → Flipcharts. As páginas também são sempre adicionadas ao curso como imagens.",
 "Kinds":"Tipos",
-"Kwabena Owusu · Lakeside SHS (terms) · profile incomplete":"Kwabena Owusu · Lakeside SHS (períodos) · perfil incompleto",
+"Kwabena Owusu · Lakeside SHS · profile incomplete":"Kwabena Owusu · Lakeside SHS · perfil incompleto",
 "LaTeX":"LaTeX",
 "Lambda":"Lambda",
 "Landing Page":"Página inicial",
@@ -6146,5 +6146,9 @@
   "Nobody is waiting for it.": "Ninguém está à espera dele.",
   "This code belongs to a student, so it can't be deleted. Turn it off instead.": "Este código pertence a um aluno e não pode ser eliminado. Desative-o.",
   "A student has registered with this code, so it can't be deleted. Turn it off instead.": "Um aluno inscreveu-se com este código, por isso não pode ser eliminado. Desative-o.",
-  "A student has already received this incentive, so it can't be deleted. Stop it instead.": "Um aluno já recebeu este incentivo, por isso não pode ser eliminado. Pare-o."
+  "A student has already received this incentive, so it can't be deleted. Stop it instead.": "Um aluno já recebeu este incentivo, por isso não pode ser eliminado. Pare-o.",
+  "Set from the school's country and categories. Change it if this school does it differently.": "Definido pelo país e pelas categorias da escola. Altere se esta escola fizer de outra forma.",
+  "Some of this school's levels usually run semesters and others run terms. A school has one structure at a time, so choose the one it follows.": "Alguns níveis desta escola funcionam normalmente por semestres e outros por períodos. Uma escola tem uma só estrutura de cada vez, por isso escolha a que ela segue.",
+  "Next semester begins": "Início do próximo semestre",
+  "This term or semester": "Este período ou semestre"
 }

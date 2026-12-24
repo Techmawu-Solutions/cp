@@ -50,7 +50,7 @@ export function ReportCardDocument({ card, className }: { card: ReportCardView; 
         <Field label="Average" value={card.average == null ? "No marks" : `${fmtScore(card.average)}%`} />
         {place && <Field label="Position in class" value={place} />}
         <Field label="Attendance" value={attendance} />
-        <Field label="Next term begins" value={e.next_term_begins ? fmtDateLong(e.next_term_begins) : null} />
+        <Field label={card.session.type === "semester" ? "Next semester begins" : "Next term begins"} value={e.next_term_begins ? fmtDateLong(e.next_term_begins) : null} />
       </dl>
 
       <table className="mt-4 w-full border-collapse text-sm">

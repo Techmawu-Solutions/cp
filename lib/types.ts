@@ -59,6 +59,8 @@ export interface Country {
   trunkZero: boolean;
   /** The school year runs February to December and is named by one year ("2027"), not two ("2027/2028"). */
   calendarYear: boolean;
+  /** The school categories that run semesters here; the others run terms (spec section 6.3). */
+  semesterCategories: SchoolType[];
   /** IANA time zone, e.g. Africa/Accra. */
   timezone: string;
 }
@@ -1359,7 +1361,6 @@ export interface LessonProgress {
 export interface PlatformSettings {
   platformName: string;
   supportEmail: string;
-  defaultSessionStructure: SessionType;
   allowSelfRegistration: boolean;
   maintenanceMode: boolean;
   maxUploadMb: number;

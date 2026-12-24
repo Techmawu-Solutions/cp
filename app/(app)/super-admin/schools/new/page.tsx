@@ -2,7 +2,7 @@
 
 import { joinName, namePartsSchema } from "@/lib/names";
 import { NameFields } from "@/components/forms/name-fields";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,7 +26,7 @@ import { phoneProblem, redial } from "@/lib/phone";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
 import { onboardSchool, sessionNames } from "@/lib/actions";
-import { isCalendarYearName, suggestYear, yearNameProblem } from "@/lib/academic-year";
+import { isCalendarYearName, mixesStructures, structureFor, suggestYear, yearNameProblem } from "@/lib/academic-year";
 import { schoolCodeFields, takenSchoolCodes, waecNeed, type TakenCodes } from "@/lib/school-codes";
 import type { SchoolType } from "@/lib/types";
 import { COUNTRY_OPTIONS, countryById, DEFAULT_COUNTRY, districtById, districtsOf, labelWord, regionById, regionsOf } from "@/lib/data/geography";
@@ -164,6 +164,8 @@ function Wizard() {
     },
     mode: "onTouched",
   });
+  // Set once somebody picks semesters or terms themselves: the categories stop changing it.
+  const structureChosen = useRef(false);
   const { fields, replace } = useFieldArray({ control: form.control, name: "sessions" });
   const e = form.formState.errors;
   const v = form.watch();
@@ -173,14 +175,16 @@ function Wizard() {
   /** Codes, regions, dialling codes and the school year all follow the country, so they start again when it changes. */
   const setCountry = (id: string) => {
     const calendar = countryById(id)!.calendarYear;
-    const year = suggestYear(calendar ? new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0) : y, calendar ? "term" : "semester", calendar);
+    const structure = structureFor(countryById(id)!, form.getValues("categories"));
+    structureChosen.current = false;
+    const year = suggestYear(calendar ? new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0) : y, structure, calendar);
     for (const k of ["waecCode", "emisCode", "regionId", "districtId"] as const) form.setValue(k, "");
     for (const k of ["phone", "adminPhone"] as const) form.setValue(k, redial(form.getValues(k), v.countryId, id));
     form.setValue("countryId", id);
     form.setValue("yearName", year.name);
     form.setValue("yearStart", year.startDate);
     form.setValue("yearEnd", year.endDate);
-    form.setValue("structure", calendar ? "term" : "semester");
+    form.setValue("structure", structure);
     replace(year.sessions);
     form.clearErrors();
   };
@@ -207,10 +211,11 @@ function Wizard() {
     }
     setStep((s) => s + 1);
   };
-  /** Changing the categories resets parent access to their default until the switch is touched. */
+  /** Changing the categories resets parent access, and semesters or terms, to their defaults until each is touched. */
   const setCategories = (categories: SchoolType[]) => {
     form.setValue("categories", categories, { shouldDirty: true, shouldValidate: form.formState.isSubmitted || !!e.categories });
     if (!form.getFieldState("parentAccess").isDirty) form.setValue("parentAccess", parentAccessDefault(categories));
+    if (!structureChosen.current) form.setValue("structure", structureFor(country, categories));
   };
 
   /** On the server: one request; its field messages go back under the right fields, on the first step that has one. */
@@ -403,11 +408,16 @@ function Wizard() {
                   </div>
                   <div className="mt-5 space-y-2">
                     <Label>Academic structure</Label>
+                    <p className="text-xs text-muted-foreground">
+                      {mixesStructures(country, v.categories)
+                        ? "Some of this school's levels usually run semesters and others run terms. A school has one structure at a time, so choose the one it follows."
+                        : "Set from the school's country and categories. Change it if this school does it differently."}
+                    </p>
                     <Controller
                       control={form.control}
                       name="structure"
                       render={({ field }) => (
-                        <RadioGroup value={field.value} onValueChange={(val) => field.onChange(val)} className="grid gap-2 sm:grid-cols-2">
+                        <RadioGroup value={field.value} onValueChange={(val) => ((structureChosen.current = true), field.onChange(val))} className="grid gap-2 sm:grid-cols-2">
                           {[
                             { value: "semester", title: "Semesters", text: "2 semesters per year" },
                             { value: "term", title: "Terms", text: "3 terms per year" },

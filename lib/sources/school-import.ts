@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
 import { useApiCountries } from "@/lib/api/schools";
+import { structureFor } from "@/lib/academic-year";
 import { COUNTRIES, DEFAULT_COUNTRY, countryById, findDistrict, findRegion, labelWord } from "@/lib/data/geography";
 import { AVATAR_COLORS, uid } from "@/lib/helpers";
 import { joinPhone, splitPhone } from "@/lib/phone";
@@ -135,7 +136,7 @@ function useDemoSource({ countryId, categories, ownership, activate }: SchoolUpl
           logoColor: AVATAR_COLORS[i % AVATAR_COLORS.length]!,
           status: activate ? "active" : "pending",
           dateOnboarded: new Date().toISOString(),
-          sessionStructure: st.settings.defaultSessionStructure,
+          sessionStructure: structureFor(country ?? countryById(DEFAULT_COUNTRY)!, runs),
           // Imported schools take their level's default; the Super Administrator can change it per school.
           parentAccess: parentAccessDefault(runs),
           stats: { students: 0, teachers: 0, activeStudents: 0, activeTeachers: 0, liveClasses: 0, assignments: 0, quizzes: 0, engagement: 0 },

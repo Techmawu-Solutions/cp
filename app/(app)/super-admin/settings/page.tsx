@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/common/page-header";
-import { AppSelect } from "@/components/common/app-select";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Field } from "@/components/forms/field";
 import { PageLoading } from "@/components/api/load-state";
@@ -123,16 +122,6 @@ function SettingsForm({ settings, saving, onSave }: { settings: EditableSettings
           </Field>
           <Field label="Support email" htmlFor="se">
             <Input id="se" type="email" value={draft.supportEmail} onChange={(e) => set("supportEmail", e.target.value)} />
-          </Field>
-          <Field label="Default academic structure" hint="Used for imported schools">
-            <AppSelect
-              value={draft.defaultSessionStructure}
-              onChange={(v) => set("defaultSessionStructure", v as "semester" | "term")}
-              options={[
-                { value: "semester", label: "Semesters (2 per year)" },
-                { value: "term", label: "Terms (3 per year)" },
-              ]}
-            />
           </Field>
         </CardContent>
       </Card>

@@ -1234,7 +1234,7 @@
 "Keeps all":"Garde tout",
 "Keeps every page editable in Live Classes → Flip charts. The pages are also added to the course as images either way.":"Garde chaque page modifiable dans Cours en direct → Paperboards. Les pages sont aussi ajoutées au cours en images dans tous les cas.",
 "Kinds":"Types",
-"Kwabena Owusu · Lakeside SHS (terms) · profile incomplete":"Kwabena Owusu · Lakeside SHS (trimestres) · profil incomplet",
+"Kwabena Owusu · Lakeside SHS · profile incomplete":"Kwabena Owusu · Lakeside SHS · profil incomplet",
 "LaTeX":"LaTeX",
 "Lambda":"Lambda",
 "Landing Page":"Page d'accueil",
@@ -6146,5 +6146,9 @@
   "Nobody is waiting for it.": "Personne ne l'attend.",
   "This code belongs to a student, so it can't be deleted. Turn it off instead.": "Ce code appartient à un élève et ne peut pas être supprimé. Désactivez-le plutôt.",
   "A student has registered with this code, so it can't be deleted. Turn it off instead.": "Un élève s'est inscrit avec ce code, il ne peut donc pas être supprimé. Désactivez-le plutôt.",
-  "A student has already received this incentive, so it can't be deleted. Stop it instead.": "Un élève a déjà reçu cet avantage, il ne peut donc pas être supprimé. Arrêtez-le plutôt."
+  "A student has already received this incentive, so it can't be deleted. Stop it instead.": "Un élève a déjà reçu cet avantage, il ne peut donc pas être supprimé. Arrêtez-le plutôt.",
+  "Set from the school's country and categories. Change it if this school does it differently.": "Défini selon le pays et les catégories de l'établissement. Modifiez-le si cet établissement fait autrement.",
+  "Some of this school's levels usually run semesters and others run terms. A school has one structure at a time, so choose the one it follows.": "Certains niveaux de cet établissement fonctionnent habituellement en semestres et d'autres en trimestres. Un établissement n'a qu'une structure à la fois : choisissez celle qu'il suit.",
+  "Next semester begins": "Début du prochain semestre",
+  "This term or semester": "Ce trimestre ou semestre"
 }

@@ -118,10 +118,10 @@ The login page has one-click buttons for each persona under **Prototype demo acc
 |---|---|---|
 | Super Administrator | superadmin@katon360classroom.com | Schools, onboarding, per-country catalogue & requests, Import Data (students, teachers, programmes, subjects), RBAC, global/country/regional/district analytics, Vacation Classes |
 | Country Administrator | country.gh@katon360classroom.com | Ghana only: its schools (add, import, edit official details, activate or suspend), their administrators, audit trail and national analytics, from a dashboard of schools that need attention. country.mz@katon360classroom.com does the same for Mozambique |
-| School Administrator | admin@ridgeview.edu.gh | KATON School (semesters): sessions, programmes, classes, subjects, students, enrolments, grades, attendance |
+| School Administrator | admin@ridgeview.edu.gh | KATON School: sessions, programmes, classes, subjects, students, enrolments, grades, attendance |
 | Teacher | eric.dzontoh@ridgeview.edu.gh | Course workspace, content builder, assessments, gradebook, live classroom; also teaches in Vacation Classes |
 | Student | john.mensah@ridgeview.edu.gh | Learning dashboard, lessons, quizzes, grades, forums, live classes |
-| School Administrator (2nd tenant) | admin@lakeside.edu.gh | Lakeside SHS (terms) — imported with missing EMIS code/district, so it is prompted to complete its profile |
+| School Administrator (2nd tenant) | admin@lakeside.edu.gh | Lakeside SHS — imported with missing EMIS code/district, so it is prompted to complete its profile |
 | Vacation Classes Coordinator | vacation@katon360classroom.com | Vacation Classes portal: batches, bundles & pricing, registrations & payments, incentives such as free internet data, teacher matching |
 | Parent | akosua.mensah@gmail.com | Parent portal: follows John and Kojo Mensah (progress, grades, work due, live-class attendance). KATON School has parent access turned on; Lakeside has it off |
 | Student in school + Vacation | ama.boateng@ridgeview.edu.gh | Workspace switcher between KATON School and Vacation Classes, in the profile menu (top right) |

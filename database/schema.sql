@@ -37,7 +37,6 @@ CREATE TABLE platform_settings (
   id                        TINYINT UNSIGNED NOT NULL PRIMARY KEY DEFAULT 1,
   platform_name             VARCHAR(120) NOT NULL DEFAULT 'Katon360 Classroom',
   support_email             VARCHAR(190) NOT NULL,
-  default_session_structure ENUM('semester','term') NOT NULL DEFAULT 'semester',
   allow_self_registration   BOOLEAN NOT NULL DEFAULT FALSE,
   maintenance_mode          BOOLEAN NOT NULL DEFAULT FALSE,
   max_upload_mb             INT UNSIGNED NOT NULL DEFAULT 200,
@@ -68,6 +67,9 @@ CREATE TABLE countries (
   -- TRUE when the school year is one calendar year and is named by it ("2027"),
   -- as in Mozambique; FALSE when it crosses two ("2026/2027").
   calendar_year    BOOLEAN NOT NULL DEFAULT FALSE,
+  -- The school categories that run semesters; the others run terms (spec section 6.3).
+  -- A new school's session_structure starts from it.
+  semester_categories SET('SHS','JHS','Primary','TVET','College','University') NOT NULL DEFAULT 'College,University',
   -- Vacation Classes run here (spec section 49.1.0). Set by the Super Admin only.
   -- Off: the country leaves the public page and takes no new registrations;
   -- its vacation workspace and records stay.
@@ -2714,11 +2716,11 @@ INSERT INTO sequences (name, last_value) VALUES ('platform_username', 1000000);
 -- Ghana, the first country, and its two kinds of school code (spec section 10.1).
 -- Mozambique has one ministry code, whose format isn't confirmed yet, and no code
 -- that starts usernames: its students sign in with the platform username.
-INSERT INTO countries (id, code, name, currency, default_locale, default_timezone, region_label, district_label, subregion, dial_code, calendar_year, vacation_classes) VALUES
-  (1, 'GH', 'Ghana',      'GHS', 'en', 'Africa/Accra',  'Region',   'District', 'West Africa',     '+233', FALSE, TRUE),
-  (2, 'MZ', 'Mozambique', 'MZN', 'pt', 'Africa/Maputo', 'Province', 'District', 'Southern Africa', '+258', TRUE,  FALSE),
-  (3, 'NG', 'Nigeria',    'NGN', 'en', 'Africa/Lagos',  'State',    'LGA',      'West Africa',     '+234', FALSE, FALSE),
-  (4, 'CI', 'Côte d''Ivoire', 'XOF', 'fr', 'Africa/Abidjan', 'Region', 'Department', 'West Africa', '+225', FALSE, FALSE);
+INSERT INTO countries (id, code, name, currency, default_locale, default_timezone, region_label, district_label, subregion, dial_code, calendar_year, semester_categories, vacation_classes) VALUES
+  (1, 'GH', 'Ghana',      'GHS', 'en', 'Africa/Accra',  'Region',   'District', 'West Africa',     '+233', FALSE, 'SHS,TVET,College,University', TRUE),
+  (2, 'MZ', 'Mozambique', 'MZN', 'pt', 'Africa/Maputo', 'Province', 'District', 'Southern Africa', '+258', TRUE,  'College,University', FALSE),
+  (3, 'NG', 'Nigeria',    'NGN', 'en', 'Africa/Lagos',  'State',    'LGA',      'West Africa',     '+234', FALSE, 'College,University', FALSE),
+  (4, 'CI', 'Côte d''Ivoire', 'XOF', 'fr', 'Africa/Abidjan', 'Region', 'Department', 'West Africa', '+225', FALSE, 'College,University', FALSE);
 INSERT INTO school_identifier_schemes (country_id, code, name, pattern, sign_in, prefixes_usernames, required_for) VALUES
   (1, 'waec',     'WAEC code',        '^[0-9]{7}$', TRUE, TRUE,  'SHS,JHS'),
   (1, 'ges_emis', 'GES EMIS code',    '^[0-9]{6,10}$', TRUE, FALSE, 'SHS,JHS,Primary,TVET,College,University'),

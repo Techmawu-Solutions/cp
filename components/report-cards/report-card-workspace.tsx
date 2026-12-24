@@ -153,7 +153,7 @@ function ClassSheet({ classId, base }: { classId: string; base: string }) {
       </p>
 
       <div className="flex flex-wrap items-end gap-2">
-        <NextTermField key={data.next_term_begins ?? ""} saved={data.next_term_begins ?? ""} writable={data.writable} onSave={(d) => sheet.saveNextTerm(d)} />
+        <NextTermField semester={data.session.type === "semester"} key={data.next_term_begins ?? ""} saved={data.next_term_begins ?? ""} writable={data.writable} onSave={(d) => sheet.saveNextTerm(d)} />
         <div className="ms-auto flex flex-wrap gap-2">
           {tickedPublished.length > 0 && (
             <LinkButton href={`/report-cards/print?class=${classId}&students=${tickedPublished.join(",")}`} variant="outline">
@@ -285,12 +285,12 @@ function ClassSheet({ classId, base }: { classId: string; base: string }) {
   );
 }
 
-function NextTermField({ saved, writable, onSave }: { saved: string; writable: boolean; onSave: (date: string | null) => Promise<unknown> }) {
+function NextTermField({ semester, saved, writable, onSave }: { semester: boolean; saved: string; writable: boolean; onSave: (date: string | null) => Promise<unknown> }) {
   const [date, setDate] = useState(saved);
   return (
     <>
       <div className="space-y-1">
-        <Label htmlFor="next-term">Next term begins</Label>
+        <Label htmlFor="next-term">{semester ? "Next semester begins" : "Next term begins"}</Label>
         <Input id="next-term" type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={!writable} className="w-44" />
       </div>
       <Button

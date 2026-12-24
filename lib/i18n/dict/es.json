@@ -1234,7 +1234,7 @@
 "Keeps all":"Lo conserva todo",
 "Keeps every page editable in Live Classes → Flip charts. The pages are also added to the course as images either way.":"Mantiene todas las páginas editables en Clases en directo → Rotafolios. Las páginas también se añaden al curso como imágenes en cualquier caso.",
 "Kinds":"Tipos",
-"Kwabena Owusu · Lakeside SHS (terms) · profile incomplete":"Kwabena Owusu · Lakeside SHS (trimestres) · perfil incompleto",
+"Kwabena Owusu · Lakeside SHS · profile incomplete":"Kwabena Owusu · Lakeside SHS · perfil incompleto",
 "LaTeX":"LaTeX",
 "Lambda":"Lambda",
 "Landing Page":"Página de inicio",
@@ -6146,5 +6146,9 @@
   "Nobody is waiting for it.": "Nadie lo está esperando.",
   "This code belongs to a student, so it can't be deleted. Turn it off instead.": "Este código pertenece a un estudiante y no se puede eliminar. Desactívelo.",
   "A student has registered with this code, so it can't be deleted. Turn it off instead.": "Un estudiante se inscribió con este código, así que no se puede eliminar. Desactívelo.",
-  "A student has already received this incentive, so it can't be deleted. Stop it instead.": "Un estudiante ya recibió este incentivo, así que no se puede eliminar. Deténgalo."
+  "A student has already received this incentive, so it can't be deleted. Stop it instead.": "Un estudiante ya recibió este incentivo, así que no se puede eliminar. Deténgalo.",
+  "Set from the school's country and categories. Change it if this school does it differently.": "Definido según el país y las categorías del centro. Cámbielo si este centro lo hace de otra forma.",
+  "Some of this school's levels usually run semesters and others run terms. A school has one structure at a time, so choose the one it follows.": "Algunos niveles de este centro suelen funcionar por semestres y otros por trimestres. Un centro tiene una sola estructura a la vez, así que elija la que sigue.",
+  "Next semester begins": "Inicio del próximo semestre",
+  "This term or semester": "Este trimestre o semestre"
 }
