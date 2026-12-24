@@ -9,7 +9,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { exportCsv, exportExcel } from "@/components/tables/export-button";
-import { parseFile } from "@/components/tables/import-wizard";
+import { errorText } from "@/lib/errors";
+import { parseFile, templateHeader } from "@/lib/import-files";
 import { QUESTION_IMPORT_COLUMNS, QUESTION_TEMPLATE_ROWS, rowsToQuestions, type ImportedQuestion } from "@/lib/question-import";
 import { PAPER_TEMPLATE, parseQuestionPaper } from "@/lib/question-paper";
 import { questionLabel } from "@/lib/questions";
@@ -81,7 +82,7 @@ export function QuestionImportDialog({ open, onOpenChange, onImport }: { open: b
     setBusy(true);
     try {
       if (method === "sheet") {
-        const rows = await parseFile(f);
+        const rows = await parseFile(f, "questions");
         if (rows.length === 0) return toast.error("That file has no question rows");
         if (!("type" in rows[0]!) || !("question" in rows[0]!)) return toast.error("The file needs “type” and “question” columns — download the template to see the format");
         show(f.name, rowsToQuestions(rows, () => uid("q"), defaultMarks));
@@ -101,8 +102,8 @@ export function QuestionImportDialog({ open, onOpenChange, onImport }: { open: b
         if (paper.skippedPictures > 0) extra.push("Equations made with the old MathType add-in are pictures: redo them with Insert > Equation in Word, or add them in the builder.");
         readPaper(f.name, paper.text, images, extra);
       } else readPaper(f.name, await f.text());
-    } catch {
-      toast.error("Couldn't read that file");
+    } catch (e) {
+      toast.error(errorText(e, "Couldn't read that file"));
     } finally {
       setBusy(false);
     }
@@ -111,8 +112,8 @@ export function QuestionImportDialog({ open, onOpenChange, onImport }: { open: b
   const templates: { label: string; run: () => void }[] =
     method === "sheet"
       ? [
-          { label: "Excel (.xlsx)", run: () => void exportExcel("question-import-template", QUESTION_IMPORT_COLUMNS, QUESTION_TEMPLATE_ROWS) },
-          { label: "CSV", run: () => exportCsv("question-import-template", QUESTION_IMPORT_COLUMNS, QUESTION_TEMPLATE_ROWS) },
+          { label: "Excel (.xlsx)", run: () => void exportExcel("question-import-template", templateHeader("questions", QUESTION_IMPORT_COLUMNS), QUESTION_TEMPLATE_ROWS) },
+          { label: "CSV", run: () => exportCsv("question-import-template", templateHeader("questions", QUESTION_IMPORT_COLUMNS), QUESTION_TEMPLATE_ROWS) },
         ]
       : [
           {
@@ -176,6 +177,7 @@ export function QuestionImportDialog({ open, onOpenChange, onImport }: { open: b
                     {busy ? <Loader2 className="size-8 animate-spin text-primary" /> : <UploadCloud className="size-8 text-primary" />}
                     <span className="font-medium">Drop a file here or browse</span>
                     <span className="text-xs text-muted-foreground">{method === "sheet" ? <>.csv or .xlsx — columns: {QUESTION_IMPORT_COLUMNS.join(", ")}</> : method === "word" ? ".docx" : ".txt"}</span>
+                    {method === "sheet" && <span className="text-xs text-muted-foreground">Only the template downloaded from this page can be uploaded. Keep its headings as they are.</span>}
                     <input key={method} ref={input} type="file" accept={M.accept} className="hidden" onChange={(e) => (e.target.files?.[0] && load(e.target.files[0]), (e.target.value = ""))} />
                   </label>
                 )}

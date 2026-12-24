@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import Papa from "papaparse";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
 import { errorText } from "@/lib/errors";
+import { parseFile, type ImportFile } from "@/lib/import-files";
 
 export interface ImportIssue {
   field: string;
@@ -29,37 +29,13 @@ const SHOWN = 200;
 
 const STEPS = ["Upload file", "Validate & preview", "Confirm import"];
 
-const normalizeHeader = (h: string) =>
-  h
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-
-/** Reads the first sheet of an .xlsx, or a .csv, into rows keyed by snake_case headers. */
-export async function parseFile(file: File): Promise<Record<string, string>[]> {
-  if (/\.xlsx$/i.test(file.name)) {
-    const { default: readXlsxFile } = await import("read-excel-file/browser");
-    const sheets = await readXlsxFile(file);
-    const data = sheets[0]?.data ?? [];
-    const [header, ...body] = data;
-    if (!header) return [];
-    const keys = header.map((h) => normalizeHeader(String(h ?? "")));
-    return body
-      .filter((r) => r.some((c) => c != null && String(c).trim() !== ""))
-      .map((r) => Object.fromEntries(keys.map((k, i) => [k, r[i] == null ? "" : r[i] instanceof Date ? (r[i] as Date).toISOString().slice(0, 10) : String(r[i]).trim()])));
-  }
-  const text = await file.text();
-  const parsed = Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: true, transformHeader: normalizeHeader });
-  return parsed.data.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, (v ?? "").trim()])));
-}
-
 /**
  * Bulk import flow (spec section 23): Upload → Validate → Preview → Identify errors →
  * Confirm → Create. Rows with errors can be skipped so a mostly-good file
  * doesn't block the whole import.
  */
 export function ImportWizard<T extends Record<string, string>>({
+  kind,
   columns,
   requiredColumns,
   validate,
@@ -74,6 +50,8 @@ export function ImportWizard<T extends Record<string, string>>({
   aliases,
   prepare,
 }: {
+  /** Which of our templates this import takes. */
+  kind: ImportFile;
   columns: string[];
   requiredColumns: string[];
   /** The checks, in the browser. */
@@ -140,7 +118,7 @@ export function ImportWizard<T extends Record<string, string>>({
     if (f.size > 5 * 1024 * 1024) return setError("Files must be 5 MB or smaller.");
     setBusy(true);
     try {
-      const raw = await parseFile(f);
+      const raw = await parseFile(f, kind);
       if (raw.length === 0) throw new Error("The file has no data rows.");
       const rename = new Map(Object.entries(aliases ?? {}).flatMap(([col, alts]) => alts.map((a) => [a, col] as const)));
       const parsed = raw.map((r) => {
@@ -227,8 +205,9 @@ export function ImportWizard<T extends Record<string, string>>({
               <Button className="mt-2" variant="outline" onClick={() => input.current?.click()} disabled={busy}>
                 Choose file
               </Button>
-              <input ref={input} type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
-              <p className="mt-4 text-xs text-muted-foreground">
+              <input ref={input} type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => (e.target.files?.[0] && void handleFile(e.target.files[0]), (e.target.value = ""))} />
+              <p className="mt-4 text-sm text-muted-foreground">Only the template downloaded from this page can be uploaded. Keep its headings as they are.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
                 Columns: {columns.join(", ")} · required: {requiredColumns.join(", ")}
               </p>
             </div>

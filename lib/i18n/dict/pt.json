@@ -6115,5 +6115,16 @@
   "This code is in the file twice.": "Este código está duas vezes no ficheiro.",
   "From the registration form. For a group, only what its file says.": "Do formulário de inscrição. Para um grupo, apenas o que diz o ficheiro.",
   "Heard from": "Ouviu falar por",
-  "The referral code and how they heard about us can be left empty.": "O código de recomendação e como ouviram falar de nós podem ficar vazios."
+  "The referral code and how they heard about us can be left empty.": "O código de recomendação e como ouviram falar de nós podem ficar vazios.",
+  "Only the template downloaded from this page can be uploaded. Keep its headings as they are.": "Só o modelo transferido desta página pode ser carregado. Mantenha os cabeçalhos como estão.",
+  "The referral code and how they heard about us can be left empty. Only the template downloaded from this page can be uploaded. Keep its headings as they are.": "O código de indicação e como nos conheceram podem ficar vazios. Só o modelo transferido desta página pode ser carregado. Mantenha os cabeçalhos como estão.",
+  "This file wasn't downloaded from Katon360 Classroom. Download the template on this page, copy your rows into it without changing the headings, and upload that file.": "Este ficheiro não foi transferido do Katon360 Classroom. Transfira o modelo nesta página, copie as suas linhas para ele sem alterar os cabeçalhos e carregue esse ficheiro.",
+  "This template is for something else: {0}. Download the template on this page and use that one.": "Este modelo é para outra coisa: {0}. Transfira o modelo nesta página e use esse.",
+  "schools": "escolas",
+  "teachers": "professores",
+  "programmes": "programas",
+  "questions": "perguntas",
+  "referral codes": "códigos de indicação",
+  "vacation group registration": "inscrição de grupo nas aulas de férias",
+  "your school's vacation group registration": "inscrição de grupo da sua escola nas aulas de férias"
 }

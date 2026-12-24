@@ -1558,6 +1558,13 @@ The Super Administrator can import from CSV or Excel too, under **Import Data**:
 
 Every import has a **Download template** button and accepts common header variants (e.g. *Surname*, *Programme Code*). Rows with problems can be skipped, so the rest of the file still imports.
 
+**Only files downloaded from Katon360 Classroom can be uploaded.** This covers every Excel or CSV file that brings in records: schools, students, teachers, programmes, subjects, question spreadsheets, referral codes and vacation group registrations.
+
+- Each template ends with one more heading, `katon360_template_` and what the template is for (e.g. `katon360_template_students`). It stays when the file is saved in Excel or Google Sheets, or changed between Excel and CSV. Its column is left empty.
+- A file without the heading is refused, with a message to download the template and copy the rows into it. A template for something else is refused too, and the message names what it is for.
+- The heading keeps out other lists and mix-ups. It is not a security control: someone can copy it into their own file, so every row is still checked by the server.
+- Word and text question papers, and files teachers share as course materials, are not affected.
+
 ## 23.2 School import
 
 Supported formats:
@@ -5154,3 +5161,4 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **Message Center**: SMS, WhatsApp and email to students, guardians and teachers, by programme, class, subject or person, and by who has paid in Vacation Classes; fields, templates, a preview with counts and text cost, sending later, history with reasons and Try again. WhatsApp is sent by hand. New permission `messages.send`, by default for coordinators and the Super Administrator only | 41.5 (new) |
 | 24 Dec 2026 | **Referral codes and how students heard about us, in Vacation Classes**: an optional code and question on the registration form; each student with a place gets a code and link to share; the coordinator makes codes for agents, schools and adverts and sees who brought whom, how many paid, and where students heard about us; schema `vacation_referral_codes` and three columns on `vacation_registrations` | 49.1.4.6 (new) |
 | 24 Dec 2026 | **Referral codes from files**: the coordinator uploads many codes at once, and a group's file can carry each student's referral code and how they heard about us | 49.1.4.1, 49.1.4.6 |
+| 24 Dec 2026 | **Only our own templates can be uploaded**: every Excel or CSV import takes only the template downloaded for it, and says what to do with any other file; templates downloaded before this date have to be downloaded again | 23.1 |

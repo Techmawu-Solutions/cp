@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "@/components/common/status-badge";
 import { ImportWizard, type ImportIssue } from "@/components/tables/import-wizard";
 import { downloadBlob, toCsv } from "@/lib/helpers";
+import { templateHeader } from "@/lib/import-files";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import { useCurrentUser } from "@/lib/session";
 import { useStudentImport, type StudentImportResult } from "@/lib/sources/student-import";
@@ -74,7 +75,7 @@ export function studentTemplate(rules: StudentRules, classes: SchoolClass[]) {
   ];
   const columns = studentColumns(rules);
   const shared: Partial<StudentRow> = { admission_year: String(year), class: classes[0]?.name ?? "", ...(rules.jhsIndex === "optional" ? { jhs_index_number: "" } : {}) };
-  csv([columns, ...pupils.map((p) => columns.map((c) => ({ ...p, ...shared })[c] ?? ""))], "students-import-template.csv");
+  csv([templateHeader("students", columns), ...pupils.map((p) => columns.map((c) => ({ ...p, ...shared })[c] ?? ""))], "students-import-template.csv");
 }
 
 /** What to tell administrators about the file for their school's level. */
@@ -126,6 +127,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
   }
   return (
     <ImportWizard<StudentRow>
+      kind="students"
       columns={studentColumns(rules)}
       requiredColumns={requiredStudentColumns(rules, classes.length > 0)}
       aliases={STUDENT_ALIASES}
@@ -168,7 +170,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
 // ------------------------------------------------------------------ teachers
 
 export function teacherTemplate() {
-  csv([[...TEACHER_COLUMNS], ["Mrs.", "Abena", "", "Owusu", "F", "abena.owusu@school.edu.gh", "233 24 555 0110", "", "English Language"], ["Mr.", "Kofi", "", "Asante", "M", "kofi.asante@school.edu.gh", "233 20 555 0120", "", "Physics, Chemistry"]], "teachers-import-template.csv");
+  csv([templateHeader("teachers", TEACHER_COLUMNS), ["Mrs.", "Abena", "", "Owusu", "F", "abena.owusu@school.edu.gh", "233 24 555 0110", "", "English Language"], ["Mr.", "Kofi", "", "Asante", "M", "kofi.asante@school.edu.gh", "233 20 555 0120", "", "Physics, Chemistry"]], "teachers-import-template.csv");
 }
 
 /** Teachers for one school. They're invited by email; subjects and classes are assigned afterwards (spec section 20). */
@@ -181,6 +183,7 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
   if (done !== null) return <Done count={done} label="teachers created" note="They've been invited by email. Assign their subjects and classes from the school's Subjects page." viewHref={viewHref} viewLabel="View teachers" onAgain={() => setDone(null)} />;
   return (
     <ImportWizard<TeacherRow>
+      kind="teachers"
       columns={[...TEACHER_COLUMNS]}
       requiredColumns={["first_name", "last_name", "email"]}
       aliases={{ first_name: ["firstname", "given_name"], middle_name: ["middlename", "other_names", "othernames"], last_name: ["lastname", "surname"], staff_id: ["staff_number", "staff_no", "staffid"], specialization: ["specialisation", "subjects", "subject"], phone: ["phone_number", "mobile", "telephone"] }}
@@ -220,10 +223,10 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
  */
 
 export function programmeTemplate() {
-  csv([[...PROGRAMME_COLUMNS], ["HOSP", "Hospitality and Tourism", "Catering, front office and tourism with work placements."], ["CREART", "Creative Arts and Design", "Music, drama, dance and digital design."]], "programmes-import-template.csv");
+  csv([templateHeader("programmes", PROGRAMME_COLUMNS), ["HOSP", "Hospitality and Tourism", "Catering, front office and tourism with work placements."], ["CREART", "Creative Arts and Design", "Music, drama, dance and digital design."]], "programmes-import-template.csv");
 }
 export function subjectTemplate() {
-  csv([[...SUBJECT_COLUMNS], ["ROBO", "Robotics", "elective", "STEM; GSCI", "Building and programming simple robots."], ["ENTR", "Entrepreneurship", "elective", "BUS", "Starting and running a small business."]], "subjects-import-template.csv");
+  csv([templateHeader("subjects", SUBJECT_COLUMNS), ["ROBO", "Robotics", "elective", "STEM; GSCI", "Building and programming simple robots."], ["ENTR", "Entrepreneurship", "elective", "BUS", "Starting and running a small business."]], "subjects-import-template.csv");
 }
 
 export function ProgrammeImport({ countryId, viewHref }: { countryId: ID; viewHref?: string }) {
@@ -234,6 +237,7 @@ export function ProgrammeImport({ countryId, viewHref }: { countryId: ID; viewHr
   if (done !== null) return <Done count={done} label="programmes added to the catalogue" note="Every school can now choose them." viewHref={viewHref} viewLabel="View catalogue" onAgain={() => setDone(null)} />;
   return (
     <ImportWizard<ProgrammeRow>
+      kind="programmes"
       columns={[...PROGRAMME_COLUMNS]}
       requiredColumns={["code", "name"]}
       aliases={{ name: ["programme", "programme_name", "program", "title"], code: ["programme_code", "short_code"] }}
@@ -266,6 +270,7 @@ export function SubjectImport({ countryId, viewHref }: { countryId: ID; viewHref
   if (done !== null) return <Done count={done} label="subjects added to the catalogue" note="Every school can now choose them." viewHref={viewHref} viewLabel="View catalogue" onAgain={() => setDone(null)} />;
   return (
     <ImportWizard<SubjectRow>
+      kind="subjects"
       columns={[...SUBJECT_COLUMNS]}
       requiredColumns={["code", "name"]}
       aliases={{ name: ["subject", "subject_name", "title"], code: ["subject_code", "short_code"], category: ["type", "core_elective"], programme_codes: ["programmes", "programme", "programme_code"] }}

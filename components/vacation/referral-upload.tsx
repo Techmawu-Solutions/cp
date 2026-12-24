@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { exportExcel } from "@/components/tables/export-button";
 import { ImportWizard } from "@/components/tables/import-wizard";
 import { errorText } from "@/lib/errors";
+import { templateHeader } from "@/lib/import-files";
 import { CODES_IN_A_FILE, type CodeProblem, type CodeRow } from "@/lib/referrals";
 
 type Row = CodeRow & Record<string, string>;
@@ -21,7 +22,7 @@ export function ReferralUpload({ onCheck, onAdd }: { onCheck: (rows: CodeRow[]) 
     <>
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4">
         <p className="mr-2 text-sm text-muted-foreground">Many codes at once?</p>
-        <Button variant="outline" size="sm" onClick={() => void exportExcel("referral-codes", ["name", "code"], [])}>
+        <Button variant="outline" size="sm" onClick={() => void exportExcel("referral-codes", templateHeader("referral_codes", ["name", "code"]), [])}>
           <Download /> Download template
         </Button>
         <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
@@ -35,6 +36,7 @@ export function ReferralUpload({ onCheck, onAdd }: { onCheck: (rows: CodeRow[]) 
             <DialogDescription>One code on each row: who it is for, and the code. Leave the code empty to have one made.</DialogDescription>
           </DialogHeader>
           <ImportWizard<Row>
+            kind="referral_codes"
             columns={["name", "code"]}
             requiredColumns={["name"]}
             aliases={{ name: ["who_it_is_for", "belongs_to"], code: ["referral_code"] }}

@@ -11,7 +11,6 @@ import { Field } from "@/components/forms/field";
 import { PageLoading } from "@/components/api/load-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
-import { parseFile } from "@/components/tables/import-wizard";
 import { exportCsv } from "@/components/tables/export-button";
 import { useServerVacationCountry } from "@/components/vacation/server-country";
 import { useCurrentUser, useScope } from "@/lib/session";
@@ -21,6 +20,8 @@ import { useVacationCatalogue, type VacationCataloguePage } from "@/lib/api/vaca
 import { cancelVacationBulk, createVacationBulk, getVacationBulkOrder, payVacationBulk, previewVacationBulk, useVacationBulkOrder, type BulkPreview, type BulkRow, type VacationBulkOrderRow } from "@/lib/api/vacation-bulk";
 import { PAYMENT_LABEL, fmtMoney, isMobileMoney, momoNumberOk } from "@/lib/vacation";
 import { downloadBlob } from "@/lib/helpers";
+import { errorText } from "@/lib/errors";
+import { parseFile, templateHeader } from "@/lib/import-files";
 import { loadState } from "@/lib/sources/load";
 import { cn } from "@/lib/utils";
 import type { Country, PaymentMethod } from "@/lib/types";
@@ -34,6 +35,9 @@ import { HEARD_FROM, heardFromLabel } from "@/lib/referrals";
 
 const PUBLIC_COLUMNS = ["username", "first_name", "middle_name", "last_name", "gender", "date_of_birth", "email", "phone", "home_school_type", "home_school", "guardian_name", "guardian_phone", "class", "bundle", "subjects", "referral_code", "heard_from"];
 const SCHOOL_COLUMNS = ["username", "class", "bundle", "subjects", "referral_code", "heard_from"];
+
+/** A school's own list has fewer columns than the public one. */
+const templateOf = (school: boolean) => (school ? "school_vacation_group" : "vacation_group");
 
 /** Public "Register a group", or a school administrator registering that school's students (spec section 49.1.4.1). */
 export function ServerBulkRegister({ school = false }: { school?: boolean }) {
@@ -73,7 +77,7 @@ function BulkRegister({ school }: { school: boolean }) {
     if (!/\.(csv|xlsx)$/i.test(file.name)) return toast.error("Upload a .csv or .xlsx file.");
     setBusy(true);
     try {
-      const parsed = (await parseFile(file)).slice(0, 500);
+      const parsed = await parseFile(file, templateOf(school));
       if (parsed.length === 0) return toast.error("That file has no student rows.");
       if (parsed.length > 500) return toast.error("A group can have at most 500 students.");
       const next = await previewVacationBulk(page.country.code, parsed, school);
@@ -81,7 +85,7 @@ function BulkRegister({ school }: { school: boolean }) {
       setRows(parsed);
       setPreview(next);
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : "The list couldn't be checked.");
+      toast.error(errorText(e, "The list couldn't be checked."));
     } finally {
       setBusy(false);
     }
@@ -121,7 +125,7 @@ function BulkRegister({ school }: { school: boolean }) {
         <CardHeader>
           <CardTitle>1. Download the template and upload the list</CardTitle>
           <CardDescription>
-            {school ? "Each row is one of this school's students, by username, with the vacation class and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."} The referral code and how they heard about us can be left empty.
+            {school ? "Each row is one of this school's students, by username, with the vacation class and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."} The referral code and how they heard about us can be left empty. Only the template downloaded from this page can be uploaded. Keep its headings as they are.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
@@ -131,7 +135,7 @@ function BulkRegister({ school }: { school: boolean }) {
           <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}>
             {busy ? <Loader2 className="animate-spin" /> : <UploadCloud />} Upload list
           </Button>
-          <input ref={input} type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => e.target.files?.[0] && void loadFile(e.target.files[0])} />
+          <input ref={input} type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => (e.target.files?.[0] && void loadFile(e.target.files[0]), (e.target.value = ""))} />
           {fileName && <p className="self-center text-sm text-muted-foreground" data-no-translate>{fileName}</p>}
         </CardContent>
       </Card>
@@ -434,7 +438,7 @@ function Receipt({ order, page, country, startPay, onChange }: { order: Vacation
 
 async function downloadTemplate(page: VacationCataloguePage, school: boolean) {
   const { default: writeXlsxFile } = await import("write-excel-file/browser");
-  const columns = school ? SCHOOL_COLUMNS : PUBLIC_COLUMNS;
+  const columns = templateHeader(templateOf(school), school ? SCHOOL_COLUMNS : PUBLIC_COLUMNS);
   const codes = [
     ["Kind", "Name or code"],
     ...page.classes.map((c) => ["Class", c.name]),

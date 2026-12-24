@@ -18,6 +18,7 @@ import { useCurrentUser } from "@/lib/session";
 import { CategoryPicker } from "@/components/forms/category-picker";
 import { DEFAULT_COUNTRY } from "@/lib/data/geography";
 import { downloadBlob, toCsv } from "@/lib/helpers";
+import { templateHeader } from "@/lib/import-files";
 import { useCountryChoices } from "@/lib/sources/platform-catalogue";
 import { SCHOOL_COLUMNS, useSchoolImport, type SchoolFileRow, type SchoolImportResult } from "@/lib/sources/school-import";
 import { useRun } from "@/lib/use-run";
@@ -56,7 +57,7 @@ function ImportSchools() {
       new Blob(
         [
           toCsv([
-            [...SCHOOL_COLUMNS],
+            templateHeader("schools", SCHOOL_COLUMNS),
             ["Ghana", "Volta", "Keta Municipal", "P.O. Box 44, Keta", "Keta Senior High Technical School", "KETASCO", "SHS; TVET", "Public", "71020031", "0070101", "+233 36 219 0012", "info@ketasco.edu.gh", "Esi Agbeko", "admin@ketasco.edu.gh"],
             ["Ghana", "Volta", "", "Anloga", "Anloga Community SHS", "ACSHS", "", "", "", "", "", "", "", ""],
             ["Mozambique", "Gaza", "Chókwè", "Chókwè", "Escola Secundária de Chókwè", "ESC", "SHS", "Public", "", "", "", "", "", ""],
@@ -113,6 +114,7 @@ function ImportSchools() {
           </CardContent>
         </Card>
         <ImportWizard<SchoolFileRow>
+          kind="schools"
           columns={[...SCHOOL_COLUMNS]}
           requiredColumns={["name"]}
           aliases={{ ges_emis_code: ["school_code", "emis_code", "emis"], region: ["province", "state"] }}
