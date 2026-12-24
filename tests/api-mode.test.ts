@@ -186,6 +186,14 @@ describe("which pages run on the server", () => {
     assert.ok(!hrefs([...NAV.school, ...NAV.teacher, ...NAV.student]).some((h) => h.includes("certificates")));
   });
 
+  // The live menu leaves out any page pageOnServer doesn't name, without a word: a new page is easy to forget there.
+  test("every page in the school and Vacation Classes menus runs on the server", () => {
+    const school = parseDataSource("api:school");
+    const hrefs = (items: NavItem[]): string[] => items.flatMap((i) => [i.href, ...hrefs(i.children ?? [])]);
+    const missing = [...new Set(hrefs([...NAV.school, ...NAV.vacation]))].filter((h) => !pageOnServer(h.split("?")[0]!, school));
+    assert.deepEqual(missing, []);
+  });
+
   test("announcements and the calendar run on the server with the school's area; the demo has no Announcements menu item (spec sections 41, 42)", () => {
     const school = parseDataSource("api:school");
     for (const path of ["/announcements", "/calendar"]) {
