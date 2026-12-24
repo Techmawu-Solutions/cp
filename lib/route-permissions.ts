@@ -40,6 +40,8 @@ const ROUTES: [prefix: string, perms: string[]][] = [
   ["/student/grades", ["assessments.view"]],
   ["/student/academic-sessions", ["academic_sessions.view"]],
   // Vacation Classes coordinator tools (spec section 49.1.6)
+  // SMS, WhatsApp and email to many people (spec section 41.5)
+  ["/school/message-center", ["messages.send"]],
   ["/school/vacation", ["vacation.view"]],
   ["/school/vacation/matching", ["vacation.teachers"]],
   ["/school/vacation/teacher-pay", ["vacation.pay"]],

@@ -3089,6 +3089,30 @@ Announcements belong to the academic session they were posted in. A closed sessi
 
 ---
 
+## 41.5 Message Center
+
+One place to send **SMS, WhatsApp and email** to many people: students, their parents or guardians, and teachers. It is in the School Administrator's and the Vacation Classes Coordinator's menus, for whoever has the **Send SMS, WhatsApp and email messages** permission. Coordinators have it by default. School Administrators don't, because the platform pays for texts; the Super Administrator can grant it.
+
+**Who it goes to:** students, parents or guardians, teachers, or any mix. Everyone, or chosen programmes, classes, subjects or people. In a vacation workspace it can be narrowed to those who have paid, or haven't.
+
+**What it says:** one message, with fields filled in for each person: first name, name, guardian name, class, school and session; in a vacation workspace also the amount and the group links (section 49.1.4.5). An email also has a subject. A message can be saved as a template and used again.
+
+**Before sending,** the page shows an example for a real person, how many phones and addresses each channel reaches, who can't be reached for want of a phone or email, and how many texts the network will charge for (160 characters each, 70 with letters outside its alphabet). The server works this out the same way it sends, so what is counted is what goes.
+
+**How each channel goes:**
+
+- **SMS** through the country's SMS partner (section 58.1). The longest is 480 characters.
+- **Email** from the platform's address, laid out with the school's or Vacation Classes' logo.
+- **WhatsApp** by hand: each person has an **Open WhatsApp** button that opens the chat with the words ready, and the sender presses Send, then the person is marked as done. Nothing is sent automatically: that needs a WhatsApp Business account with approved templates.
+
+A phone or address gets the same words once, however many children it belongs to. One message reaches at most 10,000. It can go now or at a chosen time up to 60 days ahead; a scheduled one can be cancelled until it goes. Pressing Send twice sends once.
+
+**History** lists what was sent, by whom, and how many arrived, failed or are waiting. Opening one shows every person, with a plain reason for each failure, and **Try again** sends only the failed ones.
+
+Schema: `message_templates`, `bulk_messages`, `bulk_message_recipients`, `sms_outbox.kind` `bulk_message`. The demo keeps everything in the browser and sends nothing.
+
+---
+
 # 42. Calendar
 
 Calendar should display:
@@ -5104,3 +5128,4 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **Bundles easier to see, password match, receipts without the worker**: bundle cards on the public page and the registration are tinted with a coloured band, icon, subject chips and a Selected mark; levels show their bundle count as a chip. The confirm-password box says when the passwords match. Receipt emails (paid and free) are sent straight after the registration or payment instead of waiting for the background worker, and are laid out as a receipt with the Vacation Classes logo. Linking an inactive vacation teacher again makes them active. | 49.1.4, 49.1.5 |
 | 24 Dec 2026 | **Registration names in capitals**: on the Vacation Classes registration form, the student's names and the parent or guardian's name show in capitals as they are typed and are saved in capitals (the API does the same); email, phone and password are kept as typed | 49.1.4 |
 | 24 Dec 2026 | **Group links for Vacation Classes**: WhatsApp and Katon Chat group or channel links for everyone in a batch, a programme or a class; sent in the receipt email and by text to the student and guardian once the place is confirmed, and shown on My Vacation Classes; schema `vacation_group_links`, `sms_outbox.kind` `vacation_group` | 49.1.4.5 (new) |
+| 24 Dec 2026 | **Message Center**: SMS, WhatsApp and email to students, guardians and teachers, by programme, class, subject or person, and by who has paid in Vacation Classes; fields, templates, a preview with counts and text cost, sending later, history with reasons and Try again. WhatsApp is sent by hand. New permission `messages.send`, by default for coordinators and the Super Administrator only | 41.5 (new) |

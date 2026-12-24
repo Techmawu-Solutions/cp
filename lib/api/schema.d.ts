@@ -3142,6 +3142,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/message-center": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET message-center: what a message can be sent to and filled in with, and the saved templates */
+        get: operations["messageCenter.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/message-center/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET message-center/people: students and teachers to pick by name */
+        get: operations["messageCenter.people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/message-center/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST message-center/preview: who a draft would reach, and how it reads. Sends nothing */
+        post: operations["messageCenter.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/message-center/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET message-center/messages: the session's messages, newest first, 20 a page */
+        get: operations["messageCenter.index"];
+        put?: never;
+        /** POST message-center/messages: sends a message now, or at `scheduled_at` */
+        post: operations["messageCenter.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/message-center/messages/{message}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET message-center/messages/{message}: one message and the people it went to, 50 a page */
+        get: operations["messageCenter.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/message-center/messages/{message}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST message-center/messages/{message}/cancel: stops a message that is still waiting for its time */
+        post: operations["messageCenter.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/message-center/messages/{message}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST message-center/messages/{message}/retry: sends the texts and emails that failed again */
+        post: operations["messageCenter.retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/message-center/recipients/{recipient}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT message-center/recipients/{recipient}: marks a WhatsApp message sent, or not */
+        put: operations["messageCenter.recipient"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/message-center/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST message-center/templates: saves a template. The same name again replaces it */
+        post: operations["messageCenter.saveTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/message-center/templates/{template}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["messageCenter.destroyTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/notifications": {
         parameters: {
             query?: never;
@@ -7129,6 +7299,25 @@ export interface components {
             submitted_at: string;
         };
         /**
+         * BulkMessageRequest
+         * @description A Message Center draft: previewed or sent (cp spec section 41.5).
+         */
+        BulkMessageRequest: {
+            channels: ("sms" | "whatsapp" | "email")[];
+            to: ("students" | "guardians" | "teachers")[];
+            /** @enum {string} */
+            by: "all" | "programmes" | "classes" | "subjects" | "people";
+            ids: string[];
+            /** @enum {string|null} */
+            payment?: "any" | "paid" | "unpaid" | null;
+            subject?: string | null;
+            body: string;
+            /** Format: uuid */
+            request_key: string;
+            /** Format: date-time */
+            scheduled_at?: string | null;
+        };
+        /**
          * CatalogueImportRequest
          * @description A file of programmes or subjects for one country's catalogue (cp spec section 23.1).
          */
@@ -7669,6 +7858,7 @@ export interface components {
             };
             teacher: {
                 id: string;
+                /** @description An empty field leaves no double spaces or trailing gaps behind. */
                 name: string;
             };
             preview: boolean;
@@ -17201,6 +17391,495 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "messageCenter.options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            vacation: boolean;
+                            sms_ready: boolean;
+                            fields: string[];
+                            programmes: {
+                                id: string;
+                                name: string;
+                            }[];
+                            classes: {
+                                id: string;
+                                name: string;
+                            }[];
+                            subjects: {
+                                id: string;
+                                name: string;
+                            }[];
+                            templates: {
+                                id: string;
+                                name: string;
+                                subject: string | null;
+                                body: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "messageCenter.people": {
+        parameters: {
+            query: {
+                search: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @enum {string} */
+                            kind: "student" | "teacher";
+                            name: string;
+                            detail: string;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "messageCenter.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkMessageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            people: number;
+                            sms: {
+                                recipients: number;
+                                parts: number;
+                                too_long: number;
+                            };
+                            whatsapp: {
+                                recipients: number;
+                            };
+                            email: {
+                                recipients: number;
+                            };
+                            missing: {
+                                sms: {
+                                    count: number;
+                                    names: string[];
+                                };
+                                whatsapp: {
+                                    count: number;
+                                    names: string[];
+                                };
+                                email: {
+                                    count: number;
+                                    names: string[];
+                                };
+                            };
+                            samples: {
+                                name: string;
+                                address: string;
+                                subject: string;
+                                body: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "messageCenter.index": {
+        parameters: {
+            query?: {
+                page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            rows: {
+                                id: string;
+                                channels: ("sms" | "whatsapp" | "email")[];
+                                to: ("students" | "guardians" | "teachers")[];
+                                /** @enum {string} */
+                                by: "all" | "programmes" | "classes" | "subjects" | "people";
+                                names: string[];
+                                /** @enum {string} */
+                                payment: "any" | "paid" | "unpaid";
+                                subject: string | null;
+                                body: string;
+                                /** @enum {string} */
+                                status: "scheduled" | "sent" | "cancelled" | "failed";
+                                failure: string | null;
+                                scheduled_at: string;
+                                sent_at: string | null;
+                                created_at: string;
+                                author: string | null;
+                                counts: {
+                                    sms: {
+                                        total: number;
+                                        waiting: number;
+                                        sent: number;
+                                        delivered: number;
+                                        failed: number;
+                                    } | null;
+                                    whatsapp: {
+                                        total: number;
+                                        waiting: number;
+                                        sent: number;
+                                        delivered: number;
+                                        failed: number;
+                                    } | null;
+                                    email: {
+                                        total: number;
+                                        waiting: number;
+                                        sent: number;
+                                        delivered: number;
+                                        failed: number;
+                                    } | null;
+                                };
+                            }[];
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "messageCenter.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkMessageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "messageCenter.show": {
+        parameters: {
+            query?: {
+                channel?: "sms" | "whatsapp" | "email" | null;
+                status?: "waiting" | "sent" | "failed" | null;
+                page?: number | null;
+            };
+            header?: never;
+            path: {
+                message: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            message: {
+                                id: string;
+                                channels: ("sms" | "whatsapp" | "email")[];
+                                to: ("students" | "guardians" | "teachers")[];
+                                /** @enum {string} */
+                                by: "all" | "programmes" | "classes" | "subjects" | "people";
+                                names: string[];
+                                /** @enum {string} */
+                                payment: "any" | "paid" | "unpaid";
+                                subject: string | null;
+                                body: string;
+                                /** @enum {string} */
+                                status: "scheduled" | "sent" | "cancelled" | "failed";
+                                failure: string | null;
+                                scheduled_at: string;
+                                sent_at: string | null;
+                                created_at: string;
+                                author: string | null;
+                                counts: {
+                                    sms: {
+                                        total: number;
+                                        waiting: number;
+                                        sent: number;
+                                        delivered: number;
+                                        failed: number;
+                                    } | null;
+                                    whatsapp: {
+                                        total: number;
+                                        waiting: number;
+                                        sent: number;
+                                        delivered: number;
+                                        failed: number;
+                                    } | null;
+                                    email: {
+                                        total: number;
+                                        waiting: number;
+                                        sent: number;
+                                        delivered: number;
+                                        failed: number;
+                                    } | null;
+                                };
+                            };
+                            recipients: {
+                                id: string;
+                                /** @enum {string} */
+                                channel: "sms" | "whatsapp" | "email";
+                                name: string;
+                                address: string;
+                                /** @enum {string} */
+                                status: "waiting" | "sent" | "delivered" | "failed";
+                                reason: string | null;
+                                body: string | null;
+                                at: string | null;
+                            }[];
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "messageCenter.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            status: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "messageCenter.retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            status: string;
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "messageCenter.recipient": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipient: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    done: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            done: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "messageCenter.saveTemplate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    subject?: string | null;
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            subject: string | null;
+                            body: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "messageCenter.destroyTemplate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     "notification.index": {

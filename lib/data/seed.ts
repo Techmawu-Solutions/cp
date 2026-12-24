@@ -1,6 +1,7 @@
 import { seedLibrary } from "@/lib/data/seed-library";
 import { seedClassMaterials } from "@/lib/data/seed-class-materials";
 import { isLesson, sampleOutcomes } from "@/lib/outcomes";
+import type { DemoBulkMessage, DemoMessageTemplate } from "@/lib/message-center";
 import { assignSchoolUsernames, withIdentities } from "@/lib/usernames";
 import type {
   ActivationCode,
@@ -119,6 +120,9 @@ export interface DB {
   emails: EmailMessage[];
   /** SMS outbox — guardian alerts for Vacation Classes (spec section 49.1.8). */
   smsMessages: SmsMessage[];
+  /** The Message Center's messages and templates (spec section 41.5). */
+  bulkMessages: DemoBulkMessage[];
+  messageTemplates: DemoMessageTemplate[];
   /** Parents and guardians linked to students (spec section 22.3). */
   guardianLinks: GuardianLink[];
   /** Teachers' saved whiteboard flip charts (spec section 32). */
@@ -220,7 +224,7 @@ const sampled = (countryId: string) =>
     ? Object.entries(SAMPLED[countryId]).flatMap(([regionId, names]) => names.map((name) => DISTRICTS.find((d) => d.regionId === regionId && d.name === name)!))
     : DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === countryId);
 
-export const DB_VERSION = 63;
+export const DB_VERSION = 64;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -360,6 +364,8 @@ export function createSeed(now = new Date()): DB {
     notifications: [],
     emails: [],
     smsMessages: [],
+    bulkMessages: [],
+    messageTemplates: [],
     guardianLinks: [],
     flipCharts: [],
     announcements: [],

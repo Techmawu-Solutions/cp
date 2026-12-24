@@ -1887,7 +1887,7 @@ CREATE TABLE sms_outbox (
   school_id       BIGINT UNSIGNED NOT NULL,
   student_id      BIGINT UNSIGNED NULL,
   live_session_id BIGINT UNSIGNED NULL,
-  kind            ENUM('live_absent','live_left_early','signin_code','payment_reminder','vacation_group') NOT NULL,
+  kind            ENUM('live_absent','live_left_early','signin_code','payment_reminder','vacation_group','bulk_message') NOT NULL,
   to_phone        VARCHAR(20)  NOT NULL,
   body            VARCHAR(480) NOT NULL,
   status          ENUM('queued','sent','delivered','failed') NOT NULL DEFAULT 'queued',
@@ -1905,6 +1905,72 @@ CREATE TABLE sms_outbox (
   CONSTRAINT sms_outbox_school  FOREIGN KEY (school_id)       REFERENCES schools (id),
   CONSTRAINT sms_outbox_student FOREIGN KEY (student_id)      REFERENCES students (id)      ON DELETE SET NULL,
   CONSTRAINT sms_outbox_live    FOREIGN KEY (live_session_id) REFERENCES live_sessions (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The Message Center (spec section 41.5): SMS, WhatsApp and email from staff with
+-- messages.send to many people. Saved templates belong to the workspace.
+CREATE TABLE message_templates (
+  id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id  BIGINT UNSIGNED NOT NULL,
+  name       VARCHAR(80)  NOT NULL,
+  subject    VARCHAR(150) NULL,                 -- for email
+  body       TEXT NOT NULL,                     -- with fields such as {first_name}
+  created_by BIGINT UNSIGNED NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL,
+  UNIQUE KEY message_templates_name (school_id, name),
+  CONSTRAINT message_templates_school FOREIGN KEY (school_id)  REFERENCES schools (id),
+  CONSTRAINT message_templates_user   FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One message to many people, sent at scheduled_at. Who gets it is worked out from
+-- audience when it goes, so people who joined meanwhile are included. request_key
+-- comes from the page: a double click never sends twice.
+CREATE TABLE bulk_messages (
+  id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id    BIGINT UNSIGNED NOT NULL,
+  session_id   BIGINT UNSIGNED NOT NULL,
+  request_key  CHAR(36) NOT NULL,
+  channels     JSON NOT NULL,                   -- any of sms, whatsapp, email
+  audience     JSON NOT NULL,                   -- who: students, guardians, teachers; all or by programme, class, subject or person
+  subject      VARCHAR(150) NULL,
+  body         TEXT NOT NULL,
+  status       ENUM('scheduled','sent','cancelled','failed') NOT NULL DEFAULT 'scheduled',
+  failure      VARCHAR(40) NULL,                -- session_closed, nobody or error
+  scheduled_at DATETIME NOT NULL,
+  sent_at      DATETIME NULL,
+  created_by   BIGINT UNSIGNED NULL,
+  created_at   DATETIME NULL,
+  updated_at   DATETIME NULL,
+  UNIQUE KEY bulk_messages_request (school_id, request_key),
+  KEY bulk_messages_session_idx (session_id, id),
+  KEY bulk_messages_due_idx (status, scheduled_at),
+  CONSTRAINT bulk_messages_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
+  CONSTRAINT bulk_messages_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id),
+  CONSTRAINT bulk_messages_user    FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Each phone or address a message went to. What became of a text or an email is in
+-- its outbox row. WhatsApp is sent by a person: body is the text ready to open, and
+-- done_at when they marked it sent.
+CREATE TABLE bulk_message_recipients (
+  id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  message_id BIGINT UNSIGNED NOT NULL,
+  channel    ENUM('sms','whatsapp','email') NOT NULL,
+  student_id BIGINT UNSIGNED NULL,
+  name       VARCHAR(190) NOT NULL,
+  address    VARCHAR(190) NOT NULL,
+  body       TEXT NULL,
+  sms_id     BIGINT UNSIGNED NULL,
+  email_id   BIGINT UNSIGNED NULL,
+  done_at    DATETIME NULL,
+  done_by    BIGINT UNSIGNED NULL,
+  KEY bulk_message_recipients_idx (message_id, channel, id),
+  CONSTRAINT bmr_message FOREIGN KEY (message_id) REFERENCES bulk_messages (id) ON DELETE CASCADE,
+  CONSTRAINT bmr_student FOREIGN KEY (student_id) REFERENCES students (id)      ON DELETE SET NULL,
+  CONSTRAINT bmr_sms     FOREIGN KEY (sms_id)     REFERENCES sms_outbox (id)    ON DELETE SET NULL,
+  CONSTRAINT bmr_email   FOREIGN KEY (email_id)   REFERENCES email_outbox (id)  ON DELETE SET NULL,
+  CONSTRAINT bmr_done_by FOREIGN KEY (done_by)    REFERENCES users (id)         ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Each country's SMS partner (BACKEND_PLAN.md section 13, decision D7). Partners
@@ -2719,6 +2785,7 @@ INSERT INTO permissions (`key`, group_key, label) VALUES
   ('report_cards.manage', 'report_cards', 'Prepare and publish report cards'),
   ('certificates.issue', 'certificates', 'Give and withdraw certificates'),
   ('announcements.manage', 'announcements', 'Post school-wide announcements'),
+  ('messages.send', 'messages', 'Send SMS, WhatsApp and email messages'),
   ('calendar.manage', 'calendar', 'Add and change school events'),
   ('vacation.view', 'vacation', 'View Vacation Classes'),
   ('vacation.batches', 'vacation', 'Set up and close batches'),
@@ -2737,13 +2804,13 @@ INSERT INTO permissions (`key`, group_key, label) VALUES
 
 -- Each built-in role's default permissions (lib/permissions.ts DEFAULT_ROLE_PERMISSIONS).
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.delete', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'users.delete', 'users.import', 'students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'library.manage', 'class_materials.manage', 'scorm.upload', 'scorm.export', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'report_cards.manage', 'certificates.issue', 'announcements.manage', 'calendar.manage', 'vacation.view', 'vacation.batches', 'vacation.pricing', 'vacation.registrations', 'vacation.refunds', 'vacation.teachers', 'vacation.incentives', 'vacation.alerts', 'vacation.pay', 'analytics.school', 'analytics.district', 'analytics.region', 'analytics.national', 'analytics.global')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.delete', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'users.delete', 'users.import', 'students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'library.manage', 'class_materials.manage', 'scorm.upload', 'scorm.export', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'report_cards.manage', 'certificates.issue', 'announcements.manage', 'messages.send', 'calendar.manage', 'vacation.view', 'vacation.batches', 'vacation.pricing', 'vacation.registrations', 'vacation.refunds', 'vacation.teachers', 'vacation.incentives', 'vacation.alerts', 'vacation.pay', 'analytics.school', 'analytics.district', 'analytics.region', 'analytics.national', 'analytics.global')
   WHERE r.`key` = 'super_admin';
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school', 'class_materials.manage', 'report_cards.manage', 'certificates.issue', 'announcements.manage', 'calendar.manage')
   WHERE r.`key` = 'school_admin';
 INSERT INTO role_permissions (role_id, permission_id)
-  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school', 'class_materials.manage', 'report_cards.manage', 'certificates.issue', 'announcements.manage', 'calendar.manage', 'vacation.view', 'vacation.batches', 'vacation.pricing', 'vacation.registrations', 'vacation.refunds', 'vacation.teachers', 'vacation.incentives', 'vacation.alerts', 'vacation.pay')
+  SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('students.view', 'students.create', 'students.update', 'students.delete', 'students.import', 'students.export', 'students.promote', 'students.transfer', 'guardians.view', 'guardians.manage', 'teachers.view', 'teachers.create', 'teachers.update', 'teachers.delete', 'academic_sessions.view', 'academic_sessions.create', 'academic_sessions.update', 'academic_sessions.activate', 'programmes.view', 'programmes.create', 'programmes.update', 'programmes.delete', 'classes.view', 'classes.create', 'classes.update', 'classes.delete', 'subjects.view', 'subjects.create', 'subjects.update', 'subjects.delete', 'subjects.assign', 'courses.view', 'courses.create', 'courses.update', 'courses.delete', 'modules.create', 'modules.update', 'modules.delete', 'content.create', 'content.update', 'content.delete', 'content.publish', 'live_classes.view', 'live_classes.create', 'live_classes.schedule', 'live_classes.start', 'live_classes.end', 'live_classes.recordings', 'live_classes.download_recordings', 'assessments.view', 'assessments.create', 'assessments.update', 'assessments.delete', 'assessments.grade', 'assessments.export', 'grading.manage', 'users.view', 'users.create', 'users.update', 'users.import', 'analytics.school', 'class_materials.manage', 'report_cards.manage', 'certificates.issue', 'announcements.manage', 'calendar.manage', 'messages.send', 'vacation.view', 'vacation.batches', 'vacation.pricing', 'vacation.registrations', 'vacation.refunds', 'vacation.teachers', 'vacation.incentives', 'vacation.alerts', 'vacation.pay')
   WHERE r.`key` = 'vacation_coordinator';
 INSERT INTO role_permissions (role_id, permission_id)
   SELECT r.id, p.id FROM roles r JOIN permissions p ON p.`key` IN ('schools.view', 'schools.create', 'schools.update', 'schools.suspend', 'users.view', 'users.create', 'users.update', 'analytics.national', 'analytics.region', 'analytics.district', 'analytics.school', 'class_materials.manage', 'grading.manage')
