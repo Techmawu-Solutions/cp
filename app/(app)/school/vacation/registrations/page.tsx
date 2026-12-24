@@ -13,6 +13,8 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { DataTable } from "@/components/tables/data-table";
 import { ExportButton } from "@/components/tables/export-button";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
+import { countryIdOf } from "@/lib/data/geography";
+import { examNumberOf } from "@/lib/exam-number";
 import { useSchoolData } from "@/lib/queries";
 import { CATEGORY_LABEL, CATEGORY_SHORT } from "@/lib/school-meta";
 import { useStore } from "@/lib/store";
@@ -68,6 +70,8 @@ function Registrations() {
       amount: money(r.amount),
       platform: { name: platform.name, supportEmail: platform.supportEmail },
     });
+  const exam = examNumberOf(d.school ? countryIdOf(d.school) : undefined);
+  const examNumber = (r: VacationRegistration) => d.byId.student.get(r.studentId)?.jhsIndexNumber ?? "";
   const pick = (r: VacationRegistration) => (r.bundleId ? bundles.find((b) => b.id === r.bundleId)?.name ?? "Bundle" : `${r.subjectIds.length} subjects`);
 
   return (
@@ -75,7 +79,7 @@ function Registrations() {
       <PageHeader title="Registrations & Payments" description={`${rows.filter((r) => r.status === "paid").length} paid · ${money(rows.filter((r) => r.status === "paid").reduce((a, r) => a + r.amount, 0))} received.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Registrations" }]} />
       <DataTable
         rows={rows}
-        search={(r) => `${name(r)} ${r.homeSchoolName ?? ""} ${r.payment?.reference ?? ""}`}
+        search={(r) => `${name(r)} ${examNumber(r)} ${r.homeSchoolName ?? ""} ${r.payment?.reference ?? ""}`}
         searchPlaceholder="Search student, school or receipt no.…"
         initialSort={{ key: "date", dir: "desc" }}
         filters={[
@@ -84,7 +88,7 @@ function Registrations() {
           { key: "source", label: "Students", options: [{ value: "new", label: "New to the platform" }, { value: "existing", label: "Existing accounts" }], predicate: (r, v) => r.source === v },
           { key: "heard", label: "How they heard", options: Object.entries(HEARD_FROM).map(([k, label]) => ({ value: k, label })), predicate: (r, v) => r.heardFrom === v },
         ]}
-        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Email", "Class", "Selection", `Amount (${money.currency})`, "Status", "Method", "Reference", "Home school", "School level", "Referral code", "Referred by", "Heard from", "Registered"]} rows={() => rows.map((r) => [name(r), users.find((u) => u.id === r.userId)?.email, d.byId.class.get(r.classId)?.name, pick(r), r.amount, STATUS[r.status][1], r.payment ? PAYMENT_LABEL[r.payment.method] : "", r.payment?.reference ?? "", r.homeSchoolName ?? "", r.homeSchoolType ? CATEGORY_LABEL[r.homeSchoolType] : "", codes.find((c) => c.id === r.referralCodeId)?.code ?? "", referredBy(r), r.heardFromOther || heardFromLabel(r.heardFrom), r.createdAt])} />}
+        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Email", "Class", "Selection", `Amount (${money.currency})`, "Status", "Method", "Reference", "Home school", "School level", exam.name, "Referral code", "Referred by", "Heard from", "Registered"]} rows={() => rows.map((r) => [name(r), users.find((u) => u.id === r.userId)?.email, d.byId.class.get(r.classId)?.name, pick(r), r.amount, STATUS[r.status][1], r.payment ? PAYMENT_LABEL[r.payment.method] : "", r.payment?.reference ?? "", r.homeSchoolName ?? "", r.homeSchoolType ? CATEGORY_LABEL[r.homeSchoolType] : "", examNumber(r), codes.find((c) => c.id === r.referralCodeId)?.code ?? "", referredBy(r), r.heardFromOther || heardFromLabel(r.heardFrom), r.createdAt])} />}
         columns={[
           {
             key: "student",
@@ -98,6 +102,7 @@ function Registrations() {
                   <div>
                     <PersonName userId={r.userId} name={u?.name} nameClassName="font-medium" />
                     <p className="text-xs text-muted-foreground">{r.source === "existing" ? "Existing account" : "New"} · {r.homeSchoolName ?? (r.source === "existing" ? "—" : "school not given")}{r.homeSchoolType ? ` (${CATEGORY_SHORT[r.homeSchoolType]})` : ""}</p>
+                    {examNumber(r) && <p className="text-xs text-muted-foreground"><span>{exam.name}</span>: <span data-no-translate>{examNumber(r)}</span></p>}
                     {referredBy(r) && <p className="text-xs text-muted-foreground">Referred by <span data-no-translate>{referredBy(r)}</span></p>}
                   </div>
                 </div>

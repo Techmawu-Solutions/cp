@@ -41,15 +41,16 @@ export function ForgotPasswordChoice({ emailForm }: { emailForm: React.ReactNode
 function AskSchool() {
   const ask = usePasswordHelp();
   const [username, setUsername] = useState("");
+  const [school, setSchool] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim()) return setError("Enter your username.");
+    if (!username.trim()) return setError("Enter your username or one of your numbers.");
     setBusy(true);
-    const problem = await ask(username.trim());
+    const problem = await ask(username.trim(), school.trim());
     setBusy(false);
     if (problem) return setError(problem);
     setError(null);
@@ -61,17 +62,23 @@ function AskSchool() {
       {sent ? (
         <Alert>
           <AlertDescription>
-            <p>If that username belongs to a student, their school has been told.</p>
+            <p>If that belongs to a student, their school has been told.</p>
             <p>The school will phone your parent or guardian to check it&apos;s you, then send them a one-time code. Tell them to expect the call.</p>
+            <p>If nobody calls within two days, phone the school yourself.</p>
           </AlertDescription>
         </Alert>
       ) : (
         <form method="post" onSubmit={submit} noValidate>
           <p className="text-sm text-muted-foreground">Ask your school here, also during the holidays. They will phone your parent or guardian to check it&apos;s you, then send them a one-time code.</p>
           <div className="mt-4 space-y-2">
-            <Label htmlFor="help-username">Username</Label>
+            <Label htmlFor="help-username">Username, index number or school ID</Label>
             <Input id="help-username" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="0010712-0001-26" className="h-10" value={username} onChange={(e) => (setUsername(e.target.value), setError(null))} aria-invalid={!!error} />
-            {error && <p className="text-xs text-destructive">{error}</p>}
+            {error ? <p className="text-xs text-destructive">{error}</p> : <p className="text-xs text-muted-foreground">Type whichever you know: your username, your JHS index or exam number, your Student ID, or the ID from your school&apos;s own system.</p>}
+          </div>
+          <div className="mt-4 space-y-2">
+            <Label htmlFor="help-school">Your school&apos;s name</Label>
+            <Input id="help-school" autoComplete="off" maxLength={190} className="h-10" value={school} onChange={(e) => setSchool(e.target.value)} />
+            <p className="text-xs text-muted-foreground">Needed with a school ID, because another school may use the same one.</p>
           </div>
           <Button type="submit" size="lg" className="mt-4 h-10 w-full" disabled={busy}>
             {busy ? <Loader2 className="animate-spin" /> : null}

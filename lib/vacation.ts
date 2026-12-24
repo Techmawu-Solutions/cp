@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanExamNumber, examNumberOf } from "@/lib/exam-number";
 import { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import { useUi } from "@/lib/ui-store";
@@ -232,6 +233,8 @@ export interface NewStudentInput {
   /** Name of the current school, picked from the platform's list (spec section 49.1.4). */
   currentSchool: string;
   currentSchoolId?: ID;
+  /** The junior high exam number, if they have it (lib/exam-number.ts). */
+  jhsIndexNumber?: string;
   /** Level of the student's current school: Basic (Primary 1–6), JHS or SHS. */
   currentSchoolType?: SchoolType;
   guardianName: string;
@@ -304,6 +307,7 @@ export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?
       dateOfBirth: n?.dateOfBirth ?? home.student?.dateOfBirth ?? "",
       guardianName: n?.guardianName ?? home.student?.guardianName ?? "",
       guardianPhone: n?.guardianPhone ?? home.student?.guardianPhone ?? "",
+      jhsIndexNumber: n ? (n.currentSchoolType !== "Primary" && cleanExamNumber(examNumberOf(country), n.jhsIndexNumber)) || undefined : home.student?.jhsIndexNumber,
       status: "active",
       createdAt: new Date().toISOString(),
     };

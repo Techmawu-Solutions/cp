@@ -2,8 +2,9 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import type { ActivationCode, School, SchoolType, Student, User } from "@/lib/types";
 import { ACTIVATION_TRIES, checkActivationCode, hashActivationCode, makeActivationCode, needsActivation, newPasswordProblem } from "@/lib/activation";
-import { checkStudentRows, parseBirthDate, requiredStudentColumns, studentColumns, type StudentRow } from "@/lib/student-import";
-import { pupilKey, studentRules } from "@/lib/students";
+import { cleanExamNumber, examNumberOf, examNumberProblem } from "@/lib/exam-number";
+import { checkStudentRows, parseBirthDate, requiredStudentColumns, studentAliases, studentColumns, studentHeadings, type StudentRow } from "@/lib/student-import";
+import { pupilKey, studentByNumber, studentRules } from "@/lib/students";
 
 const schools = [
   { id: "basic", shortName: "Adabraka Basic", categories: ["Primary"] },
@@ -19,10 +20,9 @@ const check = (schoolId: string, rows: StudentRow[], students: Student[] = [], m
 const messages = (issues: { message: string }[]) => issues.map((i) => i.message);
 
 describe("what each school level must provide", () => {
-  test("only senior high schools need the BECE index number", () => {
+  test("no school needs the BECE index number or its own system's ID", () => {
     const required = (type: SchoolType) => requiredStudentColumns(studentRules({ categories: [type] }), true);
-    assert.ok(required("SHS").includes("jhs_index_number"));
-    for (const type of ["Primary", "JHS", "TVET", "College", "University"] as const) assert.ok(!required(type).includes("jhs_index_number"), type);
+    for (const type of ["Primary", "JHS", "SHS", "TVET", "College", "University"] as const) assert.ok(!required(type).some((c) => c === "jhs_index_number" || c === "school_system_id"), type);
     assert.ok(!studentColumns(studentRules({ categories: ["Primary"] })).includes("jhs_index_number"));
     assert.ok(studentColumns(studentRules({ categories: ["JHS"] })).includes("jhs_index_number"));
   });
@@ -46,8 +46,13 @@ describe("student import checks", () => {
     assert.deepEqual(messages(check("jhs", [row({ class: "", gender: "", date_of_birth: "", guardian_phone: "" })])[0]!), ["Missing gender", "Missing date of birth", "Missing guardian phone", "Missing class"]);
   });
 
-  test("a senior high row still needs its index number and year", () => {
-    assert.deepEqual(messages(check("shs", [row({ class: "" })])[0]!), ["Missing admission year", "Missing JHS index number"]);
+  test("a senior high row needs an index number, a school ID or enough details", () => {
+    const bare = { class: "", gender: "", date_of_birth: "", guardian_phone: "" };
+    assert.deepEqual(check("shs", [row({ class: "" })]), [[]]);
+    assert.deepEqual(messages(check("shs", [row(bare)])[0]!), ["Missing gender", "Missing date of birth", "Missing guardian phone"]);
+    assert.deepEqual(check("shs", [row({ ...bare, school_system_id: "SIS-1" })]), [[]]);
+    assert.deepEqual(messages(check("shs", [row({ ...bare, jhs_index_number: "0012345678" })])[0]!), ["Missing admission year"]);
+    assert.deepEqual(check("shs", [row({ class: "", jhs_index_number: "N/A", school_system_id: "-" })]), [[]]);
     assert.deepEqual(check("shs", [row({ class: "", jhs_index_number: "0012345678", admission_year: year })]), [[]]);
   });
 
@@ -130,5 +135,70 @@ describe("sign-in slip codes", () => {
     assert.ok(newPasswordProblem("4829", true));
     assert.ok(newPasswordProblem("48291557", false));
     assert.equal(newPasswordProblem("sunny2026", false), null);
+  });
+});
+
+describe("the school's own IDs and exam numbers", () => {
+  test("a school ID is used once in the school and once in the file", () => {
+    const mine = student({ schoolId: "shs", schoolSystemId: "SIS-9" });
+    const ids = (...list: string[]) => check("shs", list.map((id, i) => row({ class: "", first_name: `Ama${i}`, school_system_id: id })), [mine]).map(messages);
+    assert.deepEqual(ids("sis-9", "X7", "x7", "S1"), [["School ID already used at this school"], ["Same school ID twice in this file"], ["Same school ID twice in this file"], []]);
+    // Another school's IDs are its own.
+    assert.deepEqual(check("jhs", [row({ first_name: "Kojo", school_system_id: "SIS-9" })], [mine]), [[]]);
+  });
+
+  test("headings and other names for them follow the school", () => {
+    assert.ok(studentHeadings(studentRules({ categories: ["SHS"] })).includes("jhs_index_number"));
+    assert.ok(studentHeadings(studentRules({ categories: ["SHS"], countryId: "ng" })).includes("exam_number"));
+    assert.ok(studentHeadings(studentRules({ categories: ["SHS"] })).includes("school_id"));
+    assert.ok(!studentHeadings(studentRules({ categories: ["University"] })).includes("school_id"));
+    assert.ok(studentAliases(studentRules({ categories: ["SHS"] })).school_system_id!.includes("student_id"));
+    assert.ok(studentAliases(studentRules({ categories: ["University"] })).student_number!.includes("student_id"));
+  });
+
+  test("each country's exam number has its own format", () => {
+    const [gh, ci] = [examNumberOf("gh"), examNumberOf("ci")];
+    assert.equal(cleanExamNumber(gh, "12345678"), "0012345678");
+    assert.equal(cleanExamNumber(gh, "001234567826", "2026"), "0012345678");
+    assert.ok(examNumberProblem(gh, "12345"));
+    assert.equal(cleanExamNumber(ci, " 12345678  a "), "12345678 A");
+    assert.equal(examNumberProblem(ci, "12345678 A"), null);
+    assert.ok(examNumberProblem(ci, "??"));
+  });
+});
+
+describe("a student who only knows a number", () => {
+  const two = [
+    { id: "a", name: "St. Mary's Senior High School", shortName: "St. Mary's", waecCode: "0010001", categories: ["SHS"] },
+    { id: "b", name: "Lakeside Senior High School", shortName: "Lakeside", categories: ["SHS"] },
+    { id: "v", name: "Vacation Classes", shortName: "Vacation", kind: "vacation", categories: ["SHS"] },
+  ] as unknown as School[];
+  const people = [
+    student({ id: "1", userId: "u1", schoolId: "a", schoolSystemId: "S-1", jhsIndexNumber: "0012345678", indexNumber: "001234567826" }),
+    student({ id: "2", userId: "u2", schoolId: "b", schoolSystemId: "s-1", studentNumber: "0010002-0001-26" }),
+    student({ id: "3", userId: "u3", schoolId: "b", schoolSystemId: "S-3", status: "withdrawn" }),
+    student({ id: "4", userId: "u1", schoolId: "v", studentNumber: "V-1", jhsIndexNumber: "0012345678" }),
+  ];
+  const find = (typed: string, school = "") => studentByNumber(typed, school, people, two)?.id;
+
+  test("is found by exam number, index number or Student ID", () => {
+    for (const typed of ["0012345678", "0012 345 678", "001234567826"]) assert.equal(find(typed), "1", typed);
+    assert.equal(find("0010002-0001-26"), "2");
+    assert.equal(find("0012345678", "misspelt"), "1");
+  });
+
+  test("needs the school's name when two schools use the same ID", () => {
+    assert.equal(find("S-1"), undefined);
+    assert.equal(find("S-1", "St Marys SHS"), "1");
+    assert.equal(find("S-1", "0010001"), "1");
+    assert.equal(find("s-1", "lakeside"), "2");
+    assert.equal(find("S-1", "Senior High School"), undefined);
+    assert.equal(find("S-1", "Somewhere else"), undefined);
+  });
+
+  test("isn't found once they have left, or by something nobody has", () => {
+    assert.equal(find("S-3", "Lakeside"), undefined);
+    assert.equal(find("V-1"), undefined);
+    assert.equal(find(" "), undefined);
   });
 });

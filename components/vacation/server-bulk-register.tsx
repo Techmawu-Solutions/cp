@@ -30,6 +30,7 @@ import { countryById } from "@/lib/data/geography";
 import { ReceiptActions } from "@/components/vacation/receipt";
 import { usePrintOnly } from "@/components/print/print-only";
 import { usePlatformInfo } from "@/lib/sources/platform";
+import { examNumberOf } from "@/lib/exam-number";
 import { groupReceipt } from "@/lib/vacation-receipt";
 import { HEARD_FROM, heardFromLabel } from "@/lib/referrals";
 
@@ -444,7 +445,7 @@ async function downloadTemplate(page: VacationCataloguePage, school: boolean) {
     ...page.subjects.map((s) => ["Subject", s.code]),
     ...Object.values(HEARD_FROM).map((label) => ["Heard from", label]),
   ];
-  const blob = await templateFile(templateOf(school), school ? SCHOOL_COLUMNS : PUBLIC_COLUMNS, [], [{ sheet: "Codes", rows: codes }]);
+  const blob = await templateFile(templateOf(school), school ? SCHOOL_COLUMNS : [...PUBLIC_COLUMNS, examNumberOf(page.country.code.toLowerCase()).column], [], [{ sheet: "Codes", rows: codes }]);
   downloadBlob(blob, school ? "vacation-school-group.xlsx" : "vacation-group.xlsx");
 }
 

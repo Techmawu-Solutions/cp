@@ -417,7 +417,9 @@ export interface Student {
   dateOfBirth: string;
   guardianName: string;
   guardianPhone: string;
-  /** 10-digit JHS (BECE) index number. Basic and most junior high pupils have none (spec section 22.1). */
+  /** The ID the school's own management system gave the student, if it uses one; unique within the school (spec section 22.1). */
+  schoolSystemId?: string;
+  /** The junior high exam number: 10 digits in Ghana (the JHS index number), other formats elsewhere. Optional (lib/exam-number.ts). */
   jhsIndexNumber?: string;
   /** Year the student was admitted, e.g. 2026. */
   admissionYear?: number;

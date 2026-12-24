@@ -63,14 +63,16 @@ test("Mozambique asks for its own code and Ghana for WAEC and GES EMIS codes", (
   assert.ok(!gh.emisCode.safeParse("MZ-55").success);
 });
 
-test("no Mozambican level needs a BECE index number", () => {
+test("no Mozambican level needs an exam number, and junior high and above can record one", () => {
   for (const type of ["Primary", "JHS", "SHS", "TVET", "College", "University"] as const) {
     const rules = studentRules({ categories: [type], countryId: "mz" });
-    assert.ok(!studentColumns(rules).includes("jhs_index_number"), type);
+    assert.equal(studentColumns(rules).includes("jhs_index_number"), ["JHS", "SHS", "TVET"].includes(type), type);
+    assert.ok(!requiredStudentColumns(rules, true).includes("jhs_index_number"), type);
+    assert.equal(rules.exam.name, "National exam number");
     assert.equal(rules.indexNumber, false);
   }
   assert.ok(requiredStudentColumns(studentRules({ categories: ["SHS"], countryId: "mz" }), true).includes("guardian_phone"));
-  assert.equal(studentRules({ categories: ["SHS"] }).jhsIndex, "required");
+  assert.equal(studentRules({ categories: ["SHS"] }).exam.name, "JHS index number");
 });
 
 test("a calendar-year school year is named by one year and its terms stay inside it", () => {

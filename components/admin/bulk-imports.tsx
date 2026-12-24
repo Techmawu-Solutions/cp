@@ -17,7 +17,7 @@ import { TEACHER_COLUMNS, useTeacherImport, type TeacherRow } from "@/lib/source
 import { PROGRAMME_COLUMNS, SUBJECT_COLUMNS, useProgrammeImport, useSubjectImport, type ProgrammeRow, type SubjectRow } from "@/lib/sources/platform-catalogue";
 import type { StudentRules } from "@/lib/students";
 import { useRun } from "@/lib/use-run";
-import { STUDENT_ALIASES, requiredStudentColumns, rowIndex, studentColumns, type StudentRow } from "@/lib/student-import";
+import { requiredStudentColumns, rowIndex, studentAliases, studentColumns, studentHeadings, type StudentRow } from "@/lib/student-import";
 import type { ID, SchoolClass } from "@/lib/types";
 
 /**
@@ -68,20 +68,21 @@ export function studentTemplate(rules: StudentRules, classes: SchoolClass[]) {
   const year = new Date().getFullYear();
   const age = rules.ownNumber === "required" ? 19 : !rules.fullDetails ? 16 : rules.jhsIndex === "none" ? 8 : 13;
   const pupils: Partial<StudentRow>[] = [
-    { student_number: "10293001", first_name: "Akosua", last_name: "Mensah", gender: "F", date_of_birth: `${year - age}-04-12`, jhs_index_number: "0012345678", guardian_name: "Yaw Mensah", guardian_phone: "+233 24 555 0101" },
-    { student_number: "10293002", first_name: "Kwabena", last_name: "Asare", gender: "M", date_of_birth: `${year - age}-08-30`, jhs_index_number: "0012345679", guardian_name: "Ama Asare", guardian_phone: "+233 20 555 0192" },
+    { student_number: "10293001", first_name: "Akosua", last_name: "Mensah", gender: "F", date_of_birth: `${year - age}-04-12`, guardian_name: "Yaw Mensah", guardian_phone: "+233 24 555 0101" },
+    { student_number: "10293002", first_name: "Kwabena", last_name: "Asare", gender: "M", date_of_birth: `${year - age}-08-30`, guardian_name: "Ama Asare", guardian_phone: "+233 20 555 0192" },
   ];
   const columns = studentColumns(rules);
-  const shared: Partial<StudentRow> = { admission_year: String(year), class: classes[0]?.name ?? "", ...(rules.jhsIndex === "optional" ? { jhs_index_number: "" } : {}) };
-  void downloadTemplate("students-import-template", "students", columns, pupils.map((p) => columns.map((c) => ({ ...p, ...shared })[c] ?? "")));
+  const shared: Partial<StudentRow> = { admission_year: String(year), class: classes[0]?.name ?? "", jhs_index_number: rules.indexNumber && rules.ownNumber === "none" ? "0012345678" : "" };
+  // The second student has no index number, to show it can be left empty.
+  void downloadTemplate("students-import-template", "students", studentHeadings(rules), pupils.map((p, i) => columns.map((c) => ({ ...p, ...shared, ...(i ? { jhs_index_number: "" } : {}) })[c] ?? "")));
 }
 
 /** What to tell administrators about the file for their school's level. */
 export function studentImportHelp(rules: StudentRules): string {
-  if (rules.mixed) return "Include every student's class: the school runs more than one category, and the class decides what each student needs. Senior high students in Ghana need their 10-digit JHS index number and admission year; Basic and JHS pupils need gender, date of birth and guardian phone.";
-  if (rules.jhsIndex === "required") return "Include each student's 10-digit JHS index number and admission year: together they make the 12-digit index number used to find and match students. Student IDs are generated automatically.";
-  if (rules.fullDetails) return "Include each pupil's class, gender, date of birth and guardian phone, which tell pupils apart. No exam index number is needed. Student IDs are generated automatically.";
+  if (rules.mixed) return "Include every student's class: the school runs more than one category, and the class decides what each student needs. Add exam numbers and school IDs for the students who have them.";
+  if (rules.fullDetails) return "Include each pupil's class, gender, date of birth and guardian phone, which tell pupils apart. Exam numbers and your own school IDs are optional. Student IDs are generated automatically.";
   if (rules.ownNumber === "required") return "Include each student's own student number from your institution. No exam index number is needed.";
+  if (rules.ownNumber === "none") return "Add the 10-digit JHS index number with the admission year, or your own school ID, for students who have one. For anyone without either, include gender, date of birth and guardian phone, which tell students apart. Student IDs are generated automatically.";
   return "Add the BECE index number and admission year for students who have them. Use your own student numbers, or leave them blank to have Student IDs generated.";
 }
 
@@ -126,9 +127,9 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
   return (
     <ImportWizard<StudentRow>
       kind="students"
-      columns={studentColumns(rules)}
+      columns={studentHeadings(rules)}
       requiredColumns={requiredStudentColumns(rules, classes.length > 0)}
-      aliases={STUDENT_ALIASES}
+      aliases={studentAliases(rules)}
       prepare={(r) => ({ ...r, index_number: rowIndex(r, rulesFor(r.class ?? "")) })}
       validate={validate}
       check={check}
@@ -136,10 +137,11 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
       entityLabel="students"
       previewColumns={[
         ...(rules.ownNumber !== "none" ? [{ key: "student_number", label: "Student number" }] : []),
+        ...(rules.ownId ? [{ key: "school_system_id", label: "School ID" }] : []),
         { key: "first_name", label: "First name" },
         { key: "middle_name", label: "Middle name" },
         { key: "last_name", label: "Last name" },
-        ...(rules.jhsIndex !== "none" ? [{ key: "jhs_index_number", label: "JHS index" }] : []),
+        ...(rules.jhsIndex !== "none" ? [{ key: "jhs_index_number", label: rules.exam.name }] : []),
         ...(rules.indexNumber || (rules.mixed && rules.jhsIndex !== "none") ? [{ key: "admission_year", label: "Admitted" }, { key: "index_number", label: "Index number" }] : []),
         ...(rules.fullDetails || rules.mixed ? [{ key: "date_of_birth", label: "Date of birth" }] : []),
         { key: "gender", label: "Gender" },

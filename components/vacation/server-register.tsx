@@ -24,6 +24,8 @@ import { selection, shortText, type FeeRule } from "@/lib/vacation-rules";
 import { PageLoading } from "@/components/api/load-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
+import { cleanExamNumber, examNumberOf, examNumberProblem } from "@/lib/exam-number";
+import { ExamNumberField } from "@/components/vacation/exam-number-field";
 import { useServerVacationCountry } from "@/components/vacation/server-country";
 import { useCurrentUser } from "@/lib/session";
 import { signIn, signOut, useRememberMe } from "@/lib/api/identity";
@@ -54,6 +56,7 @@ type NewStudent = {
   phone: string;
   dateOfBirth: string;
   currentSchoolType?: SchoolType;
+  jhsIndexNumber?: string;
   currentSchoolId?: string;
   currentSchool: string;
   guardianName: string;
@@ -429,6 +432,7 @@ function AccountStep({
     home_school_name?: string | null;
     guardian_name: string;
     guardian_phone: string;
+    jhs_index_number?: string | null;
     password: string;
   }) => Promise<void>;
 }) {
@@ -444,6 +448,7 @@ function AccountStep({
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [n, setN] = useState<NewStudent>({ firstName: "", middleName: "", lastName: "", gender: "", email: "", phone: "", dateOfBirth: "", currentSchool: "", guardianName: "", guardianPhone: "", password: "" });
+  const exam = examNumberOf(countryCode.toLowerCase());
   const schools = useVacationSchools(countryCode, n.currentSchoolType ?? null);
   // Before the early returns: hooks run in the same order every time. Signed in, there is nothing to check.
   const emailTaken = useVacationEmailTaken(me ? "" : n.email);
@@ -595,6 +600,7 @@ function AccountStep({
             <p className="sm:col-span-2 text-xs text-muted-foreground">
               School not listed? Contact {platform.name} support{platform.supportEmail ? ` at ${platform.supportEmail}` : ""}. You can still continue registering.
             </p>
+            {(n.currentSchoolType === "JHS" || n.currentSchoolType === "SHS") && <ExamNumberField className="sm:col-span-2" exam={exam} value={n.jhsIndexNumber ?? ""} onChange={(v) => set("jhsIndexNumber", v)} />}
             <Field label="Parent / guardian name" required>
               <Input className="uppercase" value={n.guardianName} onChange={(e) => set("guardianName", e.target.value)} />
             </Field>
@@ -616,6 +622,9 @@ function AccountStep({
                 if (!n.currentSchoolType || !["Primary", "JHS", "SHS"].includes(n.currentSchoolType)) return setErr("Select the level of your current school (Basic, JHS or SHS)");
                 if (!n.guardianName.trim() || !/^\+?[\d\s]{9,16}$/.test(n.guardianPhone)) return setErr("Enter your parent/guardian's name and phone");
                 if (emailTaken) return setErr("An account with this email already exists. Sign in instead.");
+                const examNumber = n.currentSchoolType === "Primary" ? "" : cleanExamNumber(exam, n.jhsIndexNumber);
+                const examProblem = examNumber || n.jhsIndexNumber?.trim() ? examNumberProblem(exam, examNumber) : null;
+                if (n.currentSchoolType !== "Primary" && examProblem) return setErr(examProblem);
                 const pwProblem = newPasswordProblem(n.password, confirm, n);
                 if (pwProblem) return setErr(pwProblem);
                 if (referralValid === false) return setErr("We don't know this referral code. Check it, or leave it empty.");
@@ -635,6 +644,7 @@ function AccountStep({
                     home_school_name: n.currentSchool || null,
                     guardian_name: n.guardianName.trim().toUpperCase(),
                     guardian_phone: n.guardianPhone.trim(),
+                    jhs_index_number: examNumber || null,
                     password: n.password,
                   });
                   await refreshMe();

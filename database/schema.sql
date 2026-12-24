@@ -611,6 +611,9 @@ CREATE TABLE students (
   -- WAEC code, sequence in the admission year and the year: 0010712-0042-26.
   -- NULL until the school has a WAEC code, and always outside Ghana (spec section 10.1).
   school_username   VARCHAR(40) NULL UNIQUE,
+  -- The ID the school's own management system gave the student, if it uses one
+  -- (spec section 22.1). Optional, once in each school, not carried by a transfer.
+  school_system_id  VARCHAR(40) NULL,
   first_name        VARCHAR(80) NOT NULL,
   middle_name       VARCHAR(80) NULL,
   last_name         VARCHAR(80) NOT NULL,
@@ -618,9 +621,11 @@ CREATE TABLE students (
   date_of_birth     DATE NULL,
   guardian_name     VARCHAR(190) NULL,
   guardian_phone    VARCHAR(20)  NULL,
-  -- BECE index, digits only. Ghana: required at SHS, optional at JHS and TVET, NULL
-  -- for basic school pupils. Other countries don't use it.
-  jhs_index_number  CHAR(10) NULL,
+  -- The number from the national exam at the end of junior high, under the country's
+  -- own name (spec section 22.1). Ghana: the 10-digit JHS (BECE) index number,
+  -- recorded at JHS, SHS and TVET. Elsewhere letters and digits. Always optional;
+  -- NULL for basic school pupils. Also typed to ask for password help (section 10.1).
+  jhs_index_number  VARCHAR(30) NULL,
   admission_year    SMALLINT UNSIGNED NULL,
   -- JHS index + two-digit admission year (12 digits), unique platform-wide. SHS and
   -- TVET in Ghana only; a JHS admission year would make a different number.
@@ -640,6 +645,10 @@ CREATE TABLE students (
   updated_at        DATETIME NULL,
   UNIQUE KEY students_user_school (user_id, school_id),
   UNIQUE KEY students_school_number (school_id, student_number),
+  UNIQUE KEY students_school_system (school_id, school_system_id),
+  -- A student who can't sign in is found by either number, before any school is known.
+  KEY students_system_idx (school_system_id),
+  KEY students_jhs_idx (jhs_index_number),
   -- Finds a pupil who may already be registered, at any school (spec section 22.1).
   KEY students_birth_idx (date_of_birth),
   CONSTRAINT students_user   FOREIGN KEY (user_id)   REFERENCES users (id),

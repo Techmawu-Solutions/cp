@@ -8287,7 +8287,10 @@ export interface components {
          * @description POST auth/password-help
          */
         PasswordHelpRequest: {
+            /** @description Their username, or a number they know: exam number, Student ID or their school's own ID. */
             username: string;
+            /** @description Tells apart two schools that use the same ID. */
+            school?: string | null;
         };
         /**
          * PayRegistrationRequest
@@ -8799,6 +8802,8 @@ export interface components {
                 home_school_name?: string | null;
                 guardian_name?: string;
                 guardian_phone?: string;
+                /** @description The junior high exam number (the JHS index number in Ghana), for JHS and SHS students who have it. */
+                jhs_index_number?: string | null;
                 /** @description The same rule as a password reset: at least 8 characters with a letter and a number. */
                 password?: string;
             } | null;
@@ -9017,6 +9022,9 @@ export interface components {
             admission_year: number;
             /** @description The institution's own number, where it has one. Only when adding: it never changes. */
             student_number?: string | null;
+            /** @description The ID the school's own system gave the student, if it uses one. Unique within the school. */
+            school_system_id?: string | null;
+            /** @description The junior high exam number, by the country's own rules (ExamNumber): 10 digits in Ghana. */
             jhs_index_number?: string | null;
             guardian_name: string;
             guardian_phone: string;
@@ -9058,6 +9066,7 @@ export interface components {
                 admission_year: number | null;
                 jhs_index_number: string | null;
                 index_number: string | null;
+                school_system_id: string | null;
                 date_of_birth: string | null;
                 email: string | null;
                 guardian_name: string | null;
@@ -10731,7 +10740,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             /** @constant */
-                            message: "If that username belongs to a student, their school has been told.";
+                            message: "If that belongs to a student, their school has been told.";
                         };
                     };
                 };

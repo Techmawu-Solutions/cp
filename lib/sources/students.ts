@@ -35,6 +35,8 @@ export interface StudentFormInfo {
   rulesFor: (classId: string) => StudentRules;
   takenEmails: Set<string>;
   takenNumbers?: Set<string>;
+  /** IDs from the school's own system already used, in lower case. */
+  takenSystemIds?: Set<string>;
   takenIndexes: Map<string, string>;
   possibleMatch?: (p: { firstName: string; lastName: string; dateOfBirth: string; guardianPhone: string }) => string | undefined;
   previewNumber?: (admissionYear: number) => string;
@@ -44,6 +46,9 @@ export type ClassOption = SchoolClass & { studentCount: number };
 
 /** A class from the server. */
 export const classOption = (at: { schoolId: ID; sessionId: ID }, c: ApiClass): ClassOption => ({ id: c.id, ...at, programmeId: c.programme.id, name: c.name, level: c.level, capacity: c.capacity, status: c.status, studentCount: c.counts.students });
+
+/** The IDs from the school's own system in use, in lower case. */
+export const systemIds = (students: Pick<Student, "schoolSystemId">[]) => new Set(students.flatMap((s) => (s.schoolSystemId ? [s.schoolSystemId.toLowerCase()] : [])));
 
 /** The Students page (spec section 22). */
 export interface StudentsSource {
@@ -103,6 +108,7 @@ function useDemoSource(): StudentsSource {
       rulesFor: (classId) => studentRules(d.school!, d.byId.class.get(classId)?.level),
       takenEmails: new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))),
       takenNumbers: new Set(mine.map((s) => s.studentNumber.toLowerCase())),
+      takenSystemIds: systemIds(mine),
       takenIndexes: takenIndexNumbers(allStudents, schools),
       possibleMatch: (p) => (known ??= pupils()).get(pupilKey(p) ?? ""),
       previewNumber: (year) => nextStudentNumbers(d.school!, mine, [year])[0]!,
@@ -132,6 +138,7 @@ export const studentBody = (v: StudentValues) => ({
   date_of_birth: v.dateOfBirth,
   admission_year: v.admissionYear,
   student_number: v.studentNumber ?? null,
+  school_system_id: v.schoolSystemId ?? null,
   jhs_index_number: v.jhsIndexNumber ?? null,
   guardian_name: v.guardianName.trim(),
   guardian_phone: v.guardianPhone.trim(),

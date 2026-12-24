@@ -20,6 +20,8 @@ import { useServerVacationRegistrations } from "@/lib/api/vacation-registrations
 import { useServerVacationBulkOrders, type VacationBulkOrderRow } from "@/lib/api/vacation-bulk";
 import type { VacationRefundRow, VacationRegistrationRow } from "@/lib/api/vacation-public";
 import { LinkButton } from "@/components/common/link-button";
+import { countryIdOf } from "@/lib/data/geography";
+import { examNumberOf } from "@/lib/exam-number";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { PAYMENT_LABEL, REFUND_REASON, REFUND_STATE, fmtMoney } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
@@ -35,7 +37,8 @@ const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiti
 
 /** Coordinator registrations and payments on the server (spec section 49.1.6). */
 export function ServerRegistrations() {
-  const { schoolId, sessionId } = useScope();
+  const { school, schoolId, sessionId } = useScope();
+  const examName = examNumberOf(school ? countryIdOf(school) : undefined).name;
   const editable = useSessionEditable();
   const { query, cancel, cash, refund, joinCode, retryRefund, refundByHand } = useServerVacationRegistrations(schoolId, sessionId);
   // The server checks this permission; the buttons follow it (spec section 49.1.4.3).
@@ -107,7 +110,7 @@ export function ServerRegistrations() {
       )}
       <DataTable
         rows={rows}
-        search={(r) => `${r.name} ${r.home_school_name ?? ""} ${r.payment?.reference ?? ""} ${r.username ?? ""} ${groupName(r.bulk_order_id)}`}
+        search={(r) => `${r.name} ${r.home_school_name ?? ""} ${r.payment?.reference ?? ""} ${r.username ?? ""} ${r.jhs_index_number ?? ""} ${groupName(r.bulk_order_id)}`}
         searchPlaceholder="Search student, school, group or receipt no.…"
         initialSort={{ key: "date", dir: "desc" }}
         filters={[
@@ -116,7 +119,7 @@ export function ServerRegistrations() {
           { key: "heard", label: "How they heard", options: Object.entries(HEARD_FROM).map(([k, label]) => ({ value: k, label })), predicate: (r, v) => r.heard_from === v },
           { key: "group", label: "Groups", options: [{ value: "none", label: "Not in a group" }, ...groupRows.map((g) => ({ value: g.id, label: g.payer_name }))], predicate: (r, v) => (v === "none" ? !r.bulk_order_id : r.bulk_order_id === v) },
         ]}
-        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Username", "Email", "Class", "Selection", `Amount (${currency})`, "Status", "Group", "Method", "Reference", "Home school", "Referral code", "Referred by", "Heard from", "Registered"]} rows={() => rows.map((r) => [r.name, r.username, r.email, r.class_name, r.bundle_name ?? r.subject_names.join(", "), r.amount_minor / 100, STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status, r.bulk_order_id ? groupName(r.bulk_order_id) : "", r.payment ? PAYMENT_LABEL[r.payment.method as PaymentMethod] : "", r.payment?.reference ?? "", r.home_school_name ?? "", r.referral_code ?? "", r.referred_by ?? "", r.heard_from_other || heardFromLabel(r.heard_from), r.created_at])} />}
+        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Username", "Email", "Class", "Selection", `Amount (${currency})`, "Status", "Group", "Method", "Reference", "Home school", examName, "Referral code", "Referred by", "Heard from", "Registered"]} rows={() => rows.map((r) => [r.name, r.username, r.email, r.class_name, r.bundle_name ?? r.subject_names.join(", "), r.amount_minor / 100, STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status, r.bulk_order_id ? groupName(r.bulk_order_id) : "", r.payment ? PAYMENT_LABEL[r.payment.method as PaymentMethod] : "", r.payment?.reference ?? "", r.home_school_name ?? "", r.jhs_index_number ?? "", r.referral_code ?? "", r.referred_by ?? "", r.heard_from_other || heardFromLabel(r.heard_from), r.created_at])} />}
         columns={[
           {
             key: "student",
@@ -131,6 +134,7 @@ export function ServerRegistrations() {
                   {r.source === "existing" ? "Existing account" : "New"} · <span data-no-translate>{r.username}</span>
                   {r.home_school_name ? ` · ${r.home_school_name}` : ""}
                 </p>
+                {r.jhs_index_number && <p className="text-xs text-muted-foreground"><span>{examName}</span>: <span data-no-translate>{r.jhs_index_number}</span></p>}
                 {r.referred_by && <p className="text-xs text-muted-foreground">Referred by <span data-no-translate>{r.referred_by}</span></p>}
               </div>
             ),

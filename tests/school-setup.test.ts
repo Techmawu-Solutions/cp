@@ -92,7 +92,7 @@ describe("a school with several categories", () => {
     const school = { id: "x", shortName: "X", categories: ["JHS", "SHS"], countryId: "gh" } as unknown as School;
     assert.equal(categoryOfLevel(school, "SHS 2"), "SHS");
     assert.equal(categoryOfLevel(school, "Form 2"), undefined);
-    assert.equal(studentRules(school, "SHS 2").jhsIndex, "required");
+    assert.ok(studentRules(school, "SHS 2").indexNumber);
     assert.equal(studentRules(school, "JHS 1").indexNumber, false);
     const rules = studentRules(school);
     assert.ok(rules.mixed && rules.jhsIndex === "optional" && !rules.indexNumber);
@@ -106,7 +106,7 @@ describe("a school with several categories", () => {
     const pupil = { gender: "F", date_of_birth: "2013-04-12", guardian_phone: "024 555 0101" };
     assert.deepEqual(check([row({ ...pupil, class: "JHS 1A" })]), [[]]);
     assert.deepEqual(check([row({ class: "SHS 1A", jhs_index_number: "0012345678", admission_year: "2026" })]), [[]]);
-    assert.deepEqual(check([row({ class: "SHS 1A" })]), [["Missing admission year", "Missing JHS index number"]]);
+    assert.deepEqual(check([row({ class: "SHS 1A" })]), [["Missing gender", "Missing date of birth", "Missing guardian phone"]]);
     assert.deepEqual(check([row({ class: "JHS 1A" })]), [["Missing gender", "Missing date of birth", "Missing guardian phone"]]);
     assert.deepEqual(check([row(pupil)]), [["Missing class"]]);
     assert.deepEqual(check([row({})], false), [["Missing gender", "Missing date of birth", "Missing guardian phone"]]);

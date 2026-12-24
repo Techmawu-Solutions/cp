@@ -9,7 +9,7 @@ import { followTask, refreshSchool, scope, toWorkspaceSchool, useApiWorkspace } 
 import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import type { SlipTarget } from "@/lib/sources/slips";
 import { useStore } from "@/lib/store";
-import { checkStudentRows, jhsOf, parseBirthDate, type StudentColumn, type StudentRow } from "@/lib/student-import";
+import { checkStudentRows, jhsOf, ownNumberOf, parseBirthDate, type StudentColumn, type StudentRow } from "@/lib/student-import";
 import { studentRules, type StudentRules } from "@/lib/students";
 import type { ID, SchoolClass } from "@/lib/types";
 import type { ImportIssue } from "@/components/tables/import-wizard";
@@ -69,8 +69,9 @@ function useDemoSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[
         schoolId,
         sessionId,
         rows.map((r) => ({
-          studentNumber: rulesFor(r.class ?? "").ownNumber !== "none" ? r.student_number : undefined,
-          jhsIndexNumber: (rulesFor(r.class ?? "").jhsIndex !== "none" && jhsOf(r)) || undefined,
+          studentNumber: rulesFor(r.class ?? "").ownNumber !== "none" ? ownNumberOf(r, "student_number") : undefined,
+          jhsIndexNumber: (rulesFor(r.class ?? "").jhsIndex !== "none" && jhsOf(r, rules)) || undefined,
+          schoolSystemId: (rulesFor(r.class ?? "").ownId && ownNumberOf(r, "school_system_id")) || undefined,
           admissionYear: Number(r.admission_year) || new Date().getFullYear(),
           firstName: r.first_name.trim(),
           middleName: r.middle_name?.trim() || undefined,
@@ -90,7 +91,7 @@ function useDemoSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[
   };
 }
 
-const COLUMNS: StudentColumn[] = ["student_number", "first_name", "middle_name", "last_name", "gender", "date_of_birth", "admission_year", "jhs_index_number", "class", "guardian_name", "guardian_phone", "email"];
+const COLUMNS: StudentColumn[] = ["student_number", "school_system_id", "first_name", "middle_name", "last_name", "gender", "date_of_birth", "admission_year", "jhs_index_number", "class", "guardian_name", "guardian_phone", "email"];
 
 /** Only the columns the server reads, and those with something in them. */
 export function importRows(rows: Partial<StudentRow>[], approved?: ReadonlySet<Partial<StudentRow>>): Record<string, string>[] {

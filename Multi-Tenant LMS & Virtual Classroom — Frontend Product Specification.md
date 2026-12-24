@@ -166,7 +166,7 @@ Global
   | Ministry's school code | GES EMIS code | Código da Escola | NEMIS school code | Code établissement |
   | WAEC code | Yes | None | Yes | None |
   | Dialling code | +233 | +258 | +234 | +225 |
-  | Students' BECE index number | Asked for by level (section 22.1) | Not used | Not used | Not used |
+  | Students' junior high exam number, always optional (section 22.1) | JHS index number (10 digits, BECE) | National exam number | BECE examination number | Numéro matricule |
   | School year | Crosses two years (`2026/2027`) | One calendar year (`2027`) | Crosses two years | Crosses two years |
   | Semesters | SHS, TVET, College, University | College, University | College, University | College, University |
   | Terms | Basic School, JHS | Basic School, JHS, SHS, TVET | Basic School, JHS, SHS, TVET | Basic School, JHS, SHS, TVET |
@@ -907,7 +907,7 @@ Accounts that reach many schools also need a 6-digit code from an **authenticato
 - **A student without an email, or with one they can't open, gets a one-time code from their school.** Only the school's administrators can give it out; teachers can't. The student never needs an email:
 
 ```text
-Forgot password? → I'm a student without an email → types their username
+Forgot password? → I'm a student without an email → types their username or a number they know
         ↓
 Every administrator of the school gets an alert in the app and by email
         ↓
@@ -919,7 +919,8 @@ Student opens /activate, types the username and code → chooses a new password
 ```
 
   - **It works in the holidays too**, because the student asks from the sign-in page and the code can go to the guardian's phone. A school should keep guardians' numbers up to date: a wrong number has to be corrected on the student's record before the code is texted.
-  - **Asking never sends a code.** Anyone can type a classmate's username, so an administrator always checks first. The page gives the same answer for every username, and passes on one request a day for each student (another is allowed once a code has been given out).
+  - **A student who has forgotten the username can type a number instead**: the JHS index number (or their country's exam number), the 12-digit index number, the Student ID, or the School ID from their school's own system (section 22.1). Two schools may use the same School ID, so the page also asks for the school's name; its short name or official code works too. If a number could still mean more than one student, nobody is alerted. The page therefore tells the student to phone the school if nobody calls within two days.
+  - **Asking never sends a code.** Anyone can type a classmate's username or number, so an administrator always checks first. The page gives the same answer whatever is typed, and passes on one request a day for each student (another is allowed once a code has been given out).
   - **A reset code works for 24 hours**, not 14 days. The old password keeps working until the code is used.
   - **After the reset** the student gets a notification naming the administrator who gave out the code, and is told to report it if it wasn't them.
   - The button is always on a current student's page, beside **Email a reset link** when there is an email.
@@ -1331,33 +1332,35 @@ Administrators should be able to:
 
 ## 22.1 Student ID and index number
 
-Every student has a Student ID. Senior high students in Ghana also have an index number. **What is asked for depends on the school's level and country:**
+Every student has a Student ID. Students can also have the number from their junior high exam and the ID from their school's own system. **Both are optional: a school that has them adds them, and one that doesn't leaves them empty.** What is asked for depends on the school's level and country:
 
-| School | JHS (BECE) index number | Student ID |
+| School | Junior high exam number | Student ID |
 |---|---|---|
 | Basic School (Primary) in Ghana | Not asked for | Generated |
 | JHS in Ghana, or a Basic School with JHS classes | Optional; no 12-digit index number is made from it | Generated |
-| SHS in Ghana | **Required**, with the admission year | Generated |
+| SHS in Ghana | Optional; with the admission year it makes the 12-digit index number | Generated |
 | TVET in Ghana | Optional | The school's own number, or generated |
 | College, University (any country) | Not asked for | The institution's **own student number**, required |
-| Basic, JHS and SHS outside Ghana | Not asked for | Generated |
-| TVET outside Ghana | Not asked for | The school's own number, or generated |
+| Basic School (Primary) outside Ghana | Not asked for | Generated |
+| JHS and SHS outside Ghana | Optional, under the country's own name; no 12-digit index number is made from it | Generated |
+| TVET outside Ghana | Optional, the same way | The school's own number, or generated |
 
-**Schools with several categories** follow the student's class: at an SHS with TVET, a student placed in SHS 1 needs the BECE index number and a student in Year 1 doesn't. The Add Student form puts **Class** first and its fields follow it. Until a class is chosen, only what every category needs is required. Imports at these schools need a class on every row.
+**Schools with several categories** follow the student's class: at an SHS with TVET, a student placed in SHS 1 gets a generated Student ID and a student in Year 1 can have the school's own number. The Add Student form puts **Class** first and its fields follow it. Until a class is chosen, only what every category needs is required. Imports at these schools need a class on every row.
 
 The fields:
 
 | Field | How it is set | Example |
 |---|---|---|
 | **Student ID** | Generated by the platform, **read-only**, unless the institution uses its own student numbers (table above). Format `SCHOOLCODE-NNNN-YY`: the school's WAEC code (its EMIS code or short name until it has one), the student's auto-generated number within the admission year, and the admission year's last two digits. | `0030501-0001-26` |
-| **JHS index number** | Entered by the admin: the student's **10-digit** BECE index number from JHS. | `0012345678` |
+| **JHS index number** | Optional. Entered by the admin: the student's **10-digit** BECE index number from JHS. Other countries use their own name for theirs: *BECE examination number* in Nigeria, *Numéro matricule* in Côte d'Ivoire, *National exam number* elsewhere. Those can have letters and digits, up to 30 characters. | `0012345678` |
+| **School ID** | Optional. The ID the student already has in the school's own management system, up to 40 characters. Used once in each school; another school may use the same one. Not asked for where the institution's own number is already the Student ID (colleges, universities, TVET). Staff who see students' private details see it. A transfer leaves it behind, because it belongs to the old school. | `SIS-0042` |
 | **Admission year** | Entered by the admin: four digits, from 1990 up to next year. | `2026` |
 | **Index number** | Derived, **read-only**: the JHS index number followed by the last two digits of the admission year — **12 digits**. | `001234567826` |
 
 - The Add/Edit Student form shows the Student ID and index number filling in live as the admission year and JHS index are typed.
 - The index number is **unique across the platform**. Saving a student whose index number is already registered shows "Already registered to *Name (School)*", which also catches a student being added twice or registered at two schools.
 - **Without an index number**, a student with the same name, date of birth and guardian phone as one already registered is shown as a **possible duplicate**. Twins and shared phones are real, so a person decides; it isn't blocked.
-- Student lists, the user directory and imports **search and match by index number** (and by JHS index number or Student ID), so a student can be found and mapped between schools, vacation batches and imports with one number.
+- Student lists, the user directory and imports **search and match by index number** (and by exam number, School ID or Student ID), so a student can be found and mapped between schools, vacation batches and imports with one number.
 - The Add Student form is a mobile-first dialog: it scrolls within the screen, groups fields into Student / Admission & identification / Contact, and keeps **Save** pinned at the bottom on phones.
 
 ## 22.2 Numeric-only fields
@@ -1622,17 +1625,17 @@ Create Students
 
 | | Required | Optional |
 |---|---|---|
-| SHS in Ghana | first and last name, admission year, JHS index number | gender, date of birth, class, guardian name and phone, email |
-| Basic and JHS in Ghana; Basic, JHS and SHS elsewhere | first and last name, gender, date of birth, guardian phone, class (once the school has classes) | admission year, guardian name, email; JHS index number at JHS in Ghana |
+| SHS in Ghana | first and last name; for a row with no JHS index number and no School ID, also gender, date of birth and guardian phone | JHS index number (then the admission year is needed too), School ID, class, guardian name, email |
+| Basic and JHS in Ghana; Basic, JHS and SHS elsewhere | first and last name, gender, date of birth, guardian phone, class (once the school has classes) | admission year, School ID, guardian name, email; the exam number at JHS and SHS |
 | TVET in Ghana | first and last name | the rest, including the school's own `student_number` and the JHS index number |
-| TVET elsewhere | first and last name, gender, date of birth, guardian phone, class (once the school has classes) | `student_number`, admission year, guardian name, email |
+| TVET elsewhere | first and last name, gender, date of birth, guardian phone, class (once the school has classes) | `student_number`, exam number, admission year, guardian name, email |
 | College, University | `student_number`, first and last name | gender, date of birth, admission year, class, guardian name and phone, email |
 
 Dates may be `2015-04-12` or `12/04/2015`, always **day first**. Where no index number is used, a row matching a registered student's name, date of birth and guardian phone, or another row in the file, is a **possible duplicate**: it is skipped unless the administrator chooses **Import anyway**. Emails already in use are duplicates. Students imported without an email get their sign-in details on a slip (section 10.1).
 
 The School Administrator can also import teachers, under **Teachers → Import Teachers** (permission **teachers.create**). The file uses the same columns, checks and template as the Super Administrator's teacher import (section 23.1): `title, first_name, middle_name, last_name, gender, email, phone, staff_id, specialization`. The phone includes the country code without a plus sign. Each teacher is invited by email. A blank staff ID is generated. Duplicate emails and staff IDs are skipped. Subjects and classes are assigned afterwards (section 20). The Teachers list has an **Import** button for the same page.
 
-Where there is no `student_number` column, Student IDs are generated on import (Section 22.1). JHS index numbers that lost their leading zeros in Excel (7–9 digits) are padded back to 10 digits with a warning; a full 12-digit index number is accepted and trimmed to the JHS index. Common header names are recognised too (e.g. *BECE Index Number*, *JHS Index*, *Year of Admission*, *Surname*, *DOB*). The preview shows the derived 12-digit index number for every row that has one.
+Where there is no `student_number` column, Student IDs are generated on import (Section 22.1). JHS index numbers that lost their leading zeros in Excel (7–9 digits) are padded back to 10 digits with a warning; a full 12-digit index number is accepted and trimmed to the JHS index. The template's column is `jhs_index_number` in Ghana and `exam_number` elsewhere; the school's own ID goes in `school_id`. "N/A", "none" or a dash counts as empty. An exam number or School ID already used at the school, or twice in the file, is a duplicate. Common header names are recognised too (e.g. *BECE Index Number*, *JHS Index*, *Year of Admission*, *Surname*, *DOB*). The preview shows the derived 12-digit index number for every row that has one.
 
 Example validation:
 
@@ -3404,7 +3407,7 @@ Choose a bundle OR pick subjects (running total)
         ↓
 Account — two clearly separate choices:
   ├── "I already have an account" → sign in; name, school (and its level) and class are picked up
-  └── "I'm new here" → name, email, phone, current school level, current school, guardian, password
+  └── "I'm new here" → name, email, phone, current school level, current school, exam number, guardian, password
       (names show in capitals as they are typed and are saved in capitals; email and password stay as typed)
         ↓
 Pay the fee (the country's mobile money, e.g. MTN / Telecel / AirtelTigo in Ghana or M-Pesa / e-Mola / mKesh in Mozambique, or card; section 49.1.0)
@@ -3413,6 +3416,8 @@ Payment confirmed → registered; placed in the chosen class when a place is fre
         ↓
 Receipt + "Go to Vacation Classes"
 ```
+
+**Exam number:** a new student whose current school is a JHS or SHS can add their JHS index number, or their country's exam number (section 22.1). It is optional. An existing student's is picked up from their school. The coordinator sees it in the registrations list, its search and its export; it isn't on the receipt.
 
 **The receipt** is one document wherever it appears: after paying, on My Vacation Classes, in the coordinator's registrations list, and on a group's receipt page. It shows the platform's name and emblem, the **Vacation Classes name set in Settings** and the batch's name, the receipt number (the payment reference; a registration with nothing to pay gets its own number starting `EVF`, and shows *Nothing to pay* instead of a payment), a status stamp (Paid, Awaiting payment, Cancelled or Refunded), who paid and their username or school, when and how they paid, what for (the class and the bundle or subjects, or one line per student for a group), the total, any refund paid back, a join code when there is one, and the support email. **Print receipt** prints the receipt on its own, not the page around it. **Download PDF** saves it as an A4 PDF in the reader's interface language; a long group receipt runs over several pages. A group's sign-in slips print on their own in the same way. When the student's account has an email, the receipt is also **emailed** to them once they are registered (paid, or placed with nothing to pay), in their interface language; this does not depend on their notification settings. The email is laid out as a receipt: the **Vacation Classes logo** (from Settings, else the Branding logo, else initials), the amount or *Nothing to pay*, receipt number, date, student, batch, class, subjects and a **View or download your receipt** button, with a plain-text version for mail apps that don't show designs. A group's receipt is not emailed.
 
@@ -3487,6 +3492,8 @@ One receipt for the group + sign-in slips for the new students
 - **To confirm with the product owner:**
   - whether a group discount applies (none for now);
   - whether a file with problems may be paid for at all, or must be corrected first (for now: pay for the valid rows).
+
+The public template has an optional column for the exam number (`jhs_index_number` in Ghana, `exam_number` elsewhere, section 22.1).
 
 ## 49.1.4.2 Class placement and a personal join code
 
@@ -4229,6 +4236,7 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **Sign-in names are unique where they need to be:**
   - platform usernames and emails across the platform;
   - student school usernames across the platform;
+  - School IDs (from a school's own system, section 22.1) within a school;
   - staff IDs within a school;
   - WAEC and GES EMIS codes across schools (Section 10.1).
 - **Ready for more than one country.** Ghana is the first country, but nothing is tied to it:
@@ -5211,3 +5219,4 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **Forgotten passwords for students without an email**: a student asks their school from the sign-in page, also in the holidays; the school's administrators are alerted, check with the guardian by phone, and give out a code that works for 24 hours, printed or texted to the guardian. The code option is on every current student's page, and the student is told who reset their password | 10.1 |
 | 24 Dec 2026 | **Registration message**: the Vacation Classes coordinator writes their own words for the receipt email and the text sent once a place is confirmed, with fields and a preview; schema `schools.registration_email_text`, `registration_sms_text` | 49.1.4.7 (new) |
 | 24 Dec 2026 | **Users under Settings**: the Super Administrator's Users menu moved from Schools & People to Settings; that first heading is now Schools | 50.1 |
+| 24 Dec 2026 | **Exam numbers, school IDs and password help**: the junior high exam number is collected under each country's own name (JHS index number in Ghana) and is now optional everywhere, including SHS in Ghana; also asked for in Vacation Classes. New optional **School ID** for the ID a school's own system already gave a student, on the form, in imports and in exports. Either number, or the Student ID, can be typed to ask the school for password help; schema `students.jhs_index_number` widened, `students.school_system_id` added | 4.1, 10.1, 22.1, 23.2, 49.1.4, 49.1.4.1, 58.1 |

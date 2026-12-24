@@ -60,6 +60,8 @@ export type VacationRegistrationRow = {
   home_school_id: string | null;
   home_school_name: string | null;
   home_school_type: string | null;
+  /** The junior high exam number, on the coordinator's list only. */
+  jhs_index_number?: string | null;
   refund_requested_at: string | null;
   refund_reason: string | null;
   refunded_at: string | null;
@@ -198,6 +200,7 @@ export async function startVacationRegistration(body: {
     home_school_name?: string | null;
     guardian_name: string;
     guardian_phone: string;
+    jhs_index_number?: string | null;
     password: string;
   };
 }): Promise<VacationRegistrationRow> {

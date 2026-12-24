@@ -1,4 +1,5 @@
-import { countryOf } from "@/lib/data/geography";
+import { countryIdOf } from "@/lib/data/geography";
+import { cleanExamNumber, examNumberOf, type ExamNumber } from "@/lib/exam-number";
 import { categoryOfLevel } from "@/lib/promotion";
 import type { School, SchoolType, Student } from "@/lib/types";
 
@@ -14,7 +15,10 @@ import type { School, SchoolType, Student } from "@/lib/types";
  *   across the platform, so it finds a student anywhere and matches imported
  *   records to existing ones.
  *
- * The last two are Ghana's. Which of these a student needs depends on the school's
+ * - School ID: the ID the school's own system already gave the student, if it
+ *   uses one. Optional, and unique within the school.
+ *
+ * The index numbers are Ghana's; other countries have their own (lib/exam-number.ts). Which of these a student needs depends on the school's
  * country and level: see studentRules.
  */
 export const JHS_INDEX_DIGITS = 10;
@@ -27,23 +31,27 @@ export function indexNumberOf(jhsIndex: string, admissionYear: number | string):
 
 /** What a school records about its students, by country and level (spec section 22.1). */
 export interface StudentRules {
-  /** The BECE index number. Only senior high students in Ghana are certain to have one. */
-  jhsIndex: "required" | "optional" | "none";
+  /** The junior high exam number. Never required: not every school has it. */
+  jhsIndex: "optional" | "none";
+  /** What the country calls that number, and its format. */
+  exam: ExamNumber;
   /** Whether the JHS index and admission year make the platform-wide 12-digit index number. */
   indexNumber: boolean;
   /** The institution's own student number, used as the Student ID instead of a generated one. */
   ownNumber: "required" | "optional" | "none";
+  /** Room for the ID the school's own system gave the student, beside the generated Student ID. Always optional. */
+  ownId: boolean;
   /** Bulk imports need class, gender, date of birth and guardian phone, since there is no index number to tell pupils apart. */
   fullDetails: boolean;
   /** The school's categories have different rules, so what a student needs depends on their class. */
   mixed?: boolean;
 }
 
-const RULES: Record<SchoolType, StudentRules> = {
+const RULES: Record<SchoolType, Omit<StudentRules, "exam" | "ownId">> = {
   Primary: { jhsIndex: "none", indexNumber: false, ownNumber: "none", fullDetails: true },
   // The BECE is sat in JHS 3, and the JHS admission year would make a different 12-digit number from the SHS one.
   JHS: { jhsIndex: "optional", indexNumber: false, ownNumber: "none", fullDetails: true },
-  SHS: { jhsIndex: "required", indexNumber: true, ownNumber: "none", fullDetails: false },
+  SHS: { jhsIndex: "optional", indexNumber: true, ownNumber: "none", fullDetails: false },
   TVET: { jhsIndex: "optional", indexNumber: true, ownNumber: "optional", fullDetails: false },
   College: { jhsIndex: "none", indexNumber: false, ownNumber: "required", fullDetails: false },
   University: { jhsIndex: "none", indexNumber: false, ownNumber: "required", fullDetails: false },
@@ -59,21 +67,24 @@ type RulesSchool = Pick<School, "categories" | "levels"> & Partial<Pick<School, 
 export function studentRules(school: RulesSchool, level?: string): StudentRules {
   // A basic school with JHS classes on its ladder runs both, whatever its categories say.
   const categories = school.categories.includes("Primary") && !school.categories.includes("JHS") && school.levels?.some((l) => /^jhs/i.test(l)) ? (["JHS", ...school.categories] as SchoolType[]) : school.categories;
-  const { bece } = countryOf({ countryId: school.countryId, regionId: school.regionId ?? "" });
+  const country = countryIdOf({ countryId: school.countryId, regionId: school.regionId ?? "" });
+  const exam = examNumberOf(country);
   const rulesOf = (c: SchoolType): StudentRules => {
-    // The BECE is Ghana's: elsewhere no level has an index number, so pupils are told apart by their details.
-    if (bece || RULES[c].ownNumber === "required") return RULES[c];
-    return { ...RULES.Primary, ownNumber: RULES[c].ownNumber };
+    const own = { exam, ownId: RULES[c].ownNumber === "none" };
+    // Only Ghana's number makes the 12-digit index number: elsewhere pupils are told apart by their details.
+    if (country === "gh" || RULES[c].ownNumber === "required") return { ...RULES[c], ...own };
+    return { ...RULES.Primary, jhsIndex: RULES[c].jhsIndex, ownNumber: RULES[c].ownNumber, ...own };
   };
   const category = level ? categoryOfLevel({ categories }, level) : undefined;
   const all = (category ? [category] : categories).map(rulesOf);
   if (all.length === 1) return all[0]!;
-  const need = (key: "jhsIndex" | "ownNumber") => (all.every((r) => r[key] === "required") ? "required" : all.every((r) => r[key] === "none") ? "none" : "optional");
   return {
-    jhsIndex: need("jhsIndex"),
+    jhsIndex: all.every((r) => r.jhsIndex === "none") ? "none" : "optional",
+    exam,
     // A JHS admission year would make the wrong 12-digit number, so it waits until the class is known.
     indexNumber: all.some((r) => r.indexNumber) && !all.some((r) => r.jhsIndex !== "none" && !r.indexNumber),
-    ownNumber: need("ownNumber"),
+    ownNumber: all.every((r) => r.ownNumber === "required") ? "required" : all.every((r) => r.ownNumber === "none") ? "none" : "optional",
+    ownId: all.some((r) => r.ownId),
     fullDetails: all.every((r) => r.fullDetails),
     mixed: all.some((r) => JSON.stringify(r) !== JSON.stringify(all[0])),
   };
@@ -143,4 +154,40 @@ export function takenIndexNumbers(students: Student[], schools: Pick<School, "id
   const m = new Map<string, string>();
   for (const s of students) if (s.indexNumber && s.id !== exceptStudentId) m.set(s.indexNumber, `${s.firstName} ${s.lastName} (${schools.find((x) => x.id === s.schoolId)?.shortName ?? "another school"})`);
   return m;
+}
+
+/** Said of many schools, so they don't tell one from another. */
+const COMMON = new Set(["senior", "high", "junior", "school", "shs", "jhs", "basic", "primary", "technical", "the", "of", "and"]);
+const words = (name: string) => name.toLowerCase().replace(/['’.]/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/** Whether this could be what someone calls the school: its short name, its code, or the words of its name. */
+function isCalled(school: School, typed: string): boolean {
+  const key = words(typed).join("");
+  if (key && [school.shortName, school.name, school.waecCode, school.emisCode].some((n) => n && words(n).join("") === key)) return true;
+  const telling = words(typed).filter((w) => !COMMON.has(w));
+  const known = new Set(words(`${school.name} ${school.shortName}`));
+  return telling.length > 0 && telling.every((w) => known.has(w));
+}
+
+/**
+ * The one current student someone means by a number they know (spec section
+ * 10.1; cpback StudentByNumber): exam number, 12-digit index number, Student ID
+ * or their school's own ID. Undefined when nobody has it, or it could be more
+ * than one person. The answer must never be shown to whoever typed it.
+ */
+export function studentByNumber(typed: string, schoolName: string, students: Student[], schools: School[]): Student | undefined {
+  const id = typed.trim().toLowerCase();
+  if (!id) return undefined;
+  const digits = id.replace(/\D/g, "");
+  const exam = new Set([cleanExamNumber(examNumberOf("gh"), typed), cleanExamNumber(examNumberOf(undefined), typed)].filter(Boolean));
+  const real = new Map(schools.filter((s) => s.kind !== "vacation").map((s) => [s.id, s]));
+  const current = students.filter((s) => s.status === "active" && real.has(s.schoolId));
+  const everywhere = current.filter((s) => (s.jhsIndexNumber && exam.has(s.jhsIndexNumber)) || (s.indexNumber && s.indexNumber === digits));
+  // These are each school's own, so the school's name has to agree when it is given.
+  const local = current.filter((s) => s.studentNumber.toLowerCase() === id || s.schoolSystemId?.toLowerCase() === id);
+  const one = (list: Student[]) => (new Set(list.map((s) => s.userId)).size === 1 ? list[0] : undefined);
+  if (!schoolName.trim()) return one([...everywhere, ...local]);
+  const there = [...everywhere, ...local].filter((s) => isCalled(real.get(s.schoolId)!, schoolName));
+  // Someone who misspells their school is still found by an exam number.
+  return there.length ? one(there) : one(everywhere);
 }

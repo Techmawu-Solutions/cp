@@ -129,7 +129,8 @@ function StudentDetail() {
             <CardContent className="space-y-3 text-sm">
               <Row label="Student ID" value={student.studentNumber} />
               {rules.indexNumber && <Row label="Index number" value={student.indexNumber ?? "Not recorded"} />}
-              {rules.jhsIndex !== "none" && <Row label="JHS index number" value={student.jhsIndexNumber ?? "Not recorded"} />}
+              {rules.jhsIndex !== "none" && <Row label={rules.exam.name} value={student.jhsIndexNumber ?? "Not recorded"} />}
+              {(rules.ownId || student.schoolSystemId) && <Row label="School ID" value={student.schoolSystemId ?? "Not recorded"} />}
               <Row label="Admission year" value={student.admissionYear ? String(student.admissionYear) : "—"} />
               <Row label="Gender" value={student.gender === "M" ? "Male" : "Female"} />
               <Row label="Date of birth" value={student.dateOfBirth ? fmtDate(student.dateOfBirth) : "—"} />

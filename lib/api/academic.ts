@@ -60,6 +60,7 @@ export const toStudent = (schoolId: ID, s: ApiStudent): Student => ({
   dateOfBirth: s.private?.date_of_birth ?? "",
   guardianName: s.private?.guardian_name ?? "",
   guardianPhone: s.private?.guardian_phone ?? "",
+  schoolSystemId: s.private?.school_system_id ?? undefined,
   jhsIndexNumber: s.private?.jhs_index_number ?? undefined,
   admissionYear: s.private?.admission_year ?? undefined,
   indexNumber: s.private?.index_number ?? undefined,

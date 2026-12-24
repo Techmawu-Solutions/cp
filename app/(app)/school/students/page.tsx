@@ -118,8 +118,8 @@ function Students() {
         rows={rows}
         remote={remote && { ...remote, query, onQuery: setQuery }}
         pageSize={pageSize}
-        search={(s) => `${s.firstName} ${s.lastName} ${s.studentNumber} ${s.schoolUsername ?? ""} ${s.platformUsername} ${s.indexNumber ?? ""} ${s.jhsIndexNumber ?? ""}`}
-        searchPlaceholder="Search name, student ID, index number or username…"
+        search={(s) => `${s.firstName} ${s.lastName} ${s.studentNumber} ${s.schoolUsername ?? ""} ${s.platformUsername} ${s.indexNumber ?? ""} ${s.jhsIndexNumber ?? ""} ${s.schoolSystemId ?? ""}`}
+        searchPlaceholder="Search name, ID, index number or username…"
         onRowClick={(s) => router.push(`/school/students/${s.id}`)}
         selectable={editable}
         selected={selected}
@@ -146,8 +146,8 @@ function Students() {
             {me?.can("students.export") && (
               <ExportButton
                 filename={`students-${school?.shortName}`}
-                header={["Student ID", "Index number", "JHS index number", "Admission year", "School username", "Platform username", "First name", "Last name", "Gender", "Date of birth", "Class", "Guardian", "Guardian phone"]}
-                rows={async () => (await exportRows()).map((s) => [s.studentNumber, s.indexNumber ?? "", s.jhsIndexNumber ?? "", s.admissionYear ?? "", s.hasSchoolUsername ? (s.schoolUsername ?? "") : "", s.platformUsername, s.firstName, s.lastName, s.gender, s.dateOfBirth, s.className ?? "", s.guardianName, s.guardianPhone])}
+                header={["Student ID", "School ID", "Index number", form.rulesFor("").exam.name, "Admission year", "School username", "Platform username", "First name", "Last name", "Gender", "Date of birth", "Class", "Guardian", "Guardian phone"]}
+                rows={async () => (await exportRows()).map((s) => [s.studentNumber, s.schoolSystemId ?? "", s.indexNumber ?? "", s.jhsIndexNumber ?? "", s.admissionYear ?? "", s.hasSchoolUsername ? (s.schoolUsername ?? "") : "", s.platformUsername, s.firstName, s.lastName, s.gender, s.dateOfBirth, s.className ?? "", s.guardianName, s.guardianPhone])}
                 onExported={onExported}
               />
             )}

@@ -26,6 +26,8 @@ import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
 import { PAYMENT_LABEL, changeRegistrationChoice, confirmPayment, findReferralCode, myReferral, placeFree, homeProfile, isMobileMoney, momoNumberOk, moneyOf, paymentMethodsFor, quote, startRegistration, useVacationCatalogue, useVacationCountry, vacationSchoolOfSession, type NewStudentInput } from "@/lib/vacation";
 import { countryById, countryIdOf } from "@/lib/data/geography";
+import { cleanExamNumber, examNumberOf, examNumberProblem } from "@/lib/exam-number";
+import { ExamNumberField } from "@/components/vacation/exam-number-field";
 import type { PaymentMethod, SchoolType, VacationRegistration } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BundleCard } from "@/components/vacation/bundle-card";
@@ -293,6 +295,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free, referral, 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const exam = examNumberOf(countryId);
   const [who, setWho] = useState<"new" | "existing" | null>(null);
   const [confirm, setConfirm] = useState("");
   const [n, setN] = useState<NewStudentForm>({ firstName: "", lastName: "", gender: "", email: "", phone: "", dateOfBirth: "", currentSchool: "", currentSchoolType: undefined, guardianName: "", guardianPhone: "", password: "" });
@@ -445,6 +448,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free, referral, 
             <div className="sm:col-span-2">
               <SchoolNotListed />
             </div>
+            {(n.currentSchoolType === "JHS" || n.currentSchoolType === "SHS") && <ExamNumberField className="sm:col-span-2" exam={exam} value={n.jhsIndexNumber ?? ""} onChange={(v) => set("jhsIndexNumber", v)} />}
             <Field label="Parent / guardian name" required>
               <Input className="uppercase" value={n.guardianName} onChange={(e) => set("guardianName", e.target.value)} />
             </Field>
@@ -465,6 +469,9 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free, referral, 
                 const gender = n.gender;
                 if (!n.currentSchoolType) return setErr("Select the level of your current school (Basic, JHS or SHS)");
                 if (!n.guardianName.trim() || !/^\+?[\d\s]{9,16}$/.test(n.guardianPhone)) return setErr("Enter your parent/guardian's name and phone");
+                const examNumber = n.currentSchoolType === "Primary" ? "" : cleanExamNumber(exam, n.jhsIndexNumber);
+                const examProblem = examNumber || n.jhsIndexNumber?.trim() ? examNumberProblem(exam, examNumber) : null;
+                if (n.currentSchoolType !== "Primary" && examProblem) return setErr(examProblem);
                 const pwProblem = newPasswordProblem(n.password, confirm, n);
                 if (pwProblem) return setErr(pwProblem);
                 if (referralValid === false) return setErr("We don't know this referral code. Check it, or leave it empty.");

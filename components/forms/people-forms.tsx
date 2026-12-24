@@ -12,6 +12,7 @@ import { Field } from "@/components/forms/field";
 import { PhoneInput } from "@/components/forms/phone-input";
 import { TagInput } from "@/components/forms/tag-input";
 import type { ID, SchoolClass, Student, Teacher } from "@/lib/types";
+import { cleanExamNumber, examNumberProblem } from "@/lib/exam-number";
 import { admissionYearProblem, indexNumberOf, type StudentRules } from "@/lib/students";
 import { cn } from "@/lib/utils";
 
@@ -29,14 +30,17 @@ const studentSchema = z.object({
   }),
   /** The institution's own number, where it has one (studentRules). */
   studentNumber: z.string().trim(),
-  jhsIndexNumber: z.union([z.literal(""), z.string().regex(/^\d{10}$/, "Enter the 10-digit JHS index number")]),
+  /** The junior high exam number; the country decides its format. */
+  jhsIndexNumber: z.string().trim(),
+  /** The ID from the school's own system, if it uses one. */
+  schoolSystemId: z.string().trim().max(40, "Use 40 characters or fewer"),
   guardianName: z.string().trim().min(2, "Required"),
   guardianPhone: phone,
   email: z.union([z.literal(""), z.string().trim().email("Enter a valid email")]),
   classId: z.string(),
 });
 type StudentFields = z.infer<typeof studentSchema>;
-export type StudentValues = Omit<StudentFields, "admissionYear" | "studentNumber" | "jhsIndexNumber"> & { admissionYear: number; studentNumber?: string; jhsIndexNumber?: string; indexNumber?: string };
+export type StudentValues = Omit<StudentFields, "admissionYear" | "studentNumber" | "jhsIndexNumber" | "schoolSystemId"> & { admissionYear: number; studentNumber?: string; jhsIndexNumber?: string; schoolSystemId?: string; indexNumber?: string };
 
 /**
  * Add / edit a student. What is asked for follows the school's level
@@ -51,6 +55,7 @@ export function StudentForm({
   takenIndexes,
   takenEmails,
   takenNumbers,
+  takenSystemIds,
   possibleMatch,
   previewNumber,
   onSubmit,
@@ -67,6 +72,8 @@ export function StudentForm({
   takenEmails: Set<string>;
   /** Student numbers already used at the school, in lower case. */
   takenNumbers?: Set<string>;
+  /** IDs from the school's own system already used there, in lower case. */
+  takenSystemIds?: Set<string>;
   /** Someone already registered who looks like the same person, as "Name (School)". */
   possibleMatch?: (p: { firstName: string; lastName: string; dateOfBirth: string; guardianPhone: string }) => string | undefined;
   /** The Student ID a new student would get for an admission year. */
@@ -81,7 +88,9 @@ export function StudentForm({
       studentSchema.superRefine((v, ctx) => {
         const rules = rulesFor(v.classId);
         const typesNumber = typesNumberWith(rules);
-        if (rules.jhsIndex === "required" && !v.jhsIndexNumber) ctx.addIssue({ code: "custom", message: "Enter the 10-digit JHS index number", path: ["jhsIndexNumber"] });
+        const examProblem = rules.jhsIndex !== "none" && v.jhsIndexNumber ? examNumberProblem(rules.exam, cleanExamNumber(rules.exam, v.jhsIndexNumber)) : null;
+        if (examProblem) ctx.addIssue({ code: "custom", message: examProblem, path: ["jhsIndexNumber"] });
+        if (rules.ownId && takenSystemIds?.has(v.schoolSystemId.toLowerCase())) ctx.addIssue({ code: "custom", message: "School ID already used at this school", path: ["schoolSystemId"] });
         if (typesNumber && rules.ownNumber === "required" && !v.studentNumber) ctx.addIssue({ code: "custom", message: "Required", path: ["studentNumber"] });
         if (typesNumber && takenNumbers?.has(v.studentNumber.toLowerCase())) ctx.addIssue({ code: "custom", message: "Student number already used at this school", path: ["studentNumber"] });
         if (v.email && takenEmails.has(v.email.toLowerCase())) ctx.addIssue({ code: "custom", message: "A user with this email already exists", path: ["email"] });
@@ -98,6 +107,7 @@ export function StudentForm({
       admissionYear: String(initial?.admissionYear ?? new Date().getFullYear()),
       studentNumber: "",
       jhsIndexNumber: initial?.jhsIndexNumber ?? "",
+      schoolSystemId: initial?.schoolSystemId ?? "",
       guardianName: initial?.guardianName ?? "",
       guardianPhone: initial?.guardianPhone ?? "",
       email: initial?.email ?? "",
@@ -128,7 +138,9 @@ export function StudentForm({
           ...v,
           admissionYear: Number(v.admissionYear),
           studentNumber: (typesNumber && v.studentNumber) || undefined,
-          jhsIndexNumber: (rules.jhsIndex !== "none" && v.jhsIndexNumber) || undefined,
+          jhsIndexNumber: (rules.jhsIndex !== "none" && cleanExamNumber(rules.exam, v.jhsIndexNumber)) || undefined,
+          // Where it isn't asked for, any the student already has stays.
+          schoolSystemId: rules.ownId ? v.schoolSystemId || undefined : initial?.schoolSystemId,
           indexNumber: rules.indexNumber && v.jhsIndexNumber ? indexNumberOf(v.jhsIndexNumber, v.admissionYear) : undefined,
         }),
       )}
@@ -150,8 +162,8 @@ export function StudentForm({
         <Input id="say" numeric="integer" maxLength={4} placeholder="e.g. 2026" {...form.register("admissionYear")} />
       </Field>
       {rules.jhsIndex !== "none" && (
-        <Field label="JHS index number" htmlFor="sjhs" error={e.jhsIndexNumber?.message} hint={rules.jhsIndex === "required" ? "10 digits, from the BECE results" : "10 digits. Leave empty until the student has one."} required={rules.jhsIndex === "required"}>
-          <Input id="sjhs" numeric="integer" maxLength={10} placeholder="0012345678" className="font-mono tracking-wider" {...form.register("jhsIndexNumber")} />
+        <Field label={rules.exam.name} htmlFor="sjhs" error={e.jhsIndexNumber?.message} hint={rules.exam.digits ? "Optional. 10 digits, from the BECE results." : "Optional. The number from the exam at the end of junior high."}>
+          {rules.exam.digits ? <Input id="sjhs" key="digits" numeric="integer" maxLength={rules.exam.digits} placeholder="0012345678" className="font-mono tracking-wider" {...form.register("jhsIndexNumber")} /> : <Input id="sjhs" key="text" autoComplete="off" maxLength={30} className="font-mono" {...form.register("jhsIndexNumber")} />}
         </Field>
       )}
       {rules.indexNumber && (
@@ -166,6 +178,11 @@ export function StudentForm({
       ) : (
         <Field label="Student ID" htmlFor="sid" hint={initial?.studentNumber ? "Assigned by the platform — can't be changed" : "Assigned automatically when you save"}>
           <Input id="sid" readOnly tabIndex={-1} value={studentId} className="font-mono" />
+        </Field>
+      )}
+      {rules.ownId && (
+        <Field label="School ID" htmlFor="ssys" error={e.schoolSystemId?.message} hint="Optional. The ID your school's own system gave this student, if you use one.">
+          <Input id="ssys" autoComplete="off" maxLength={40} className="font-mono" {...form.register("schoolSystemId")} />
         </Field>
       )}
 

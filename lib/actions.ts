@@ -7,7 +7,7 @@ import { AVATAR_COLORS } from "@/lib/helpers";
 import { autoMark } from "@/lib/queries";
 import { isAutoMarked } from "@/lib/questions";
 import { generatedStaffId, nextStaffSeq } from "@/lib/staff-id";
-import { indexNumberOf, nextStudentNumbers, studentRules } from "@/lib/students";
+import { indexNumberOf, nextStudentNumbers, studentByNumber, studentRules } from "@/lib/students";
 import { ACTIVATION_DAYS, RESET_HOURS, activationCodeOf, checkActivationCode, hashActivationCode, makeActivationCode, newPasswordProblem, type ActivationCheck } from "@/lib/activation";
 import { pageHasContent } from "@/lib/board";
 import type {
@@ -775,6 +775,8 @@ export interface StudentInput {
   /** Left out except at institutions with their own numbers: the platform generates it (lib/students.ts). */
   studentNumber?: string;
   jhsIndexNumber?: string;
+  /** The ID from the school's own system, if it uses one. */
+  schoolSystemId?: string;
   admissionYear?: number;
   firstName: string;
   middleName?: string;
@@ -804,7 +806,7 @@ export function createStudents(schoolId: ID, sessionId: ID | null, rows: Student
     const studentNumber = r.studentNumber?.trim() || generated[i] || uid("STU");
     const indexNumber = rules?.indexNumber && r.jhsIndexNumber && r.admissionYear ? indexNumberOf(r.jhsIndexNumber, r.admissionYear) : undefined;
     users.push({ id: userId, ...nameFields(r), email: r.email?.trim().toLowerCase() || undefined, roleId: "role_student", schoolId, status: "invited", avatarColor: color() });
-    students.push({ id: studentId, userId, schoolId, studentNumber, firstName: r.firstName, middleName: r.middleName?.trim() || undefined, lastName: r.lastName, gender: r.gender, dateOfBirth: r.dateOfBirth, guardianName: r.guardianName, guardianPhone: r.guardianPhone, jhsIndexNumber: r.jhsIndexNumber, admissionYear: r.admissionYear, indexNumber, status: "active", createdAt: new Date().toISOString() });
+    students.push({ id: studentId, userId, schoolId, studentNumber, firstName: r.firstName, middleName: r.middleName?.trim() || undefined, lastName: r.lastName, gender: r.gender, dateOfBirth: r.dateOfBirth, guardianName: r.guardianName, guardianPhone: r.guardianPhone, jhsIndexNumber: r.jhsIndexNumber, schoolSystemId: r.schoolSystemId?.trim() || undefined, admissionYear: r.admissionYear, indexNumber, status: "active", createdAt: new Date().toISOString() });
   });
   s.insertMany("users", users);
   s.insertMany("students", students);
@@ -882,14 +884,17 @@ const ACTIVATION_ERROR: Record<Exclude<ActivationCheck, "ok">, string> = {
 
 /**
  * A student who can't use an emailed link asks their school for a new password.
+ * They give their username or a number they know: exam number, Student ID or
+ * their school's own ID, with the school's name in case two schools share it.
  * It only tells the school's administrators, once until they have read it.
- * Anyone can type a classmate's username, so nothing is sent from here.
+ * Anyone can type a classmate's number, so nothing is sent from here.
  */
-export function askForPasswordHelp(username: string) {
+export function askForPasswordHelp(username: string, schoolName = "") {
   const s = S();
   const match = resolveSignIn(username, s);
-  const user = match.ok && match.userIds.length === 1 ? s.users.find((u) => u.id === match.userIds[0]) : undefined;
-  const student = user && s.students.find((x) => x.userId === user.id && x.schoolId === user.schoolId && x.status === "active");
+  const signsIn = match.ok && match.userIds.length === 1 ? s.users.find((u) => u.id === match.userIds[0]) : undefined;
+  const student = (signsIn && s.students.find((x) => x.userId === signsIn.id && x.schoolId === signsIn.schoolId && x.status === "active")) ?? studentByNumber(username, schoolName, s.students, s.schools);
+  const user = student && s.users.find((u) => u.id === student.userId);
   if (!user || !student || user.roleId !== "role_student" || user.status === "disabled") return;
   const href = `/school/students/${student.id}`;
   const name = `${student.firstName} ${student.lastName}`;

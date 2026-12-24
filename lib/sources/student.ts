@@ -13,7 +13,7 @@ import { classWindow, studentPerformance, useSchoolData, type ClassWindow } from
 import type { Guardian } from "@/lib/sources/guardians";
 import { loadState, READY, Refused, type LoadState } from "@/lib/sources/load";
 import { sendSignInEmail } from "@/lib/sources/sign-in-email";
-import { classOption, serverForm, studentBody, type ClassOption, type StudentFormInfo } from "@/lib/sources/students";
+import { classOption, serverForm, systemIds, studentBody, type ClassOption, type StudentFormInfo } from "@/lib/sources/students";
 import { nameFields } from "@/lib/names";
 import { sessionLabel, teacherName, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
@@ -143,6 +143,7 @@ function useDemoSource(id: ID): StudentSource {
     form: {
       rulesFor: () => studentRules(d.school!, cls?.level),
       takenEmails: new Set(db.users.flatMap((u) => (u.id !== student?.userId && u.email ? [u.email.toLowerCase()] : []))),
+      takenSystemIds: systemIds(db.students.filter((x) => x.schoolId === d.schoolId && x.id !== id)),
       takenIndexes: takenIndexNumbers(db.students, db.schools, id),
     },
     update: (v) => {

@@ -1,21 +1,23 @@
 import type { ImportIssue } from "@/components/tables/import-wizard";
 import { admissionYearProblem, indexNumberOf, knownPupils, pupilKey, takenIndexNumbers, type StudentRules } from "@/lib/students";
+import { cleanExamNumber, examNumberProblem } from "@/lib/exam-number";
 import type { School, Student } from "@/lib/types";
 
 /**
  * Bulk student import rules (spec section 23.2). The columns and checks follow
- * the school's level (studentRules): senior high schools need each student's
- * BECE index number, while basic and junior high schools, whose pupils don't
- * have one yet, need enough details to tell pupils apart.
+ * the school's level (studentRules). Exam numbers and the school's own IDs are
+ * taken where the school has them; a row without them needs enough details to
+ * tell the student apart.
  */
 
-export type StudentColumn = "student_number" | "first_name" | "middle_name" | "last_name" | "gender" | "date_of_birth" | "admission_year" | "jhs_index_number" | "class" | "guardian_name" | "guardian_phone" | "email";
+export type StudentColumn = "student_number" | "school_system_id" | "first_name" | "middle_name" | "last_name" | "gender" | "date_of_birth" | "admission_year" | "jhs_index_number" | "class" | "guardian_name" | "guardian_phone" | "email";
 export type StudentRow = Record<StudentColumn | "index_number", string>;
 
 /** Header names schools commonly use for these columns. */
-export const STUDENT_ALIASES: Record<string, string[]> = {
-  student_number: ["student_id", "student_no", "registration_number", "matriculation_number", "matric_no"],
-  jhs_index_number: ["jhs_index", "jhs_index_no", "bece_index", "bece_index_number", "bece_index_no", "index_no", "jhs_number"],
+const ALIASES: Record<string, string[]> = {
+  student_number: ["registration_number", "matriculation_number", "matric_no"],
+  school_system_id: ["school_id", "school_own_id", "admission_number", "admission_no"],
+  jhs_index_number: ["exam_number", "examination_number", "national_exam_number", "bece_examination_number", "candidate_number", "numero_matricule", "matricule", "jhs_index", "jhs_index_no", "bece_index", "bece_index_number", "bece_index_no", "index_no", "jhs_number"],
   admission_year: ["year_of_admission", "admitted", "admission", "year_admitted", "intake_year"],
   date_of_birth: ["dob", "birth_date"],
   first_name: ["firstname", "given_name"],
@@ -24,9 +26,19 @@ export const STUDENT_ALIASES: Record<string, string[]> = {
   guardian_phone: ["guardian_contact", "guardian_phone_number", "parent_phone"],
 };
 
+/** A "student ID" is the institution's own number where it is used as the Student ID; elsewhere it can only be the school's own system's. */
+export function studentAliases(rules: StudentRules): Record<string, string[]> {
+  const key = rules.ownNumber === "none" ? "school_system_id" : "student_number";
+  return { ...ALIASES, [key]: [...ALIASES[key]!, "student_id", "student_no"] };
+}
+
+/** The columns as our template names them. */
+export const studentHeadings = (rules: StudentRules): string[] => studentColumns(rules).map((c) => (c === "jhs_index_number" ? rules.exam.column : c === "school_system_id" ? "school_id" : c));
+
 export function studentColumns(rules: StudentRules): StudentColumn[] {
   return [
     ...(rules.ownNumber !== "none" ? (["student_number"] as const) : []),
+    ...(rules.ownId ? (["school_system_id"] as const) : []),
     "first_name",
     "middle_name",
     "last_name",
@@ -49,24 +61,21 @@ export function requiredStudentColumns(rules: StudentRules, hasClasses: boolean)
     "last_name",
     ...(rules.fullDetails ? (["gender", "date_of_birth", "guardian_phone"] as const) : []),
     ...((rules.fullDetails || rules.mixed) && hasClasses ? (["class"] as const) : []),
-    ...(rules.jhsIndex === "required" ? (["admission_year", "jhs_index_number"] as const) : []),
   ];
 }
 
-/**
- * The JHS index from a row: digits only, with leading zeros Excel may have
- * dropped put back. A full 12-digit index number (JHS index + admission year)
- * is accepted too and trimmed back to the JHS index.
- */
-export function jhsOf(r: Pick<StudentRow, "jhs_index_number" | "admission_year">): string {
-  const digits = (r.jhs_index_number ?? "").replace(/\D/g, "");
-  if (digits.length === 12 && digits.endsWith((r.admission_year ?? "").trim().slice(-2))) return digits.slice(0, 10);
-  return digits.length >= 7 && digits.length < 10 ? digits.padStart(10, "0") : digits;
-}
+/** Schools write "N/A" or a dash for a number a student doesn't have. */
+const typedNumber = (v: string | undefined) => ((v ?? "").trim().match(/^(n\.?\/?a\.?|none|nil|null|-+|–|—)$/i) ? "" : (v ?? "").trim());
+
+/** The exam number from a row, as the school's country writes it. */
+export const jhsOf = (r: Pick<StudentRow, "jhs_index_number" | "admission_year">, rules: Pick<StudentRules, "exam">): string => cleanExamNumber(rules.exam, typedNumber(r.jhs_index_number), r.admission_year);
+
+/** The institution's own student number, or the school system's ID, from a row. */
+export const ownNumberOf = (r: StudentRow, column: "student_number" | "school_system_id"): string => typedNumber(r[column]);
 
 /** The 12-digit index number a row makes, or "" when it doesn't have one. */
 export function rowIndex(r: StudentRow, rules: StudentRules): string {
-  const jhs = jhsOf(r);
+  const jhs = jhsOf(r, rules);
   const year = (r.admission_year ?? "").trim();
   return rules.indexNumber && /^\d{10}$/.test(jhs) && !admissionYearProblem(year) ? indexNumberOf(jhs, year) : "";
 }
@@ -101,19 +110,22 @@ export function checkStudentRows(
   const takenIndexes = takenIndexNumbers(students, schools);
   const myJhs = new Map(mine.flatMap((s) => (s.jhsIndexNumber ? [[s.jhsIndexNumber, `${s.firstName} ${s.lastName}`] as const] : [])));
   const myNumbers = new Set(mine.map((s) => s.studentNumber.toLowerCase()));
+  const mySystemIds = new Set(mine.flatMap((s) => (s.schoolSystemId ? [s.schoolSystemId.toLowerCase()] : [])));
   const pupils = knownPupils(students, schools, schoolId);
-  const own = (r: StudentRow) => (r.student_number ?? "").trim().toLowerCase();
+  const own = (r: StudentRow) => ownNumberOf(r, "student_number").toLowerCase();
+  const system = (r: StudentRow) => ownNumberOf(r, "school_system_id").toLowerCase();
   const mail = (r: StudentRow) => (r.email ?? "").trim().toLowerCase();
-  const inFile = { index: tally(rows.map((r) => rowIndex(r, rulesOf(r)))), jhs: tally(rows.map(jhsOf)), own: tally(rows.map(own)), email: tally(rows.map(mail)), pupil: tally(rows.map(rowPupil)) };
+  const inFile = { index: tally(rows.map((r) => rowIndex(r, rulesOf(r)))), jhs: tally(rows.map((r) => jhsOf(r, ctx.rules))), own: tally(rows.map(own)), system: tally(rows.map(system)), email: tally(rows.map(mail)), pupil: tally(rows.map(rowPupil)) };
 
   return rows.map((r) => {
     const issues: ImportIssue[] = [];
     const rules = rulesOf(r);
+    const jhs = jhsOf(r, rules);
     // Before there are classes, a row at a mixed school needs either an index number or enough to tell pupils apart.
-    const fullDetails = rules.fullDetails || (!!rules.mixed && !ctx.hasClasses && !jhsOf(r));
+    // So does a senior high row, where the school's own ID does as well.
+    const fullDetails = rules.fullDetails || (!jhs && ((!!rules.mixed && !ctx.hasClasses) || (rules.indexNumber && rules.ownNumber === "none" && !system(r))));
     const year = (r.admission_year ?? "").trim();
-    const jhs = jhsOf(r);
-    const needsYear = rules.jhsIndex === "required" || (rules.indexNumber && !!jhs);
+    const needsYear = rules.indexNumber && !!jhs;
 
     if (!r.first_name || !r.last_name) issues.push({ field: "first_name", message: "Missing name" });
     if (year ? admissionYearProblem(year) : needsYear) issues.push({ field: "admission_year", message: year ? "Invalid admission year" : "Missing admission year" });
@@ -125,11 +137,16 @@ export function checkStudentRows(
       else if (n && inFile.own.get(n)! > 1) issues.push({ field: "student_number", message: "Same student number twice in this file", kind: "duplicate" });
     }
 
-    if (rules.jhsIndex !== "none" && (jhs || rules.jhsIndex === "required")) {
+    const n = rules.ownId ? system(r) : "";
+    if (n && mySystemIds.has(n)) issues.push({ field: "school_system_id", message: "School ID already used at this school", kind: "duplicate" });
+    else if (n && inFile.system.get(n)! > 1) issues.push({ field: "school_system_id", message: "Same school ID twice in this file", kind: "duplicate" });
+
+    // Judged by what was typed: "abc" isn't the same as leaving it empty.
+    if (rules.jhsIndex !== "none" && typedNumber(r.jhs_index_number)) {
       const idx = rowIndex(r, rules);
-      if (!/^\d{10}$/.test(jhs)) issues.push({ field: "jhs_index_number", message: r.jhs_index_number ? "JHS index must be 10 digits" : "Missing JHS index number" });
+      if (examNumberProblem(rules.exam, jhs)) issues.push({ field: "jhs_index_number", message: rules.exam.digits ? "JHS index must be 10 digits" : "Invalid exam number" });
       else {
-        if ((r.jhs_index_number ?? "").replace(/\D/g, "").length < 10) issues.push({ field: "jhs_index_number", message: "Leading zeros restored", kind: "warning" });
+        if (rules.exam.digits && (r.jhs_index_number ?? "").replace(/\D/g, "").length < 10) issues.push({ field: "jhs_index_number", message: "Leading zeros restored", kind: "warning" });
         if (rules.indexNumber) {
           if (idx && takenIndexes.has(idx)) issues.push({ field: "jhs_index_number", message: `Already registered: ${takenIndexes.get(idx)}`, kind: "duplicate" });
           else if (idx && inFile.index.get(idx)! > 1) issues.push({ field: "jhs_index_number", message: "Same index number twice in this file", kind: "duplicate" });
