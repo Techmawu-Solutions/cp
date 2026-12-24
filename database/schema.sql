@@ -363,7 +363,7 @@ CREATE TABLE users (
 -- One-time sign-in codes for students without an email (spec section 10.1). The
 -- school prints them on slips or texts them to guardians; the student uses one to
 -- choose a password. One row per user: a new code replaces the old one. Only the
--- hash is kept, and the code stops working once used, expired (14 days) or after
+-- hash is kept, and the code stops working once used, expired (14 days; 24 hours when it replaces a password) or after
 -- 5 wrong tries.
 CREATE TABLE user_activation_codes (
   user_id    BIGINT UNSIGNED NOT NULL PRIMARY KEY,

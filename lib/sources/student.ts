@@ -51,6 +51,8 @@ export interface StudentSource {
   learning: { attendance: ReturnType<typeof useSchoolData>["attendance"]; submissions: (Submission & { assessment?: Assessment; courseTitle?: string })[]; liveTitle: (id: ID | undefined) => string | undefined } | null;
   form: StudentFormInfo;
   update: (v: StudentValues) => unknown;
+  /** Hasn't chosen a first password yet. */
+  invited: boolean;
   /** Sends a link to choose a password. Answers with what to tell the administrator. */
   signInEmail: { label: string; send: () => Promise<string>; note?: string } | null;
   transferOut?: import("@/lib/api/transfers").ApiTransfer | null;
@@ -151,9 +153,10 @@ function useDemoSource(id: ID): StudentSource {
       st.update("users", student!.userId, { ...nameFields(v), email: email || undefined });
       st.audit({ schoolId: d.schoolId, action: "Student updated", target: `${v.firstName} ${v.lastName}`, category: "user" });
     },
+    invited: user?.status === "invited",
     signInEmail: user?.email
       ? {
-          label: "Reset password",
+          label: "Email a reset link",
           note: `Prototype: password set to "password"`,
           send: async () => {
             useStore.getState().setPassword(user.id, "password");
@@ -205,6 +208,7 @@ function useApiSource(id: ID): StudentSource {
       await unwrap(api.PATCH("/v1/students/{student}", { ...call, body: studentBody(v) }));
       await refreshSchool(client, schoolId!);
     },
+    invited: data?.account_status === "invited",
     signInEmail: data?.private?.email && data.account_status !== "disabled" ? sendSignInEmail(schoolId!, data.user_id, data.account_status === "invited") : null,
     transferOut: (data?.transfer_out as import("@/lib/api/transfers").ApiTransfer | null | undefined) ?? null,
     transferIn: (data?.transfer_in as import("@/lib/api/transfers").ApiTransfer | null | undefined) ?? null,

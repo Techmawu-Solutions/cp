@@ -2,13 +2,16 @@ import { hashString } from "@/lib/helpers";
 import type { ActivationCode, ID, User } from "@/lib/types";
 
 /**
- * First sign-in for students without an email address (spec section 10.1). The
+ * First sign-in for students without an email address, and a new password for
+ * those who can't use an emailed link (spec section 10.1). The
  * school prints a sign-in slip, or texts the guardian, with a one-time code;
  * the student uses it to choose a password. Only the code's hash is kept, so a
  * lost slip means issuing a new code, which cancels the old one.
  */
 
 export const ACTIVATION_DAYS = 14;
+/** For an account that already has a password: the code is used as soon as it is given. */
+export const RESET_HOURS = 24;
 export const ACTIVATION_TRIES = 5;
 
 /** No 0/O, 1/I/L or U, which are easily misread on a printed slip. */

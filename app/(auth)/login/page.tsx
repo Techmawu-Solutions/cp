@@ -104,7 +104,7 @@ function LoginForm() {
           Sign in
         </Button>
         <LinkButton href="/activate" variant="outline" className="h-10 w-full">
-          First time signing in? Use your sign-in slip
+          Use a code from your school
         </LinkButton>
       </form>
 

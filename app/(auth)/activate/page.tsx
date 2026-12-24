@@ -13,7 +13,7 @@ import { useActivationSource } from "@/lib/sources/activation";
 import { useHydrated } from "@/lib/store";
 
 /**
- * First sign-in with a sign-in slip (spec section 10.1): username and one-time
+ * First sign-in, or a new password, with a code from the school (spec section 10.1): username and one-time
  * code, then the student's own password.
  */
 export default function ActivatePage() {
@@ -92,7 +92,7 @@ export default function ActivatePage() {
 
   return (
     <form method="post" onSubmit={check} noValidate>
-      <h1 className="text-2xl font-semibold tracking-tight">First time signing in</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Use a code from your school</h1>
       <p className="mt-1 text-sm text-muted-foreground">Enter the username and one-time code on the sign-in slip from your school, or in the text your guardian received.</p>
       <div className="mt-8 space-y-4">
         {problem}

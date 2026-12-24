@@ -126,7 +126,7 @@ export const useStore = create<Store>()(
           const match = resolveSignIn(identifier, get());
           if (!match.ok) return match;
           // No email means no invitation: the sign-in slip's code sets the first password (spec section 10.1).
-          if (get().users.some((u) => match.userIds.includes(u.id) && needsActivation(u, get().passwords))) return { ok: false, error: "This account isn't set up yet. Use the one-time code on your sign-in slip, under \"First time signing in?\"." };
+          if (get().users.some((u) => match.userIds.includes(u.id) && needsActivation(u, get().passwords))) return { ok: false, error: "This account isn't set up yet. Use the one-time code on your sign-in slip, under \"Use a code from your school\"." };
           // A school code can belong to several administrators; the password picks the account.
           const candidates = get().users.filter((u) => match.userIds.includes(u.id) && (get().passwords[u.id] ?? DEMO_PASSWORD) === password);
           if (candidates.length === 0) return { ok: false, error: "Incorrect password." };

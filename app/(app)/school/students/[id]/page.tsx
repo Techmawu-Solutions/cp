@@ -46,7 +46,7 @@ export default function StudentDetailPage() {
 function StudentDetail() {
   const { id } = useParams<{ id: string }>();
   const { session } = useScope();
-  const { state, student, issuedUsername, platformUsername, email, avatarColor, avatarUrl, lastActive, cls, subjects, history, guardians, learning, form, update, signInEmail, transferOut, transferIn } = useStudentSource(id);
+  const { state, student, issuedUsername, platformUsername, email, avatarColor, avatarUrl, lastActive, cls, subjects, history, guardians, learning, form, update, invited, signInEmail, transferOut, transferIn } = useStudentSource(id);
   const [busy, run] = useRun();
   const client = useQueryClient();
   const me = useCurrentUser();
@@ -86,7 +86,7 @@ function StudentDetail() {
         }
         actions={
           <>
-            {/* A reset link needs an email; without one, a new sign-in slip does the same job (spec section 10.1). */}
+            {/* Always offered: a student may have no email, or one they can't open (spec section 10.1). */}
             {me?.can("students.update") && editable && student.status === "active" && cls && (
               <Button variant="outline" onClick={() => setChanging(true)}>
                 <ArrowRightLeft /> Change class
@@ -97,9 +97,9 @@ function StudentDetail() {
                 <ArrowRightLeft /> Transfer out
               </Button>
             )}
-            {me?.can("users.update") && student.status === "active" && !email && (
+            {me?.can("users.update") && student.status === "active" && (
               <Button variant="outline" onClick={() => setSlipOpen(true)}>
-                <KeyRound /> Sign-in slip
+                <KeyRound /> {invited ? "Sign-in slip" : "Reset password with a code"}
               </Button>
             )}
             {me?.can("users.update") && signInEmail && student.status !== "transferred" && (
@@ -284,7 +284,7 @@ function StudentDetail() {
       </Dialog>
       <ChangeClassDialog student={student} cls={cls} open={changing} onOpenChange={setChanging} />
       <TransferOutDialog student={student} open={transferring} onOpenChange={setTransferring} />
-      <SignInSlipsDialog open={slipOpen} onOpenChange={setSlipOpen} schoolId={student.schoolId} target={{ ids: [student.id] }} />
+      <SignInSlipsDialog open={slipOpen} onOpenChange={setSlipOpen} schoolId={student.schoolId} target={{ ids: [student.id] }} signedIn={invited ? 0 : 1} />
       <ConfirmDialog
         open={reinstating}
         onOpenChange={setReinstating}

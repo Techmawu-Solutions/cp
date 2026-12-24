@@ -10,18 +10,18 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { SignInSlip } from "@/lib/actions";
-import { ACTIVATION_DAYS } from "@/lib/activation";
+import { ACTIVATION_DAYS, RESET_HOURS } from "@/lib/activation";
 import { useSlipsSource, type IssuedSlips, type SlipTarget } from "@/lib/sources/slips";
 import { SchoolLogo } from "@/components/common/user-avatar";
 import { usePrintSchool } from "@/components/print/letterhead";
 import { useRun } from "@/lib/use-run";
-import { fmtDate, plural } from "@/lib/helpers";
+import { fmtDate, fmtDateTime, plural } from "@/lib/helpers";
 import type { ID } from "@/lib/types";
 import { usePlatformInfo } from "@/lib/sources/platform";
 
 /**
  * Sign-in slips (spec section 10.1): one-time codes for students who can't be
- * invited by email, printed for the class and optionally texted to guardians.
+ * invited by email, or who forgot their password, printed for the class and optionally texted to guardians.
  */
 export function SignInSlipsDialog({ open, onOpenChange, schoolId, target, signedIn = 0 }: { open: boolean; onOpenChange: (open: boolean) => void; schoolId: ID; target: SlipTarget; /** How many of them can sign in already, where the page knows; the demo works it out. */ signedIn?: number }) {
   return (
@@ -42,7 +42,7 @@ function Slips({ schoolId, target, signedIn, onClose }: { schoolId: ID; target: 
       <>
         <DialogHeader>
           <DialogTitle>{issued.slips.length === 1 ? "1 sign-in slip ready" : `${issued.slips.length} sign-in slips ready`}</DialogTitle>
-          <DialogDescription>{`Print them now and hand each student their own. Codes work until ${fmtDate(issued.expiresAt)}.`}</DialogDescription>
+          <DialogDescription>Print them now and hand each student their own. Each slip shows when its code stops working.</DialogDescription>
         </DialogHeader>
         <Alert className="border-amber-500/40 bg-amber-500/5">
           <Info className="text-amber-600" />
@@ -52,7 +52,7 @@ function Slips({ schoolId, target, signedIn, onClose }: { schoolId: ID; target: 
         {issued.texted > 0 && <p className="text-sm text-muted-foreground">{issued.texted === 1 ? "The code was also texted to 1 guardian." : `Codes were also texted to ${issued.texted} guardians.`}</p>}
         <div className="grid max-h-[50vh] gap-3 overflow-y-auto sm:grid-cols-2">
           {issued.slips.slice(0, SHOWN).map((s) => (
-            <Slip key={s.studentId} slip={s} schoolId={schoolId} schoolName={schoolName} expiresAt={issued.expiresAt} />
+            <Slip key={s.studentId} slip={s} schoolId={schoolId} schoolName={schoolName} />
           ))}
         </div>
         {issued.slips.length > SHOWN && <p className="text-xs text-muted-foreground">{`Showing the first ${SHOWN}. All ${issued.slips.length} are printed.`}</p>}
@@ -60,7 +60,7 @@ function Slips({ schoolId, target, signedIn, onClose }: { schoolId: ID; target: 
           <div className="print-root">
             <div className="grid grid-cols-2 gap-3">
               {issued.slips.map((s) => (
-                <Slip key={s.studentId} slip={s} schoolId={schoolId} schoolName={schoolName} expiresAt={issued.expiresAt} />
+                <Slip key={s.studentId} slip={s} schoolId={schoolId} schoolName={schoolName} />
               ))}
             </div>
           </div>,
@@ -85,9 +85,10 @@ function Slips({ schoolId, target, signedIn, onClose }: { schoolId: ID; target: 
       </DialogHeader>
       <div className="space-y-3 text-sm">
         <p>
-          <span className="font-medium">{plural(count, "student")}</span>. <span>{`Codes work for ${ACTIVATION_DAYS} days, and any earlier code stops working.`}</span>
+          <span className="font-medium">{plural(count, "student")}</span>. <span>{`A first sign-in code works for ${ACTIVATION_DAYS} days, a password reset code for ${RESET_HOURS} hours. Any earlier code stops working.`}</span>
         </p>
         {already > 0 && <p className="text-amber-700 dark:text-amber-400">{already === 1 ? "1 student can already sign in. Their password keeps working until they use the new code." : `${already} students can already sign in. Their passwords keep working until they use the new codes.`}</p>}
+        {already > 0 && <p className="text-muted-foreground">If the student asked from the sign-in page, first phone the guardian number on their record to check. During the holidays, text the code to that number.</p>}
         {left > 0 && <p className="text-muted-foreground">{left === 1 ? "1 student was left out because their account is closed." : `${left} students were left out because their accounts are closed.`}</p>}
         {canText && (
           <label className="flex items-start gap-2 rounded-lg border p-3">
@@ -125,7 +126,7 @@ const SHOWN = 20;
 
 const activateUrl = () => `${window.location.origin}/activate`;
 
-function Slip({ slip, schoolId, schoolName, expiresAt }: { slip: SignInSlip; schoolId: ID; schoolName: string; expiresAt: string }) {
+function Slip({ slip, schoolId, schoolName }: { slip: SignInSlip; schoolId: ID; schoolName: string }) {
   const platform = usePlatformInfo().name;
   const school = usePrintSchool(schoolId);
   // After the "#", so the code never reaches a server log.
@@ -159,7 +160,7 @@ function Slip({ slip, schoolId, schoolName, expiresAt }: { slip: SignInSlip; sch
           <wbr />
           /activate
         </p>
-        <p className="mt-1 text-[10px] leading-tight text-slate-600">{`Use by ${fmtDate(expiresAt)}`}</p>
+        <p className="mt-1 text-[10px] leading-tight text-slate-600">{`Use by ${slip.reset ? fmtDateTime(slip.expiresAt) : fmtDate(slip.expiresAt)}`}</p>
       </div>
     </div>
   );

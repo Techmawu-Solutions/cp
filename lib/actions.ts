@@ -8,7 +8,7 @@ import { autoMark } from "@/lib/queries";
 import { isAutoMarked } from "@/lib/questions";
 import { generatedStaffId, nextStaffSeq } from "@/lib/staff-id";
 import { indexNumberOf, nextStudentNumbers, studentRules } from "@/lib/students";
-import { ACTIVATION_DAYS, activationCodeOf, checkActivationCode, hashActivationCode, makeActivationCode, newPasswordProblem, type ActivationCheck } from "@/lib/activation";
+import { ACTIVATION_DAYS, RESET_HOURS, activationCodeOf, checkActivationCode, hashActivationCode, makeActivationCode, newPasswordProblem, type ActivationCheck } from "@/lib/activation";
 import { pageHasContent } from "@/lib/board";
 import type {
   AcademicSession,
@@ -825,6 +825,9 @@ export interface SignInSlip {
   className: string;
   username: string;
   code: string;
+  /** Replaces a password they already have, so it ends sooner. */
+  reset: boolean;
+  expiresAt: string;
 }
 
 /**
@@ -836,7 +839,8 @@ export function issueActivationCodes(schoolId: ID, studentIds: ID[], opts: { sms
   const s = S();
   const now = new Date();
   const createdAt = now.toISOString();
-  const expiresAt = new Date(now.getTime() + ACTIVATION_DAYS * 86_400_000).toISOString();
+  const first = new Date(now.getTime() + ACTIVATION_DAYS * 86_400_000).toISOString();
+  const soon = new Date(now.getTime() + RESET_HOURS * 3_600_000).toISOString();
   const school = s.schools.find((x) => x.id === schoolId);
   const current = s.academicSessions.find((x) => x.schoolId === schoolId && x.status === "active")?.id;
   const classes = new Map(s.classes.map((c) => [c.id, c.name]));
@@ -851,13 +855,16 @@ export function issueActivationCodes(schoolId: ID, studentIds: ID[], opts: { sms
     const user = users.get(st.userId);
     if (!wanted.has(st.id) || st.schoolId !== schoolId || st.status !== "active" || !user || user.status === "disabled") continue;
     const code = makeActivationCode();
+    const reset = user.status !== "invited";
+    const expiresAt = reset ? soon : first;
     const username = st.schoolUsername ?? user.username ?? "";
     codes.push({ id: uid("act"), userId: user.id, codeHash: hashActivationCode(user.id, code), createdAt, expiresAt, issuedBy: s.userId, attempts: 0 });
-    slips.push({ studentId: st.id, name: `${st.firstName} ${st.lastName}`, className: classOf.get(st.id) ?? "", username, code });
+    slips.push({ studentId: st.id, name: `${st.firstName} ${st.lastName}`, className: classOf.get(st.id) ?? "", username, code, reset, expiresAt });
     // The outbox keeps the message without its code.
     if (opts.sms && st.guardianPhone.replace(/\D/g, "").length >= 9)
-      texts.push({ id: uid("sms"), schoolId, studentId: st.id, kind: "signin_code", to: st.guardianPhone, body: `${school?.name}: ${st.firstName} can now sign in to ${s.settings.platformName}. Username ${username}, one-time code ****-****. Set a password at ${opts.activateUrl} by ${new Date(expiresAt).toLocaleDateString("en-GB")}.`, sentAt: createdAt, status: "sent" });
+      texts.push({ id: uid("sms"), schoolId, studentId: st.id, kind: "signin_code", to: st.guardianPhone, body: reset ? `${school?.name}: code for ${st.firstName} to choose a new password on ${s.settings.platformName}: ****-****. Username ${username}. Use it at ${opts.activateUrl} by ${new Date(expiresAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. Only share it with ${st.firstName}.` : `${school?.name}: ${st.firstName} can now sign in to ${s.settings.platformName}. Username ${username}, one-time code ****-****. Set a password at ${opts.activateUrl} by ${new Date(expiresAt).toLocaleDateString("en-GB")}.`, sentAt: createdAt, status: "sent" });
   }
+  const expiresAt = slips.some((x) => x.reset) ? soon : first;
   if (!slips.length) return { slips, expiresAt, texted: 0 };
   const replaced = new Set(codes.map((c) => c.userId));
   s.mutate((db) => ({ activationCodes: [...db.activationCodes.filter((c) => !replaced.has(c.userId)), ...codes], smsMessages: [...db.smsMessages, ...texts] }));
@@ -872,6 +879,26 @@ const ACTIVATION_ERROR: Record<Exclude<ActivationCheck, "ok">, string> = {
   expired: "This code has expired. Ask your school for a new sign-in slip.",
   locked: "Too many wrong tries, so this code no longer works. Ask your school for a new sign-in slip.",
 };
+
+/**
+ * A student who can't use an emailed link asks their school for a new password.
+ * It only tells the school's administrators, once until they have read it.
+ * Anyone can type a classmate's username, so nothing is sent from here.
+ */
+export function askForPasswordHelp(username: string) {
+  const s = S();
+  const match = resolveSignIn(username, s);
+  const user = match.ok && match.userIds.length === 1 ? s.users.find((u) => u.id === match.userIds[0]) : undefined;
+  const student = user && s.students.find((x) => x.userId === user.id && x.schoolId === user.schoolId && x.status === "active");
+  if (!user || !student || user.roleId !== "role_student" || user.status === "disabled") return;
+  const href = `/school/students/${student.id}`;
+  const name = `${student.firstName} ${student.lastName}`;
+  const title = `Password help for ${name}`;
+  for (const admin of s.users.filter((u) => u.roleId === "role_school_admin" && u.schoolId === student.schoolId && u.status !== "disabled")) {
+    if (s.notifications.some((n) => n.userId === admin.id && n.href === href && n.title === title && !n.readBy.includes(admin.id))) continue;
+    s.notify({ userId: admin.id, schoolId: student.schoolId, kind: "system", title, body: `${name} (${student.schoolUsername ?? user.username ?? ""}) can't sign in and can't use an emailed link. Phone the guardian number on the student's record to check, then reset the password with a code. You can text the code to the guardian.`, href });
+  }
+}
 
 /** Checks the username and code on a sign-in slip. A wrong code counts towards locking it. */
 export function checkSignInSlip(username: string, code: string): { ok: true; userId: ID; firstName: string; pin: boolean } | { ok: false; error: string } {
@@ -904,8 +931,15 @@ export function activateAccount(username: string, code: string, password: string
   const problem = newPasswordProblem(password, checked.pin);
   if (problem) return { ok: false, error: problem };
   const s = S();
-  s.update("activationCodes", activationCodeOf(s.activationCodes, checked.userId)!.id, { usedAt: new Date().toISOString() });
+  const used = activationCodeOf(s.activationCodes, checked.userId)!;
+  const user = s.users.find((u) => u.id === checked.userId)!;
+  s.update("activationCodes", used.id, { usedAt: new Date().toISOString() });
   s.setPassword(checked.userId, password);
+  // A replaced password: the student is told who gave the code out, so a misused one is noticed.
+  if (user.status !== "invited") {
+    const by = s.users.find((u) => u.id === used.issuedBy)?.name ?? "your school";
+    s.notify({ userId: user.id, schoolId: user.schoolId, kind: "system", title: "New password chosen", body: `Your password was changed with a one-time code from ${by}. If this wasn't you, tell your school at once.` });
+  }
   const res = s.login(username, password);
   return res.ok ? { ok: true } : res;
 }

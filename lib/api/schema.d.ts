@@ -639,6 +639,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/password-help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST auth/password-help: a student without a usable email asks their school's administrators */
+        post: operations["auth.password-help"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/reset-password": {
         parameters: {
             query?: never;
@@ -8248,6 +8265,13 @@ export interface components {
             code?: string | null;
         };
         /**
+         * PasswordHelpRequest
+         * @description POST auth/password-help
+         */
+        PasswordHelpRequest: {
+            username: string;
+        };
+        /**
          * PayRegistrationRequest
          * @description POST vacation/registrations/{registration}/pay
          */
@@ -10649,6 +10673,47 @@ export interface operations {
                         data: {
                             /** @constant */
                             message: "If that email belongs to an account, a link to choose a new password is on its way. It works for 60 minutes.";
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "auth.password-help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordHelpRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            message: "If that username belongs to a student, their school has been told.";
                         };
                     };
                 };
@@ -23046,6 +23111,8 @@ export interface operations {
                                 class: string;
                                 username: string;
                                 code: string;
+                                reset: boolean;
+                                expires_at: string;
                             }[];
                             expires_at: string;
                             texted: number;

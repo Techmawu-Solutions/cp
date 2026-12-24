@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LinkButton } from "@/components/common/link-button";
+import { ForgotPasswordChoice } from "@/components/common/password-help";
 import { useStore } from "@/lib/store";
 import { API_MODE } from "@/lib/api/mode";
 import { ApiForgotPassword } from "@/components/api/password-forms";
@@ -56,21 +57,20 @@ function DemoForgotPassword() {
   }
 
   return (
-    <form method="post" onSubmit={submit} noValidate>
-      <h1 className="text-2xl font-semibold tracking-tight">Forgot your password?</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Enter your email and we&apos;ll send you a link to reset it.</p>
-      <div className="mt-8 space-y-2">
-        <Label htmlFor="email">Email</Label>
-        <Input id="email" type="email" className="h-10" value={email} onChange={(e) => (setEmail(e.target.value), setError(null))} aria-invalid={!!error} />
-        {error && <p className="text-xs text-destructive">{error}</p>}
-        <p className="text-xs text-muted-foreground">No email on your account? Ask your school for a new sign-in slip.</p>
-      </div>
-      <Button type="submit" size="lg" className="mt-4 h-10 w-full">
-        Send reset link
-      </Button>
-      <LinkButton href="/login" variant="ghost" className="mt-3 w-full">
-        <ArrowLeft /> Back to sign in
-      </LinkButton>
-    </form>
+    <ForgotPasswordChoice
+      emailForm={
+        <form method="post" onSubmit={submit} noValidate className="mt-6">
+          <p className="text-sm text-muted-foreground">Enter your email and we&apos;ll send you a link to reset it.</p>
+          <div className="mt-4 space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" type="email" className="h-10" value={email} onChange={(e) => (setEmail(e.target.value), setError(null))} aria-invalid={!!error} />
+            {error && <p className="text-xs text-destructive">{error}</p>}
+          </div>
+          <Button type="submit" size="lg" className="mt-4 h-10 w-full">
+            Send reset link
+          </Button>
+        </form>
+      }
+    />
   );
 }

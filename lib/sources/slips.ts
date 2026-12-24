@@ -67,7 +67,7 @@ function useApiSource(schoolId: ID, target: SlipTarget, signedIn: number): Slips
     issue: async (sms) => {
       const which = "ids" in target ? { student_ids: target.ids } : "taskId" in target ? { task_id: target.taskId } : { waiting: true as const };
       const { data } = await unwrap(api.POST("/v1/sign-in-slips", { headers: scope(schoolId), body: { ...which, sms } }));
-      return { slips: data.slips.map((s) => ({ studentId: s.student_id, name: s.name, className: s.class, username: s.username, code: s.code })), expiresAt: data.expires_at, texted: data.texted };
+      return { slips: data.slips.map((s) => ({ studentId: s.student_id, name: s.name, className: s.class, username: s.username, code: s.code, reset: s.reset, expiresAt: s.expires_at })), expiresAt: data.expires_at, texted: data.texted };
     },
   };
 }

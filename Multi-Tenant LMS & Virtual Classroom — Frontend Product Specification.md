@@ -904,7 +904,26 @@ Accounts that reach many schools also need a 6-digit code from an **authenticato
 ## Forgotten passwords and invitations
 
 - **Forgot password?** on the sign-in page emails a link to choose a new password. It works once, for 60 minutes. The page gives the same answer whether or not the email belongs to an account. Choosing a new password signs the account out everywhere else.
-- Students without an email ask their school for a new sign-in slip (below).
+- **A student without an email, or with one they can't open, gets a one-time code from their school.** Only the school's administrators can give it out; teachers can't. The student never needs an email:
+
+```text
+Forgot password? → I'm a student without an email → types their username
+        ↓
+Every administrator of the school gets an alert in the app and by email
+        ↓
+An administrator opens the student from the alert and phones the guardian number on record
+        ↓
+Reset password with a code → print it, or text it to the guardian
+        ↓
+Student opens /activate, types the username and code → chooses a new password
+```
+
+  - **It works in the holidays too**, because the student asks from the sign-in page and the code can go to the guardian's phone. A school should keep guardians' numbers up to date: a wrong number has to be corrected on the student's record before the code is texted.
+  - **Asking never sends a code.** Anyone can type a classmate's username, so an administrator always checks first. The page gives the same answer for every username, and passes on one request a day for each student (another is allowed once a code has been given out).
+  - **A reset code works for 24 hours**, not 14 days. The old password keeps working until the code is used.
+  - **After the reset** the student gets a notification naming the administrator who gave out the code, and is told to report it if it wasn't them.
+  - The button is always on a current student's page, beside **Email a reset link** when there is an email.
+  - Someone registered only for Vacation Classes uses the email they registered with.
 - **Invitations:** a new school administrator, country administrator, teacher or parent with an email gets an email with a link to choose their password. It works for 7 days and can be sent again; until then the account shows as *Invited*.
 - Emails come from the platform's own address. Accounts with made-up or example addresses are never emailed.
 
@@ -923,7 +942,7 @@ Chooses a password → signed in
 ```
 
 - **On the slip:** the student's name, class, username, one-time code, a QR code and the address to open.
-- **The code** is eight letters and numbers, without easily confused ones such as O and 0. It works **once**, for **14 days**, and locks after **5 wrong tries**.
+- **The code** is eight letters and numbers, without easily confused ones such as O and 0. It works **once**, for **14 days** (24 hours when it replaces a forgotten password), and locks after **5 wrong tries**.
 - **The platform keeps only a hash of the code.** A lost slip can't be reprinted: issuing a new one cancels the old one. The text message sent to the guardian is logged with the code blanked out.
 - **Passwords** have at least 8 characters with a letter and a number. Pupils in a Basic (Primary) class may use a PIN or password of at least 6 characters, also at a school that runs JHS or SHS as well.
 - Until the student has chosen a password, the account can't sign in and shows as *Invited*.
@@ -5177,3 +5196,4 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **The template check is hidden**: templates no longer show a `katon360_template_` column; a hidden sheet does the same job and can't be deleted by mistake. Import templates are Excel only; files made from the first templates still work | 23.1 |
 | 24 Dec 2026 | **More than one web address**: the working version can also run at a second address, which stays in the browser; same accounts and data, signed in separately | 65.2 |
 | 24 Dec 2026 | **Semesters or terms by country and school type**: in Ghana, SHS runs semesters and basic schools run terms; Add School and Import Schools set it from each country's list, and creating a year with the other structure changes the school's. The platform-wide default is gone; schema `countries.semester_categories` added, `platform_settings.default_session_structure` removed | 4.1, 6.3 |
+| 24 Dec 2026 | **Forgotten passwords for students without an email**: a student asks their school from the sign-in page, also in the holidays; the school's administrators are alerted, check with the guardian by phone, and give out a code that works for 24 hours, printed or texted to the guardian. The code option is on every current student's page, and the student is told who reset their password | 10.1 |

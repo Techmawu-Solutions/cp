@@ -139,6 +139,8 @@ The public Vacation Classes landing page is at `/vacation`. Coordinators sign in
 
 **Student imports by level** (spec sections 22.1 and 23.2): only senior high schools in Ghana need each student's BECE index number. Create a Basic School, open **Students → Import**, and the template asks instead for gender, date of birth, guardian phone and (once the school has classes) class, and flags possible duplicates.
 
+**A forgotten password without an email** (spec section 10.1): on **Forgot password?** choose **I'm a student without an email** and type a student's username. Then, as that school's administrator, open the alert under the bell and choose **Reset password with a code**.
+
 **Students without an email** (spec section 10.1): add or import a student with no email, then choose **Create sign-in slips** on the Students page. Print the slips, or text the guardians (simulated). Open `/activate` in another tab, or scan the QR code, enter the username and one-time code, and choose a password.
 
 **Import Data** (spec section 23.1): as the Super Administrator, pick a country, then either a school (students, teachers) or that country's catalogue (programmes, subjects), and upload the filled-in template (Excel only; other files are refused). Each tab has a **Download template** button.
