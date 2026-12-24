@@ -119,6 +119,8 @@ export interface School {
   kind?: "school" | "vacation";
   /** Vacation Classes: SMS a student's guardian when they miss or leave a live class (spec section 49.1.8). */
   guardianAlerts?: GuardianAlertSettings;
+  /** Vacation Classes: the coordinator's own words once a place is confirmed; null = the standard message (spec section 49.1.4.7). */
+  registrationMessage?: { email: string | null; sms: string | null };
   /**
    * Parents and guardians may sign in and follow their wards (spec section 22.3).
    * Set by the Super Administrator when the school is onboarded; the school cannot change it.

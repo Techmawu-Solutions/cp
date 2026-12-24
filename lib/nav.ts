@@ -236,6 +236,7 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Bundles & Pricing", href: "/school/vacation/pricing" },
         { label: "Incentives", href: "/school/vacation/incentives" },
         { label: "Group Links", href: "/school/vacation/groups" },
+        { label: "Registration Message", href: "/school/vacation/registration-message" },
         { label: "Referrals", href: "/school/vacation/referrals" },
       ],
     },
@@ -312,6 +313,7 @@ export const NAV: Record<Portal, NavItem[]> = {
         ...(API_MODE ? [{ label: "Payments & Reminders", href: "/school/vacation/payments" }] : []),
         { label: "Incentives", href: "/school/vacation/incentives" },
         { label: "Group Links", href: "/school/vacation/groups" },
+        { label: "Registration Message", href: "/school/vacation/registration-message" },
         { label: "Referrals", href: "/school/vacation/referrals" },
         { label: "Teacher Matching", href: "/school/vacation/matching" },
         { label: "Teacher Pay", href: "/school/vacation/teacher-pay", perm: ["vacation.pay"] },
@@ -478,10 +480,10 @@ export function filterNav(items: NavItem[], can: (p: string[]) => boolean, ctx: 
  */
 export const SECTIONS: Record<Portal, [title: string, labels: string[]][]> = {
   "super-admin": [
-    ["Schools & People", ["Schools", "Users", "Vacation Classes"]],
+    ["Schools", ["Schools", "Vacation Classes"]],
     ["Learning", ["Academic", "Import Data", "Content", "Assessments", "Live Classroom"]],
     ["Reports", ["Analytics"]],
-    ["Settings", ["Access Control", "System"]],
+    ["Settings", ["Access Control", "System", "Users"]],
   ],
   school: [
     ["Classes & Content", ["Academic", "Courses", "Class Materials", "Learning Outcomes"]],

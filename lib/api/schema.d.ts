@@ -7069,6 +7069,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/registration-message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/registration-message: the coordinator's words (null = standard) and a sample to preview them with */
+        get: operations["vacationRegistrationMessage.show"];
+        /** PUT vacation/registration-message: saves both. Null or empty goes back to the standard message */
+        put: operations["vacationRegistrationMessage.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/batches/{batch}/teacher-pay": {
         parameters: {
             query?: never;
@@ -27449,6 +27467,88 @@ export interface operations {
                             note: string | null;
                             created_at: string;
                             settled_at: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationRegistrationMessage.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            email_text: string | null;
+                            sms_text: string | null;
+                            standard_sms: string;
+                            sample: {
+                                /** @constant */
+                                first_name: "AMA";
+                                /** @constant */
+                                name: "AMA MENSAH";
+                                /** @constant */
+                                guardian_name: "KOFI MENSAH";
+                                batch: string;
+                                class: string;
+                                start_date: string;
+                                group_links: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationRegistrationMessage.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    email_text: string | null;
+                    sms_text: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            email_text: string | null;
+                            sms_text: string | null;
+                            standard_sms: string;
+                            sample: {
+                                /** @constant */
+                                first_name: "AMA";
+                                /** @constant */
+                                name: "AMA MENSAH";
+                                /** @constant */
+                                guardian_name: "KOFI MENSAH";
+                                batch: string;
+                                class: string;
+                                start_date: string;
+                                group_links: string;
+                            };
                         };
                     };
                 };

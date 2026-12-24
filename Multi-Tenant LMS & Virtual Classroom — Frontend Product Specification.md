@@ -3572,6 +3572,18 @@ A code pays nobody by itself; the page gives the numbers to reward people by.
 
 Schema: `vacation_referral_codes`; `vacation_registrations.referral_code_id`, `heard_from`, `heard_from_other`.
 
+## 49.1.4.7 Registration message
+
+A coordinator with the registrations permission writes what a student is told once the place is confirmed (paid, or nothing to pay), under **Batches & Pricing → Registration Message**. It applies to every batch of that country's Vacation Classes.
+
+- **In the receipt email:** their words (up to 1,500 characters) appear at the top. The receipt number, amount, class, subjects and group links always stay. Empty = the receipt alone. Students registered in a group get no receipt email, so they get only the text.
+- **The text message:** the standard text, sent only when there are group links (section 49.1.4.5), or their own (up to 480 characters). Their own is sent to the student and the parent or guardian for every confirmed place, with or without links. The page starts from the standard wording and can go back to it.
+- **Fields:** first name, full name, parent or guardian's name, batch, class, start date; and group links in the text only. An unknown field can't be saved.
+- **Preview:** both messages filled in for a made-up student, with the number of texts each person costs.
+- If names and links make a text longer than 480 characters, the standard text goes out, so that a link is never cut.
+- A student who waited for a place and joins with a code gets the standard text, and only when the class has a link they weren't sent.
+- Changing the message affects new registrations only. Saving is written to the audit log.
+
 ## 49.1.5 Vacation teachers and matching
 
 - Vacation teachers can be new teachers, or existing teachers from any school linked into the vacation workspace.
@@ -3781,7 +3793,7 @@ All portals share the same shell:
 - **Top bar** — on the left, the school's logo and name (the person's current workspace), which link to their home page. On the right, language, messages, notifications and the profile menu.
 - **Profile menu** — the person's name, the workspace switcher for people in more than one workspace (section 49.1.1), then their profile, settings and sign out.
 - **Sections:** each menu is grouped under small headings, so related pages sit together and settings are easy to find. Dashboard (and a parent's My Children) sits above the first heading. The collapsed rail shows a thin line between sections instead of headings. Sections, in order:
-  - Super Administrator: Schools & People (Schools, Users, Vacation Classes) · Learning (Academic, Import Data, Content, Assessments, Live Classroom) · Reports (Analytics) · Settings (Access Control, System).
+  - Super Administrator: Schools (Schools, Vacation Classes) · Learning (Academic, Import Data, Content, Assessments, Live Classroom) · Reports (Analytics) · Settings (Access Control, System, Users).
   - School Administration: Classes & Content (Academic, Courses, Class Materials, Learning Outcomes) · People (Students, Teachers) · Teaching & Assessment (Live Classes, Assessments, Grades, Attendance) · Communication (Forums, Announcements, Calendar) · Reports & Records (Analytics, Audit Logs) · Settings (School Settings, Setup Guide).
   - Vacation Classes: Vacation Classes (Registrations & Payments, Batches & Pricing, Guardian Alerts, Public Page) · Classes & Content · People · Teaching & Assessment · Communication · Reports & Records, as for a school · Settings.
   - Teacher: My Teaching (My Classes, My Subjects, Students, Content, Class Materials, Live Classes, Academic Sessions) · Assessment & Reports (Assessments, Grades, Report Cards, Certificates, Analytics) · Communication (Forums, Announcements, Calendar).
@@ -5197,3 +5209,5 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **More than one web address**: the working version can also run at a second address, which stays in the browser; same accounts and data, signed in separately | 65.2 |
 | 24 Dec 2026 | **Semesters or terms by country and school type**: in Ghana, SHS runs semesters and basic schools run terms; Add School and Import Schools set it from each country's list, and creating a year with the other structure changes the school's. The platform-wide default is gone; schema `countries.semester_categories` added, `platform_settings.default_session_structure` removed | 4.1, 6.3 |
 | 24 Dec 2026 | **Forgotten passwords for students without an email**: a student asks their school from the sign-in page, also in the holidays; the school's administrators are alerted, check with the guardian by phone, and give out a code that works for 24 hours, printed or texted to the guardian. The code option is on every current student's page, and the student is told who reset their password | 10.1 |
+| 24 Dec 2026 | **Registration message**: the Vacation Classes coordinator writes their own words for the receipt email and the text sent once a place is confirmed, with fields and a preview; schema `schools.registration_email_text`, `registration_sms_text` | 49.1.4.7 (new) |
+| 24 Dec 2026 | **Users under Settings**: the Super Administrator's Users menu moved from Schools & People to Settings; that first heading is now Schools | 50.1 |

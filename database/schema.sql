@@ -174,6 +174,10 @@ CREATE TABLE schools (
   -- Vacation Classes: remind people who registered but haven't paid, by SMS and email,
   -- 3 hours and 24 hours after they registered (spec section 49.1.4.4).
   payment_reminders_enabled    BOOLEAN NOT NULL DEFAULT TRUE,
+  -- Vacation Classes: the coordinator's own words once a place is confirmed, with fields such as
+  -- {first_name}; NULL = the standard receipt email and text (spec section 49.1.4.7).
+  registration_email_text      TEXT NULL,
+  registration_sms_text        VARCHAR(480) NULL,
   -- Parents may sign in and follow their wards (spec section 22.3). Set by the Super
   -- Administrator at onboarding (default: on when it runs Primary or JHS); never by the school.
   parent_access                BOOLEAN NOT NULL DEFAULT FALSE,

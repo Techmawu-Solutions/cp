@@ -153,6 +153,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `COUNTRIES[].waec`, `schoolCodeLabel` | Which `school_identifier_schemes` the country has, their names, and which categories must have each (`required_for`) |
 | `COUNTRIES[].subregion`, `dialCode` | `countries.subregion`, `dial_code`. The length of phone numbers (`phoneDigits`, `trunkZero`) stays in code |
 | `schools[].categories` | `school_categories` (one row per category) |
+| `schools[].registrationMessage` | `schools.registration_email_text`, `registration_sms_text` |
 | `COUNTRIES[].calendarYear` | `countries.calendar_year` |
 | `COUNTRIES[].semesterCategories` | `countries.semester_categories` |
 | Ghana as the only country (geography, GHS prices) | `countries`; `schools.country_id`, `timezone`, `currency`, `locale` |

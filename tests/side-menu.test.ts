@@ -9,6 +9,7 @@ test("the Super Admin menu keeps the order the product owner chose", () => {
   const menu = filterNav(NAV["super-admin"], all, { fixedOrder: FIXED_ORDER.has("super-admin") });
   assert.deepEqual(menu.map((i) => i.label), ["Dashboard", "Schools", "Academic", "Import Data", "Content", "Analytics", "Assessments", "Live Classroom", "Access Control", "System", "Users", "Vacation Classes"]);
   assert.deepEqual(menu.find((i) => i.label === "Schools")!.children!.map((c) => c.label), ["Add School", "All Schools", "Import Schools", "School Administrators"], "pages inside a section still read A–Z");
+  assert.deepEqual(navSections("super-admin", menu).at(-1)!, { title: "Settings", items: ["Access Control", "System", "Users"].map((l) => menu.find((i) => i.label === l)!) });
 });
 
 test("the other menus read A–Z inside each section, Dashboard first", () => {
