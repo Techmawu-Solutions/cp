@@ -6050,6 +6050,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/group-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/group-links: the links of the batch on screen, with its programmes and classes */
+        get: operations["vacationGroupLink.show"];
+        /** PUT vacation/group-links: replaces them all. An empty link is removed */
+        put: operations["vacationGroupLink.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/incentives": {
         parameters: {
             query?: never;
@@ -8194,6 +8212,26 @@ export interface components {
                     is_correct?: boolean;
                     feedback?: string | null;
                 }[];
+            }[];
+        };
+        /**
+         * SaveGroupLinksRequest
+         * @description PUT vacation/group-links (cp spec section 49.1.4.5).
+         */
+        SaveGroupLinksRequest: {
+            everyone: {
+                whatsapp?: string | null;
+                katon_chat?: string | null;
+            };
+            programmes: {
+                id: string;
+                whatsapp?: string | null;
+                katon_chat?: string | null;
+            }[];
+            classes: {
+                id: string;
+                whatsapp?: string | null;
+                katon_chat?: string | null;
             }[];
         };
         /**
@@ -24219,6 +24257,89 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "vacationGroupLink.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            everyone: {
+                                whatsapp: string | null;
+                                katon_chat: string | null;
+                            };
+                            programmes: {
+                                id: string;
+                                name: string;
+                                whatsapp: string | null;
+                                katon_chat: string | null;
+                            }[];
+                            classes: {
+                                id: string;
+                                name: string;
+                                programme_id: string;
+                                whatsapp: string | null;
+                                katon_chat: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationGroupLink.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveGroupLinksRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            everyone: {
+                                whatsapp: string | null;
+                                katon_chat: string | null;
+                            };
+                            programmes: {
+                                id: string;
+                                name: string;
+                                whatsapp: string | null;
+                                katon_chat: string | null;
+                            }[];
+                            classes: {
+                                id: string;
+                                name: string;
+                                programme_id: string;
+                                whatsapp: string | null;
+                                katon_chat: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "vacationIncentive.index": {

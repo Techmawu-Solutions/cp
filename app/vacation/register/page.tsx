@@ -28,6 +28,9 @@ import { countryById, countryIdOf } from "@/lib/data/geography";
 import type { PaymentMethod, SchoolType, VacationRegistration } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BundleCard } from "@/components/vacation/bundle-card";
+import { GroupLinkButtons } from "@/components/vacation/group-links";
+import { groupLinksFor } from "@/lib/group-links";
+import type { DB } from "@/lib/data/seed";
 import { API_MODE } from "@/lib/api/mode";
 import { ServerVacationRegister } from "@/components/vacation/server-register";
 
@@ -577,6 +580,12 @@ function PaymentStep({ reg, onPaid }: { reg: VacationRegistration; onPaid: (r: V
   );
 }
 
+/** The groups a paid demo registration joins (spec section 49.1.4.5). */
+function demoGroups(db: Pick<DB, "academicSessions" | "classes">, reg: VacationRegistration) {
+  if (reg.status !== "paid") return [];
+  return groupLinksFor(db.academicSessions.find((x) => x.id === reg.sessionId)?.batch?.groupLinks ?? [], reg.classId, db.classes.find((c) => c.id === reg.classId)?.programmeId);
+}
+
 function Receipt({ reg, onGo }: { reg: VacationRegistration; onGo: () => void }) {
   const db = useStore();
   const platform = usePlatformInfo();
@@ -602,6 +611,7 @@ function Receipt({ reg, onGo }: { reg: VacationRegistration; onGo: () => void })
         <h2 className="mt-2 text-2xl font-bold">You&apos;re registered!</h2>
         <p className="text-muted-foreground">{reg.amount === 0 ? `Nothing to pay — welcome to Vacation Classes, ${user?.name.split(" ")[0] ?? ""}.` : `Payment received — welcome to Vacation Classes, ${user?.name.split(" ")[0] ?? ""}.`}</p>
       </div>
+      <GroupLinkButtons links={demoGroups(db, reg)} />
       <ReceiptDocument data={data} className="rounded-xl border shadow-xs" />
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
         <ReceiptActions data={data} className="justify-center" />

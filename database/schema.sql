@@ -1887,7 +1887,7 @@ CREATE TABLE sms_outbox (
   school_id       BIGINT UNSIGNED NOT NULL,
   student_id      BIGINT UNSIGNED NULL,
   live_session_id BIGINT UNSIGNED NULL,
-  kind            ENUM('live_absent','live_left_early','signin_code','payment_reminder') NOT NULL,
+  kind            ENUM('live_absent','live_left_early','signin_code','payment_reminder','vacation_group') NOT NULL,
   to_phone        VARCHAR(20)  NOT NULL,
   body            VARCHAR(480) NOT NULL,
   status          ENUM('queued','sent','delivered','failed') NOT NULL DEFAULT 'queued',
@@ -2236,6 +2236,25 @@ CREATE TABLE vacation_bundle_subjects (
   PRIMARY KEY (bundle_id, subject_id),
   CONSTRAINT vbs_bundle  FOREIGN KEY (bundle_id)  REFERENCES vacation_bundles (id) ON DELETE CASCADE,
   CONSTRAINT vbs_subject FOREIGN KEY (subject_id) REFERENCES subjects (id)         ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Group or channel links for a batch, on WhatsApp and Katon Chat (spec section
+-- 49.1.4.5). For each app: the class's own link, else its programme's, else the one for everyone (both ids empty).
+CREATE TABLE vacation_group_links (
+  id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  session_id   BIGINT UNSIGNED NOT NULL,
+  programme_id BIGINT UNSIGNED NULL,
+  class_id     BIGINT UNSIGNED NULL,
+  app          ENUM('whatsapp','katon_chat') NOT NULL,
+  url          VARCHAR(160) NOT NULL,
+  created_at   DATETIME NULL,
+  updated_at   DATETIME NULL,
+  UNIQUE KEY vacation_group_links_programme (programme_id, app),
+  UNIQUE KEY vacation_group_links_class (class_id, app),
+  KEY vacation_group_links_session_idx (session_id),
+  CONSTRAINT vgl_session   FOREIGN KEY (session_id)   REFERENCES academic_sessions (id) ON DELETE CASCADE,
+  CONSTRAINT vgl_programme FOREIGN KEY (programme_id) REFERENCES programmes (id)        ON DELETE CASCADE,
+  CONSTRAINT vgl_class     FOREIGN KEY (class_id)     REFERENCES classes (id)           ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Bulk registration (spec section 49.1.4.1): one uploaded list of students,

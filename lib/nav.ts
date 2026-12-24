@@ -234,6 +234,7 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Batches", href: "/school/vacation/batches" },
         { label: "Bundles & Pricing", href: "/school/vacation/pricing" },
         { label: "Incentives", href: "/school/vacation/incentives" },
+        { label: "Group Links", href: "/school/vacation/groups" },
       ],
     },
     {
@@ -307,6 +308,7 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Registrations & Payments", href: "/school/vacation/registrations" },
         ...(API_MODE ? [{ label: "Payments & Reminders", href: "/school/vacation/payments" }] : []),
         { label: "Incentives", href: "/school/vacation/incentives" },
+        { label: "Group Links", href: "/school/vacation/groups" },
         { label: "Teacher Matching", href: "/school/vacation/matching" },
         { label: "Teacher Pay", href: "/school/vacation/teacher-pay", perm: ["vacation.pay"] },
         { label: "Guardian Alerts", href: "/school/vacation/alerts" },

@@ -216,6 +216,8 @@ export interface VacationBatch {
   showTeachers?: boolean;
   /** The fewest subjects a registration needs, compulsory ones included (spec section 49.1.3); unset = 1. */
   minSubjects?: number;
+  /** WhatsApp and Katon Chat groups students join once registered (spec section 49.1.4.5). */
+  groupLinks?: import("@/lib/group-links").BatchGroupLink[];
 }
 
 export interface BatchCloseout {

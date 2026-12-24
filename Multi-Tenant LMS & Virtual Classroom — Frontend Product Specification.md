@@ -3472,6 +3472,23 @@ Refund buttons appear only for someone whose role has the **refunds** permission
 
 When Paystack refuses to start a mobile money charge, the person paying is told to check the number, network and wallet; Paystack's reason goes in the payment's history for staff.
 
+## 49.1.4.5 Group links (WhatsApp and Katon Chat)
+
+A coordinator with the registrations permission sets the batch's groups under **Batches & Pricing → Group Links**. A link can be:
+
+- **for everyone** registered in the batch;
+- **for a programme**; or
+- **for one class**.
+
+Each level takes a WhatsApp link, a Katon Chat link (a group or a channel), or both. For each app a student gets **one** link: their class's, else their programme's, else the one for everyone. An empty box removes a link. A new batch starts without links, because each batch has its own groups.
+
+- **Who gets it:** only a student whose place is confirmed (paid, or nothing to pay). The link is never on the public page, in the catalogue or on an unpaid registration.
+- **How:** in the receipt email (a button for each app); in one text to the student and one to the parent or guardian (one only when the phone is the same); on the last registration step; and on My Vacation Classes, which always shows the current link. Students registered in a group get the text and the page. No link set = no text.
+- **Waiting for a place (section 49.1.4.2):** the link for everyone. On joining a class with their code, a student whose class or programme has its own link is texted that one.
+- **Changing a link** doesn't text students already registered; they see the new one on My Vacation Classes.
+- **What is accepted:** for WhatsApp, a group invite (`https://chat.whatsapp.com/…`). For Katon Chat, any `https://` address of up to 150 characters, until Katon Chat's own link format is fixed.
+- Closed batches are read-only. Saving is written to the audit log.
+
 ## 49.1.5 Vacation teachers and matching
 
 - Vacation teachers can be new teachers, or existing teachers from any school linked into the vacation workspace.
@@ -5086,3 +5103,4 @@ The prototype and this specification are updated together; each change to the pr
 | 23 Dec 2026 | **Specialisation as tags**: on Add and Edit teacher, a comma or Enter turns what was typed into a tag; saved as before. | 20 |
 | 24 Dec 2026 | **Bundles easier to see, password match, receipts without the worker**: bundle cards on the public page and the registration are tinted with a coloured band, icon, subject chips and a Selected mark; levels show their bundle count as a chip. The confirm-password box says when the passwords match. Receipt emails (paid and free) are sent straight after the registration or payment instead of waiting for the background worker, and are laid out as a receipt with the Vacation Classes logo. Linking an inactive vacation teacher again makes them active. | 49.1.4, 49.1.5 |
 | 24 Dec 2026 | **Registration names in capitals**: on the Vacation Classes registration form, the student's names and the parent or guardian's name show in capitals as they are typed and are saved in capitals (the API does the same); email, phone and password are kept as typed | 49.1.4 |
+| 24 Dec 2026 | **Group links for Vacation Classes**: WhatsApp and Katon Chat group or channel links for everyone in a batch, a programme or a class; sent in the receipt email and by text to the student and guardian once the place is confirmed, and shown on My Vacation Classes; schema `vacation_group_links`, `sms_outbox.kind` `vacation_group` | 49.1.4.5 (new) |

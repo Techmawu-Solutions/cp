@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import type { Country, PaymentMethod, SchoolType } from "@/lib/types";
 import { TestPhoneNote } from "@/components/vacation/test-phone-note";
 import { BundleCard } from "@/components/vacation/bundle-card";
+import { GroupLinkButtons } from "@/components/vacation/group-links";
 import { useQueryClient } from "@tanstack/react-query";
 
 const STEPS = ["Level", "Subjects", "Account", "Payment", "Done"] as const;
@@ -803,6 +804,7 @@ function Receipt({ reg, money, onGo }: { reg: VacationRegistrationRow; money: (n
           </AlertDescription>
         </Alert>
       )}
+      <GroupLinkButtons links={reg.group_links ?? []} />
       <ReceiptDocument data={data} className="rounded-xl border shadow-xs" />
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
         <ReceiptActions data={data} className="justify-center" />

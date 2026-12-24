@@ -1,6 +1,8 @@
 "use client";
 
 import { ServerVacationMine } from "@/components/vacation/server-mine";
+import { GroupLinkButtons } from "@/components/vacation/group-links";
+import { groupLinksFor } from "@/lib/group-links";
 import { API_MODE } from "@/lib/api/mode";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
@@ -25,6 +27,7 @@ function DemoMine() {
   const awards = useStore((s) => s.vacationIncentiveAwards);
   const incentives = useStore((s) => s.vacationIncentives);
   const classes = useStore((s) => s.classes);
+  const sessions = useStore((s) => s.academicSessions);
   if (!me)
     return (
       <main className="mx-auto max-w-lg px-4 py-12">
@@ -78,6 +81,7 @@ function DemoMine() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
+              {r.status === "paid" && <GroupLinkButtons links={groupLinksFor(sessions.find((x) => x.id === r.sessionId)?.batch?.groupLinks ?? [], r.classId, classes.find((c) => c.id === r.classId)?.programmeId)} />}
               {r.payment && (
                 <p className="text-muted-foreground">
                   {PAYMENT_LABEL[r.payment.method]} · {r.payment.reference}

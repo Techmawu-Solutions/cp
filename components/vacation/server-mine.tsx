@@ -12,6 +12,7 @@ import { LinkButton } from "@/components/common/link-button";
 import { useCurrentUser } from "@/lib/session";
 import { ApiError } from "@/lib/api/client";
 import { requestVacationRefund, useMyVacationRegistrations, type VacationRegistrationRow } from "@/lib/api/vacation-public";
+import { GroupLinkButtons } from "@/components/vacation/group-links";
 import { ReceiptActions } from "@/components/vacation/receipt";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { registrationReceipt } from "@/lib/vacation-receipt";
@@ -85,6 +86,7 @@ export function ServerVacationMine() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <p>{r.subject_names.join(", ")}</p>
+              <GroupLinkButtons links={r.group_links ?? []} />
               {r.payment && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-muted-foreground">{PAYMENT_LABEL[r.payment.method as PaymentMethod]} · {r.payment.reference}</p>

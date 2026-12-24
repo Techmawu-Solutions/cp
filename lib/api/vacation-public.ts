@@ -6,6 +6,7 @@ import { api, ApiError, unwrap } from "@/lib/api/client";
 import { API_MODE } from "@/lib/api/mode";
 import { ME_KEY } from "@/lib/api/identity";
 import { retryUnlessRefused } from "@/lib/api/workspace";
+import type { GroupLink } from "@/lib/group-links";
 import type { PaymentMethod } from "@/lib/types";
 
 /** Public Vacation Classes catalogue, registration and payment (spec sections 49.1.0 and 49.1.4). */
@@ -65,6 +66,8 @@ export type VacationRegistrationRow = {
   placed: boolean;
   join_code_waiting: boolean;
   join_code: string | null;
+  /** The groups to join once the place is confirmed (spec section 49.1.4.5). Older servers leave it out. */
+  group_links?: GroupLink[];
   bulk_order_id?: string | null;
   payment_status?: string;
   checkout_url?: string | null;
