@@ -12,7 +12,7 @@
  * Only cp-classroom's VPS_BUILD_ENV repository variable sets it. Signing in
  * is always on the server once any area is, because every request needs the
  * real session. NEXT_PUBLIC_API_URL names the server (classapi.techmawu.com
- * by default).
+ * by default); NEXT_PUBLIC_API_URL_BY_HOST names it for other web addresses.
  */
 
 export const API_AREAS = ["identity", "schools", "school"] as const;
@@ -38,7 +38,20 @@ export const API_MODE = AREAS.size > 0;
 
 export const usesApi = (area: ApiArea) => AREAS.has(area);
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://classapi.techmawu.com").replace(/\/+$/, "");
+/**
+ * The server's address for someone at this web address. The sign-in cookie
+ * works within one domain, so another web address needs the server under its
+ * own domain: `byHost` lists them as "web host=server URL", comma-separated.
+ */
+export function apiUrlFor(host: string | undefined, main: string | undefined, byHost: string | undefined): string {
+  const own = (byHost ?? "")
+    .split(",")
+    .map((pair) => pair.split("=").map((s) => s.trim()))
+    .find(([h, url]) => h && url && h.toLowerCase() === host?.toLowerCase())?.[1];
+  return (own || main || "https://classapi.techmawu.com").replace(/\/+$/, "");
+}
+
+export const API_URL = apiUrlFor(typeof window === "undefined" ? undefined : window.location.hostname, process.env.NEXT_PUBLIC_API_URL, process.env.NEXT_PUBLIC_API_URL_BY_HOST);
 
 /** A school's own pages that have moved to the server. */
 const SCHOOL_PAGES = /^\/school\/(dashboard|analytics|live-classes|audit-logs|academic-sessions|promotion|programmes|subjects|parents|settings|setup|enrolments|attendance|learning-outcomes|class-materials|grades|report-cards|certificates|message-center|vacation-register|vacation(?:\/(batches|pricing|registrations|payments|incentives|matching|teacher-pay|alerts|groups|referrals))?|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;

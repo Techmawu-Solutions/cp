@@ -167,6 +167,8 @@ AWS Amplify Hosting builds and runs Next.js apps itself, like Vercel. It would r
 
 ## 5. When the cpback connection is built
 
+To add a second web address and keep the first, see "A second web address" in the README.
+
 If the address of the working version changes, also update:
 
 - cpback's `DEMO_ALLOWED_ORIGINS` in its production `.env` (the browser is refused otherwise);

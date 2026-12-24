@@ -78,6 +78,14 @@ NEXT_PUBLIC_DATA_SOURCE=api
 NEXT_PUBLIC_API_URL=https://classapi.techmawu.com
 ```
 
+**A second web address** (spec section 65.2). The same app can also answer at, say, classroom.jubenpharmacy.com, with the same accounts. Each address needs cpback under its own domain, because the sign-in cookie works within one domain. Add this line to `VPS_BUILD_ENV` (several are separated with commas), and set up cpback (its README, "More than one web address"):
+
+```text
+NEXT_PUBLIC_API_URL_BY_HOST=classroom.jubenpharmacy.com=https://classapi.jubenpharmacy.com
+```
+
+On the server, add the web domain in Hestia with Let's Encrypt and run `hestia-proxy-template.sh` for it, as below; both domains use the same app on port 3100.
+
 The browser signs in with the server's session cookie, so the server must list this app's address (cpback `.env`: `SANCTUM_STATEFUL_DOMAINS`, `CORS_ALLOWED_ORIGINS`, `SESSION_DOMAIN=.techmawu.com`, `FRONTEND_URL`). To try it locally, run cpback on http://localhost:8000 and start cp with `NEXT_PUBLIC_DATA_SOURCE=api NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev`. The typed client in `lib/api/schema.d.ts` is generated from cpback's `docs/openapi.json` with `npm run api:types`.
 
 It uses the organisation secrets `VPS_HOST`, `VPS_PORT`, `VPS_SSH_KEY` and `VPS_USER`, which cpback uses too. Give **cp-classroom** access to them (organisation Settings, Secrets and variables, Actions, each secret, Repository access). **Don't give public cp access.**

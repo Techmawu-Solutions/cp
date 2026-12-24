@@ -4621,7 +4621,7 @@ The public demo can run as **one shared demo** instead of one private copy per b
 
 ## 65.2 Working version on the platform's server
 
-Besides the public demo on Vercel, the same product runs as a **working version** on the platform's own server (`classroom.techmawu.com`, next to the API at `classapi.techmawu.com`).
+Besides the public demo on Vercel, the same product runs as a **working version** on the platform's own server (`classroom.techmawu.com`, next to the API at `classapi.techmawu.com`). It can run at more than one web address at once, such as `classroom.jubenpharmacy.com`, with the same accounts and data. Visitors stay on the address they opened and sign in at each one separately. A payment and a password email bring them back to the address they were using; emails and texts sent later use the main address.
 
 - **One product, two places.** Both are built from the same code. Every change reaches both at once, and they differ only in their settings.
 - **The working version keeps its own data.** It doesn't share the public demo's data and isn't reset every day. Records that have moved to the API live on the platform's server. Pages that have not moved yet show a "not open yet" notice instead of demo data.
@@ -5166,3 +5166,4 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **Coordinators post announcements and calendar events**: as a School Administrator does in a school; Group Links, Referrals and Message Center now show in the Vacation Classes menu on the live site | 41, 42, 49.1.6 |
 | 24 Dec 2026 | **Deleting referral codes and incentives**: a code the coordinator made can be deleted until it is used; an incentive can be deleted until a student has received it, and stopped or started again at any time | 49.1.4.6, 49.1.6 |
 | 24 Dec 2026 | **The template check is hidden**: templates no longer show a `katon360_template_` column; a hidden sheet does the same job and can't be deleted by mistake. Import templates are Excel only; files made from the first templates still work | 23.1 |
+| 24 Dec 2026 | **More than one web address**: the working version can also run at a second address, which stays in the browser; same accounts and data, signed in separately | 65.2 |

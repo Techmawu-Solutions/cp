@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { API_MODE, pageOnServer, parseDataSource } from "@/lib/api/mode";
+import { API_MODE, apiUrlFor, pageOnServer, parseDataSource } from "@/lib/api/mode";
 import { apiCodes, apiPlace, cpPlace, formErrors, toSchool, type ApiCountry, type ApiSchool } from "@/lib/api/schools";
 import { currentUserFrom, type Me } from "@/lib/api/identity";
 import { fromApi, toPatch } from "@/lib/api/platform-settings";
@@ -20,6 +20,16 @@ import { studentRecord } from "@/lib/sources/student";
 import { studentQuery } from "@/lib/sources/students";
 import type { StudentRow } from "@/lib/student-import";
 import { NAV, type NavItem } from "@/lib/nav";
+
+test("each web address uses the server under its own domain", () => {
+  const byHost = "classroom.jubenpharmacy.com=https://classapi.jubenpharmacy.com/, other.example = https://api.other.example";
+  const at = (host?: string, list: string | undefined = byHost) => apiUrlFor(host, "https://classapi.techmawu.com", list);
+  assert.equal(at("classroom.jubenpharmacy.com"), "https://classapi.jubenpharmacy.com");
+  assert.equal(at("other.example"), "https://api.other.example");
+  for (const host of ["classroom.techmawu.com", "jubenpharmacy.com", undefined]) assert.equal(at(host), "https://classapi.techmawu.com");
+  assert.equal(at("classroom.jubenpharmacy.com", ""), "https://classapi.techmawu.com");
+  assert.equal(apiUrlFor(undefined, undefined, undefined), "https://classapi.techmawu.com");
+});
 
 describe("where the data comes from (NEXT_PUBLIC_DATA_SOURCE)", () => {
   test("nothing set means the in-browser demo, exactly as before", () => {
