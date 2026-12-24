@@ -3346,6 +3346,7 @@ Choose a bundle OR pick subjects (running total)
 Account — two clearly separate choices:
   ├── "I already have an account" → sign in; name, school (and its level) and class are picked up
   └── "I'm new here" → name, email, phone, current school level, current school, guardian, password
+      (names show in capitals as they are typed and are saved in capitals; email and password stay as typed)
         ↓
 Pay the fee (the country's mobile money, e.g. MTN / Telecel / AirtelTigo in Ghana or M-Pesa / e-Mola / mKesh in Mozambique, or card; section 49.1.0)
         ↓
@@ -5084,3 +5085,4 @@ The prototype and this specification are updated together; each change to the pr
 | 23 Dec 2026 | **Vacation receipts, free places and paid students' subjects**: receipts carry the Vacation Classes name and the batch, are emailed to the student when they have an email, and a registration with nothing to pay gets its own receipt number (`EVF…`) and says *Nothing to pay*. A free choice shows **Finish registering** instead of a payment (no payment partner is asked); a student placed for free can still add paid subjects. A paid student sees their subjects on My Subjects and the dashboard before a teacher is matched (*Your teacher is being assigned*). With Paystack test keys the Mobile Money number is Paystack's test number, locked. The public page shows the workspace's teachers before matching. | 49.1.4, 49.1.5 |
 | 23 Dec 2026 | **Specialisation as tags**: on Add and Edit teacher, a comma or Enter turns what was typed into a tag; saved as before. | 20 |
 | 24 Dec 2026 | **Bundles easier to see, password match, receipts without the worker**: bundle cards on the public page and the registration are tinted with a coloured band, icon, subject chips and a Selected mark; levels show their bundle count as a chip. The confirm-password box says when the passwords match. Receipt emails (paid and free) are sent straight after the registration or payment instead of waiting for the background worker, and are laid out as a receipt with the Vacation Classes logo. Linking an inactive vacation teacher again makes them active. | 49.1.4, 49.1.5 |
+| 24 Dec 2026 | **Registration names in capitals**: on the Vacation Classes registration form, the student's names and the parent or guardian's name show in capitals as they are typed and are saved in capitals (the API does the same); email, phone and password are kept as typed | 49.1.4 |

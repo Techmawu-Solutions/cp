@@ -533,7 +533,7 @@ function AccountStep({
             <CardDescription>You&apos;ll use this to join {page.school.name}.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
-            <NameFields id="vac-name" className="sm:col-span-2" bind={(part) => ({ value: n[NAME_KEYS[part]] ?? "", onChange: (e) => set(NAME_KEYS[part], e.target.value) })} />
+            <NameFields id="vac-name" className="sm:col-span-2" bind={(part) => ({ className: "uppercase", value: n[NAME_KEYS[part]] ?? "", onChange: (e) => set(NAME_KEYS[part], e.target.value) })} />
             <Field label="Email" required error={emailTaken ? "An account with this email already exists." : undefined}>
               <Input type="email" autoComplete="email" value={n.email} onChange={(e) => set("email", e.target.value)} aria-invalid={emailTaken} />
               {emailTaken && (
@@ -575,7 +575,7 @@ function AccountStep({
               School not listed? Contact {platform.name} support{platform.supportEmail ? ` at ${platform.supportEmail}` : ""}. You can still continue registering.
             </p>
             <Field label="Parent / guardian name" required>
-              <Input value={n.guardianName} onChange={(e) => set("guardianName", e.target.value)} />
+              <Input className="uppercase" value={n.guardianName} onChange={(e) => set("guardianName", e.target.value)} />
             </Field>
             <Field label="Parent / guardian phone" required>
               <Input type="tel" value={n.guardianPhone} onChange={(e) => set("guardianPhone", e.target.value)} />
@@ -599,9 +599,10 @@ function AccountStep({
                 setBusy(true);
                 try {
                   await onReady({
-                    first_name: n.firstName.trim(),
-                    middle_name: n.middleName.trim() || null,
-                    last_name: n.lastName.trim(),
+                    // Kept in capitals, as the form shows them (spec section 49.1.4).
+                    first_name: n.firstName.trim().toUpperCase(),
+                    middle_name: n.middleName.trim().toUpperCase() || null,
+                    last_name: n.lastName.trim().toUpperCase(),
                     gender,
                     date_of_birth: n.dateOfBirth || null,
                     email: n.email.trim(),
@@ -609,7 +610,7 @@ function AccountStep({
                     home_school_type: n.currentSchoolType as "Primary" | "JHS" | "SHS",
                     home_school_id: n.currentSchoolId ?? null,
                     home_school_name: n.currentSchool || null,
-                    guardian_name: n.guardianName.trim(),
+                    guardian_name: n.guardianName.trim().toUpperCase(),
                     guardian_phone: n.guardianPhone.trim(),
                     password: n.password,
                   });

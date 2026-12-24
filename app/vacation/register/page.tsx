@@ -393,7 +393,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free }: { onRead
             <CardDescription>You&apos;ll use this to join {schoolName}.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
-            <NameFields id="vac-name" className="sm:col-span-2" bind={(part) => ({ value: n[NAME_KEYS[part]] ?? "", onChange: (e) => set(NAME_KEYS[part], e.target.value) })} />
+            <NameFields id="vac-name" className="sm:col-span-2" bind={(part) => ({ className: "uppercase", value: n[NAME_KEYS[part]] ?? "", onChange: (e) => set(NAME_KEYS[part], e.target.value) })} />
             <Field label="Email" required error={emailTaken ? "An account with this email already exists." : undefined}>
               <Input type="email" autoComplete="email" value={n.email} onChange={(e) => set("email", e.target.value)} aria-invalid={emailTaken} />
               {emailTaken && (
@@ -427,7 +427,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free }: { onRead
               <SchoolNotListed />
             </div>
             <Field label="Parent / guardian name" required>
-              <Input value={n.guardianName} onChange={(e) => set("guardianName", e.target.value)} />
+              <Input className="uppercase" value={n.guardianName} onChange={(e) => set("guardianName", e.target.value)} />
             </Field>
             <Field label="Parent / guardian phone" required>
               <Input type="tel" value={n.guardianPhone} onChange={(e) => set("guardianPhone", e.target.value)} />
@@ -447,7 +447,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free }: { onRead
                 if (!n.guardianName.trim() || !/^\+?[\d\s]{9,16}$/.test(n.guardianPhone)) return setErr("Enter your parent/guardian's name and phone");
                 const pwProblem = newPasswordProblem(n.password, confirm, n);
                 if (pwProblem) return setErr(pwProblem);
-                onReady({ newStudent: { ...n, gender, firstName: n.firstName.trim(), middleName: n.middleName?.trim() || undefined, lastName: n.lastName.trim() } });
+                onReady({ newStudent: { ...n, gender, firstName: n.firstName.trim().toUpperCase(), middleName: n.middleName?.trim().toUpperCase() || undefined, lastName: n.lastName.trim().toUpperCase(), guardianName: n.guardianName.trim().toUpperCase() } });
               }}
             >
               {free ? "Register" : "Continue to payment"} <ArrowRight />
