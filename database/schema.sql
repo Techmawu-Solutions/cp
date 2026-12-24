@@ -1861,6 +1861,8 @@ CREATE TABLE email_outbox (
   to_address VARCHAR(190) NOT NULL,
   subject    VARCHAR(255) NOT NULL,
   body       MEDIUMTEXT NOT NULL,
+  html       MEDIUMTEXT NULL,     -- designed version (Vacation Classes receipts, spec section 49.1.4); body is still sent as the plain-text part
+  logo_file_id BIGINT UNSIGNED NULL, -- the logo embedded in the designed version
   kind       ENUM('assignment','quiz','material','live_upcoming','live_starting','graded','announcement','recording','meeting','system') NOT NULL,
   href       VARCHAR(500) NULL,
   status     ENUM('queued','sent','failed') NOT NULL DEFAULT 'queued',
@@ -1869,8 +1871,10 @@ CREATE TABLE email_outbox (
   sent_at    DATETIME NULL,
   KEY email_outbox_status_idx (status, queued_at),
   KEY email_outbox_user_idx (user_id),
+  KEY email_outbox_logo_idx (logo_file_id),
   CONSTRAINT email_outbox_user   FOREIGN KEY (user_id)   REFERENCES users (id)   ON DELETE SET NULL,
-  CONSTRAINT email_outbox_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE SET NULL
+  CONSTRAINT email_outbox_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE SET NULL,
+  CONSTRAINT email_outbox_logo   FOREIGN KEY (logo_file_id) REFERENCES files (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Every SMS the platform sends: the SMS provider's outbox and delivery history.
