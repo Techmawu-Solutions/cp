@@ -7,6 +7,7 @@ import { API_MODE } from "@/lib/api/mode";
 import { ME_KEY } from "@/lib/api/identity";
 import { retryUnlessRefused } from "@/lib/api/workspace";
 import type { GroupLink } from "@/lib/group-links";
+import type { HeardFrom } from "@/lib/referrals";
 import type { PaymentMethod } from "@/lib/types";
 
 /** Public Vacation Classes catalogue, registration and payment (spec sections 49.1.0 and 49.1.4). */
@@ -68,6 +69,13 @@ export type VacationRegistrationRow = {
   join_code: string | null;
   /** The groups to join once the place is confirmed (spec section 49.1.4.5). Older servers leave it out. */
   group_links?: GroupLink[];
+  /** The student's own code to share, once their place is confirmed (spec section 49.1.4.6). Older servers leave it out. */
+  my_referral?: { code: string; country: string; joined: number } | null;
+  /** Who referred them and how they heard about us, on the coordinator's list only. */
+  referral_code?: string | null;
+  referred_by?: string | null;
+  heard_from?: string | null;
+  heard_from_other?: string | null;
   bulk_order_id?: string | null;
   payment_status?: string;
   checkout_url?: string | null;
@@ -174,6 +182,9 @@ export async function startVacationRegistration(body: {
   class_id: string;
   bundle_id?: string | null;
   subject_ids?: string[];
+  referral_code?: string | null;
+  heard_from?: HeardFrom | null;
+  heard_from_other?: string | null;
   new_student?: {
     first_name: string;
     middle_name?: string | null;

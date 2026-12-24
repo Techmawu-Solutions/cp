@@ -14,7 +14,8 @@ import { nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
 import { categoryOfLevel } from "@/lib/promotion";
 import { selection, shortText } from "@/lib/vacation-rules";
-import type { AcademicSession, Country, Gender, ID, PaymentMethod, PlatformSettings, School, SchoolType, Student, VacationRegistration } from "@/lib/types";
+import { cleanCode, randomCode, type ReferralAnswers } from "@/lib/referrals";
+import type { AcademicSession, Country, Gender, ID, PaymentMethod, PlatformSettings, School, SchoolType, Student, VacationReferralCode, VacationRegistration } from "@/lib/types";
 
 /**
  * Vacation Classes (spec section 49.1): pricing, bundles, paid registration and
@@ -238,14 +239,33 @@ export interface NewStudentInput {
   password: string;
 }
 
+/** The code when it can be used at this Vacation Classes, however it was typed (spec section 49.1.4.6). */
+export const findReferralCode = (codes: VacationReferralCode[], schoolId: ID | undefined, typed: string) => codes.find((c) => c.schoolId === schoolId && c.active && c.code === cleanCode(typed));
+
+/** A placed student's own code, made with their place. */
+function giveReferralCode(schoolId: ID, userId: ID) {
+  const s = S();
+  if (!s.vacationReferralCodes.some((c) => c.schoolId === schoolId && c.userId === userId)) s.insert("vacationReferralCodes", { id: uid("vref"), schoolId, code: randomCode(), userId, active: true, createdAt: new Date().toISOString() });
+}
+
+/** What a student with a place sees: their code and how many it brought. */
+export function myReferral(db: Pick<DB, "vacationReferralCodes" | "vacationRegistrations" | "schools" | "academicSessions">, reg: VacationRegistration) {
+  const school = vacationSchoolOfSession(db, reg.sessionId);
+  const mine = reg.status === "paid" ? db.vacationReferralCodes.find((c) => c.schoolId === school?.id && c.userId === reg.userId && c.active) : undefined;
+  return mine && school ? { code: mine.code, country: countryById(countryIdOf(school))?.code, joined: db.vacationRegistrations.filter((r) => r.referralCodeId === mine.id && r.status === "paid").length } : null;
+}
+
 /** Creates (or reuses) the account and vacation student record, and a registration awaiting payment. */
-export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?: ID; subjectIds: ID[]; existingUserId?: ID; newStudent?: NewStudentInput }): VacationRegistration {
+export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?: ID; subjectIds: ID[]; existingUserId?: ID; newStudent?: NewStudentInput; referral?: ReferralAnswers }): VacationRegistration {
   const s = S();
   const school = vacationSchoolOfSession(s, input.sessionId);
   if (!school) throw new Error("That vacation batch doesn't exist.");
   const country = countryIdOf(school);
   if (!vacationRunsIn(s.settings, country)) throw new Error(`Vacation Classes isn't taking registrations in ${countryById(country)?.name ?? "this country"} right now.`);
   const money = moneyOf(school);
+  const referral = input.referral?.code.trim() ? findReferralCode(s.vacationReferralCodes, school.id, input.referral.code) : undefined;
+  if (input.referral?.code.trim() && !referral) throw new Error("We don't know this referral code. Check it, or leave it empty.");
+  if (referral?.userId && referral.userId === input.existingUserId) throw new Error("This is your own code. Leave it empty, or use the code of the person who told you.");
   let userId = input.existingUserId;
   let source: VacationRegistration["source"] = "existing";
   let homeSchoolId: ID | undefined;
@@ -291,7 +311,7 @@ export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?
   }
   const q = quote(S(), { bundleId: input.bundleId, subjectIds: input.subjectIds, classId: input.classId });
   if (q.short > 0) throw new Error(shortText(q.minSubjects, q.short));
-  const reg: VacationRegistration = { id: uid("vreg"), sessionId: input.sessionId, userId: userId!, studentId: student.id, classId: input.classId, bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, status: "awaiting_payment", source, homeSchoolId, homeSchoolName, homeSchoolType, createdAt: new Date().toISOString() };
+  const reg: VacationRegistration = { id: uid("vreg"), sessionId: input.sessionId, userId: userId!, studentId: student.id, classId: input.classId, bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, status: "awaiting_payment", source, homeSchoolId, homeSchoolName, homeSchoolType, referralCodeId: referral?.id, heardFrom: input.referral?.heardFrom || undefined, heardFromOther: (input.referral?.heardFrom === "other" && input.referral.other.trim()) || undefined, createdAt: new Date().toISOString() };
   S().insert("vacationRegistrations", reg);
   S().audit({ schoolId: school.id, action: "Vacation registration started", target: `${user.name} · ${money(q.total)}`, category: "user" });
   return reg;
@@ -319,6 +339,7 @@ export function confirmPayment(regId: ID, payment: { method: PaymentMethod; phon
   }
   S().audit({ schoolId: school.id, action: "Vacation payment received", target: `${user?.name} · ${money(reg.amount)} · ${reference}`, category: "user" });
   oweVacationIncentives(reg.sessionId, reg.id, reg.studentId, school.id);
+  giveReferralCode(school.id, reg.userId);
   return S().vacationRegistrations.find((r) => r.id === regId);
 }
 
@@ -337,6 +358,7 @@ export function placeFree(regId: ID) {
   S().notify({ userId: reg.userId, schoolId: null, kind: "system", title: "Vacation Classes: you're registered", body: `Nothing to pay. You're enrolled in ${reg.subjectIds.length} subjects.`, href: "/student/dashboard" });
   S().audit({ schoolId: school.id, action: "Vacation registration placed: nothing to pay", target: user?.name ?? regId, category: "user" });
   oweVacationIncentives(reg.sessionId, reg.id, reg.studentId, school.id);
+  giveReferralCode(school.id, reg.userId);
   return S().vacationRegistrations.find((r) => r.id === regId);
 }
 

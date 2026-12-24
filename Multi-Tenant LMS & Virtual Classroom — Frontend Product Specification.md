@@ -3513,6 +3513,28 @@ Each level takes a WhatsApp link, a Katon Chat link (a group or a channel), or b
 - **What is accepted:** for WhatsApp, a group invite (`https://chat.whatsapp.com/…`). For Katon Chat, any `https://` address of up to 150 characters, until Katon Chat's own link format is fixed.
 - Closed batches are read-only. Saving is written to the audit log.
 
+## 49.1.4.6 Referral codes, and how students heard about us
+
+**On the registration form,** in the account step, a student can enter a **Referral code** and answer **How did you hear about us?**: Facebook, WhatsApp, Instagram, TikTok, YouTube, Google search, Friend or family, My school or teacher, Radio or TV, Poster or flyer, or Other with a few words of their own. Both are optional, for new students and for those who sign in. Capitals, spaces and dashes in a code don't matter. The form says at once whether a code is known; an unknown one, or one that is turned off, has to be corrected or removed. A student can't use their own.
+
+**A student's own code** is made when their place is confirmed, and is theirs for every later batch in that country. It is on the last registration step and on My Vacation Classes, with **Copy my link** and **Share on WhatsApp** (the link opens the registration with the code filled in) and how many friends have joined with it. Friends count once their place is confirmed.
+
+**Codes the coordinator makes** are for an agent, a school, a teacher or an advert: a name, and a code of 4 to 16 letters and numbers, or one made for them.
+
+**The Referrals page** (Vacation Classes menu; anyone who can view Vacation Classes, changes with the registrations permission) covers the batch on screen:
+
+- how students heard about us: how many registered and how many paid, the *Other* answers, and how many didn't say;
+- every code made by the coordinator, and students' codes that somebody used: whose it is, how many registered, how many paid, the amount paid, and the students themselves; with an export;
+- **Turn off** stops a code for new registrations. Those already made keep it.
+
+Cancelled registrations aren't counted. Group registrations (section 49.1.4.1) aren't asked either question. Registrations & Payments shows who referred each student, filters by how they heard, and exports both.
+
+**Privacy:** checking a code never says whose it is, and a student isn't told who owns the code they used: most owners are children. Only the coordinator's pages show it.
+
+A code pays nobody by itself; the page gives the numbers to reward people by.
+
+Schema: `vacation_referral_codes`; `vacation_registrations.referral_code_id`, `heard_from`, `heard_from_other`.
+
 ## 49.1.5 Vacation teachers and matching
 
 - Vacation teachers can be new teachers, or existing teachers from any school linked into the vacation workspace.
@@ -5129,3 +5151,4 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **Registration names in capitals**: on the Vacation Classes registration form, the student's names and the parent or guardian's name show in capitals as they are typed and are saved in capitals (the API does the same); email, phone and password are kept as typed | 49.1.4 |
 | 24 Dec 2026 | **Group links for Vacation Classes**: WhatsApp and Katon Chat group or channel links for everyone in a batch, a programme or a class; sent in the receipt email and by text to the student and guardian once the place is confirmed, and shown on My Vacation Classes; schema `vacation_group_links`, `sms_outbox.kind` `vacation_group` | 49.1.4.5 (new) |
 | 24 Dec 2026 | **Message Center**: SMS, WhatsApp and email to students, guardians and teachers, by programme, class, subject or person, and by who has paid in Vacation Classes; fields, templates, a preview with counts and text cost, sending later, history with reasons and Try again. WhatsApp is sent by hand. New permission `messages.send`, by default for coordinators and the Super Administrator only | 41.5 (new) |
+| 24 Dec 2026 | **Referral codes and how students heard about us, in Vacation Classes**: an optional code and question on the registration form; each student with a place gets a code and link to share; the coordinator makes codes for agents, schools and adverts and sees who brought whom, how many paid, and where students heard about us; schema `vacation_referral_codes` and three columns on `vacation_registrations` | 49.1.4.6 (new) |

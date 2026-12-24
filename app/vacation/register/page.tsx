@@ -7,6 +7,7 @@ import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
 import { demoReceipt } from "@/lib/vacation-receipt";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { toast } from "sonner";
+import { errorText } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -23,12 +24,14 @@ import { Field } from "@/components/forms/field";
 import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
 import { useStore } from "@/lib/store";
 import { useCurrentUser } from "@/lib/session";
-import { PAYMENT_LABEL, changeRegistrationChoice, confirmPayment, placeFree, homeProfile, isMobileMoney, momoNumberOk, moneyOf, paymentMethodsFor, quote, startRegistration, useVacationCatalogue, useVacationCountry, vacationSchoolOfSession, type NewStudentInput } from "@/lib/vacation";
+import { PAYMENT_LABEL, changeRegistrationChoice, confirmPayment, findReferralCode, myReferral, placeFree, homeProfile, isMobileMoney, momoNumberOk, moneyOf, paymentMethodsFor, quote, startRegistration, useVacationCatalogue, useVacationCountry, vacationSchoolOfSession, type NewStudentInput } from "@/lib/vacation";
 import { countryById, countryIdOf } from "@/lib/data/geography";
 import type { PaymentMethod, SchoolType, VacationRegistration } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BundleCard } from "@/components/vacation/bundle-card";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
+import { ReferralFields, ReferralShare } from "@/components/vacation/referral";
+import { cleanCode, type ReferralAnswers } from "@/lib/referrals";
 import { groupLinksFor } from "@/lib/group-links";
 import type { DB } from "@/lib/data/seed";
 import { API_MODE } from "@/lib/api/mode";
@@ -61,6 +64,9 @@ function Register() {
   const [bundleId, setBundleId] = useState(presetBundle?.id ?? "");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [reg, setReg] = useState<VacationRegistration | null>(null);
+  // Kept here so it stays while the student signs in or changes their choice. A shared link brings the code.
+  const [referral, setReferral] = useState<ReferralAnswers>({ code: params.get("ref") ?? "", heardFrom: "", other: "" });
+  const referralValid = cleanCode(referral.code).length < 4 ? null : !!findReferralCode(db.vacationReferralCodes, v.school?.id, referral.code);
 
   // Subjects this person already paid for in this session are excluded (spec: no double charging).
   const alreadyPaid = useMemo(() => new Set(db.vacationRegistrations.filter((r) => r.userId === me?.user.id && r.sessionId === v.session?.id && r.status === "paid").flatMap((r) => r.subjectIds)), [db.vacationRegistrations, me, v.session]);
@@ -167,10 +173,19 @@ function Register() {
             <AccountStep
               schoolName={v.school.name}
               countryId={country?.id}
+              referral={referral}
+              setReferral={setReferral}
+              referralValid={referralValid}
               isStaff={!!isStaff}
               free={chosenIds.length > 0 && q.total === 0}
               onReady={(input) => {
-                const r = startRegistration({ sessionId: v.session!.id, classId, bundleId: mode === "bundle" ? bundleId : undefined, subjectIds: chosenIds.filter((id) => !alreadyPaid.has(id)), ...input });
+                let r: VacationRegistration;
+                try {
+                  r = startRegistration({ referral, sessionId: v.session!.id, classId, bundleId: mode === "bundle" ? bundleId : undefined, subjectIds: chosenIds.filter((id) => !alreadyPaid.has(id)), ...input });
+                } catch (e) {
+                  toast.error(errorText(e, "The registration couldn't be started."));
+                  return;
+                }
                 // Nothing to pay (free subjects only): placed at once, no payment step.
                 const placed = r.amount === 0 ? placeFree(r.id) ?? r : r;
                 setReg(placed);
@@ -272,7 +287,7 @@ function Register() {
 type NewStudentForm = Omit<NewStudentInput, "gender"> & { gender: NewStudentInput["gender"] | "" };
 
 /** Existing users sign in and their details are picked up; new students create an account (spec section 49.1.4). */
-function AccountStep({ onReady, isStaff, schoolName, countryId, free }: { onReady: (a: { existingUserId?: string; newStudent?: NewStudentInput }) => void; isStaff: boolean; schoolName: string; countryId?: string; /** Nothing to pay: the last button registers. */ free: boolean }) {
+function AccountStep({ onReady, isStaff, schoolName, countryId, free, referral, setReferral, referralValid }: { referral: ReferralAnswers; setReferral: (value: ReferralAnswers) => void; referralValid: boolean | null; onReady: (a: { existingUserId?: string; newStudent?: NewStudentInput }) => void; isStaff: boolean; schoolName: string; countryId?: string; /** Nothing to pay: the last button registers. */ free: boolean }) {
   const me = useCurrentUser();
   const db = useStore();
   const [email, setEmail] = useState("");
@@ -296,7 +311,8 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free }: { onRead
           {home.school && home.school.kind !== "vacation" && <Row label="School" value={`${home.school.name} · ${categoriesLabel(home.school.categories)}`} />}
           {home.className && <Row label="Class" value={home.className} />}
           {home.student?.guardianName && <Row label="Guardian" value={`${home.student.guardianName} · ${home.student.guardianPhone}`} />}
-          <Button className="mt-3 w-full" onClick={() => onReady({ existingUserId: me.user.id })}>
+          <ReferralFields className="pt-3" value={referral} valid={referralValid} onChange={setReferral} />
+          <Button className="mt-3 w-full" disabled={referralValid === false} onClick={() => onReady({ existingUserId: me.user.id })}>
             {free ? "Register" : "Continue to payment"} <ArrowRight />
           </Button>
           <button className="w-full text-center text-xs text-muted-foreground underline" onClick={() => useStore.getState().logout()}>
@@ -435,6 +451,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free }: { onRead
             <Field label="Parent / guardian phone" required>
               <Input type="tel" value={n.guardianPhone} onChange={(e) => set("guardianPhone", e.target.value)} />
             </Field>
+            <ReferralFields className="sm:col-span-2" value={referral} valid={referralValid} onChange={setReferral} />
             <NewPasswordFields id="vac" className="sm:col-span-2" password={n.password} confirm={confirm} onPassword={(v) => set("password", v)} onConfirm={(v) => (setConfirm(v), setErr(null))} person={n} />
             {err && <p className="text-sm text-destructive sm:col-span-2">{err}</p>}
             <Button
@@ -450,6 +467,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free }: { onRead
                 if (!n.guardianName.trim() || !/^\+?[\d\s]{9,16}$/.test(n.guardianPhone)) return setErr("Enter your parent/guardian's name and phone");
                 const pwProblem = newPasswordProblem(n.password, confirm, n);
                 if (pwProblem) return setErr(pwProblem);
+                if (referralValid === false) return setErr("We don't know this referral code. Check it, or leave it empty.");
                 onReady({ newStudent: { ...n, gender, firstName: n.firstName.trim().toUpperCase(), middleName: n.middleName?.trim().toUpperCase() || undefined, lastName: n.lastName.trim().toUpperCase(), guardianName: n.guardianName.trim().toUpperCase() } });
               }}
             >
@@ -612,6 +630,7 @@ function Receipt({ reg, onGo }: { reg: VacationRegistration; onGo: () => void })
         <p className="text-muted-foreground">{reg.amount === 0 ? `Nothing to pay — welcome to Vacation Classes, ${user?.name.split(" ")[0] ?? ""}.` : `Payment received — welcome to Vacation Classes, ${user?.name.split(" ")[0] ?? ""}.`}</p>
       </div>
       <GroupLinkButtons links={demoGroups(db, reg)} />
+      <ReferralShare referral={myReferral(db, reg)} />
       <ReceiptDocument data={data} className="rounded-xl border shadow-xs" />
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
         <ReceiptActions data={data} className="justify-center" />

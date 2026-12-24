@@ -2347,6 +2347,26 @@ CREATE TABLE vacation_bulk_orders (
   CONSTRAINT vbo_payer   FOREIGN KEY (payer_user_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Referral codes (spec section 49.1.4.6): each student with a confirmed place has
+-- one (user_id); the coordinator makes others for agents, schools and events (name).
+-- They belong to the workspace, so they work in every batch.
+CREATE TABLE vacation_referral_codes (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id   BIGINT UNSIGNED NOT NULL,
+  code        VARCHAR(16) NOT NULL,            -- capitals and numbers only
+  user_id     BIGINT UNSIGNED NULL,
+  name        VARCHAR(120) NULL,
+  active      BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by  BIGINT UNSIGNED NULL,
+  created_at  DATETIME NOT NULL,
+  updated_at  DATETIME NULL,
+  UNIQUE KEY vacation_referral_codes_code (school_id, code),
+  UNIQUE KEY vacation_referral_codes_user (school_id, user_id),
+  CONSTRAINT vrc_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
+  CONSTRAINT vrc_user    FOREIGN KEY (user_id)    REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT vrc_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE vacation_registrations (
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   session_id       BIGINT UNSIGNED NOT NULL,
@@ -2373,11 +2393,16 @@ CREATE TABLE vacation_registrations (
   home_school_type ENUM('SHS','JHS','Primary','TVET','College','University') NULL,
   -- Set when the registration came from a bulk upload (spec section 49.1.4.1).
   bulk_order_id    BIGINT UNSIGNED NULL,
+  -- Who referred them, and how they heard about us (spec section 49.1.4.6). Group registrations aren't asked.
+  referral_code_id BIGINT UNSIGNED NULL,
+  heard_from       ENUM('facebook','whatsapp','instagram','tiktok','youtube','google','friend','school','radio_tv','flyer','other') NULL,
+  heard_from_other VARCHAR(120) NULL,
   created_at       DATETIME NOT NULL,
   updated_at       DATETIME NULL,
   UNIQUE KEY vacation_registrations_student (session_id, student_id),
   KEY vacation_registrations_status_idx (session_id, status),
   KEY vacation_registrations_bulk_idx (bulk_order_id),
+  KEY vacation_registrations_referral_idx (referral_code_id),
   CONSTRAINT vr_session FOREIGN KEY (session_id)     REFERENCES academic_sessions (id),
   CONSTRAINT vr_user    FOREIGN KEY (user_id)        REFERENCES users (id),
   CONSTRAINT vr_student FOREIGN KEY (student_id)     REFERENCES students (id),
@@ -2385,6 +2410,7 @@ CREATE TABLE vacation_registrations (
   CONSTRAINT vr_bundle  FOREIGN KEY (bundle_id)      REFERENCES vacation_bundles (id) ON DELETE SET NULL,
   CONSTRAINT vr_home    FOREIGN KEY (home_school_id) REFERENCES schools (id)          ON DELETE SET NULL,
   CONSTRAINT vr_bulk    FOREIGN KEY (bulk_order_id)  REFERENCES vacation_bulk_orders (id) ON DELETE SET NULL,
+  CONSTRAINT vr_referral FOREIGN KEY (referral_code_id) REFERENCES vacation_referral_codes (id) ON DELETE SET NULL,
   CONSTRAINT vr_refunder FOREIGN KEY (refunded_by)   REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

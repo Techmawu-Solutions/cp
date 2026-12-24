@@ -277,6 +277,24 @@ export function seedVacation(db: DB, t: Time) {
     db.vacationIncentiveAwards.push({ id: `vinca_${i}`, schoolId: sid, incentiveId: "vinc_data", registrationId: reg.id, studentId: reg.studentId, status: i === 0 ? "issued" : "pending", reference: i === 0 ? "DATA-DEMO-001" : undefined, issuedAt: i === 0 ? at(-2, 10) : undefined, createdAt: at(-5, 9) });
   });
 
+  // Demo referrals (spec section 49.1.4.6): one student's code, an agent's, and how the others heard about us.
+  const current = db.vacationRegistrations.filter((x) => x.sessionId === sessionId);
+  const referrer = current.find((x) => x.status === "paid");
+  if (referrer) {
+    db.vacationReferralCodes.push(
+      { id: "vref_student", schoolId: sid, code: "K7M2QP", userId: referrer.userId, active: true, createdAt: at(-20, 9) },
+      { id: "vref_agent", schoolId: sid, code: "KASOA26", name: "Kasoa school visits", active: true, createdAt: at(-25, 9) },
+    );
+    // Every student with a place has a code to share.
+    current.filter((x) => x.status === "paid" && x.userId !== referrer.userId).forEach((x, i) => db.vacationReferralCodes.push({ id: `vref_s${i}`, schoolId: sid, code: `VC${String(i + 2).padStart(2, "0")}KT`, userId: x.userId, active: true, createdAt: at(-20, 9) }));
+    const heard = ["whatsapp", "facebook", "friend", "facebook", "school", "tiktok", undefined, "friend", "radio_tv", "whatsapp"];
+    current.filter((x) => x.id !== referrer.id).forEach((x, i) => {
+      x.heardFrom = heard[i % heard.length];
+      if (i % 5 === 2) x.referralCodeId = "vref_student";
+      if (i % 5 === 4) x.referralCodeId = "vref_agent";
+    });
+  }
+
   const pending = db.vacationRegistrations.filter((x) => x.status === "awaiting_payment").length;
   db.notifications.push({ id: "ntf_vac_admin", userId: admin.id, schoolId: sid, kind: "system", title: `${pending} registrations awaiting payment`, body: "Follow up with students who started registering but haven't paid.", href: "/school/vacation/registrations", createdAt: at(0, 8), readBy: [] });
   if (ama) db.notifications.push({ id: "ntf_vac_ama", userId: ama.userId, schoolId: null, kind: "system", title: "Vacation Classes: payment received", body: "You're registered for the Science Foundation bundle. Switch to Vacation Classes from the sidebar.", href: "/student/dashboard", createdAt: at(-6, 11), readBy: [] });

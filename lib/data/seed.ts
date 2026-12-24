@@ -59,6 +59,7 @@ import type {
   VacationPrice,
   VacationRegistration,
   VacationIncentive,
+  VacationReferralCode,
   VacationIncentiveAward,
   VacationTeacherPayout,
   VacationTeacherRate,
@@ -153,6 +154,7 @@ export interface DB {
   vacationBundles: VacationBundle[];
   vacationRegistrations: VacationRegistration[];
   vacationIncentives: VacationIncentive[];
+  vacationReferralCodes: VacationReferralCode[];
   vacationIncentiveAwards: VacationIncentiveAward[];
   vacationTeacherRates: VacationTeacherRate[];
   vacationTeacherPayouts: VacationTeacherPayout[];
@@ -224,7 +226,7 @@ const sampled = (countryId: string) =>
     ? Object.entries(SAMPLED[countryId]).flatMap(([regionId, names]) => names.map((name) => DISTRICTS.find((d) => d.regionId === regionId && d.name === name)!))
     : DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === countryId);
 
-export const DB_VERSION = 64;
+export const DB_VERSION = 65;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -393,6 +395,7 @@ export function createSeed(now = new Date()): DB {
     vacationBundles: [],
     vacationRegistrations: [],
     vacationIncentives: [],
+    vacationReferralCodes: [],
     vacationIncentiveAwards: [],
     vacationTeacherRates: [],
     vacationTeacherPayouts: [],

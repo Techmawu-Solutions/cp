@@ -6857,6 +6857,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/referrals: the batch on screen, by code and by how students heard about us */
+        get: operations["vacationReferral.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/referral-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/referral-codes: a code for an agent, a school or an event. Without one typed, it is made up */
+        post: operations["vacationReferral.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/referral-codes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH vacation/referral-codes/{code}: turn a code on or off. Registrations that used it keep it */
+        patch: operations["vacationReferral.update"];
+        trace?: never;
+    };
+    "/v1/vacation/referral-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET vacation/referral-check: whether a code can be used, while the student is still typing.
+         *     It never says whose code it is: most owners are children
+         */
+        get: operations["vacationReferral.check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/registrations/{registration}/cancel": {
         parameters: {
             query?: never;
@@ -8642,6 +8713,11 @@ export interface components {
             class_id: string;
             bundle_id?: string | null;
             subject_ids?: string[];
+            /** @description Who referred them, and how they heard about us (cp spec section 49.1.4.6). Both can be left empty. */
+            referral_code?: string | null;
+            /** @enum {string|null} */
+            heard_from?: "facebook" | "whatsapp" | "instagram" | "tiktok" | "youtube" | "google" | "friend" | "school" | "radio_tv" | "flyer" | "other" | null;
+            heard_from_other?: string | null;
             new_student?: {
                 first_name?: string;
                 middle_name?: string | null;
@@ -26862,6 +26938,158 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationReferral.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            currency: string;
+                            registered: number;
+                            referred: number;
+                            codes: {
+                                id: string;
+                                code: string;
+                                owner: string;
+                                /** @enum {string} */
+                                kind: "student" | "other";
+                                username: string | null;
+                                active: boolean;
+                                registered: number;
+                                paid: number;
+                                paid_minor: number;
+                                students: {
+                                    id: string;
+                                    name: string;
+                                    status: string;
+                                    created_at: string;
+                                }[];
+                            }[];
+                            heard_from: {
+                                key: string;
+                                registered: number;
+                                paid: number;
+                            }[];
+                            not_answered: number;
+                            other_answers: string[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationReferral.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    code?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            code: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationReferral.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    active: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            active: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationReferral.check": {
+        parameters: {
+            query: {
+                country: string;
+                code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            valid: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "vacationRegistration.cancel": {

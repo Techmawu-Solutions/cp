@@ -13,6 +13,7 @@ import { useCurrentUser } from "@/lib/session";
 import { ApiError } from "@/lib/api/client";
 import { requestVacationRefund, useMyVacationRegistrations, type VacationRegistrationRow } from "@/lib/api/vacation-public";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
+import { ReferralShare } from "@/components/vacation/referral";
 import { ReceiptActions } from "@/components/vacation/receipt";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { registrationReceipt } from "@/lib/vacation-receipt";
@@ -54,6 +55,7 @@ export function ServerVacationMine() {
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-8">
       <h1 className="text-2xl font-bold">My Vacation Classes</h1>
       {rows.length === 0 && <p className="text-muted-foreground">You haven&apos;t registered for a vacation batch yet.</p>}
+      <ReferralShare referral={rows.find((r) => r.my_referral)?.my_referral} />
       {(incentives.data ?? []).length > 0 && (
         <Card>
           <CardHeader>

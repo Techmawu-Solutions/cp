@@ -29,6 +29,7 @@ import type { PaymentMethod } from "@/lib/types";
 import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { registrationReceipt } from "@/lib/vacation-receipt";
+import { HEARD_FROM, heardFromLabel } from "@/lib/referrals";
 
 const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiting payment"], cancelled: ["cancelled", "Cancelled"], refunded: ["archived", "Refunded"] } as const;
 
@@ -112,9 +113,10 @@ export function ServerRegistrations() {
         filters={[
           { key: "status", label: "Statuses", options: Object.entries(STATUS).map(([k, v]) => ({ value: k, label: v[1] })), predicate: (r, v) => r.status === v },
           { key: "source", label: "Students", options: [{ value: "new", label: "New to the platform" }, { value: "existing", label: "Existing accounts" }], predicate: (r, v) => r.source === v },
+          { key: "heard", label: "How they heard", options: Object.entries(HEARD_FROM).map(([k, label]) => ({ value: k, label })), predicate: (r, v) => r.heard_from === v },
           { key: "group", label: "Groups", options: [{ value: "none", label: "Not in a group" }, ...groupRows.map((g) => ({ value: g.id, label: g.payer_name }))], predicate: (r, v) => (v === "none" ? !r.bulk_order_id : r.bulk_order_id === v) },
         ]}
-        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Username", "Email", "Class", "Selection", `Amount (${currency})`, "Status", "Group", "Method", "Reference", "Home school", "Registered"]} rows={() => rows.map((r) => [r.name, r.username, r.email, r.class_name, r.bundle_name ?? r.subject_names.join(", "), r.amount_minor / 100, STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status, r.bulk_order_id ? groupName(r.bulk_order_id) : "", r.payment ? PAYMENT_LABEL[r.payment.method as PaymentMethod] : "", r.payment?.reference ?? "", r.home_school_name ?? "", r.created_at])} />}
+        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Username", "Email", "Class", "Selection", `Amount (${currency})`, "Status", "Group", "Method", "Reference", "Home school", "Referral code", "Referred by", "Heard from", "Registered"]} rows={() => rows.map((r) => [r.name, r.username, r.email, r.class_name, r.bundle_name ?? r.subject_names.join(", "), r.amount_minor / 100, STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status, r.bulk_order_id ? groupName(r.bulk_order_id) : "", r.payment ? PAYMENT_LABEL[r.payment.method as PaymentMethod] : "", r.payment?.reference ?? "", r.home_school_name ?? "", r.referral_code ?? "", r.referred_by ?? "", r.heard_from_other || heardFromLabel(r.heard_from), r.created_at])} />}
         columns={[
           {
             key: "student",
@@ -129,6 +131,7 @@ export function ServerRegistrations() {
                   {r.source === "existing" ? "Existing account" : "New"} · <span data-no-translate>{r.username}</span>
                   {r.home_school_name ? ` · ${r.home_school_name}` : ""}
                 </p>
+                {r.referred_by && <p className="text-xs text-muted-foreground">Referred by <span data-no-translate>{r.referred_by}</span></p>}
               </div>
             ),
           },

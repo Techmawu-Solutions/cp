@@ -37,6 +37,9 @@ import type { Country, PaymentMethod, SchoolType } from "@/lib/types";
 import { TestPhoneNote } from "@/components/vacation/test-phone-note";
 import { BundleCard } from "@/components/vacation/bundle-card";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
+import { ReferralFields, ReferralShare } from "@/components/vacation/referral";
+import { useReferralCheck } from "@/lib/api/vacation-referrals";
+import type { ReferralAnswers } from "@/lib/referrals";
 import { useQueryClient } from "@tanstack/react-query";
 
 const STEPS = ["Level", "Subjects", "Account", "Payment", "Done"] as const;
@@ -83,6 +86,9 @@ function Register() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [reg, setReg] = useState<VacationRegistrationRow | null>(null);
   const [saving, setSaving] = useState(false);
+  // Kept here so it stays while the student signs in or changes their choice. A shared link brings the code.
+  const [referral, setReferral] = useState<ReferralAnswers>({ code: params.get("ref") ?? "", heardFrom: "", other: "" });
+  const referralValid = useReferralCheck(country?.code, referral.code);
 
   if (state.pending || state.error) return <div className="p-8"><PageLoading state={state} /></div>;
   if (!country || !page) return <EmptyState title="Registration isn't open right now" description="Check back before the next school vacation." className="m-8" />;
@@ -285,6 +291,9 @@ function Register() {
             <AccountStep
               page={page}
               countryCode={country.code}
+              referral={referral}
+              setReferral={setReferral}
+              referralValid={referralValid}
               isStaff={!!isStaff}
               free={hasPick && quote.total === 0}
               onReady={async (input) => {
@@ -294,6 +303,9 @@ function Register() {
                     class_id: classId,
                     bundle_id: mode === "bundle" ? bundleId : null,
                     subject_ids: mode === "subjects" ? [...picked].filter((id) => !alreadyPaid.has(id)) : undefined,
+                    referral_code: referral.code.trim() || null,
+                    heard_from: referral.heardFrom || null,
+                    heard_from_other: referral.heardFrom === "other" ? referral.other.trim() || null : null,
                     new_student: input,
                   });
                   setReg(created);
@@ -390,6 +402,9 @@ function AccountStep({
   countryCode,
   isStaff,
   free,
+  referral,
+  setReferral,
+  referralValid,
   onReady,
 }: {
   page: VacationCataloguePage;
@@ -397,6 +412,10 @@ function AccountStep({
   isStaff: boolean;
   /** The choice costs nothing: the last button registers instead of going to payment. */
   free: boolean;
+  referral: ReferralAnswers;
+  setReferral: (value: ReferralAnswers) => void;
+  /** Whether the code can be used; null = not known yet (the server checks again). */
+  referralValid: boolean | null;
   onReady: (input?: {
     first_name: string;
     middle_name?: string | null;
@@ -440,7 +459,8 @@ function AccountStep({
           <Row label="Name" value={me.user.name} />
           <Row label="Email" value={me.user.email ?? "—"} />
           <Row label="Username" value={me.user.username ?? "—"} />
-          <Button className="mt-3 w-full" disabled={busy} onClick={() => (setBusy(true), onReady().finally(() => setBusy(false)))}>
+          <ReferralFields className="pt-3" value={referral} valid={referralValid} onChange={setReferral} />
+          <Button className="mt-3 w-full" disabled={busy || referralValid === false} onClick={() => (setBusy(true), onReady().finally(() => setBusy(false)))}>
             {free ? "Register" : "Continue to payment"} <ArrowRight />
           </Button>
           <button
@@ -581,6 +601,7 @@ function AccountStep({
             <Field label="Parent / guardian phone" required>
               <Input type="tel" value={n.guardianPhone} onChange={(e) => set("guardianPhone", e.target.value)} />
             </Field>
+            <ReferralFields className="sm:col-span-2" value={referral} valid={referralValid} onChange={setReferral} />
             <NewPasswordFields id="vac" className="sm:col-span-2" password={n.password} confirm={confirm} onPassword={(v) => set("password", v)} onConfirm={(v) => (setConfirm(v), setErr(null))} person={n} />
             {err && <p className="text-sm text-destructive sm:col-span-2">{err}</p>}
             <Button
@@ -597,6 +618,7 @@ function AccountStep({
                 if (emailTaken) return setErr("An account with this email already exists. Sign in instead.");
                 const pwProblem = newPasswordProblem(n.password, confirm, n);
                 if (pwProblem) return setErr(pwProblem);
+                if (referralValid === false) return setErr("We don't know this referral code. Check it, or leave it empty.");
                 setBusy(true);
                 try {
                   await onReady({
@@ -805,6 +827,7 @@ function Receipt({ reg, money, onGo }: { reg: VacationRegistrationRow; money: (n
         </Alert>
       )}
       <GroupLinkButtons links={reg.group_links ?? []} />
+      <ReferralShare referral={reg.my_referral} />
       <ReceiptDocument data={data} className="rounded-xl border shadow-xs" />
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
         <ReceiptActions data={data} className="justify-center" />

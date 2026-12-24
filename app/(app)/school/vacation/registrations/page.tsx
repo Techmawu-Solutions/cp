@@ -24,6 +24,7 @@ import { ServerRegistrations } from "@/components/vacation/server-registrations"
 import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { demoReceipt } from "@/lib/vacation-receipt";
+import { HEARD_FROM, heardFromLabel } from "@/lib/referrals";
 
 const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiting payment"], cancelled: ["cancelled", "Cancelled"], refunded: ["archived", "Refunded"] } as const;
 
@@ -47,6 +48,11 @@ function Registrations() {
   const [cash, setCash] = useState<VacationRegistration | null>(null);
   const [cancel, setCancel] = useState<VacationRegistration | null>(null);
   const name = (r: VacationRegistration) => users.find((u) => u.id === r.userId)?.name ?? "—";
+  const codes = useStore((s) => s.vacationReferralCodes);
+  const referredBy = (r: VacationRegistration) => {
+    const code = codes.find((c) => c.id === r.referralCodeId);
+    return (code?.userId ? users.find((u) => u.id === code.userId)?.name : code?.name) ?? "";
+  };
   const platform = usePlatformInfo();
   const receiptData = (r: VacationRegistration) =>
     demoReceipt({
@@ -76,8 +82,9 @@ function Registrations() {
           { key: "status", label: "Statuses", options: Object.entries(STATUS).map(([k, v]) => ({ value: k, label: v[1] })), predicate: (r, v) => r.status === v },
           { key: "class", label: "Classes", options: d.classes.map((c) => ({ value: c.id, label: c.name })), predicate: (r, v) => r.classId === v },
           { key: "source", label: "Students", options: [{ value: "new", label: "New to the platform" }, { value: "existing", label: "Existing accounts" }], predicate: (r, v) => r.source === v },
+          { key: "heard", label: "How they heard", options: Object.entries(HEARD_FROM).map(([k, label]) => ({ value: k, label })), predicate: (r, v) => r.heardFrom === v },
         ]}
-        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Email", "Class", "Selection", `Amount (${money.currency})`, "Status", "Method", "Reference", "Home school", "School level", "Registered"]} rows={() => rows.map((r) => [name(r), users.find((u) => u.id === r.userId)?.email, d.byId.class.get(r.classId)?.name, pick(r), r.amount, STATUS[r.status][1], r.payment ? PAYMENT_LABEL[r.payment.method] : "", r.payment?.reference ?? "", r.homeSchoolName ?? "", r.homeSchoolType ? CATEGORY_LABEL[r.homeSchoolType] : "", r.createdAt])} />}
+        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Email", "Class", "Selection", `Amount (${money.currency})`, "Status", "Method", "Reference", "Home school", "School level", "Referral code", "Referred by", "Heard from", "Registered"]} rows={() => rows.map((r) => [name(r), users.find((u) => u.id === r.userId)?.email, d.byId.class.get(r.classId)?.name, pick(r), r.amount, STATUS[r.status][1], r.payment ? PAYMENT_LABEL[r.payment.method] : "", r.payment?.reference ?? "", r.homeSchoolName ?? "", r.homeSchoolType ? CATEGORY_LABEL[r.homeSchoolType] : "", codes.find((c) => c.id === r.referralCodeId)?.code ?? "", referredBy(r), r.heardFromOther || heardFromLabel(r.heardFrom), r.createdAt])} />}
         columns={[
           {
             key: "student",
@@ -91,6 +98,7 @@ function Registrations() {
                   <div>
                     <PersonName userId={r.userId} name={u?.name} nameClassName="font-medium" />
                     <p className="text-xs text-muted-foreground">{r.source === "existing" ? "Existing account" : "New"} · {r.homeSchoolName ?? (r.source === "existing" ? "—" : "school not given")}{r.homeSchoolType ? ` (${CATEGORY_SHORT[r.homeSchoolType]})` : ""}</p>
+                    {referredBy(r) && <p className="text-xs text-muted-foreground">Referred by <span data-no-translate>{referredBy(r)}</span></p>}
                   </div>
                 </div>
               );

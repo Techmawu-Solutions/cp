@@ -2,6 +2,7 @@
 
 import { ServerVacationMine } from "@/components/vacation/server-mine";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
+import { ReferralShare } from "@/components/vacation/referral";
 import { groupLinksFor } from "@/lib/group-links";
 import { API_MODE } from "@/lib/api/mode";
 import { EmptyState } from "@/components/common/empty-state";
@@ -10,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { StatusBadge } from "@/components/common/status-badge";
 import { useCurrentUser } from "@/lib/session";
 import { useStore } from "@/lib/store";
-import { PAYMENT_LABEL, fmtMoney } from "@/lib/vacation";
+import { PAYMENT_LABEL, fmtMoney, myReferral } from "@/lib/vacation";
 import { fmtDateTime } from "@/lib/helpers";
 
 const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiting payment"], cancelled: ["cancelled", "Cancelled"], refunded: ["archived", "Refunded"] } as const;
@@ -27,6 +28,8 @@ function DemoMine() {
   const awards = useStore((s) => s.vacationIncentiveAwards);
   const incentives = useStore((s) => s.vacationIncentives);
   const classes = useStore((s) => s.classes);
+  const codes = useStore((s) => s.vacationReferralCodes);
+  const schools = useStore((s) => s.schools);
   const sessions = useStore((s) => s.academicSessions);
   if (!me)
     return (
@@ -42,10 +45,12 @@ function DemoMine() {
       </main>
     );
   const rows = registrations.filter((r) => r.userId === me.user.id);
+  const referral = rows.map((r) => myReferral({ vacationReferralCodes: codes, vacationRegistrations: registrations, schools, academicSessions: sessions }, r)).find(Boolean);
   const mine = awards.filter((a) => rows.some((r) => r.id === a.registrationId));
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-8">
       <h1 className="text-2xl font-bold">My Vacation Classes</h1>
+      <ReferralShare referral={referral} />
       {rows.length === 0 && <EmptyState title="You haven't registered for a vacation batch yet." />}
       {mine.length > 0 && (
         <Card>

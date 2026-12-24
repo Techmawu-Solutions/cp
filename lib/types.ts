@@ -1257,6 +1257,19 @@ export interface VacationBundle {
 export type PaymentMethod = "momo_mtn" | "momo_telecel" | "momo_airteltigo" | "mpesa" | "emola" | "mkesh" | "card" | "cash";
 
 /** An incentive for a vacation batch, such as free internet data (spec section 49.1.6). */
+/** A student's own referral code, or one the coordinator made (spec section 49.1.4.6). */
+export interface VacationReferralCode {
+  id: ID;
+  schoolId: ID;
+  code: string;
+  /** The student it belongs to. */
+  userId?: ID;
+  /** Who it is for, when the coordinator made it. */
+  name?: string;
+  active: boolean;
+  createdAt: string;
+}
+
 export interface VacationIncentive {
   id: ID;
   schoolId: ID;
@@ -1331,6 +1344,10 @@ export interface VacationRegistration {
   homeSchoolType?: SchoolType;
   createdAt: string;
   payment?: { method: PaymentMethod; reference: string; paidAt: string; phone?: string; last4?: string };
+  /** Who referred them, and how they heard about us (spec section 49.1.4.6). */
+  referralCodeId?: ID;
+  heardFrom?: string;
+  heardFromOther?: string;
 }
 
 export interface LessonProgress {
