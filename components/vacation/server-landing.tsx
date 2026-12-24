@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronDown, CreditCard, GraduationCap, MonitorPlay, Star, UserPlus } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, ChevronDown, CreditCard, GraduationCap, MonitorPlay, Package, Star, UserPlus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -122,12 +122,19 @@ export function ServerVacationLanding() {
           <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {bundles.map((b) => {
               return (
-                <Card key={b.id} className={cn("relative", b.featured && "ring-2 ring-primary")}>
-                  {b.featured && <Badge className="absolute top-3 right-3 bg-primary text-primary-foreground">Popular</Badge>}
-                  <CardContent className="flex h-full flex-col gap-3">
-                    <div>
-                      <p className="text-lg font-semibold">{b.name}</p>
-                      <p className="text-xs text-muted-foreground">{levelName(b.class_ids)}</p>
+                // Tinted with a solid band so bundles stand apart from the page (no gradients).
+                <Card key={b.id} className={cn("relative gap-0 overflow-hidden border-2 bg-primary/[0.07] pt-0 shadow-sm", b.featured ? "border-amber-500/70" : "border-primary/30")}>
+                  <span className={cn("h-1.5 w-full", b.featured ? "bg-amber-500" : "bg-primary")} />
+                  {b.featured && <Badge className="absolute top-4 right-3 bg-amber-500 text-white">Popular</Badge>}
+                  <CardContent className="flex h-full flex-col gap-3 pt-4">
+                    <div className="flex items-start gap-3 pr-16">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                        <Package className="size-5" />
+                      </span>
+                      <div>
+                        <p className="text-lg leading-tight font-semibold">{b.name}</p>
+                        <p className="text-xs text-muted-foreground">{levelName(b.class_ids)}</p>
+                      </div>
                     </div>
                     <p className="text-sm text-muted-foreground">{b.description}</p>
                     <ul className="space-y-1 text-sm">
@@ -137,9 +144,9 @@ export function ServerVacationLanding() {
                         </li>
                       ))}
                     </ul>
-                    <div className="mt-auto flex items-end justify-between gap-2 border-t pt-3">
+                    <div className="mt-auto flex items-end justify-between gap-2 border-t border-primary/20 pt-3">
                       <div>
-                        <p className="text-2xl font-bold">{money(b.price_minor)}</p>
+                        <p className="text-2xl font-bold text-primary">{money(b.price_minor)}</p>
                       </div>
                       <LinkButton href={`/vacation/register?bundle=${b.id}${b.class_ids.length === 1 ? `&class=${b.class_ids[0]}` : ""}`}>Choose</LinkButton>
                     </div>

@@ -11,7 +11,8 @@ const BAR = ["bg-muted", "bg-destructive", "bg-amber-500", "bg-emerald-500", "bg
 
 /**
  * A new password with its rules shown as the person types (the same rules
- * cpback enforces), a strength meter and a second box to confirm it.
+ * cpback enforces), a strength meter and a second box to confirm it, which
+ * says when the two match and when they don't.
  */
 export function NewPasswordFields({
   id,
@@ -33,6 +34,7 @@ export function NewPasswordFields({
   const [show, setShow] = useState(false);
   const { checks, strength } = passwordChecks(password, person);
   const mismatch = confirm.length > 0 && confirm !== password;
+  const matches = confirm.length > 0 && password.length > 0 && confirm === password;
   return (
     <div className={cn("grid gap-3 sm:grid-cols-2", className)}>
       <Field label="Create a password" htmlFor={`${id}-pw`} required>
@@ -44,7 +46,17 @@ export function NewPasswordFields({
         </div>
       </Field>
       <Field label="Confirm the password" htmlFor={`${id}-pw2`} required error={mismatch ? "The passwords don't match." : undefined}>
-        <Input id={`${id}-pw2`} type={show ? "text" : "password"} autoComplete="new-password" value={confirm} onChange={(e) => onConfirm(e.target.value)} aria-invalid={mismatch} />
+        <Input id={`${id}-pw2`} type={show ? "text" : "password"} autoComplete="new-password" value={confirm} onChange={(e) => onConfirm(e.target.value)} aria-invalid={mismatch} aria-describedby={`${id}-match`} className={cn(matches && "border-emerald-600 focus-visible:border-emerald-600 focus-visible:ring-emerald-600/30")} />
+        {/* Said as they type, like the rules: the match as well as a mismatch. */}
+        {!mismatch && (
+          <p id={`${id}-match`} aria-live="polite" className="min-h-4 text-xs">
+            {matches && (
+              <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                <Check className="size-3.5" /> The passwords match
+              </span>
+            )}
+          </p>
+        )}
       </Field>
       <div id={`${id}-rules`} className="space-y-2 sm:col-span-2" aria-live="polite">
         <div className="flex items-center gap-2">

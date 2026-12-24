@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, GraduationCap, Loader2, LogIn, Smartphone, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, GraduationCap, Loader2, LogIn, Package, Smartphone, UserPlus } from "lucide-react";
 import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
 import { demoReceipt } from "@/lib/vacation-receipt";
 import { usePlatformInfo } from "@/lib/sources/platform";
@@ -27,6 +27,7 @@ import { PAYMENT_LABEL, changeRegistrationChoice, confirmPayment, placeFree, hom
 import { countryById, countryIdOf } from "@/lib/data/geography";
 import type { PaymentMethod, SchoolType, VacationRegistration } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { BundleCard } from "@/components/vacation/bundle-card";
 import { API_MODE } from "@/lib/api/mode";
 import { ServerVacationRegister } from "@/components/vacation/server-register";
 
@@ -96,8 +97,13 @@ function Register() {
                   <GraduationCap className="size-6 text-primary" />
                   <span>
                     <span className="block font-semibold">{c.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {v.subjectsFor(c.id).length} subjects · {v.bundlesFor(c.id).length} bundles
+                    <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="text-muted-foreground">{v.subjectsFor(c.id).length} subjects</span>
+                      {v.bundlesFor(c.id).length > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">
+                          <Package className="size-3" /> {v.bundlesFor(c.id).length} bundles
+                        </span>
+                      )}
                     </span>
                   </span>
                 </button>
@@ -117,20 +123,18 @@ function Register() {
                   const bq = quote(db, { bundleId: b.id, subjectIds: [], classId });
                   const overlap = b.subjectIds.filter((id) => alreadyPaid.has(id)).length;
                   return (
-                    <button key={b.id} onClick={() => setBundleId(b.id)} disabled={overlap === b.subjectIds.length} className={cn("rounded-xl border p-4 text-left transition-colors hover:border-primary/60 disabled:opacity-50", bundleId === b.id && "border-primary bg-primary/5 ring-2 ring-primary/30")}>
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="font-semibold">{b.name}</p>
-                        {b.featured && <Badge className="bg-primary text-primary-foreground">Popular</Badge>}
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">{b.subjectIds.map((id) => v.subjects.find((x) => x.id === id)?.name).join(" · ")}</p>
-                      <p className="mt-3 text-xl font-bold">{fmtGhs(bq.bundleTotal ?? bq.total)}</p>
-                      {bq.extraIds.length > 0 && (
-                        <p className="text-xs text-muted-foreground">
-                          + compulsory {bq.extraIds.map((id) => v.subjects.find((x) => x.id === id)?.name).join(", ")}: {fmtGhs(bq.total - (bq.bundleTotal ?? 0))}
-                        </p>
-                      )}
-                      {overlap > 0 && <p className="mt-1 text-xs text-amber-700">You already paid for {overlap} of these subjects</p>}
-                    </button>
+                    <BundleCard
+                      key={b.id}
+                      name={b.name}
+                      featured={b.featured}
+                      subjects={b.subjectIds.map((id) => v.subjects.find((x) => x.id === id)?.name ?? "")}
+                      price={fmtGhs(bq.bundleTotal ?? bq.total)}
+                      extra={bq.extraIds.length > 0 ? `+ compulsory ${bq.extraIds.map((id) => v.subjects.find((x) => x.id === id)?.name).join(", ")}: ${fmtGhs(bq.total - (bq.bundleTotal ?? 0))}` : null}
+                      overlap={overlap}
+                      selected={bundleId === b.id}
+                      disabled={overlap === b.subjectIds.length}
+                      onSelect={() => setBundleId(b.id)}
+                    />
                   );
                 })}
               </TabsContent>

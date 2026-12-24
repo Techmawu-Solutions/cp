@@ -5908,5 +5908,11 @@
   "Paystack's only Ghana test number is on MTN, so choose MTN Mobile Money while testing.": "Le seul numéro de test Paystack au Ghana est sur MTN : choisissez MTN Mobile Money pendant les tests.",
   "Teacher being assigned": "Enseignant en cours d'attribution",
   "Test payments are on, so this is Paystack's test number and it can't be changed. With live keys you type your own number.": "Les paiements de test sont activés : voici le numéro de test Paystack, qui ne peut pas être modifié. Avec les clés réelles, vous saisissez votre propre numéro.",
-  "Your teacher is being assigned. This subject opens here as soon as they are.": "Votre enseignant est en cours d'attribution. Cette matière s'ouvrira ici dès que ce sera fait."
+  "Your teacher is being assigned. This subject opens here as soon as they are.": "Votre enseignant est en cours d'attribution. Cette matière s'ouvrira ici dès que ce sera fait.",
+  "subjects": "matières",
+  "Choose this bundle": "Choisir cette formule",
+  "Selected": "Sélectionné",
+  "The passwords match": "Les mots de passe correspondent",
+  "You already paid for {0} of these subjects": "Vous avez déjà payé {0} de ces matières",
+  "+ compulsory {0}: {1}": "+ obligatoires {0} : {1}"
 }
