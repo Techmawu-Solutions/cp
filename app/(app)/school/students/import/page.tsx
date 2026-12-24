@@ -29,7 +29,7 @@ function ImportStudents() {
         title="Import Students"
         description={
           <>
-            <span>{`Upload a CSV or Excel file. Students are placed into ${session.label} classes by class name.`}</span> <span>{studentImportHelp(rules)}</span>
+            <span>{`Upload an Excel file. Students are placed into ${session.label} classes by class name.`}</span> <span>{studentImportHelp(rules)}</span>
           </>
         }
         breadcrumbs={[{ label: "Students", href: "/school/students" }, { label: "Import" }]}

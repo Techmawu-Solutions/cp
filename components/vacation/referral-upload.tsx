@@ -6,15 +6,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/common/status-badge";
-import { exportExcel } from "@/components/tables/export-button";
 import { ImportWizard } from "@/components/tables/import-wizard";
 import { errorText } from "@/lib/errors";
-import { templateHeader } from "@/lib/import-files";
+import { downloadTemplate } from "@/lib/import-files";
 import { CODES_IN_A_FILE, type CodeProblem, type CodeRow } from "@/lib/referrals";
 
 type Row = CodeRow & Record<string, string>;
 
-/** Many referral codes from an Excel or CSV file (spec section 49.1.4.6): checked first, then the good rows are added. */
+/** Many referral codes from an Excel file (spec section 49.1.4.6): checked first, then the good rows are added. */
 export function ReferralUpload({ onCheck, onAdd }: { onCheck: (rows: CodeRow[]) => Promise<CodeProblem[]>; /** Answers with how many were added. */ onAdd: (rows: CodeRow[]) => Promise<number> }) {
   const [open, setOpen] = useState(false);
   const plain = (rows: Row[]) => rows.map((r) => ({ name: r.name ?? "", code: r.code ?? "" }));
@@ -22,7 +21,7 @@ export function ReferralUpload({ onCheck, onAdd }: { onCheck: (rows: CodeRow[]) 
     <>
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4">
         <p className="mr-2 text-sm text-muted-foreground">Many codes at once?</p>
-        <Button variant="outline" size="sm" onClick={() => void exportExcel("referral-codes", templateHeader("referral_codes", ["name", "code"]), [])}>
+        <Button variant="outline" size="sm" onClick={() => void downloadTemplate("referral-codes", "referral_codes", ["name", "code"])}>
           <Download /> Download template
         </Button>
         <Button variant="outline" size="sm" onClick={() => setOpen(true)}>

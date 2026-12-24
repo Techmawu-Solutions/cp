@@ -27,7 +27,7 @@ type Tab = "students" | "teachers" | "subjects" | "programmes";
 const TAB_PERM: Record<Tab, string> = { students: "students.import", teachers: "teachers.create", subjects: "subjects.create", programmes: "programmes.create" };
 
 /**
- * Super Administrator bulk imports from CSV or Excel (spec section 23.1): students and teachers
+ * Super Administrator bulk imports from Excel (spec section 23.1): students and teachers
  * into any school of a chosen country; programmes and subjects into that country's catalogue,
  * which its schools choose from.
  */
@@ -65,8 +65,8 @@ function ImportTab({ tab }: { tab: Tab }) {
   const allowed = !!me?.can(TAB_PERM[tab]);
 
   const copy: Record<Tab, { title: string; text: string }> = {
-    students: { title: "Import Students", text: "Choose the country and school, then upload a CSV or Excel file of its students. They're placed into the chosen session's classes by class name. The columns depend on the school's level, so choose the school before downloading the template." },
-    teachers: { title: "Import Teachers", text: "Choose the country and school, then upload a CSV or Excel file of its teachers. Each is invited by email; blank staff IDs are generated. Assign subjects and classes afterwards." },
+    students: { title: "Import Students", text: "Choose the country and school, then upload an Excel file of its students. They're placed into the chosen session's classes by class name. The columns depend on the school's level, so choose the school before downloading the template." },
+    teachers: { title: "Import Teachers", text: "Choose the country and school, then upload an Excel file of its teachers. Each is invited by email; blank staff IDs are generated. Assign subjects and classes afterwards." },
     subjects: { title: "Import Subjects", text: `Add subjects to ${country.name}'s catalogue, which every school in ${country.name} chooses from. Each country has its own catalogue; codes or names already in it are skipped as duplicates.` },
     programmes: { title: "Import Programmes", text: `Add programmes to ${country.name}'s catalogue, which every school in ${country.name} chooses from. Each country has its own catalogue; codes or names already in it are skipped as duplicates.` },
   };

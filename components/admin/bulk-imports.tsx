@@ -9,8 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "@/components/common/status-badge";
 import { ImportWizard, type ImportIssue } from "@/components/tables/import-wizard";
-import { downloadBlob, toCsv } from "@/lib/helpers";
-import { templateHeader } from "@/lib/import-files";
+import { downloadTemplate } from "@/lib/import-files";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import { useCurrentUser } from "@/lib/session";
 import { useStudentImport, type StudentImportResult } from "@/lib/sources/student-import";
@@ -22,13 +21,12 @@ import { STUDENT_ALIASES, requiredStudentColumns, rowIndex, studentColumns, type
 import type { ID, SchoolClass } from "@/lib/types";
 
 /**
- * Bulk imports from CSV or Excel (spec section 23). Used by school administrators for their
+ * Bulk imports from Excel (spec section 23). Used by school administrators for their
  * own school, and by the Super Administrator for any school (students, teachers) and the
  * platform catalogue (programmes, subjects).
  */
 
 const status = (issues: ImportIssue[]) => (issues.length ? <StatusBadge tone={issues.every((i) => i.kind === "warning") ? "amber" : "red"}>{issues.map((i) => i.message).join(", ")}</StatusBadge> : <StatusBadge status="ready">Ready</StatusBadge>);
-const csv = (rows: string[][], filename: string) => downloadBlob(new Blob([toCsv(rows)], { type: "text/csv" }), filename);
 
 export function TemplateButton({ onClick }: { onClick: () => void }) {
   return (
@@ -75,7 +73,7 @@ export function studentTemplate(rules: StudentRules, classes: SchoolClass[]) {
   ];
   const columns = studentColumns(rules);
   const shared: Partial<StudentRow> = { admission_year: String(year), class: classes[0]?.name ?? "", ...(rules.jhsIndex === "optional" ? { jhs_index_number: "" } : {}) };
-  csv([templateHeader("students", columns), ...pupils.map((p) => columns.map((c) => ({ ...p, ...shared })[c] ?? ""))], "students-import-template.csv");
+  void downloadTemplate("students-import-template", "students", columns, pupils.map((p) => columns.map((c) => ({ ...p, ...shared })[c] ?? "")));
 }
 
 /** What to tell administrators about the file for their school's level. */
@@ -170,7 +168,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
 // ------------------------------------------------------------------ teachers
 
 export function teacherTemplate() {
-  csv([templateHeader("teachers", TEACHER_COLUMNS), ["Mrs.", "Abena", "", "Owusu", "F", "abena.owusu@school.edu.gh", "233 24 555 0110", "", "English Language"], ["Mr.", "Kofi", "", "Asante", "M", "kofi.asante@school.edu.gh", "233 20 555 0120", "", "Physics, Chemistry"]], "teachers-import-template.csv");
+  void downloadTemplate("teachers-import-template", "teachers", TEACHER_COLUMNS, [["Mrs.", "Abena", "", "Owusu", "F", "abena.owusu@school.edu.gh", "233 24 555 0110", "", "English Language"], ["Mr.", "Kofi", "", "Asante", "M", "kofi.asante@school.edu.gh", "233 20 555 0120", "", "Physics, Chemistry"]]);
 }
 
 /** Teachers for one school. They're invited by email; subjects and classes are assigned afterwards (spec section 20). */
@@ -223,10 +221,10 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
  */
 
 export function programmeTemplate() {
-  csv([templateHeader("programmes", PROGRAMME_COLUMNS), ["HOSP", "Hospitality and Tourism", "Catering, front office and tourism with work placements."], ["CREART", "Creative Arts and Design", "Music, drama, dance and digital design."]], "programmes-import-template.csv");
+  void downloadTemplate("programmes-import-template", "programmes", PROGRAMME_COLUMNS, [["HOSP", "Hospitality and Tourism", "Catering, front office and tourism with work placements."], ["CREART", "Creative Arts and Design", "Music, drama, dance and digital design."]]);
 }
 export function subjectTemplate() {
-  csv([templateHeader("subjects", SUBJECT_COLUMNS), ["ROBO", "Robotics", "elective", "STEM; GSCI", "Building and programming simple robots."], ["ENTR", "Entrepreneurship", "elective", "BUS", "Starting and running a small business."]], "subjects-import-template.csv");
+  void downloadTemplate("subjects-import-template", "subjects", SUBJECT_COLUMNS, [["ROBO", "Robotics", "elective", "STEM; GSCI", "Building and programming simple robots."], ["ENTR", "Entrepreneurship", "elective", "BUS", "Starting and running a small business."]]);
 }
 
 export function ProgrammeImport({ countryId, viewHref }: { countryId: ID; viewHref?: string }) {

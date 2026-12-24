@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/forms/field";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PageHeader } from "@/components/common/page-header";
 import { StatusBadge } from "@/components/common/status-badge";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
@@ -20,6 +22,7 @@ import { uid } from "@/lib/helpers";
 import { loadState } from "@/lib/sources/load";
 import type { VacationIncentive, VacationIncentiveAward } from "@/lib/types";
 import { errorText } from "@/lib/errors";
+import { oweVacationIncentives } from "@/lib/vacation";
 
 export default function VacationIncentivesPage() {
   return (
@@ -33,7 +36,7 @@ export default function VacationIncentivesPage() {
 function ServerIncentives() {
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
-  const { query, create, issue } = useServerIncentives(schoolId, sessionId);
+  const { query, create, setActive, remove, issue } = useServerIncentives(schoolId, sessionId);
   const [name, setName] = useState("Free internet data");
   const [quantity, setQuantity] = useState("2");
   const [unit, setUnit] = useState("GB");
@@ -59,6 +62,7 @@ function ServerIncentives() {
         kind: row.kind,
         quantity: row.quantity,
         unit: row.unit,
+        active: row.active,
         pending: row.pending,
         issued: row.issued,
         awards: row.awards,
@@ -69,6 +73,8 @@ function ServerIncentives() {
         await issue(id, { reference: refs[id] || null });
         toast.success("Marked as issued");
       }}
+      onSetActive={setActive}
+      onDelete={remove}
     />
   );
 }
@@ -111,6 +117,7 @@ function DemoIncentives() {
           kind: row.kind,
           quantity: row.quantity ?? null,
           unit: row.unit ?? null,
+          active: row.active,
           pending: list.filter((a) => a.status === "pending").length,
           issued: list.filter((a) => a.status === "issued").length,
           awards: list.map((a) => ({
@@ -126,6 +133,15 @@ function DemoIncentives() {
       onIssue={async (id) => {
         useStore.getState().update("vacationIncentiveAwards", id, { status: "issued", reference: refs[id] || undefined, issuedAt: new Date().toISOString() });
         toast.success("Marked as issued");
+      }}
+      onSetActive={async (id, active) => {
+        useStore.getState().update("vacationIncentives", id, { active });
+        if (!active || !schoolId || !sessionId) return;
+        for (const reg of registrations.filter((r) => r.sessionId === sessionId && r.status === "paid")) oweVacationIncentives(sessionId, reg.id, reg.studentId, schoolId);
+      }}
+      onDelete={async (id) => {
+        useStore.getState().removeWhere("vacationIncentiveAwards", (a) => a.incentiveId === id);
+        useStore.getState().remove("vacationIncentives", id);
       }}
     />
   );
@@ -144,6 +160,8 @@ function IncentiveBoard({
   refs,
   setRefs,
   onIssue,
+  onSetActive,
+  onDelete,
 }: {
   editable: boolean;
   name: string;
@@ -153,11 +171,22 @@ function IncentiveBoard({
   setQuantity: (v: string) => void;
   setUnit: (v: string) => void;
   onCreate: () => Promise<void>;
-  incentives: { id: string; name: string; kind: string; quantity: number | null; unit: string | null; pending: number; issued: number; awards: { id: string; name: string; status: string; reference: string | null }[] }[];
+  incentives: { id: string; name: string; kind: string; quantity: number | null; unit: string | null; active: boolean; pending: number; issued: number; awards: { id: string; name: string; status: string; reference: string | null }[] }[];
   refs: Record<string, string>;
   setRefs: (v: Record<string, string>) => void;
   onIssue: (id: string) => Promise<void>;
+  onSetActive: (id: string, active: boolean) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
 }) {
+  const [deleting, setDeleting] = useState<{ id: string; name: string; pending: number } | null>(null);
+  const attempt = async (work: Promise<void>, done: string) => {
+    try {
+      await work;
+      toast.success(done);
+    } catch (e) {
+      toast.error(errorText(e, "That couldn't be saved"));
+    }
+  };
   return (
     <>
       <PageHeader title="Incentives" description="Track gifts such as free internet data for paid Vacation Classes students: who is owed one, and who has received it." />
@@ -192,12 +221,28 @@ function IncentiveBoard({
               <CardTitle>
                 {row.name}
                 {row.quantity != null ? ` · ${row.quantity} ${row.unit ?? ""}` : ""}
+                {!row.active && <StatusBadge status="archived" className="ml-2">Stopped</StatusBadge>}
               </CardTitle>
               <CardDescription>
                 {row.pending} waiting · {row.issued} issued
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
+              {editable && (
+                <div className="flex flex-wrap items-center gap-2 pb-2">
+                  <Button size="sm" variant="outline" onClick={() => void attempt(onSetActive(row.id, !row.active), row.active ? "Incentive stopped" : "Incentive started again")}>
+                    {row.active ? "Stop" : "Start again"}
+                  </Button>
+                  {row.issued === 0 && (
+                    <Button size="sm" variant="outline" onClick={() => setDeleting(row)}>
+                      <Trash2 /> Delete
+                    </Button>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {!row.active ? "Students who pay now don't get it. Start it again to include everyone who has paid." : row.issued > 0 ? "A student has received it, so it can't be deleted. Stop it so students who pay later don't get it." : "Stop it so students who pay later don't get it, or delete it."}
+                  </p>
+                </div>
+              )}
               {row.awards.length === 0 && <p className="text-sm text-muted-foreground">No paid students yet.</p>}
               {row.awards.map((a) => (
                 <div key={a.id} className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm">
@@ -224,6 +269,15 @@ function IncentiveBoard({
           </Card>
         ))}
       </div>
+      <ConfirmDialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title="Delete this incentive?"
+        description={deleting?.pending ? `Students waiting for it: ${deleting.pending}. They will no longer see it.` : "Nobody is waiting for it."}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={() => deleting && void attempt(onDelete(deleting.id), "Incentive deleted")}
+      />
     </>
   );
 }

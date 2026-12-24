@@ -293,7 +293,7 @@ Archived
 
 ### 5.1 Bulk School Upload
 
-The Super Administrator can upload many schools at once (CSV or Excel). Before uploading, the Super Administrator picks the **country, school type and categories** that most of the file's schools have in common — e.g. one file of public JHS schools and another of private Basic + JHS schools in Ghana. A row may override these with its own `country`, `school_type` and `category` columns. Several categories are separated with a semicolon: `Basic; JHS`.
+The Super Administrator can upload many schools at once (Excel). Before uploading, the Super Administrator picks the **country, school type and categories** that most of the file's schools have in common — e.g. one file of public JHS schools and another of private Basic + JHS schools in Ghana. A row may override these with its own `country`, `school_type` and `category` columns. Several categories are separated with a semicolon: `Basic; JHS`.
 
 ```text
 Country            (optional per row; defaults to the upload's country)
@@ -1544,7 +1544,7 @@ The new record has a **Transferred in** card: the previous school, when they lef
 
 ## 23.1 Super Administrator imports
 
-The Super Administrator can import from CSV or Excel too, under **Import Data**: Students, Teachers, Subjects and Programmes. **Every import starts by choosing the country** (Ghana by default).
+The Super Administrator can import from Excel too, under **Import Data**: Students, Teachers, Subjects and Programmes. **Every import starts by choosing the country** (Ghana by default).
 
 - **Students:** the Super Administrator picks the school (a searchable list of that country's schools, by name, WAEC or EMIS code) and the academic session. Then the same columns, checks and preview as the school's own import below.
 - **Teachers:** the Super Administrator picks the school in that country. The columns are `title, first_name, middle_name, last_name, gender, email, phone, staff_id, specialization`; `middle_name` may be left empty.
@@ -1558,11 +1558,12 @@ The Super Administrator can import from CSV or Excel too, under **Import Data**:
 
 Every import has a **Download template** button and accepts common header variants (e.g. *Surname*, *Programme Code*). Rows with problems can be skipped, so the rest of the file still imports.
 
-**Only files downloaded from Katon360 Classroom can be uploaded.** This covers every Excel or CSV file that brings in records: schools, students, teachers, programmes, subjects, question spreadsheets, referral codes and vacation group registrations.
+**Only files downloaded from Katon360 Classroom can be uploaded.** This covers every Excel file that brings in records: schools, students, teachers, programmes, subjects, question spreadsheets, referral codes and vacation group registrations.
 
-- Each template ends with one more heading, `katon360_template_` and what the template is for (e.g. `katon360_template_students`). It stays when the file is saved in Excel or Google Sheets, or changed between Excel and CSV. Its column is left empty.
-- A file without the heading is refused, with a message to download the template and copy the rows into it. A template for something else is refused too, and the message names what it is for.
-- The heading keeps out other lists and mix-ups. It is not a security control: someone can copy it into their own file, so every row is still checked by the server.
+- Each template is an Excel file with a hidden sheet that says what it is for (e.g. `katon360_template_students`). Nobody filling it in sees the sheet, and Excel does not list it under **Unhide**, so it can't be deleted by mistake. It stays when the file is saved again.
+- A CSV file has nowhere to hide this, so templates are Excel only, and a CSV is refused with a message to use the Excel template. The first templates (24 Dec 2026) had a last heading instead of the hidden sheet; those files, Excel or CSV, are still accepted.
+- A file without the hidden sheet is refused, with a message to download the template and copy the rows into it. A template for something else is refused too, and the message names what it is for.
+- The hidden sheet keeps out other lists and mix-ups. It is not a security control, so every row is still checked by the server.
 - Word and text question papers, and files teachers share as course materials, are not affected.
 
 ## 23.2 School import
@@ -1570,8 +1571,7 @@ Every import has a **Download template** button and accepts common header varian
 Supported formats:
 
 ```text
-CSV
-Excel
+Excel (.xlsx)
 ```
 
 Workflow:
@@ -2616,7 +2616,7 @@ Due Date
 - **Several classes at once** — when a teacher creates an assignment, quiz or assessment and teaches more than one class, **Subjects & classes** lists their courses by subject, with a tick box for each class and one for all of a subject's classes. Each class ticked gets its own copy, with its own submissions and marks. If some copies can't be saved, the message names the classes that were not saved.
 - **Shuffling** — *Shuffle questions* gives each student their own question order; *Shuffle answer options* gives each student their own option order for multiple choice / multiple select. The order is fixed per student (the same if they reload), and marking is unaffected.
 - **Import questions** — four ways in, each with its own guide and template:
-  - **Spreadsheet** (CSV or Excel), one question per row. Columns: `type, question, marks, options, answer, tolerance, image`. Options are separated by `|` (choices; items in the right order for ordering; `term=match` pairs for matching; extra wrong words for drag-words). A `|` or `=` inside an equation doesn't split it.
+  - **Spreadsheet** (Excel), one question per row. Columns: `type, question, marks, options, answer, tolerance, image`. Options are separated by `|` (choices; items in the right order for ordering; `term=match` pairs for matching; extra wrong words for drag-words). A `|` or `=` inside an equation doesn't split it.
   - **Word document** (.docx) written like an exam paper: numbered questions (`1.`, `Q1`, or Word's own numbering), lettered options (`A.`, `(b)`), `Answer: B`, and optional `Marks:`, `Type:`, `Explanation:` lines; `[2 marks]` in the question also sets the marks. The type is worked out from what is written (options → multiple choice or multiple select, `term = match` options → matching, `True`/`False`, `___` gaps → fill in the blank, a number → numeric, no answer → essay). **Equations made with Word's Insert > Equation come in as equations**, and pictures in the document come in with their question or option. Old MathType objects and EMF/WMF drawings can't be read; the import says how many were left out.
   - **Text file** (.txt) and **Paste**, in the same exam-paper layout. Maths is written in LaTeX between dollar signs; **Build an equation** makes it in the equation editor and copies it to paste in.
   - The keywords can also be written in French, Portuguese or Spanish (`Réponse`, `Resposta`, `Respuesta`, …).
@@ -3419,7 +3419,7 @@ Register a group (upload a list)
         ↓
 Choose the vacation batch → download its template
         ↓
-Upload the filled list (.xlsx or .csv, up to 500 students)
+Upload the filled list (.xlsx, up to 500 students)
         ↓
 Review: one line per student with class, bundle or subjects and amount; rows with problems listed with the reason
         ↓
@@ -3527,13 +3527,14 @@ Each level takes a WhatsApp link, a Katon Chat link (a group or a channel), or b
 
 **A student's own code** is made when their place is confirmed, and is theirs for every later batch in that country. It is on the last registration step and on My Vacation Classes, with **Copy my link** and **Share on WhatsApp** (the link opens the registration with the code filled in) and how many friends have joined with it. Friends count once their place is confirmed.
 
-**Codes the coordinator makes** are for an agent, a school, a teacher or an advert: a name, and a code of 4 to 16 letters and numbers, or one made for them. Up to 500 can be uploaded at once from an Excel or CSV file (`name`, and `code`, which can be empty): the rows are checked first, and those with a problem are shown with the reason and left out.
+**Codes the coordinator makes** are for an agent, a school, a teacher or an advert: a name, and a code of 4 to 16 letters and numbers, or one made for them. Up to 500 can be uploaded at once from an Excel file (`name`, and `code`, which can be empty): the rows are checked first, and those with a problem are shown with the reason and left out.
 
 **The Referrals page** (Vacation Classes menu; anyone who can view Vacation Classes, changes with the registrations permission) covers the batch on screen:
 
 - how students heard about us: how many registered and how many paid, the *Other* answers, and how many didn't say;
 - every code made by the coordinator, and students' codes that somebody used: whose it is, how many registered, how many paid, the amount paid, and the students themselves; with an export;
 - **Turn off** stops a code for new registrations. Those already made keep it.
+- **Delete** removes a code the coordinator made, while no registration in any batch has used it (a cancelled one counts as used). A used code, and a student's own, can only be turned off.
 
 Cancelled registrations aren't counted. A group's file (section 49.1.4.1) has two optional columns, `referral_code` and `heard_from`. An unknown code leaves that row out until it is corrected; an answer that isn't on the list is kept as *Other*. Students in a group whose file says nothing aren't counted among those who didn't say. Registrations & Payments shows who referred each student, filters by how they heard, and exports both.
 
@@ -3565,7 +3566,7 @@ Vacation Classes coordinators work in a **Vacation Classes portal**, separate fr
 The tools in detail:
 - Bundles & pricing (subject fees, bundles, active/inactive)
 - Registrations & payments (filter, export, mark cash payment, receipt)
-- **Incentives**, such as free internet data: the coordinator adds an incentive for the batch (name, amount and unit, for example 2 GB). Every paid student is listed as waiting. When the data or other gift is given, the coordinator marks it issued and may record a bundle reference. A granted refund cancels a waiting award. Students see their own incentives on **My Vacation Classes**.
+- **Incentives**, such as free internet data: the coordinator adds an incentive for the batch (name, amount and unit, for example 2 GB). Every paid student is listed as waiting. When the data or other gift is given, the coordinator marks it issued and may record a bundle reference. A granted refund cancels a waiting award. **Stop** keeps an incentive from students who pay later, and **Start again** gives it to everyone who has paid. **Delete** removes it, and the students waiting for it, until one has been marked issued; after that it can only be stopped. Students see their own incentives on **My Vacation Classes**.
 - Teacher matching, and **Teacher Pay** (Section 49.1.5)
 - Batches (Section 49.1.7)
 
@@ -4638,7 +4639,7 @@ The working version moves onto real data one part at a time. Signing in, the Sup
 - **A school's academic pages.** The School Administrator manages academic sessions, programmes, subjects (with who teaches them), classes and each class's students, and prints sign-in slips for a class. Copying a structure into another session runs in the background: the page waits for it, and says so if it is slow to start. Students use their slip to choose a password on real data too. Sign-in slips can text guardians the one-time code. Promotion & Graduation moves students into the new year, a final-year class can graduate early, and Reinstate undoes a graduation or a leaving. The outcome of a catalogue request shows on the page as well as in notifications. The Setup Guide shows which of those steps are done for the session on screen. Students → Enrolments registers a class for subjects. Attendance keeps the day's class register, the rates by class, and live-class attendance.
 - **A school's teachers, students and parents.** The School Administrator adds and edits teachers and students, places students in classes, moves one to another class, links parents, prints sign-in slips, issues school usernames and exports the student list. Someone invited by email can be sent the invitation, or a password link, again. When a new student has the same name, date of birth and guardian phone as one already registered, the administrator is asked whether it is a different person. The student list comes a page at a time, so a school of several thousand opens as fast as a small one.
 - **Importing students** checks the whole file first, then adds them in the background with their progress shown; leaving the page doesn't stop it. The preview lists up to 200 records, those needing attention first.
-- **Importing teachers.** The School Administrator uploads a CSV or Excel file of teachers under **Teachers → Import Teachers**. The file is checked first, then teachers are invited in the background. Blank staff IDs are generated. Subjects and classes are assigned afterwards.
+- **Importing teachers.** The School Administrator uploads an Excel file of teachers under **Teachers → Import Teachers**. The file is checked first, then teachers are invited in the background. Blank staff IDs are generated. Subjects and classes are assigned afterwards.
 - **A school's own profile and class levels.** A school added with missing details completes them before anything else (section 5.2), and keeps its contact details and class levels up to date afterwards.
 - **A student's and a teacher's pages.** Courses, lessons, assessments, grades, live classes, attendance, messages, forums and announcements run on the server. Branding is in School Settings. Transfers between schools run on the server: Transfer out, the slip and code, New code, Cancel transfer, and Admit transfer student. Katon AI Tutor runs on the server: one chat per registered subject, the questions before the first chat, About me, Start over, and hints only on work that is still open. Open recommendations run on the server: the dashboard card, Explore Beyond Class, interests and hidden subjects. The working version asks Open with the student's subjects and level only. A teacher opens My Classes (with the class register for a form class), Students, and Academic Sessions. A student opens My Classes and Academic Sessions. The Super Administrator's Live Classroom lists live sessions, recordings, attendance and reports across every school.
 - **Vacation Classes batches.** In the vacation workspace, the coordinator's Batches page lists each batch, sets up the next one (copying classes, subjects, subject prices and bundles from an earlier batch; students, enrolments, teacher assignments and results are never copied), and closes a batch so it becomes read-only. Closing cancels unpaid registrations. Nothing is deleted.
@@ -5163,3 +5164,5 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **Referral codes from files**: the coordinator uploads many codes at once, and a group's file can carry each student's referral code and how they heard about us | 49.1.4.1, 49.1.4.6 |
 | 24 Dec 2026 | **Only our own templates can be uploaded**: every Excel or CSV import takes only the template downloaded for it, and says what to do with any other file; templates downloaded before this date have to be downloaded again | 23.1 |
 | 24 Dec 2026 | **Coordinators post announcements and calendar events**: as a School Administrator does in a school; Group Links, Referrals and Message Center now show in the Vacation Classes menu on the live site | 41, 42, 49.1.6 |
+| 24 Dec 2026 | **Deleting referral codes and incentives**: a code the coordinator made can be deleted until it is used; an incentive can be deleted until a student has received it, and stopped or started again at any time | 49.1.4.6, 49.1.6 |
+| 24 Dec 2026 | **The template check is hidden**: templates no longer show a `katon360_template_` column; a hidden sheet does the same job and can't be deleted by mistake. Import templates are Excel only; files made from the first templates still work | 23.1 |

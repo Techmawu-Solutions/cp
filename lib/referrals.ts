@@ -33,7 +33,7 @@ export interface ReferralReport {
   currency: string;
   registered: number;
   referred: number;
-  codes: { id: ID; code: string; owner: string; kind: "student" | "other"; username: string | null; active: boolean; registered: number; paid: number; paid_minor: number; students: { id: ID; name: string; status: string; created_at: string }[] }[];
+  codes: { id: ID; code: string; owner: string; kind: "student" | "other"; username: string | null; active: boolean; /** Made by the coordinator, and no registration in any batch used it. */ deletable: boolean; registered: number; paid: number; paid_minor: number; students: { id: ID; name: string; status: string; created_at: string }[] }[];
   heard_from: { key: string; registered: number; paid: number }[];
   not_answered: number;
   other_answers: string[];
@@ -74,7 +74,7 @@ export const randomCode = () => Array.from(crypto.getRandomValues(new Uint32Arra
 export const referralLink = (origin: string, code: string, country?: string) => `${origin}/vacation/register?ref=${encodeURIComponent(code)}${country ? `&country=${encodeURIComponent(country)}` : ""}`;
 
 /** The Referrals page from the demo's data, counted as cpback VacationReferrals counts it. */
-export function referralReport(input: { currency: string; codes: VacationReferralCode[]; registrations: VacationRegistration[]; user: (id: ID) => { name: string; username?: string } | undefined }): ReferralReport {
+export function referralReport(input: { currency: string; codes: VacationReferralCode[]; registrations: VacationRegistration[]; /** Codes used in any batch, cancelled registrations included. */ usedCodes: ReadonlySet<ID>; user: (id: ID) => { name: string; username?: string } | undefined }): ReferralReport {
   const rows = input.registrations.filter((r) => r.status !== "cancelled").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const paid = (list: VacationRegistration[]) => list.filter((r) => r.status === "paid");
   const codes = input.codes
@@ -88,6 +88,7 @@ export function referralReport(input: { currency: string; codes: VacationReferra
       kind: c.userId ? ("student" as const) : ("other" as const),
       username: (c.userId && input.user(c.userId)?.username) || null,
       active: c.active,
+      deletable: !c.userId && !input.usedCodes.has(c.id),
       registered: used.length,
       paid: paid(used).length,
       paid_minor: Math.round(paid(used).reduce((a, r) => a + r.amount, 0) * 100),

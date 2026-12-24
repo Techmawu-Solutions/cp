@@ -20,12 +20,14 @@ function DemoReferrals() {
   const canEdit = !!useCurrentUser()?.can("vacation.registrations");
   const money = useVacationMoney();
   const codes = useStore((s) => s.vacationReferralCodes).filter((c) => c.schoolId === schoolId);
-  const registrations = useStore((s) => s.vacationRegistrations).filter((r) => r.sessionId === sessionId);
+  const all = useStore((s) => s.vacationRegistrations);
+  const registrations = all.filter((r) => r.sessionId === sessionId);
+  const usedCodes = new Set(all.flatMap((r) => r.referralCodeId ?? []));
   const users = useStore((s) => s.users);
   if (!schoolId || !sessionId) return <NoBatch />;
   return (
     <ReferralsPageView
-      report={referralReport({ currency: money.currency, codes, registrations, user: (id) => users.find((u) => u.id === id) })}
+      report={referralReport({ currency: money.currency, codes, registrations, usedCodes, user: (id) => users.find((u) => u.id === id) })}
       canEdit={canEdit}
       onAdd={async (name, typed) => {
         const st = useStore.getState();
@@ -45,6 +47,11 @@ function DemoReferrals() {
         return good.length;
       }}
       onSetActive={async (id, active) => useStore.getState().update("vacationReferralCodes", id, { active })}
+      onDelete={async (c) => {
+        const st = useStore.getState();
+        st.remove("vacationReferralCodes", c.id);
+        st.audit({ schoolId, action: "Referral code deleted", target: `${c.code}: ${c.owner}`, category: "user" });
+      }}
     />
   );
 }

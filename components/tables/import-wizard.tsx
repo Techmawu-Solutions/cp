@@ -114,7 +114,7 @@ export function ImportWizard<T extends Record<string, string>>({
 
   const handleFile = async (f: File) => {
     setError(null);
-    if (!/\.(csv|xlsx)$/i.test(f.name)) return setError("Upload a .csv or .xlsx file.");
+    if (!/\.(csv|xlsx)$/i.test(f.name)) return setError("Upload an Excel file (.xlsx).");
     if (f.size > 5 * 1024 * 1024) return setError("Files must be 5 MB or smaller.");
     setBusy(true);
     try {
@@ -200,7 +200,7 @@ export function ImportWizard<T extends Record<string, string>>({
               className={cn("flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors", dragging && "border-primary bg-accent/40")}
             >
               {busy ? <Loader2 className="size-8 animate-spin text-primary" /> : <UploadCloud className="size-10 text-muted-foreground" />}
-              <p className="mt-3 font-medium">Drag and drop a CSV or Excel file</p>
+              <p className="mt-3 font-medium">Drag and drop an Excel file</p>
               <p className="text-sm text-muted-foreground">or</p>
               <Button className="mt-2" variant="outline" onClick={() => input.current?.click()} disabled={busy}>
                 Choose file

@@ -21,7 +21,7 @@ function ImportTeachers() {
     <>
       <PageHeader
         title="Import Teachers"
-        description="Upload a CSV or Excel file of teachers. Each is invited by email; blank staff IDs are generated. Assign subjects and classes afterwards."
+        description="Upload an Excel file of teachers. Each is invited by email; blank staff IDs are generated. Assign subjects and classes afterwards."
         breadcrumbs={[{ label: "Teachers", href: "/school/teachers" }, { label: "Import" }]}
         actions={<TemplateButton onClick={() => teacherTemplate()} />}
       />

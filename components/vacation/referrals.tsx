@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Link2, Plus, Users } from "lucide-react";
+import { Link2, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PageLoading } from "@/components/api/load-state";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PageHeader } from "@/components/common/page-header";
 import { StatusBadge } from "@/components/common/status-badge";
 import { SessionBanner } from "@/components/academic/session-banner";
@@ -32,20 +33,21 @@ const STATUS: Record<string, [string, string]> = { paid: ["active", "Paid"], awa
 export function ServerReferrals() {
   const { schoolId, sessionId } = useScope();
   const canEdit = !!useCurrentUser()?.can("vacation.registrations");
-  const { query, add, setActive, upload } = useServerReferrals(schoolId, sessionId);
+  const { query, add, setActive, remove, upload } = useServerReferrals(schoolId, sessionId);
   if (schoolId && !sessionId) return <NoBatch />;
   if (!query.data) return <PageLoading state={loadState(true, query)} />;
-  return <ReferralsPageView report={query.data} canEdit={canEdit} onAdd={async (name, code) => (await add.mutateAsync({ name, code: code || null })).code} onSetActive={async (id, active) => void (await setActive.mutateAsync({ id, active }))} onCheck={async (rows) => (await upload.mutateAsync({ check_only: true, rows })).problems} onUpload={async (rows) => (await upload.mutateAsync({ check_only: false, rows })).added} />;
+  return <ReferralsPageView report={query.data} canEdit={canEdit} onAdd={async (name, code) => (await add.mutateAsync({ name, code: code || null })).code} onSetActive={async (id, active) => void (await setActive.mutateAsync({ id, active }))} onDelete={async (c) => void (await remove.mutateAsync(c.id))} onCheck={async (rows) => (await upload.mutateAsync({ check_only: true, rows })).problems} onUpload={async (rows) => (await upload.mutateAsync({ check_only: false, rows })).added} />;
 }
 
 /** The page itself, for the server and the in-browser demo alike. */
-export function ReferralsPageView({ report, canEdit, onAdd, onSetActive, onCheck, onUpload }: { report: ReferralReport; canEdit: boolean; /** Answers with the code made. */ onAdd: (name: string, code: string) => Promise<string>; onSetActive: (id: string, active: boolean) => Promise<void>; onCheck: (rows: CodeRow[]) => Promise<CodeProblem[]>; onUpload: (rows: CodeRow[]) => Promise<number> }) {
+export function ReferralsPageView({ report, canEdit, onAdd, onSetActive, onDelete, onCheck, onUpload }: { report: ReferralReport; canEdit: boolean; /** Answers with the code made. */ onAdd: (name: string, code: string) => Promise<string>; onSetActive: (id: string, active: boolean) => Promise<void>; onDelete: (code: Code) => Promise<void>; onCheck: (rows: CodeRow[]) => Promise<CodeProblem[]>; onUpload: (rows: CodeRow[]) => Promise<number> }) {
   const { school } = useTenant();
   const country = school ? countryById(countryIdOf(school))?.code : undefined;
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<Code | null>(null);
+  const [deleting, setDeleting] = useState<Code | null>(null);
   const money = (minor: number) => fmtMoney(minor / 100, report.currency);
   const heard = report.heard_from.filter((h) => h.registered > 0).sort((a, b) => b.registered - a.registered);
   const answered = heard.reduce((a, h) => a + h.registered, 0);
@@ -178,10 +180,34 @@ export function ReferralsPageView({ report, canEdit, onAdd, onSetActive, onCheck
                     {c.active ? "Turn off" : "Turn on"}
                   </Button>
                 )}
+                {canEdit && c.deletable && (
+                  <Button size="icon-sm" variant="ghost" aria-label="Delete code" title="Delete code" onClick={() => setDeleting(c)}>
+                    <Trash2 />
+                  </Button>
+                )}
               </div>
             ),
           },
         ]}
+      />
+      {canEdit && <p className="mt-2 text-xs text-muted-foreground">A code can be deleted until a student registers with it. After that, and for students&apos; own codes, turn it off instead.</p>}
+
+      <ConfirmDialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title="Delete this referral code?"
+        description={<span data-no-translate>{`${deleting?.code}: ${deleting?.owner}`}</span>}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={async () => {
+          if (!deleting) return;
+          try {
+            await onDelete(deleting);
+            toast.success("Referral code deleted");
+          } catch (err) {
+            toast.error(errorText(err, "The code couldn't be deleted. Try again."));
+          }
+        }}
       />
 
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>

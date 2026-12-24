@@ -21,7 +21,7 @@ import { cancelVacationBulk, createVacationBulk, getVacationBulkOrder, payVacati
 import { PAYMENT_LABEL, fmtMoney, isMobileMoney, momoNumberOk } from "@/lib/vacation";
 import { downloadBlob } from "@/lib/helpers";
 import { errorText } from "@/lib/errors";
-import { parseFile, templateHeader } from "@/lib/import-files";
+import { parseFile, templateFile } from "@/lib/import-files";
 import { loadState } from "@/lib/sources/load";
 import { cn } from "@/lib/utils";
 import type { Country, PaymentMethod } from "@/lib/types";
@@ -74,7 +74,7 @@ function BulkRegister({ school }: { school: boolean }) {
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
 
   const loadFile = async (file: File) => {
-    if (!/\.(csv|xlsx)$/i.test(file.name)) return toast.error("Upload a .csv or .xlsx file.");
+    if (!/\.(csv|xlsx)$/i.test(file.name)) return toast.error("Upload an Excel file (.xlsx).");
     setBusy(true);
     try {
       const parsed = await parseFile(file, templateOf(school));
@@ -98,7 +98,7 @@ function BulkRegister({ school }: { school: boolean }) {
     try {
       const order = await createVacationBulk(school, {
         country: page.country.code,
-        file_name: fileName || "group.csv",
+        file_name: fileName || "group.xlsx",
         payer_name: payer.name.trim(),
         payer_phone: payer.phone.trim(),
         payer_email: payer.email.trim() || null,
@@ -437,8 +437,6 @@ function Receipt({ order, page, country, startPay, onChange }: { order: Vacation
 }
 
 async function downloadTemplate(page: VacationCataloguePage, school: boolean) {
-  const { default: writeXlsxFile } = await import("write-excel-file/browser");
-  const columns = templateHeader(templateOf(school), school ? SCHOOL_COLUMNS : PUBLIC_COLUMNS);
   const codes = [
     ["Kind", "Name or code"],
     ...page.classes.map((c) => ["Class", c.name]),
@@ -446,10 +444,7 @@ async function downloadTemplate(page: VacationCataloguePage, school: boolean) {
     ...page.subjects.map((s) => ["Subject", s.code]),
     ...Object.values(HEARD_FROM).map((label) => ["Heard from", label]),
   ];
-  const blob = await writeXlsxFile([
-    { sheet: "Students", data: [columns.map((h) => ({ value: h, fontWeight: "bold" as const }))] },
-    { sheet: "Codes", data: codes.map((r, i) => r.map((c) => (i === 0 ? { value: c, fontWeight: "bold" as const } : { value: c }))) },
-  ]).toBlob();
+  const blob = await templateFile(templateOf(school), school ? SCHOOL_COLUMNS : PUBLIC_COLUMNS, [], [{ sheet: "Codes", rows: codes }]);
   downloadBlob(blob, school ? "vacation-school-group.xlsx" : "vacation-group.xlsx");
 }
 

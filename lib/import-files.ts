@@ -1,14 +1,18 @@
 import Papa from "papaparse";
+import { downloadBlob } from "@/lib/helpers";
 
 /**
  * Only files that came from here can be uploaded (spec section 23.1). Every
- * template carries one more heading at the end, naming what it is for, and an
- * upload without it is refused. A heading is used because it survives saving
- * in Excel, Google Sheets or LibreOffice, and changing between Excel and CSV.
+ * template is an Excel file with a hidden sheet naming what it is for, and an
+ * upload without it is refused. Nobody filling in the file sees the sheet, so
+ * it can't be deleted by mistake. A CSV file has nowhere to hide it, so there
+ * are no CSV templates.
+ *
+ * The first templates had the mark as a last heading instead. Those, Excel or
+ * CSV, are still read.
  *
  * It keeps out other people's lists and mix-ups between templates. It is not a
- * lock: someone who copies the heading into their own file gets past it, and
- * the rows are still checked as always.
+ * lock, and the rows are still checked as always.
  */
 export const IMPORT_FILES = {
   schools: "schools",
@@ -25,25 +29,47 @@ export const IMPORT_FILES = {
 export type ImportFile = keyof typeof IMPORT_FILES;
 
 const MARK = "katon360_template_";
+const NOT_OURS = "This file wasn't downloaded from Katon360 Classroom. Download the template on this page, copy your rows into it without changing the headings, and upload that file.";
 
-/** The heading that says the file came from here, and what it is for. */
+/** The hidden sheet's name. */
+const MARK_SHEET = "Katon360";
+
+/** What says the file came from here, and what it is for. */
 export const templateMark = (kind: ImportFile) => `${MARK}${kind}`;
 
-/** A template's headings, with ours at the end. */
-export const templateHeader = (kind: ImportFile, columns: readonly string[]): string[] => [...columns, templateMark(kind)];
+/** An Excel template: the sheet to fill in, any sheets to look things up in, and our hidden one. */
+export async function templateFile(kind: ImportFile, columns: readonly string[], rows: readonly (readonly (string | number)[])[] = [], lookups: { sheet: string; rows: string[][] }[] = []): Promise<Blob> {
+  const [{ default: writeXlsxFile }, { strFromU8, strToU8, unzipSync, zipSync }] = await Promise.all([import("write-excel-file/universal"), import("fflate")]);
+  const table = (all: readonly (readonly (string | number)[])[]) => all.map((r, i) => r.map((value) => (i === 0 ? { value, fontWeight: "bold" as const } : { value })));
+  const plain = await writeXlsxFile([
+    { sheet: "Template", data: table([columns, ...rows]) },
+    ...lookups.map((l) => ({ sheet: l.sheet, data: table(l.rows) })),
+    { sheet: MARK_SHEET, data: [[{ value: templateMark(kind) }]] },
+  ]).toBlob();
+  // The writer can't hide a sheet, so the workbook says it afterwards. "veryHidden" keeps it out of Excel's Unhide list too.
+  const parts = unzipSync(new Uint8Array(await plain.arrayBuffer()));
+  const book = strFromU8(parts["xl/workbook.xml"]!);
+  const hidden = book.replace(`name="${MARK_SHEET}"`, `name="${MARK_SHEET}" state="veryHidden"`);
+  if (hidden === book) throw new Error("The template's hidden sheet wasn't written.");
+  parts["xl/workbook.xml"] = strToU8(hidden);
+  return new Blob([zipSync(parts) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
 
-/** Why a file with these (snake_case) headings can't be uploaded here; null when it can. */
-export function wrongFile(headers: readonly string[], kind: ImportFile): string | null {
-  const marks = headers.filter((h) => h.startsWith(MARK)).map((h) => h.slice(MARK.length));
+/** Downloads a template; without rows it is headings only. */
+export const downloadTemplate = async (filename: string, ...template: Parameters<typeof templateFile>) => downloadBlob(await templateFile(...template), `${filename}.xlsx`);
+
+/** Why a file with these marks (among its snake_case headings and hidden sheet) can't be uploaded here; null when it can. */
+function wrongFile(found: readonly string[], kind: ImportFile): string | null {
+  const marks = found.filter((h) => h.startsWith(MARK)).map((h) => h.slice(MARK.length));
   if (marks.includes(kind)) return null;
   const other = marks.find((m): m is ImportFile => m in IMPORT_FILES);
   // Whole sentences, so each language has its own.
   if (other) return `This template is for something else: ${IMPORT_FILES[other]}. Download the template on this page and use that one.`;
-  return "This file wasn't downloaded from Katon360 Classroom. Download the template on this page, copy your rows into it without changing the headings, and upload that file.";
+  return NOT_OURS;
 }
 
-/** The row without our heading, which is not data. */
-export const withoutMark = (row: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(row).filter(([k]) => !k.startsWith(MARK)));
+/** The row without the first templates' marked heading, which is not data. */
+const withoutMark = (row: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(row).filter(([k]) => !k.startsWith(MARK)));
 
 const normalizeHeader = (h: string) =>
   h
@@ -53,21 +79,20 @@ const normalizeHeader = (h: string) =>
     .replace(/^_|_$/g, "");
 
 /** Refuses a file that isn't our own template for this import (spec section 23.1). */
-function ours(headers: string[], kind: ImportFile) {
-  const problem = wrongFile(headers, kind);
+function ours(found: string[], kind: ImportFile) {
+  const problem = wrongFile(found, kind);
   if (problem) throw new Error(problem);
 }
 
-/** Reads the first sheet of an .xlsx, or a .csv, into rows keyed by snake_case headers. Only our template for `kind` is read. */
+/** Reads the first sheet of an .xlsx, or one of the first .csv templates, into rows keyed by snake_case headers. Only our template for `kind` is read. */
 export async function parseFile(file: File, kind: ImportFile): Promise<Record<string, string>[]> {
   if (/\.xlsx$/i.test(file.name)) {
     const { default: readXlsxFile } = await import("read-excel-file/browser");
     const sheets = await readXlsxFile(file);
-    const data = sheets[0]?.data ?? [];
-    const [header, ...body] = data;
-    if (!header) return [];
+    const mark = sheets.find((s) => s.sheet === MARK_SHEET)?.data[0]?.[0];
+    const [header = [], ...body] = sheets.find((s) => s.sheet !== MARK_SHEET)?.data ?? [];
     const keys = header.map((h) => normalizeHeader(String(h ?? "")));
-    ours(keys, kind);
+    ours([...keys, String(mark ?? "")], kind);
     return body
       .filter((r) => r.some((c) => c != null && String(c).trim() !== ""))
       .map((r) => Object.fromEntries(keys.map((k, i) => [k, r[i] == null ? "" : r[i] instanceof Date ? (r[i] as Date).toISOString().slice(0, 10) : String(r[i]).trim()])))
@@ -76,8 +101,9 @@ export async function parseFile(file: File, kind: ImportFile): Promise<Record<st
   }
   const text = await file.text();
   const parsed = Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: true, transformHeader: normalizeHeader });
-  if (!parsed.meta.fields?.length) return [];
-  ours(parsed.meta.fields, kind);
+  const headers = parsed.meta.fields ?? [];
+  if (!headers.some((h) => h.startsWith(MARK))) throw new Error("CSV files can't be uploaded. Download the Excel template on this page, copy your rows into it and upload that file.");
+  ours(headers, kind);
   return parsed.data
     .map((r) => withoutMark(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v ?? "").trim()]))))
     .filter((r) => Object.values(r).some(Boolean));

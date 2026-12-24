@@ -8,9 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { exportCsv, exportExcel } from "@/components/tables/export-button";
 import { errorText } from "@/lib/errors";
-import { parseFile, templateHeader } from "@/lib/import-files";
+import { downloadTemplate, parseFile } from "@/lib/import-files";
 import { QUESTION_IMPORT_COLUMNS, QUESTION_TEMPLATE_ROWS, rowsToQuestions, type ImportedQuestion } from "@/lib/question-import";
 import { PAPER_TEMPLATE, parseQuestionPaper } from "@/lib/question-paper";
 import { questionLabel } from "@/lib/questions";
@@ -27,7 +26,7 @@ import { cn } from "@/lib/utils";
  * or saved as text, or questions pasted in.
  */
 const METHODS = {
-  sheet: { label: "Spreadsheet", hint: "CSV or Excel, one question per row", icon: FileSpreadsheet, accept: ".csv,.xlsx", ext: /\.(csv|xlsx)$/i, wrongFile: "Choose a .csv or .xlsx file" },
+  sheet: { label: "Spreadsheet", hint: "Excel, one question per row", icon: FileSpreadsheet, accept: ".csv,.xlsx", ext: /\.(csv|xlsx)$/i, wrongFile: "Upload an Excel file (.xlsx)." },
   word: { label: "Word document", hint: "A question paper typed in Word, equations and pictures included", icon: FileType2, accept: ".docx", ext: /\.docx$/i, wrongFile: "Choose a Word document (.docx). Save older .doc files as .docx first." },
   text: { label: "Text file", hint: "A question paper saved as plain text (.txt)", icon: FileText, accept: ".txt", ext: /\.txt$/i, wrongFile: "Choose a .txt file" },
   paste: { label: "Paste questions", hint: "Copy questions from anywhere and paste them in", icon: ClipboardPaste, accept: "", ext: /$^/, wrongFile: "" },
@@ -112,8 +111,7 @@ export function QuestionImportDialog({ open, onOpenChange, onImport }: { open: b
   const templates: { label: string; run: () => void }[] =
     method === "sheet"
       ? [
-          { label: "Excel (.xlsx)", run: () => void exportExcel("question-import-template", templateHeader("questions", QUESTION_IMPORT_COLUMNS), QUESTION_TEMPLATE_ROWS) },
-          { label: "CSV", run: () => exportCsv("question-import-template", templateHeader("questions", QUESTION_IMPORT_COLUMNS), QUESTION_TEMPLATE_ROWS) },
+          { label: "Excel (.xlsx)", run: () => void downloadTemplate("question-import-template", "questions", QUESTION_IMPORT_COLUMNS, QUESTION_TEMPLATE_ROWS) },
         ]
       : [
           {
@@ -176,7 +174,7 @@ export function QuestionImportDialog({ open, onOpenChange, onImport }: { open: b
                   >
                     {busy ? <Loader2 className="size-8 animate-spin text-primary" /> : <UploadCloud className="size-8 text-primary" />}
                     <span className="font-medium">Drop a file here or browse</span>
-                    <span className="text-xs text-muted-foreground">{method === "sheet" ? <>.csv or .xlsx — columns: {QUESTION_IMPORT_COLUMNS.join(", ")}</> : method === "word" ? ".docx" : ".txt"}</span>
+                    <span className="text-xs text-muted-foreground">{method === "sheet" ? <>.xlsx — columns: {QUESTION_IMPORT_COLUMNS.join(", ")}</> : method === "word" ? ".docx" : ".txt"}</span>
                     {method === "sheet" && <span className="text-xs text-muted-foreground">Only the template downloaded from this page can be uploaded. Keep its headings as they are.</span>}
                     <input key={method} ref={input} type="file" accept={M.accept} className="hidden" onChange={(e) => (e.target.files?.[0] && load(e.target.files[0]), (e.target.value = ""))} />
                   </label>

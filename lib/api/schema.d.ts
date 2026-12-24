@@ -6266,7 +6266,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** DELETE vacation/incentives/{incentive}: while nobody has received it */
+        delete: operations["vacationIncentive.destroy"];
         options?: never;
         head?: never;
         /** PATCH vacation/incentives/{incentive} */
@@ -6921,7 +6922,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** DELETE vacation/referral-codes/{code}: a code the coordinator made that nobody registered with */
+        delete: operations["vacationReferral.destroy"];
         options?: never;
         head?: never;
         /** PATCH vacation/referral-codes/{code}: turn a code on or off. Registrations that used it keep it */
@@ -25196,6 +25198,26 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "vacationIncentive.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incentive: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     "vacationIncentive.update": {
         parameters: {
             query?: never;
@@ -26987,6 +27009,7 @@ export interface operations {
                                 kind: "student" | "other";
                                 username: string | null;
                                 active: boolean;
+                                deletable: boolean;
                                 registered: number;
                                 paid: number;
                                 paid_minor: number;
@@ -27089,6 +27112,26 @@ export interface operations {
                         message: string;
                     };
                 };
+            };
+        };
+    };
+    "vacationReferral.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -49,6 +49,17 @@ export function useServerIncentives(schoolId: ID | null, sessionId: ID | null) {
       await unwrap(api.POST("/v1/vacation/incentives", { headers: scope(schoolId!), body }));
       await refresh();
     },
+    /** Stopped, students who pay from now on don't get it; started again, everyone who has paid does. */
+    setActive: async (id: string, active: boolean) => {
+      const name = query.data?.find((i) => i.id === id)?.name ?? "";
+      await unwrap(api.PATCH("/v1/vacation/incentives/{incentive}", { headers: scope(schoolId!), params: { path: { incentive: id } }, body: { name, active } }));
+      await refresh();
+    },
+    /** Only while nobody has received it. */
+    remove: async (id: string) => {
+      await unwrap(api.DELETE("/v1/vacation/incentives/{incentive}", { headers: scope(schoolId!), params: { path: { incentive: id } } }));
+      await refresh();
+    },
     issue: async (awardId: string, body: { reference?: string | null; note?: string | null }) => {
       await unwrap(api.POST("/v1/vacation/incentive-awards/{award}/issue", { headers: scope(schoolId!), params: { path: { award: awardId } }, body }));
       await refresh();
