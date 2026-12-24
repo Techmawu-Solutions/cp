@@ -16,7 +16,7 @@ export type BulkPreview = {
   currency: string;
   student_count: number;
   amount_minor: number;
-  ready: { line: number; username: string | null; name: string; class_name: string; bundle_name: string | null; subject_codes: string[]; amount_minor: number; source: string }[];
+  ready: { line: number; username: string | null; name: string; class_name: string; bundle_name: string | null; subject_codes: string[]; amount_minor: number; source: string; referral_code?: string | null; heard_from?: string | null; heard_from_other?: string | null }[];
   problems: { line: number; reason: string }[];
 };
 export type BulkSlip = { name: string; username: string; code: string; class: string };

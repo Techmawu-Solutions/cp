@@ -42,6 +42,30 @@ export interface ReferralReport {
 /** As it is kept: capitals and numbers only, however it was typed. */
 export const cleanCode = (typed: string) => typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
+/** A row of an uploaded list of codes, and what is wrong with one (cpback ImportReferralCodes). */
+export type CodeRow = { name: string; code: string };
+export type CodeProblem = { row: number; field: string; message: string };
+export const CODES_IN_A_FILE = 500;
+
+/** What is wrong with an uploaded list, by row, worked out as the server does. */
+export function codeProblems(rows: CodeRow[], taken: string[]): CodeProblem[] {
+  const used = new Set(taken);
+  const inFile = new Set<string>();
+  return rows.flatMap((r, row) => {
+    const code = cleanCode(r.code);
+    const [field, message] =
+      !r.name.trim() ? ["name", "Say who the code is for."]
+      : r.name.trim().length > 120 ? ["name", "Use at most 120 letters for the name."]
+      : r.code.trim() && (code.length < 4 || code.length > 16) ? ["code", "Use 4 to 16 letters and numbers for the code."]
+      : code && inFile.has(code) ? ["code", "This code is in the file twice."]
+      : code && used.has(code) ? ["code", "This code is already in use. Choose another."]
+      : [];
+    if (field && message) return [{ row, field, message }];
+    if (code) inFile.add(code);
+    return [];
+  });
+}
+
 /** Without 0, O, 1, I and L, which look alike when read out or written down. */
 const LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const randomCode = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => LETTERS[n % LETTERS.length]).join("");

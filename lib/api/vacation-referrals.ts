@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api/client";
 import { API_MODE, usesApi } from "@/lib/api/mode";
 import { retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
-import { cleanCode } from "@/lib/referrals";
+import { cleanCode, type CodeRow } from "@/lib/referrals";
 import type { ID } from "@/lib/types";
 
 /** Referral codes on the server (spec section 49.1.4.6). */
@@ -28,7 +28,12 @@ export function useServerReferrals(schoolId: ID | null, sessionId: ID | null) {
     mutationFn: async ({ id, active }: { id: ID; active: boolean }) => (await unwrap(api.PATCH("/v1/vacation/referral-codes/{code}", { headers: scope(schoolId!, sessionId), params: { path: { code: id } }, body: { active } }))).data,
     onSuccess,
   });
-  return { query, add, setActive };
+  /** Many codes from a file. With check_only it only says what is wrong. */
+  const upload = useMutation({
+    mutationFn: async (body: { check_only: boolean; rows: CodeRow[] }) => (await unwrap(api.POST("/v1/vacation/referral-codes/import", { headers: scope(schoolId!, sessionId), body }))).data,
+    onSuccess: (_, body) => (body.check_only ? undefined : onSuccess()),
+  });
+  return { query, add, setActive, upload };
 }
 
 /** Whether a typed code can be used, once typing stops. Null while it isn't known: registering checks it again. */

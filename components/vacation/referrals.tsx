@@ -15,10 +15,11 @@ import { Field } from "@/components/forms/field";
 import { DataTable } from "@/components/tables/data-table";
 import { ExportButton } from "@/components/tables/export-button";
 import { NoBatch } from "@/components/vacation/no-batch";
+import { ReferralUpload } from "@/components/vacation/referral-upload";
 import { useServerReferrals } from "@/lib/api/vacation-referrals";
 import { errorText } from "@/lib/errors";
 import { fmtDateTime } from "@/lib/helpers";
-import { cleanCode, heardFromLabel, referralLink, type ReferralReport } from "@/lib/referrals";
+import { cleanCode, heardFromLabel, referralLink, type CodeProblem, type CodeRow, type ReferralReport } from "@/lib/referrals";
 import { useCurrentUser, useScope, useTenant } from "@/lib/session";
 import { loadState } from "@/lib/sources/load";
 import { fmtMoney } from "@/lib/vacation";
@@ -31,14 +32,14 @@ const STATUS: Record<string, [string, string]> = { paid: ["active", "Paid"], awa
 export function ServerReferrals() {
   const { schoolId, sessionId } = useScope();
   const canEdit = !!useCurrentUser()?.can("vacation.registrations");
-  const { query, add, setActive } = useServerReferrals(schoolId, sessionId);
+  const { query, add, setActive, upload } = useServerReferrals(schoolId, sessionId);
   if (schoolId && !sessionId) return <NoBatch />;
   if (!query.data) return <PageLoading state={loadState(true, query)} />;
-  return <ReferralsPageView report={query.data} canEdit={canEdit} onAdd={async (name, code) => (await add.mutateAsync({ name, code: code || null })).code} onSetActive={async (id, active) => void (await setActive.mutateAsync({ id, active }))} />;
+  return <ReferralsPageView report={query.data} canEdit={canEdit} onAdd={async (name, code) => (await add.mutateAsync({ name, code: code || null })).code} onSetActive={async (id, active) => void (await setActive.mutateAsync({ id, active }))} onCheck={async (rows) => (await upload.mutateAsync({ check_only: true, rows })).problems} onUpload={async (rows) => (await upload.mutateAsync({ check_only: false, rows })).added} />;
 }
 
 /** The page itself, for the server and the in-browser demo alike. */
-export function ReferralsPageView({ report, canEdit, onAdd, onSetActive }: { report: ReferralReport; canEdit: boolean; /** Answers with the code made. */ onAdd: (name: string, code: string) => Promise<string>; onSetActive: (id: string, active: boolean) => Promise<void> }) {
+export function ReferralsPageView({ report, canEdit, onAdd, onSetActive, onCheck, onUpload }: { report: ReferralReport; canEdit: boolean; /** Answers with the code made. */ onAdd: (name: string, code: string) => Promise<string>; onSetActive: (id: string, active: boolean) => Promise<void>; onCheck: (rows: CodeRow[]) => Promise<CodeProblem[]>; onUpload: (rows: CodeRow[]) => Promise<number> }) {
   const { school } = useTenant();
   const country = school ? countryById(countryIdOf(school))?.code : undefined;
   const [name, setName] = useState("");
@@ -58,7 +59,7 @@ export function ReferralsPageView({ report, canEdit, onAdd, onSetActive }: { rep
       <Card className="mb-4">
         <CardHeader>
           <CardTitle>How students heard about us</CardTitle>
-          <CardDescription>From the registration form. Students registered in a group aren&apos;t asked.</CardDescription>
+          <CardDescription>From the registration form. For a group, only what its file says.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           {heard.length === 0 && <p className="text-muted-foreground">No answers yet. They appear here as students register.</p>}
@@ -116,6 +117,7 @@ export function ReferralsPageView({ report, canEdit, onAdd, onSetActive }: { rep
                 <Plus /> Add code
               </Button>
             </form>
+            <ReferralUpload onCheck={onCheck} onAdd={onUpload} />
           </CardContent>
         </Card>
       )}

@@ -30,9 +30,10 @@ import { ReceiptActions } from "@/components/vacation/receipt";
 import { usePrintOnly } from "@/components/print/print-only";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { groupReceipt } from "@/lib/vacation-receipt";
+import { HEARD_FROM, heardFromLabel } from "@/lib/referrals";
 
-const PUBLIC_COLUMNS = ["username", "first_name", "middle_name", "last_name", "gender", "date_of_birth", "email", "phone", "home_school_type", "home_school", "guardian_name", "guardian_phone", "class", "bundle", "subjects"];
-const SCHOOL_COLUMNS = ["username", "class", "bundle", "subjects"];
+const PUBLIC_COLUMNS = ["username", "first_name", "middle_name", "last_name", "gender", "date_of_birth", "email", "phone", "home_school_type", "home_school", "guardian_name", "guardian_phone", "class", "bundle", "subjects", "referral_code", "heard_from"];
+const SCHOOL_COLUMNS = ["username", "class", "bundle", "subjects", "referral_code", "heard_from"];
 
 /** Public "Register a group", or a school administrator registering that school's students (spec section 49.1.4.1). */
 export function ServerBulkRegister({ school = false }: { school?: boolean }) {
@@ -120,7 +121,7 @@ function BulkRegister({ school }: { school: boolean }) {
         <CardHeader>
           <CardTitle>1. Download the template and upload the list</CardTitle>
           <CardDescription>
-            {school ? "Each row is one of this school's students, by username, with the vacation class and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."}
+            {school ? "Each row is one of this school's students, by username, with the vacation class and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."} The referral code and how they heard about us can be left empty.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
@@ -162,6 +163,8 @@ function BulkRegister({ school }: { school: boolean }) {
                         <td className="px-3 py-2">
                           <p className="font-medium" data-no-translate>{r.name}</p>
                           <p className="text-xs text-muted-foreground">{r.username ? <span data-no-translate>{r.username}</span> : "New student"}</p>
+                          {r.referral_code && <p className="text-xs text-muted-foreground">Referral code <span data-no-translate>{r.referral_code}</span></p>}
+                          {r.heard_from && <p className="text-xs text-muted-foreground">Heard from <span>{r.heard_from_other || heardFromLabel(r.heard_from)}</span></p>}
                         </td>
                         <td className="px-3 py-2">{r.class_name}</td>
                         <td className="px-3 py-2">{r.bundle_name ?? r.subject_codes.join(", ")}</td>
@@ -437,6 +440,7 @@ async function downloadTemplate(page: VacationCataloguePage, school: boolean) {
     ...page.classes.map((c) => ["Class", c.name]),
     ...page.bundles.filter((b) => b.active).map((b) => ["Bundle", b.name]),
     ...page.subjects.map((s) => ["Subject", s.code]),
+    ...Object.values(HEARD_FROM).map((label) => ["Heard from", label]),
   ];
   const blob = await writeXlsxFile([
     { sheet: "Students", data: [columns.map((h) => ({ value: h, fontWeight: "bold" as const }))] },

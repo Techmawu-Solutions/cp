@@ -6099,5 +6099,21 @@
   "Friend or family": "Ami ou famille",
   "My school or teacher": "Mon école ou mon enseignant",
   "Radio or TV": "Radio ou télévision",
-  "Poster or flyer": "Affiche ou prospectus"
+  "Poster or flyer": "Affiche ou prospectus",
+  "Many codes at once?": "Plusieurs codes à la fois ?",
+  "Upload referral codes": "Importer des codes de parrainage",
+  "One code on each row: who it is for, and the code. Leave the code empty to have one made.": "Un code par ligne : pour qui, et le code. Laissez le code vide pour en créer un.",
+  "A file can have at most {0} codes.": "Un fichier peut contenir au plus {0} codes.",
+  "A file can have at most 500 codes.": "Un fichier peut contenir au plus 500 codes.",
+  "codes": "codes",
+  "1 referral code added": "1 code de parrainage ajouté",
+  "{0} referral codes added": "{0} codes de parrainage ajoutés",
+  "The codes couldn't be added. Try again.": "Les codes n’ont pas pu être ajoutés. Réessayez.",
+  "Say who the code is for.": "Indiquez pour qui est le code.",
+  "Use at most 120 letters for the name.": "Utilisez au plus 120 lettres pour le nom.",
+  "Use 4 to 16 letters and numbers for the code.": "Utilisez 4 à 16 lettres et chiffres pour le code.",
+  "This code is in the file twice.": "Ce code figure deux fois dans le fichier.",
+  "From the registration form. For a group, only what its file says.": "D’après le formulaire d’inscription. Pour un groupe, seulement ce que dit son fichier.",
+  "Heard from": "Connu par",
+  "The referral code and how they heard about us can be left empty.": "Le code de parrainage et la façon dont ils nous ont connus peuvent rester vides."
 }

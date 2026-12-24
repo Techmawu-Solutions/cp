@@ -6099,5 +6099,21 @@
   "Friend or family": "Amigo o familiar",
   "My school or teacher": "Mi colegio o profesor",
   "Radio or TV": "Radio o televisión",
-  "Poster or flyer": "Cartel o folleto"
+  "Poster or flyer": "Cartel o folleto",
+  "Many codes at once?": "¿Muchos códigos a la vez?",
+  "Upload referral codes": "Subir códigos de recomendación",
+  "One code on each row: who it is for, and the code. Leave the code empty to have one made.": "Un código por fila: para quién es y el código. Déjalo vacío para crear uno.",
+  "A file can have at most {0} codes.": "Un archivo puede tener como máximo {0} códigos.",
+  "A file can have at most 500 codes.": "Un archivo puede tener como máximo 500 códigos.",
+  "codes": "códigos",
+  "1 referral code added": "1 código de recomendación añadido",
+  "{0} referral codes added": "{0} códigos de recomendación añadidos",
+  "The codes couldn't be added. Try again.": "No se pudieron añadir los códigos. Inténtalo de nuevo.",
+  "Say who the code is for.": "Indica para quién es el código.",
+  "Use at most 120 letters for the name.": "Usa como máximo 120 letras para el nombre.",
+  "Use 4 to 16 letters and numbers for the code.": "Usa de 4 a 16 letras y números para el código.",
+  "This code is in the file twice.": "Este código está dos veces en el archivo.",
+  "From the registration form. For a group, only what its file says.": "Del formulario de inscripción. Para un grupo, solo lo que dice su archivo.",
+  "Heard from": "Nos conoció por",
+  "The referral code and how they heard about us can be left empty.": "El código de recomendación y cómo nos conocieron pueden quedar vacíos."
 }

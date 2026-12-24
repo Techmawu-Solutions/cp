@@ -5,7 +5,7 @@ import { ReferralsPageView, ServerReferrals } from "@/components/vacation/referr
 import { VacationGuard } from "@/components/vacation/vacation-guard";
 import { usesApi } from "@/lib/api/mode";
 import { uid } from "@/lib/helpers";
-import { cleanCode, randomCode, referralReport } from "@/lib/referrals";
+import { cleanCode, codeProblems, randomCode, referralReport } from "@/lib/referrals";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { useVacationMoney } from "@/lib/vacation";
@@ -34,6 +34,15 @@ function DemoReferrals() {
         st.insert("vacationReferralCodes", { id: uid("vref"), schoolId, code, name, active: true, createdAt: new Date().toISOString() });
         st.audit({ schoolId, action: "Referral code added", target: `${code}: ${name}`, category: "user" });
         return code;
+      }}
+      onCheck={async (rows) => codeProblems(rows, codes.map((c) => c.code))}
+      onUpload={async (rows) => {
+        const st = useStore.getState();
+        const bad = new Set(codeProblems(rows, codes.map((c) => c.code)).map((p) => p.row));
+        const good = rows.filter((_, i) => !bad.has(i));
+        for (const r of good) st.insert("vacationReferralCodes", { id: uid("vref"), schoolId, code: cleanCode(r.code) || randomCode(), name: r.name.trim(), active: true, createdAt: new Date().toISOString() });
+        st.audit({ schoolId, action: "Referral codes uploaded", target: String(good.length), category: "user" });
+        return good.length;
       }}
       onSetActive={async (id, active) => useStore.getState().update("vacationReferralCodes", id, { active })}
     />

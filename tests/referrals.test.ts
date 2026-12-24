@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanCode, randomCode, referralLink, referralReport } from "@/lib/referrals";
+import { cleanCode, codeProblems, randomCode, referralLink, referralReport } from "@/lib/referrals";
 import type { VacationReferralCode, VacationRegistration } from "@/lib/types";
 
 const reg = (id: string, over: Partial<VacationRegistration>): VacationRegistration => ({ id, sessionId: "s", userId: `u_${id}`, studentId: "x", classId: "c", subjectIds: [], amount: 150, status: "paid", source: "new", createdAt: `2026-12-0${id}T00:00:00Z`, ...over });
@@ -10,6 +10,11 @@ test("a code is the same however it is typed", () => {
   assert.equal(cleanCode(" kasoa-26 "), "KASOA26");
   assert.match(randomCode(), /^[2-9A-HJKMNP-Z]{6}$/);
   assert.equal(referralLink("https://x.example", "K7M2QP", "GH"), "https://x.example/vacation/register?ref=K7M2QP&country=GH");
+});
+
+test("an uploaded list says what is wrong, row by row", () => {
+  const rows = [{ name: "Tema", code: "tema-26" }, { name: "Radio", code: "" }, { name: "", code: "NONAME" }, { name: "Again", code: "TEMA26" }, { name: "Kasoa", code: "KASOA26" }, { name: "Short", code: "A1" }];
+  assert.deepEqual(codeProblems(rows, ["KASOA26"]).map((p) => [p.row, p.field]), [[2, "name"], [3, "code"], [4, "code"], [5, "code"]]);
 });
 
 test("the report counts by code and by how students heard, without cancelled ones", () => {
