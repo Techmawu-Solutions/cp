@@ -3577,10 +3577,10 @@ The tools in detail:
 | View Vacation Classes | Overview, batches, prices, registrations, incentives and guardian alerts (read) |
 | Set up and close batches | New batches, their dates, and closing a batch |
 | Set prices and bundles | Subject fees and bundles |
-| Manage registrations, cash payments and join codes | Recording cash, cancelling registrations and groups, issuing join codes |
+| Manage registrations, cash payments and join codes | Recording cash, cancelling registrations and groups, issuing join codes, and making, turning off and deleting referral codes |
 | Grant and refuse refunds | Deciding a student's refund request |
 | Link and match teachers | Linking teachers from the country's schools and matching them to classes |
-| Manage incentives | Adding incentives and marking them issued |
+| Manage incentives | Adding incentives, marking them issued, stopping and deleting them |
 | Set guardian alerts | The guardian SMS alert settings |
 | Set teacher pay and record payments | Hourly rates, Teacher Pay and recording payments to teachers (Section 49.1.5) |
 

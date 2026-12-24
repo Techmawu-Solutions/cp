@@ -185,7 +185,7 @@ The import wizard (`components/tables/import-wizard.tsx`) is used for every impo
 
 ```mermaid
 flowchart LR
-    A[Download template] --> B[Upload CSV or Excel ≤ 5 MB]
+    A[Download template] --> B[Upload Excel ≤ 5 MB]
     B --> C[Headers matched, including common variants]
     C --> D[Row-by-row checks]
     D --> E[Preview: ready, needs attention, warnings]

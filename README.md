@@ -133,9 +133,9 @@ The public Vacation Classes landing page is at `/vacation`. Coordinators sign in
 
 **Students without an email** (spec section 10.1): add or import a student with no email, then choose **Create sign-in slips** on the Students page. Print the slips, or text the guardians (simulated). Open `/activate` in another tab, or scan the QR code, enter the username and one-time code, and choose a password.
 
-**Import Data** (spec section 23.1): as the Super Administrator, pick a country, then either a school (students, teachers) or that country's catalogue (programmes, subjects), and upload a CSV or Excel file. Each tab has a **Download template** button.
+**Import Data** (spec section 23.1): as the Super Administrator, pick a country, then either a school (students, teachers) or that country's catalogue (programmes, subjects), and upload the filled-in template (Excel only; other files are refused). Each tab has a **Download template** button.
 
-**Importing teachers at a school** (spec section 23.2): as the School Administrator, open **Teachers → Import Teachers**, download the template, and upload a CSV or Excel file. Each teacher is invited by email; blank staff IDs are generated. Assign subjects and classes afterwards.
+**Importing teachers at a school** (spec section 23.2): as the School Administrator, open **Teachers → Import Teachers**, download the template, and upload it filled in (Excel only; only our own templates are accepted). Each teacher is invited by email; blank staff IDs are generated. Assign subjects and classes afterwards.
 
 **Closed sessions are read-only** (spec section 6.5). As the School Administrator, open **Academic → Academic Sessions** and **View** 2025/2026 Semester 2. Every screen then shows that session's records, with nothing editable: grades, attendance, assessments and forums included. A closed session can't be made active again.
 

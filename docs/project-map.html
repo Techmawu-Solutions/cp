@@ -329,7 +329,7 @@ flowchart LR
   <div class="canvas"><div class="stage"><pre class="mermaid">
 flowchart TD
   ADD["Super Admin adds a school"] --> NEW["New school wizard"]
-  ADD --> BULK["Bulk upload CSV or Excel, per category and type"]
+  ADD --> BULK["Bulk upload Excel template, per category and type"]
   NEW --> ACTIVE["School active + administrator invited"]
   BULK --> MISSING{"WAEC, GES EMIS, region or district missing?"}
   MISSING -->|"no"| ACTIVE
