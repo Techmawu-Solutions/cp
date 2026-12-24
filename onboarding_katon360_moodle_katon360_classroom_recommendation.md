@@ -27,7 +27,7 @@
 
 Katon360 Classroom also had gaps that would hurt at national scale (section 6.3). The two most serious have since been fixed in the prototype (14 December 2026):
 
-1. **Every student import required a JHS (BECE) index number**, so Primary and JHS 1–2 pupils, who make up most learners nationally, could not be bulk-imported. *Now only senior high schools need it.*
+1. **Every student import required a JHS (BECE) index number**, so Primary and JHS 1–2 pupils, who make up most learners nationally, could not be bulk-imported. *Fixed: it is now optional at every level, and so is the ID from a school's own system (24 December 2026).*
 2. **Students without an email address got a made-up address and an email "invitation" that reached no one.** *They now get a printed sign-in slip, and optionally a text to the guardian, with a one-time code.*
 
 **Recommendation:** adopt Katon360 Classroom's process as the national standard. Close the remaining gaps in section 9, and add three things neither Katon 360 nor Moodle offers: **delegated onboarding by district**, **onboarding batches with history, error reports and safe re-runs**, and **a national onboarding progress dashboard**. Keep developers only for exceptions and system integrations, never for routine onboarding.
@@ -199,7 +199,7 @@ flowchart LR
 
 | Import | Who | Key behaviour |
 |---|---|---|
-| **Students** (spec section 23.2, `components/admin/bulk-imports.tsx`) | School administrator; Super Administrator for any school (country → school → session) | Columns depend on the school's level: senior high schools need `jhs_index_number` and `admission_year`; Basic and JHS need gender, date of birth, class and guardian phone; colleges and universities need their own `student_number`. Elsewhere Student IDs are generated. JHS index numbers that lost their leading zeros in Excel are padded back. The 12-digit index number is unique **across the platform**, so a pupil already registered anywhere is caught ("Already registered: *Name (School)*"). Students are placed in this session's classes by class name and can be registered for all the class's subjects. |
+| **Students** (spec section 23.2, `components/admin/bulk-imports.tsx`) | School administrator; Super Administrator for any school (country → school → session) | Columns depend on the school's level: exam numbers (`jhs_index_number` in Ghana) and the school's own IDs (`school_id`) are optional; Basic and JHS need gender, date of birth, class and guardian phone; colleges and universities need their own `student_number`. Elsewhere Student IDs are generated. JHS index numbers that lost their leading zeros in Excel are padded back. The 12-digit index number is unique **across the platform**, so a pupil already registered anywhere is caught ("Already registered: *Name (School)*"). Students are placed in this session's classes by class name and can be registered for all the class's subjects. |
 | **Teachers** (spec section 23.1) | Super Administrator (and the school, through Teachers) | Columns: `title, first_name, last_name, gender, email, phone, staff_id, specialization`. Each teacher is invited by email. A blank staff ID is generated in the school's pattern. Duplicate emails across the platform and duplicate staff IDs in the school are skipped. Subjects and classes are assigned afterwards. |
 | **Programmes and subjects** | Super Administrator | Go into one country's catalogue only, never straight into a school. |
 
@@ -323,7 +323,7 @@ flowchart TD
         D3 --> S1[First sign-in: complete profile]
         S1 --> S2[Setup Guide: year, session, programmes, classes, subjects]
         S2 --> S3[Teacher import with optional subject and class columns]
-        S3 --> S4[Student import by level: BECE index optional for Basic and JHS]
+        S3 --> S4[Student import by level: BECE index and School ID optional]
         S4 --> S5[Check, preview, choose create/update/skip, confirm]
         S5 --> S6[Batch processed: rows created, updated, skipped, failed]
         S6 --> S7[Download error report, fix, upload again]
@@ -364,7 +364,7 @@ flowchart TD
 11. The template and checks **depend on the school's level**:
     - **Basic / Primary:** name, gender, date of birth, class and guardian phone required. No BECE index.
     - **JHS:** as Basic. Add the BECE index when it is issued, and match on it from then on.
-    - **SHS:** BECE index and admission year required.
+    - **SHS:** BECE index optional; with the admission year it makes the 12-digit index number. A row with neither an index nor the school's own ID needs gender, date of birth and guardian phone.
     - **TVET / College / University:** the institution's own student number.
 12. Duplicate checks in order of strength: index number (where present) → existing Student ID → *likely duplicates* (same name, date of birth and guardian phone). Likely duplicates are **flagged for a decision**, never merged automatically.
 13. The administrator chooses an **update mode** (taken from Moodle):
