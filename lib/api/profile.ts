@@ -9,6 +9,11 @@ export async function saveMyProfile(body: { first_name: string; middle_name?: st
   return (await unwrap(api.PATCH("/v1/me", { body }))).data;
 }
 
+/** A student gives the contacts listed in `missing_contacts`; the server leaves the rest as they are. */
+export async function saveMyContacts(body: { phone: string | null; use_guardian_phone: boolean; guardian_name: string | null; guardian_phone: string | null }): Promise<Me> {
+  return (await unwrap(api.PUT("/v1/me/contacts", { body }))).data;
+}
+
 export async function saveMyPhoto(image: string): Promise<Me> {
   return (await unwrap(api.PUT("/v1/me/photo", { body: { image } }))).data;
 }

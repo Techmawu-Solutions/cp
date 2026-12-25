@@ -2923,6 +2923,27 @@ export interface paths {
         patch: operations["me.update"];
         trace?: never;
     };
+    "/v1/me/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT me/contacts: a student gives the contacts listed in `missing_contacts`.
+         *     What isn't missing is left as it is. `use_guardian_phone` is for a student
+         *     with no phone of their own
+         */
+        put: operations["me.contacts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/photo": {
         parameters: {
             query?: never;
@@ -8207,6 +8228,13 @@ export interface components {
                 enabled: boolean;
                 required: boolean;
             };
+            /** @description Contacts a student is asked for at every sign-in until given (cp spec section 22.3.1); null when none are missing. */
+            missing_contacts: {
+                phone: boolean;
+                guardian_name: boolean;
+                guardian_phone: boolean;
+                country: string;
+            } | null;
             /** @description Platform Settings every page needs (cp spec section 4): the name, support address, upload limit and the maintenance banner. */
             platform: {
                 name: string;
@@ -16982,6 +17010,38 @@ export interface operations {
                     last_name: string;
                     phone?: string | null;
                     avatar_color?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "me.contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    phone?: string | null;
+                    guardian_name?: string | null;
+                    guardian_phone?: string | null;
+                    use_guardian_phone?: boolean;
                 };
             };
         };

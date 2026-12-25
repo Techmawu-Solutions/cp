@@ -6289,5 +6289,16 @@
   "With the Vacation Classes logo and signature, naming the subjects they took.": "Com o logótipo e a assinatura das aulas de férias, e as disciplinas que frequentou.",
   "All report cards published.": "Todos os boletins publicados.",
   "1 student has no published report card. Publish it under Report Cards first: it can't be published once the batch is closed.": "1 aluno não tem boletim publicado. Publique-o primeiro em Boletins: não será possível depois de encerrar o lote.",
-  "{0} students have no published report card. Publish them under Report Cards first: they can't be published once the batch is closed.": "{0} alunos não têm boletim publicado. Publique-os primeiro em Boletins: não será possível depois de encerrar o lote."
+  "{0} students have no published report card. Publish them under Report Cards first: they can't be published once the batch is closed.": "{0} alunos não têm boletim publicado. Publique-os primeiro em Boletins: não será possível depois de encerrar o lote.",
+  "Add your contact details": "Adicione os seus contactos",
+  "Your school doesn't have these yet. It uses them to reach you and your parent or guardian, and to help you if you forget your password.": "A sua escola ainda não os tem. Usa-os para o contactar a si e ao seu encarregado de educação, e para o ajudar se se esquecer da palavra-passe.",
+  "Parent or guardian's phone": "Telefone do encarregado de educação",
+  "Your phone number": "O seu número de telefone",
+  "I don't have my own phone. Use my parent's or guardian's number.": "Não tenho telefone próprio. Usar o número do meu encarregado de educação.",
+  "Your contacts are saved": "Os seus contactos foram guardados",
+  "Enter your phone number.": "Introduza o seu número de telefone.",
+  "Enter your parent's or guardian's full name.": "Introduza o nome completo do seu encarregado de educação.",
+  "Enter your parent's or guardian's phone number.": "Introduza o número de telefone do seu encarregado de educação.",
+  "Enter a valid phone number.": "Introduza um número de telefone válido.",
+  "This is your parent's or guardian's number. If you don't have your own phone, tick the box instead.": "Este é o número do seu encarregado de educação. Se não tem telefone próprio, assinale antes a caixa."
 }

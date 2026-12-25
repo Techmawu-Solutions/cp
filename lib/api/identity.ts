@@ -6,6 +6,7 @@ import type { components } from "@/lib/api/schema";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { API_MODE } from "@/lib/api/mode";
 import { forgetPushBeforeSignOut } from "@/lib/api/push";
+import { askContactsAgain } from "@/lib/contact-prompt";
 import type { Role, User } from "@/lib/types";
 import type { Portal } from "@/lib/session";
 
@@ -38,6 +39,7 @@ export type SignInResult = { status: "signed_in"; me: Me } | { status: "two_fact
 /** Step one: the sign-in name and password (cp spec section 10.1). */
 export async function signIn(identifier: string, password: string, remember = false): Promise<SignInResult> {
   const { data } = await unwrap(api.POST("/v1/auth/login", { body: { identifier, password, remember } }));
+  askContactsAgain();
   return data.status === "two_factor" ? { status: "two_factor", challenge: data.challenge } : { status: "signed_in", me: data.me };
 }
 

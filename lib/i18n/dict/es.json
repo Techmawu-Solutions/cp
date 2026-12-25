@@ -6289,5 +6289,16 @@
   "With the Vacation Classes logo and signature, naming the subjects they took.": "Con el logotipo y la firma de las clases de vacaciones, y las materias que cursó.",
   "All report cards published.": "Todos los boletines publicados.",
   "1 student has no published report card. Publish it under Report Cards first: it can't be published once the batch is closed.": "1 estudiante no tiene boletín publicado. Publíquelo primero en Boletines: no se podrá una vez cerrada la tanda.",
-  "{0} students have no published report card. Publish them under Report Cards first: they can't be published once the batch is closed.": "{0} estudiantes no tienen boletín publicado. Publíquelos primero en Boletines: no se podrá una vez cerrada la tanda."
+  "{0} students have no published report card. Publish them under Report Cards first: they can't be published once the batch is closed.": "{0} estudiantes no tienen boletín publicado. Publíquelos primero en Boletines: no se podrá una vez cerrada la tanda.",
+  "Add your contact details": "Añade tus datos de contacto",
+  "Your school doesn't have these yet. It uses them to reach you and your parent or guardian, and to help you if you forget your password.": "Tu escuela aún no los tiene. Los usa para comunicarse contigo y con tu padre, madre o tutor, y para ayudarte si olvidas tu contraseña.",
+  "Parent or guardian's phone": "Teléfono del padre, madre o tutor",
+  "Your phone number": "Tu número de teléfono",
+  "I don't have my own phone. Use my parent's or guardian's number.": "No tengo teléfono propio. Usar el número de mi padre, madre o tutor.",
+  "Your contacts are saved": "Tus datos de contacto se han guardado",
+  "Enter your phone number.": "Introduce tu número de teléfono.",
+  "Enter your parent's or guardian's full name.": "Introduce el nombre completo de tu padre, madre o tutor.",
+  "Enter your parent's or guardian's phone number.": "Introduce el número de teléfono de tu padre, madre o tutor.",
+  "Enter a valid phone number.": "Introduce un número de teléfono válido.",
+  "This is your parent's or guardian's number. If you don't have your own phone, tick the box instead.": "Este es el número de tu padre, madre o tutor. Si no tienes teléfono propio, marca la casilla."
 }

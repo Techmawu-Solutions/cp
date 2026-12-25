@@ -1415,6 +1415,17 @@ A parent opening any other portal's page gets "You don't have access to this pag
 
 **On phones** the parent pages fit the screen with no sideways scrolling: the child's tabs wrap onto two rows, grades and live-class attendance show as one row per item instead of a wide table, and dates under "Due next" and "Next live classes" go under the title. The school's **Parents & Guardians** list does the same, one row per parent.
 
+### 22.3.1 Contacts the school left out
+
+A school can register students without a phone number for the student or for their parent or guardian. On the working version, a student with any of these missing is asked for them **every time they sign in, until they are given**: the parent's or guardian's name and phone, and the student's own phone.
+
+- Only what is missing is asked for. "-", "N/A" and all zeros count as missing.
+- **Not now** closes it until the next sign-in, or until the browser tab is closed. A student doing an assessment is never interrupted.
+- A student without a phone, such as a primary school pupil, ticks **I don't have my own phone** and their parent's or guardian's number is used. Typing that number as their own is refused, so it is never a mistake.
+- Names are saved in capitals and phones as digits with the country code (section 23.1).
+- **A guardian's name or phone the school recorded can't be changed here.** The school phones that number to check who someone is (section 10.1). Only the school changes it.
+- The school sees the details on the student's page, and the audit log records that the student gave them.
+
 Vacation Classes have no parent portal. There, guardians are kept informed by the SMS alerts in section 49.1.8.
 
 ## 22.4 Promotion, repeating and graduation
@@ -5240,3 +5251,4 @@ The prototype and this specification are updated together; each change to the pr
 | 25 Dec 2026 | **Uploads are refused whole when any row has a mistake**: for every Excel template (schools, students, teachers, programmes, subjects, question spreadsheets, referral codes, vacation groups), on the page and on the server; every mistake is listed and can be downloaded. Names, IDs and codes are put in capitals, and phone numbers are kept as digits only with the country code. Names, phones and dates are checked more closely | 5.1, 23.1, 23.2, 49.1.4.1, 49.1.4.6 |
 | 25 Dec 2026 | **Certificates and report cards redesigned, and Vacation Classes have their own**: both print in the school's colour with its own logo. A Vacation Classes report carries their logo, the home school, the live classes attended and the coordinator's remark; Vacation Classes certificates are given when a batch closes or from Batches. Reports for semesters are headed Semester Report | 38.3, 38.4, 49.1.1, 49.1.7 |
 | 25 Dec 2026 | **Browser protections on the working version**: other websites can't show Katon360 Classroom inside their own pages, browsers don't guess file types, and the site no longer names its software; the demo is unchanged. A full Content-Security-Policy is still to come | 26.2 |
+| 25 Dec 2026 | **Missing contacts are asked for at every sign-in**: a student whose school left out their phone, or their parent's or guardian's name or phone, is prompted each time they sign in until they give them; what the school recorded can't be changed there | 22.3.1 (new) |
