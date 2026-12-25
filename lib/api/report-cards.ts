@@ -153,13 +153,13 @@ export function useReportCardSettings(schoolId: ID | null, enabled = true) {
 }
 
 /** What a sheet's "missing" codes mean, in words. */
-export function missingLabel(code: string): string {
+export function missingLabel(code: string, vacation = false): string {
   if (code.startsWith("comments:")) {
     const n = Number(code.slice(9));
     return n === 1 ? "1 subject comment" : `${n} subject comments`;
   }
   if (code === "class_teacher_remark") return "Class teacher's remark";
   if (code === "attendance") return "Attendance";
-  if (code === "head_remark") return "Head's remark";
+  if (code === "head_remark") return vacation ? "Coordinator's remark" : "Head's remark";
   return code;
 }

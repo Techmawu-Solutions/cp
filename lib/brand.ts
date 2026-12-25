@@ -55,6 +55,20 @@ const WHITE = "#ffffff";
 /** White or near-black, whichever reads better on `bg`. */
 export const readableOn = (bg: string) => (contrast(bg, WHITE) >= contrast(bg, INK) ? WHITE : INK);
 
+/**
+ * A school's colour for a printed document: the colour itself when it can be
+ * read as text on white paper, else darkened just enough. Never a colour that
+ * vanishes on paper, whatever the school picked.
+ */
+export function printInk(color: string | undefined): string {
+  if (!isHex(color)) return INK;
+  for (let t = 0; t < 1; t += 0.05) {
+    const c = mix(color, INK, t);
+    if (contrast(c, WHITE) >= 4.5) return c;
+  }
+  return INK;
+}
+
 /** CSS variables for a school's branding; empty when it uses the defaults. */
 export function brandVars(branding: { primary?: string; sidebar?: string } | undefined): Record<string, string> {
   const vars: Record<string, string> = {};

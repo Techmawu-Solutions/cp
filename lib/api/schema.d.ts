@@ -6029,6 +6029,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/batches/{batch}/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/batches/{batch}/certificates: Vacation Classes certificates for the students of a batch that is over and who have none yet */
+        post: operations["vacationBatch.certificates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/batches/{batch}/record": {
         parameters: {
             query?: never;
@@ -7647,6 +7664,7 @@ export interface components {
             /** @enum {integer|null} */
             access_days?: "30" | "60" | "90" | null;
             send_reports: boolean;
+            give_certificates?: boolean;
             invite_to_session_id?: string | null;
             deactivate_non_returning: boolean;
         };
@@ -11565,6 +11583,9 @@ export interface operations {
                             can_reissue: boolean;
                             school: {
                                 name: string;
+                                /** @enum {string} */
+                                kind: "school" | "vacation";
+                                color: string;
                                 logo_color: string;
                                 logo_url: string | null;
                                 address: string | null;
@@ -21528,6 +21549,7 @@ export interface operations {
                                 check_code: string | null;
                                 published_at: string | null;
                             };
+                            home_school: string | null;
                             subjects: {
                                 course_id: string | null;
                                 subject_name: string;
@@ -21552,6 +21574,9 @@ export interface operations {
                             can_manage: boolean;
                             school: {
                                 name: string;
+                                /** @enum {string} */
+                                kind: "school" | "vacation";
+                                color: string;
                                 logo_color: string;
                                 logo_url: string | null;
                                 address: string | null;
@@ -24444,6 +24469,8 @@ export interface operations {
                                 ungraded: number;
                                 attendance_rate: number | null;
                                 average_score: number | null;
+                                reports_published: number;
+                                certificates: number;
                             };
                             closeout: {
                                 closed_at: string;
@@ -24508,6 +24535,8 @@ export interface operations {
                                 ungraded: number;
                                 attendance_rate: number | null;
                                 average_score: number | null;
+                                reports_published: number;
+                                certificates: number;
                             };
                             closeout: null;
                         };
@@ -24563,6 +24592,8 @@ export interface operations {
                                 ungraded: number;
                                 attendance_rate: number | null;
                                 average_score: number | null;
+                                reports_published: number;
+                                certificates: number;
                             };
                             closeout: {
                                 closed_at: string;
@@ -24632,6 +24663,8 @@ export interface operations {
                                 ungraded: number;
                                 attendance_rate: number | null;
                                 average_score: number | null;
+                                reports_published: number;
+                                certificates: number;
                             };
                             closeout: {
                                 closed_at: string;
@@ -24653,6 +24686,45 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationBatch.certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch ID */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            given: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "vacationBatch.record": {

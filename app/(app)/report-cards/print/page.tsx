@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { PageLoading } from "@/components/api/load-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
-import { ReportCardDocument } from "@/components/report-cards/report-card-document";
+import { ReportCardDocument, ReportCardPrintPage } from "@/components/report-cards/report-card-document";
 import { ReportCardsOffline } from "@/components/report-cards/report-card-workspace";
 import { usesApi } from "@/lib/api/mode";
 import { useReportCards, useReportCardSheet } from "@/lib/api/report-cards";
@@ -62,8 +62,9 @@ function PrintClass() {
           {typeof document !== "undefined" &&
             createPortal(
               <div className="print-root">
+                <ReportCardPrintPage />
                 {(cards.data ?? []).map((c) => (
-                  <ReportCardDocument key={c.id} card={c} className="break-after-page" />
+                  <ReportCardDocument key={c.id} card={c} className="break-after-page last:break-after-auto" />
                 ))}
               </div>,
               document.body,

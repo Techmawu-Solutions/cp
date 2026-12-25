@@ -113,7 +113,7 @@ function VacationSigningSettings({ data, save }: { data: ServerBranding; save: R
             </div>
           } />
           {/* Vacation Classes have no school stamp: their logo is printed in its place (spec section 49.1.1). */}
-          <PictureField kind="stamp" label="Vacation Classes logo" icon={ImageUp} picture={data.stamp} busy={busy} run={run} save={save} hint="Printed on report cards and certificates where a school puts its stamp. It can be the same picture as the logo under Branding. A PNG with a clear background prints best." />
+          <PictureField kind="stamp" label="Vacation Classes logo" icon={ImageUp} picture={data.stamp} busy={busy} run={run} save={save} hint="Printed at the top of Vacation Classes report cards, certificates and receipts. With none here, the logo under Branding is used. A PNG with a clear background prints best." />
         </div>
       </CardContent>
     </Card>

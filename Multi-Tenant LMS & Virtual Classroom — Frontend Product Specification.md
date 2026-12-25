@@ -2776,12 +2776,12 @@ A percentage is shown as a grade in the school's **grading scheme**: in the grad
 
 ## 38.3 Report cards
 
-At the end of each term or semester, every student gets a **report card** (a terminal report) for that session. It is one printed page (two when a student takes many subjects), on the school's letterhead (section 5.3).
+At the end of each term or semester, every student gets a **report card** (a terminal report) for that session. It is one printed A4 page (two when a student takes many subjects): the school's own logo, name and contact details (section 5.3), then a band in the school's primary colour with the report's name and the session. A colour too pale to read on paper is darkened. The report is headed **Semester Report** or **Terminal Report**, by the kind of session, and **Vacation Classes Report** in Vacation Classes.
 
 ```text
                         [Logo]  ACCRA ACADEMY
                  P.O. Box 1, Accra · 030 200 0000 · info@school.edu.gh
-                       TERMINAL REPORT · 2026/2027 · Term 1
+TERMINAL REPORT                                               2026/2027 · Term 1
 
 Name: John Mensah        Student ID: 0030504-260001     Class: 2A1
 Attendance: 58 of 62 days                 Next term begins: 12 Jan 2027
@@ -2817,6 +2817,14 @@ Head's remark: Good work. Keep it up.
 - **Next term begins**: one date for the class, set by the class teacher or the administrator.
 - The **head's signature and name**, the **school stamp**, and the **QR code with its check code** (section 38.5).
 
+**In Vacation Classes** (section 49.1.7) a batch has the same reports, prepared and published the same way by the coordinator, with these differences:
+
+- It carries the **Vacation Classes logo** and colour, never a school's, and is signed by whoever signs for Vacation Classes (section 49.1.1).
+- It names the student's **home school**, as given when they registered.
+- **Live classes attended** ("18 of 20") takes the place of attendance. It is filled in from the live classes; the class teacher can type other numbers.
+- It has a **coordinator's remark** in place of the head's, and no date for the next term. Conduct, attitude and interest are left out when nobody filled them in.
+- Reports must be published **before the batch is closed**; the close dialog says how many aren't.
+
 **School Settings → Report cards** (people who can change School Settings):
 
 - **Class share**: how much of the total the class score is worth, from 0 to 100 in steps of 5 (default 30; the exam gets the rest). 0 means the exam alone; 100 means class work alone.
@@ -2844,14 +2852,14 @@ Head's remark: Good work. Keep it up.
 
 ## 38.4 Certificates
 
-Schools give students certificates, printed on the school's letterhead (section 5.3) with the head's signature, the stamp and a QR code with a check code (section 38.5). There are four kinds:
+Schools give students certificates: one landscape A4 page, framed in the school's primary colour, with the school's own logo and name (section 5.3), the student's name, the words, the head's signature, the stamp, the date and a QR code with a check code (section 38.5). An award is headed *Certificate of Award*, with its own title below. A Vacation Classes certificate carries the **Vacation Classes logo** and colour and its coordinator's signature. There are four kinds:
 
 | Kind | When it is given | Wording (the school can't change it) |
 |---|---|---|
 | **Course completion** | Automatically, when a student has finished every lesson in a course (section 30) and, if the school has set a **pass mark for certificates**, their total in it reaches that mark. Checked again whenever their work is marked, so a later mark can earn it. | "has successfully completed *Mathematics, SHS 2*" |
 | **Final-year completion** | Automatically, when a student **graduates** (section 22.4.3), dated with the graduation date. Administrators can also give one to an earlier graduate who has none. | "has completed *SHS 3* at *Accra Academy*, Class of 2027" |
 | **Award** | Given by staff (below), with their own title and wording: best student, most improved, a competition, a prize. | The title and up to 300 characters the giver writes |
-| **Vacation Classes completion** | When a student finishes a Vacation Classes batch (section 49.1.7): from the Vacation Classes workspace, once Vacation Classes run on the platform's server. | "has completed the *December 2026* Vacation Classes in *Mathematics, Science*" |
+| **Vacation Classes completion** | When a batch is **closed** (section 49.1.7), if the coordinator leaves *Give each student a certificate* ticked, to every student still in a class; or afterwards with **Batches → Give certificates**. One per student and batch. | "has completed the *December 2026* Vacation Classes in *Mathematics, Science*" |
 
 - **Who gives them.** Course and final-year certificates are given by the platform. Awards are given by anyone with **Give and withdraw certificates** (`certificates.issue`): School Administrators to any student, and teachers to students in their own courses. **School Settings → Report cards → Pass mark for certificates** (blank by default: finishing the lessons is enough).
 - **Where they show.** Students see theirs on a **Certificates** page (and a count on their Grades page), and parents on their ward's page. They can print each one or save a PDF. Staff see a student's certificates on the student's page and all of a school's under **Academic → Certificates**.
@@ -3378,7 +3386,7 @@ The switcher appears **only for someone who is currently in both**: a teacher wi
 
 Vacation Classes coordinators work in a **Vacation Classes portal**, separate from a school's School Administration portal. After sign-in the sidebar is labelled Vacation Classes and lists the coordinator tools in section 49.1.6. The workspace is how the records are kept apart; people never meet it as a school (section 49.1.0).
 
-A workspace teaches **Basic school, JHS and SHS** (Basic 1 to SHS 3): students join from any school in the country, at any of those levels. It has no WAEC or ministry code, ownership, region or district, so its Settings page shows **Vacation Classes details** (name, country, email, phone and the levels taught) instead of a school profile. Under **Who signs your documents** there is no head of school to choose from staff: the signer's name and title are typed (titles such as Vacation Classes Coordinator or Programme Director are suggested), and the Vacation Classes logo is uploaded where a school uploads its stamp, to print in the stamp's place on report cards and certificates.
+A workspace teaches **Basic school, JHS and SHS** (Basic 1 to SHS 3): students join from any school in the country, at any of those levels. It has no WAEC or ministry code, ownership, region or district, so its Settings page shows **Vacation Classes details** (name, country, email, phone and the levels taught) instead of a school profile. Under **Who signs your documents** there is no head of school to choose from staff: the signer's name and title are typed (titles such as Vacation Classes Coordinator or Programme Director are suggested), and the Vacation Classes logo is uploaded where a school uploads its stamp. It prints at the top of Vacation Classes report cards, certificates and receipts (there is no stamp); with none, the logo under Branding is used.
 
 ## 49.1.2 Landing page
 
@@ -3665,11 +3673,12 @@ Set up → Registration open → Running → Ended (needs closing) → Closed (r
 
 ### Closing a batch — what happens to the data
 
-Closing a batch **never deletes anything**. The close dialog first shows pre-checks (dates passed, submissions still ungraded, unpaid registrations, live classes still scheduled), then:
+Closing a batch **never deletes anything**. The close dialog first shows pre-checks (dates passed, submissions still ungraded, report cards not yet published, unpaid registrations, live classes still scheduled), then:
 
 **Students**
 
 - Registrations never paid are **cancelled** — those students never joined the batch. Paid registrations stay as the record of who completed it.
+- Optionally (ticked by default) each student still in a class is given a **certificate** (section 38.4) naming the subjects they took. For a batch that has ended or is already closed, **Give certificates** gives them to those who have none; one that was withdrawn isn't given again that way.
 - Grades, attendance (with minutes in each live class), submissions, recordings and payments stay attached to the batch.
 - Optionally each student is sent a **batch report** notification (results, attendance, minutes in live classes).
 - Students keep access to the closed batch for a chosen period — **30, 60, 90 days or no limit** — to rewatch recordings and download their report. After that the batch no longer appears in their batch selector; staff always keep access.
@@ -5229,3 +5238,4 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **Users under Settings**: the Super Administrator's Users menu moved from Schools & People to Settings; that first heading is now Schools | 50.1 |
 | 24 Dec 2026 | **Exam numbers, school IDs and password help**: the junior high exam number is collected under each country's own name (JHS index number in Ghana) and is now optional everywhere, including SHS in Ghana; also asked for in Vacation Classes. New optional **School ID** for the ID a school's own system already gave a student, on the form, in imports and in exports. Either number, or the Student ID, can be typed to ask the school for password help; schema `students.jhs_index_number` widened, `students.school_system_id` added | 4.1, 10.1, 22.1, 23.2, 49.1.4, 49.1.4.1, 58.1 |
 | 25 Dec 2026 | **Uploads are refused whole when any row has a mistake**: for every Excel template (schools, students, teachers, programmes, subjects, question spreadsheets, referral codes, vacation groups), on the page and on the server; every mistake is listed and can be downloaded. Names, IDs and codes are put in capitals, and phone numbers are kept as digits only with the country code. Names, phones and dates are checked more closely | 5.1, 23.1, 23.2, 49.1.4.1, 49.1.4.6 |
+| 25 Dec 2026 | **Certificates and report cards redesigned, and Vacation Classes have their own**: both print in the school's colour with its own logo. A Vacation Classes report carries their logo, the home school, the live classes attended and the coordinator's remark; Vacation Classes certificates are given when a batch closes or from Batches. Reports for semesters are headed Semester Report | 38.3, 38.4, 49.1.1, 49.1.7 |

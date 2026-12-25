@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Archive, CalendarRange, CheckCircle2, Download, Eye, Layers, Plus, Users } from "lucide-react";
+import { AlertTriangle, Archive, Award, CalendarRange, CheckCircle2, Download, Eye, Layers, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,10 +10,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppSelect } from "@/components/common/app-select";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PageHeader } from "@/components/common/page-header";
 import { StatusBadge, type Tone } from "@/components/common/status-badge";
 import { PageLoading } from "@/components/api/load-state";
 import { ApiError } from "@/lib/api/client";
+import { errorText } from "@/lib/errors";
 import { loadBatchRecord, useServerVacationBatches, type VacationBatchRow } from "@/lib/api/vacation-batches";
 import type { components } from "@/lib/api/schema";
 import { useScope } from "@/lib/session";
@@ -45,11 +47,18 @@ export function ServerBatches() {
   const money = useVacationMoney();
   const { schoolId } = useScope();
   const setSession = useStore((s) => s.setSession);
-  const { query, create, update, close } = useServerVacationBatches(schoolId);
+  const { query, create, update, close, certificates } = useServerVacationBatches(schoolId);
   const state = loadState(true, query);
   const [closing, setClosing] = useState<VacationBatchRow | null>(null);
   const [setup, setSetup] = useState<{ existing?: VacationBatchRow } | null>(null);
+  const [giving, setGiving] = useState<VacationBatchRow | null>(null);
   const batches = query.data ?? [];
+
+  const give = (b: VacationBatchRow) =>
+    certificates
+      .mutateAsync(b.id)
+      .then((n) => toast.success(n === 1 ? "1 certificate given" : `${n} certificates given`))
+      .catch((e: unknown) => toast.error(errorText(e, "The certificates couldn't be given.")));
   const needsClosing = batches.filter((b) => b.state === "ended");
 
   const download = async (b: VacationBatchRow) => {
@@ -130,7 +139,7 @@ export function ServerBatches() {
                   )}
                 </CardDescription>
                 <CardAction className="hidden sm:block">
-                  <BatchActions b={b} onView={() => schoolId && setSession(schoolId, b.id)} onDownload={() => download(b)} onClose={() => setClosing(b)} onSetup={() => setSetup({ existing: b })} />
+                  <BatchActions b={b} onView={() => schoolId && setSession(schoolId, b.id)} onDownload={() => download(b)} onClose={() => setClosing(b)} onSetup={() => setSetup({ existing: b })} onCertificates={() => setGiving(b)} />
                 </CardAction>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -156,6 +165,7 @@ export function ServerBatches() {
                       <li>
                         {co.students_completed} students completed{co.reports_sent ? " · reports sent" : ""}
                       </li>
+                      <li>{b.summary.certificates === 1 ? "1 certificate given" : `${b.summary.certificates} certificates given`}</li>
                       <li>{co.unpaid_cancelled} unpaid registrations cancelled</li>
                       <li>
                         {co.teachers_released} teachers released{co.teachers_deactivated ? `, ${co.teachers_deactivated} deactivated` : ""}
@@ -170,7 +180,7 @@ export function ServerBatches() {
                   </div>
                 )}
                 <div className="sm:hidden">
-                  <BatchActions b={b} onView={() => schoolId && setSession(schoolId, b.id)} onDownload={() => download(b)} onClose={() => setClosing(b)} onSetup={() => setSetup({ existing: b })} />
+                  <BatchActions b={b} onView={() => schoolId && setSession(schoolId, b.id)} onDownload={() => download(b)} onClose={() => setClosing(b)} onSetup={() => setSetup({ existing: b })} onCertificates={() => setGiving(b)} />
                 </div>
               </CardContent>
             </Card>
@@ -178,6 +188,17 @@ export function ServerBatches() {
         })}
       </div>
 
+      <ConfirmDialog
+        open={giving !== null}
+        onOpenChange={(o) => !o && setGiving(null)}
+        title="Give certificates for this batch?"
+        description="Every student in the batch who has none yet gets a certificate naming the subjects they took, and is told in the app. A withdrawn certificate isn't given again."
+        confirmLabel="Give certificates"
+        onConfirm={() => {
+          if (giving) void give(giving);
+          setGiving(null);
+        }}
+      />
       {closing && <CloseDialog batch={closing} batches={batches} pending={close.isPending} onClose={(body) => close.mutateAsync({ id: closing.id, body })} onDone={() => setClosing(null)} />}
       {setup && <SetupDialog existing={setup.existing} batches={batches} pending={create.isPending || update.isPending} onSave={(body, existingId) => (existingId ? update.mutateAsync({ id: existingId, body }) : create.mutateAsync(body))} onDone={() => setSetup(null)} />}
     </>
@@ -194,7 +215,7 @@ function Stat({ label, value, hint }: { label: string; value: React.ReactNode; h
   );
 }
 
-function BatchActions({ b, onView, onDownload, onClose, onSetup }: { b: VacationBatchRow; onView: () => void; onDownload: () => void; onClose: () => void; onSetup: () => void }) {
+function BatchActions({ b, onView, onDownload, onClose, onSetup, onCertificates }: { b: VacationBatchRow; onView: () => void; onDownload: () => void; onClose: () => void; onSetup: () => void; onCertificates: () => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       {b.empty && b.state !== "closed" ? (
@@ -210,6 +231,11 @@ function BatchActions({ b, onView, onDownload, onClose, onSetup }: { b: Vacation
             <Download /> Batch record
           </Button>
         </>
+      )}
+      {(b.state === "closed" || b.state === "ended") && b.summary.students > 0 && b.summary.certificates < b.summary.students && (
+        <Button size="sm" variant="outline" onClick={onCertificates}>
+          <Award /> Give certificates
+        </Button>
       )}
       {b.state !== "closed" && !b.empty && (
         <Button size="sm" variant={b.state === "ended" ? "default" : "outline"} onClick={onClose}>
@@ -236,12 +262,15 @@ function CloseDialog({
   const next = batches.filter((b) => b.status !== "closed" && b.start_date > batch.start_date).sort((a, b) => a.start_date.localeCompare(b.start_date));
   const [access, setAccess] = useState("60");
   const [reports, setReports] = useState(true);
+  const [certs, setCerts] = useState(true);
   const [invite, setInvite] = useState(next[0]?.id ?? "");
   const [deactivate, setDeactivate] = useState(false);
   const early = batch.state !== "ended";
+  const unpublished = Math.max(0, batch.summary.students - batch.summary.reports_published);
   const checks = [
     { ok: !early, text: early ? `The batch runs until ${fmtDate(batch.end_date)} — closing early ends it now.` : "Batch dates have passed." },
     { ok: batch.summary.ungraded === 0, text: batch.summary.ungraded ? `${batch.summary.ungraded} submissions are still ungraded — grade them first so reports are complete.` : "All submissions graded." },
+    { ok: unpublished === 0, text: unpublished === 1 ? "1 student has no published report card. Publish it under Report Cards first: it can't be published once the batch is closed." : unpublished ? `${unpublished} students have no published report card. Publish them under Report Cards first: they can't be published once the batch is closed.` : "All report cards published." },
     { ok: batch.summary.awaiting_payment === 0, text: batch.summary.awaiting_payment ? `${batch.summary.awaiting_payment} unpaid registrations will be cancelled.` : "No unpaid registrations." },
     { ok: batch.summary.classes_scheduled_after_end === 0, text: batch.summary.classes_scheduled_after_end ? `${batch.summary.classes_scheduled_after_end} live classes scheduled after the end date will be cancelled.` : "No live classes left scheduled." },
   ];
@@ -249,7 +278,7 @@ function CloseDialog({
   const confirm = async () => {
     try {
       const days = access === "none" ? null : (access as "30" | "60" | "90");
-      const co = await onClose({ access_days: days, send_reports: reports, invite_to_session_id: invite || null, deactivate_non_returning: deactivate });
+      const co = await onClose({ access_days: days, send_reports: reports, give_certificates: certs, invite_to_session_id: invite || null, deactivate_non_returning: deactivate });
       toast.success(`${batch.name} closed`, { description: `${co.closeout?.students_completed ?? 0} students completed · ${co.closeout?.teachers_released ?? 0} teachers released.` });
       onDone();
     } catch (e) {
@@ -282,6 +311,12 @@ function CloseDialog({
             <Checkbox checked={reports} onCheckedChange={(c) => setReports(!!c)} className="mt-0.5" />
             <span>
               Send each student their batch report <span className="block text-xs text-muted-foreground">Results, attendance and minutes in live classes.</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <Checkbox checked={certs} onCheckedChange={(c) => setCerts(!!c)} className="mt-0.5" />
+            <span>
+              Give each student a certificate <span className="block text-xs text-muted-foreground">With the Vacation Classes logo and signature, naming the subjects they took.</span>
             </span>
           </label>
           <div className="space-y-1.5">

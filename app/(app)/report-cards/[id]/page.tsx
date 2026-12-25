@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PageLoading } from "@/components/api/load-state";
 import { PageHeader } from "@/components/common/page-header";
-import { ReportCardDocument } from "@/components/report-cards/report-card-document";
+import { ReportCardDocument, ReportCardPrintPage } from "@/components/report-cards/report-card-document";
 import { ReportCardsOffline } from "@/components/report-cards/report-card-workspace";
 import { usesApi } from "@/lib/api/mode";
 import { useReportCard } from "@/lib/api/report-cards";
@@ -70,6 +70,7 @@ export default function ReportCardPage() {
       {typeof document !== "undefined" &&
         createPortal(
           <div className="print-root">
+            <ReportCardPrintPage />
             <ReportCardDocument card={data} />
           </div>,
           document.body,

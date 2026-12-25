@@ -41,7 +41,14 @@ export function useServerVacationBatches(schoolId: ID | null) {
       (await unwrap(api.POST("/v1/vacation/batches/{batch}/close", { params: { path: { batch: id } }, headers: scope(schoolId!), body }))).data,
     onSuccess: refresh,
   });
-  return { query, create, update, close };
+  const certificates = useMutation({
+    mutationFn: async (id: string) => (await unwrap(api.POST("/v1/vacation/batches/{batch}/certificates", { params: { path: { batch: id } }, headers: scope(schoolId!) }))).data.given,
+    onSuccess: () => {
+      refresh();
+      void client.invalidateQueries({ queryKey: schoolKey(schoolId, "certificates") });
+    },
+  });
+  return { query, create, update, close, certificates };
 }
 
 export async function loadBatchRecord(schoolId: ID, batchId: string): Promise<VacationBatchRecord> {

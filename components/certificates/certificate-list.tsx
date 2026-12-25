@@ -31,7 +31,8 @@ const failed = (e: unknown) => toast.error(errorText(e, "That couldn't be saved"
  * certificate by hand.
  */
 export function CertificateList({ schoolWide }: { schoolWide: boolean }) {
-  const { schoolId } = useTenant();
+  const { schoolId, school } = useTenant();
+  const vacation = school?.kind === "vacation";
   const router = useRouter();
   const certs = useCertificates(schoolId);
   const state = loadState(true, certs.query);
@@ -48,7 +49,7 @@ export function CertificateList({ schoolWide }: { schoolWide: boolean }) {
           <Award className="size-4" />
           Give an award
         </Button>
-        {schoolWide && (
+        {schoolWide && !vacation && (
           <Button variant="outline" onClick={() => setGiving("final_year")}>
             <GraduationCap className="size-4" />
             Final-year certificate
@@ -66,7 +67,7 @@ export function CertificateList({ schoolWide }: { schoolWide: boolean }) {
           { key: "status", label: "Statuses", options: [{ value: "valid", label: "Valid" }, { value: "withdrawn", label: "Withdrawn" }], predicate: (r, v) => (v === "withdrawn") === !!r.withdrawn_at },
         ]}
         emptyTitle="No certificates yet"
-        emptyDescription="Course certificates appear here as students finish their courses; awards as staff give them."
+        emptyDescription={vacation ? "Certificates appear here when a batch closes, or when you give them from Batches; awards as staff give them." : "Course certificates appear here as students finish their courses; awards as staff give them."}
         columns={[
           { key: "student", header: "Student", sort: (r) => r.student_name, cell: (r) => <NamedStudent name={r.student_name} username={r.student.student_number} /> },
           {

@@ -118,6 +118,8 @@ function ClassSheet({ classId, base }: { classId: string; base: string }) {
   const drafts = rows.filter((s) => s.card.status !== "published");
   if (state.pending || state.error || !data) return <PageLoading state={state} />;
   const canPublish = data.can_manage && data.writable;
+  // Vacation Classes: live classes in place of school days, a coordinator in place of the head (spec section 38.3).
+  const vacation = data.session.type === "vacation";
   const published = rows.length - drafts.length;
   // Ticking picks students to publish (those still being prepared) or to print (those published).
   const tickedDrafts = drafts.filter((r) => ticked.has(r.id)).map((r) => r.id);
@@ -153,7 +155,7 @@ function ClassSheet({ classId, base }: { classId: string; base: string }) {
       </p>
 
       <div className="flex flex-wrap items-end gap-2">
-        <NextTermField semester={data.session.type === "semester"} key={data.next_term_begins ?? ""} saved={data.next_term_begins ?? ""} writable={data.writable} onSave={(d) => sheet.saveNextTerm(d)} />
+        {!vacation && <NextTermField semester={data.session.type === "semester"} key={data.next_term_begins ?? ""} saved={data.next_term_begins ?? ""} writable={data.writable} onSave={(d) => sheet.saveNextTerm(d)} />}
         <div className="ms-auto flex flex-wrap gap-2">
           {tickedPublished.length > 0 && (
             <LinkButton href={`/report-cards/print?class=${classId}&students=${tickedPublished.join(",")}`} variant="outline">
@@ -225,7 +227,7 @@ function ClassSheet({ classId, base }: { classId: string; base: string }) {
           {
             key: "missing",
             header: "Still to fill in",
-            cell: (r) => (r.missing.length === 0 ? <span className="text-muted-foreground">—</span> : <span className="text-xs">{r.missing.map(missingLabel).join(", ")}</span>),
+            cell: (r) => (r.missing.length === 0 ? <span className="text-muted-foreground">—</span> : <span className="text-xs">{r.missing.map((m) => missingLabel(m, vacation)).join(", ")}</span>),
           },
           {
             key: "actions",
@@ -252,6 +254,7 @@ function ClassSheet({ classId, base }: { classId: string; base: string }) {
         <EntriesDialog
           row={editing}
           canManage={data.can_manage}
+          vacation={vacation}
           onClose={() => setEditing(null)}
           onSave={(body) =>
             sheet
@@ -308,7 +311,7 @@ function NextTermField({ semester, saved, writable, onSave }: { semester: boolea
   );
 }
 
-function EntriesDialog({ row, canManage, onClose, onSave }: { row: ReportCardSheetRow; canManage: boolean; onClose: () => void; onSave: (body: ReportCardEntries) => Promise<unknown> }) {
+function EntriesDialog({ row, canManage, vacation, onClose, onSave }: { row: ReportCardSheetRow; canManage: boolean; vacation: boolean; onClose: () => void; onSave: (body: ReportCardEntries) => Promise<unknown> }) {
   const c = row.card;
   const [form, setForm] = useState({
     conduct: c.conduct ?? "",
@@ -342,7 +345,7 @@ function EntriesDialog({ row, canManage, onClose, onSave }: { row: ReportCardShe
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle data-no-translate>{row.student.name}</DialogTitle>
-          <DialogDescription>The class teacher&apos;s entries for this report card{canManage ? ", and the head's remark" : ""}.</DialogDescription>
+          <DialogDescription>The class teacher&apos;s entries for this report card{canManage ? (vacation ? ", and the coordinator's remark" : ", and the head's remark") : ""}.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
           <div className="grid gap-3 sm:grid-cols-3">
@@ -355,21 +358,22 @@ function EntriesDialog({ row, canManage, onClose, onSave }: { row: ReportCardShe
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="entry-present">Days present</Label>
+              <Label htmlFor="entry-present">{vacation ? "Live classes attended" : "Days present"}</Label>
               <Input id="entry-present" type="number" min={0} max={400} value={form.days_present} onChange={set("days_present")} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="entry-open">Days the school was open</Label>
+              <Label htmlFor="entry-open">{vacation ? "Live classes held" : "Days the school was open"}</Label>
               <Input id="entry-open" type="number" min={0} max={400} value={form.days_open} onChange={set("days_open")} />
             </div>
           </div>
+          {vacation && <p className="text-xs text-muted-foreground">Leave these blank to use the live classes the student attended.</p>}
           <div className="space-y-1">
             <Label htmlFor="entry-remark">Class teacher&apos;s remark</Label>
             <Textarea id="entry-remark" value={form.class_teacher_remark} onChange={set("class_teacher_remark")} maxLength={500} rows={3} />
           </div>
           {canManage && (
             <div className="space-y-1">
-              <Label htmlFor="entry-head">Head&apos;s remark</Label>
+              <Label htmlFor="entry-head">{vacation ? "Coordinator's remark" : "Head's remark"}</Label>
               <Textarea id="entry-head" value={form.head_remark} onChange={set("head_remark")} maxLength={500} rows={3} />
             </div>
           )}

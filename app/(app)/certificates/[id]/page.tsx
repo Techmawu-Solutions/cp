@@ -74,7 +74,7 @@ export default function CertificatePage() {
         createPortal(
           <div className="print-root">
             <CertificatePrintPage />
-            <CertificateDocument certificate={c} className="p-0" />
+            <CertificateDocument certificate={c} className="max-w-none min-w-0" />
           </div>,
           document.body,
         )}
