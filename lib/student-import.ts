@@ -1,7 +1,9 @@
 import type { ImportIssue } from "@/components/tables/import-wizard";
 import { admissionYearProblem, indexNumberOf, knownPupils, pupilKey, takenIndexNumbers, type StudentRules } from "@/lib/students";
+import { DEFAULT_COUNTRY } from "@/lib/data/geography";
 import { cleanExamNumber, examNumberProblem } from "@/lib/exam-number";
-import type { School, Student } from "@/lib/types";
+import { badNames, capitals, importPhone, phoneFits } from "@/lib/import-text";
+import type { ID, School, Student } from "@/lib/types";
 
 /**
  * Bulk student import rules (spec section 23.2). The columns and checks follow
@@ -64,6 +66,12 @@ export function requiredStudentColumns(rules: StudentRules, hasClasses: boolean)
   ];
 }
 
+/** A row as it is checked and kept: names and numbers in capitals, the phone as digits only. */
+export const tidyStudentRow = (r: StudentRow, countryId: ID | undefined): StudentRow => ({
+  ...capitals(r, ["student_number", "school_system_id", "first_name", "middle_name", "last_name", "gender", "guardian_name"]),
+  ...("guardian_phone" in r ? { guardian_phone: importPhone(r.guardian_phone, countryId) } : {}),
+});
+
 /** Schools write "N/A" or a dash for a number a student doesn't have. */
 const typedNumber = (v: string | undefined) => ((v ?? "").trim().match(/^(n\.?\/?a\.?|none|nil|null|-+|–|—)$/i) ? "" : (v ?? "").trim());
 
@@ -101,10 +109,12 @@ const tally = (values: (string | null)[]) => values.reduce((m, v) => (v ? m.set(
 const rowPupil = (r: StudentRow) => pupilKey({ firstName: r.first_name ?? "", lastName: r.last_name ?? "", dateOfBirth: parseBirthDate(r.date_of_birth) ?? "", guardianPhone: r.guardian_phone ?? "" });
 
 export function checkStudentRows(
-  rows: StudentRow[],
-  ctx: { rules: StudentRules; /** The rules for a class by name, at a school whose categories differ. */ rulesFor?: (className: string) => StudentRules; schoolId: string; students: Student[]; schools: Pick<School, "id" | "shortName">[]; emails: Set<string>; isClass: (name: string) => boolean; hasClasses: boolean },
+  typed: StudentRow[],
+  ctx: { rules: StudentRules; /** The rules for a class by name, at a school whose categories differ. */ rulesFor?: (className: string) => StudentRules; schoolId: string; students: Student[]; schools: (Pick<School, "id" | "shortName"> & Partial<Pick<School, "countryId">>)[]; emails: Set<string>; isClass: (name: string) => boolean; hasClasses: boolean },
 ): ImportIssue[][] {
   const { schoolId, students, schools } = ctx;
+  const country = schools.find((s) => s.id === schoolId)?.countryId ?? DEFAULT_COUNTRY;
+  const rows = typed.map((r) => tidyStudentRow(r, country));
   const rulesOf = (r: StudentRow) => ctx.rulesFor?.(r.class ?? "") ?? ctx.rules;
   const mine = students.filter((s) => s.schoolId === schoolId);
   const takenIndexes = takenIndexNumbers(students, schools);
@@ -128,6 +138,7 @@ export function checkStudentRows(
     const needsYear = rules.indexNumber && !!jhs;
 
     if (!r.first_name || !r.last_name) issues.push({ field: "first_name", message: "Missing name" });
+    issues.push(...badNames(r, { first_name: "first name", middle_name: "middle name", last_name: "last name", guardian_name: "guardian name" }));
     if (year ? admissionYearProblem(year) : needsYear) issues.push({ field: "admission_year", message: year ? "Invalid admission year" : "Missing admission year" });
 
     if (rules.ownNumber !== "none") {
@@ -159,7 +170,7 @@ export function checkStudentRows(
     else if (r.gender && !/^(m|f|male|female)$/i.test(r.gender)) issues.push({ field: "gender", message: "Invalid gender" });
     if (fullDetails && !r.date_of_birth) issues.push({ field: "date_of_birth", message: "Missing date of birth" });
     else if (r.date_of_birth && !parseBirthDate(r.date_of_birth)) issues.push({ field: "date_of_birth", message: "Invalid date of birth" });
-    if (fullDetails && (r.guardian_phone ?? "").replace(/\D/g, "").length < 9) issues.push({ field: "guardian_phone", message: r.guardian_phone ? "Invalid guardian phone" : "Missing guardian phone" });
+    if (r.guardian_phone ? !phoneFits(r.guardian_phone) : fullDetails) issues.push({ field: "guardian_phone", message: r.guardian_phone ? "Invalid guardian phone" : "Missing guardian phone" });
 
     if (!ctx.hasClasses) {
       if (r.class) issues.push({ field: "class", message: "Place in a class later", kind: "warning" });

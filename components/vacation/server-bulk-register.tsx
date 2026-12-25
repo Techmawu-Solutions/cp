@@ -2,8 +2,9 @@
 
 import { Suspense, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, FileSpreadsheet, Loader2, Printer, UploadCloud } from "lucide-react";
+import { AlertTriangle, Download, FileSpreadsheet, Loader2, Printer, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ import { PAYMENT_LABEL, fmtMoney, isMobileMoney, momoNumberOk } from "@/lib/vaca
 import { downloadBlob } from "@/lib/helpers";
 import { errorText } from "@/lib/errors";
 import { parseFile, templateFile } from "@/lib/import-files";
+import { capitals, importPhone } from "@/lib/import-text";
 import { loadState } from "@/lib/sources/load";
 import { cn } from "@/lib/utils";
 import type { Country, PaymentMethod } from "@/lib/types";
@@ -36,6 +38,12 @@ import { HEARD_FROM, heardFromLabel } from "@/lib/referrals";
 
 const PUBLIC_COLUMNS = ["username", "first_name", "middle_name", "last_name", "gender", "date_of_birth", "email", "phone", "home_school_type", "home_school", "guardian_name", "guardian_phone", "class", "bundle", "subjects", "referral_code", "heard_from"];
 const SCHOOL_COLUMNS = ["username", "class", "bundle", "subjects", "referral_code", "heard_from"];
+
+/** A row as it is checked and kept: names and codes in capitals, phones as digits only. Usernames and emails stay as typed. */
+const tidyRow = (r: BulkRow, countryId: string): BulkRow => ({
+  ...capitals(r, ["first_name", "middle_name", "last_name", "gender", "home_school", "guardian_name", "subjects", "referral_code"]),
+  ...Object.fromEntries(["phone", "guardian_phone"].filter((c) => c in r).map((c) => [c, importPhone(r[c], countryId)])),
+});
 
 /** A school's own list has fewer columns than the public one. */
 const templateOf = (school: boolean) => (school ? "school_vacation_group" : "vacation_group");
@@ -73,12 +81,15 @@ function BulkRegister({ school }: { school: boolean }) {
   if (school && tenant?.kind === "vacation") return <EmptyState title="This page is for a school's own students" description="Vacation Classes coordinators see groups on Registrations & Payments." />;
 
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
+  // One mistake refuses the whole list: nothing is saved or paid for until it is corrected.
+  const refused = !!preview && preview.problems.length > 0;
+  const wrongRows = new Set(preview?.problems.map((p) => p.line)).size;
 
   const loadFile = async (file: File) => {
     if (!/\.(csv|xlsx)$/i.test(file.name)) return toast.error("Upload an Excel file (.xlsx).");
     setBusy(true);
     try {
-      const parsed = await parseFile(file, templateOf(school));
+      const parsed = (await parseFile(file, templateOf(school))).map((r) => tidyRow(r, page.country.code.toLowerCase()));
       if (parsed.length === 0) return toast.error("That file has no student rows.");
       if (parsed.length > 500) return toast.error("A group can have at most 500 students.");
       const next = await previewVacationBulk(page.country.code, parsed, school);
@@ -93,7 +104,7 @@ function BulkRegister({ school }: { school: boolean }) {
   };
 
   const save = async (payNow: boolean) => {
-    if (!preview || preview.student_count === 0) return toast.error("None of those rows can be registered.");
+    if (!preview || preview.problems.length > 0 || preview.student_count === 0) return;
     if (!payer.name.trim() || !payer.phone.trim()) return toast.error("Enter the payer's name and phone.");
     setBusy(true);
     try {
@@ -126,7 +137,7 @@ function BulkRegister({ school }: { school: boolean }) {
         <CardHeader>
           <CardTitle>1. Download the template and upload the list</CardTitle>
           <CardDescription>
-            {school ? "Each row is one of this school's students, by username, with the vacation class and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."} The referral code and how they heard about us can be left empty. Only the template downloaded from this page can be uploaded. Keep its headings as they are.
+            {school ? "Each row is one of this school's students, by username, with the vacation class and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."} The referral code and how they heard about us can be left empty. Only the template downloaded from this page can be uploaded. Keep its headings as they are. Phone numbers are digits only, with the country code. If any row has a mistake, the whole list is refused and the mistakes are listed.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
@@ -147,49 +158,57 @@ function BulkRegister({ school }: { school: boolean }) {
             <CardHeader>
               <CardTitle>2. Review</CardTitle>
               <CardDescription>
-                {preview.student_count} {preview.student_count === 1 ? "student" : "students"} · {money(preview.amount_minor)}
-                {preview.problems.length > 0 ? ` · ${preview.problems.length} ${preview.problems.length === 1 ? "row" : "rows"} left out` : ""}
+                {refused ? "Nobody has been registered yet." : <>{preview.student_count} {preview.student_count === 1 ? "student" : "students"} · {money(preview.amount_minor)}</>}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="overflow-x-auto rounded-lg border">
-                <table className="w-full min-w-[640px] text-sm">
-                  <thead className="bg-muted/40 text-xs text-muted-foreground uppercase">
-                    <tr>
-                      <th className="px-3 py-2 text-left font-medium">Student</th>
-                      <th className="px-3 py-2 text-left font-medium">Class</th>
-                      <th className="px-3 py-2 text-left font-medium">Selection</th>
-                      <th className="px-3 py-2 text-right font-medium">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.ready.map((r) => (
-                      <tr key={r.line} className="border-t">
-                        <td className="px-3 py-2">
-                          <p className="font-medium" data-no-translate>{r.name}</p>
-                          <p className="text-xs text-muted-foreground">{r.username ? <span data-no-translate>{r.username}</span> : "New student"}</p>
-                          {r.referral_code && <p className="text-xs text-muted-foreground">Referral code <span data-no-translate>{r.referral_code}</span></p>}
-                          {r.heard_from && <p className="text-xs text-muted-foreground">Heard from <span>{r.heard_from_other || heardFromLabel(r.heard_from)}</span></p>}
-                        </td>
-                        <td className="px-3 py-2">{r.class_name}</td>
-                        <td className="px-3 py-2">{r.bundle_name ?? r.subject_codes.join(", ")}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">{money(r.amount_minor)}</td>
+              {!refused && (
+                <div className="overflow-x-auto rounded-lg border">
+                  <table className="w-full min-w-[640px] text-sm">
+                    <thead className="bg-muted/40 text-xs text-muted-foreground uppercase">
+                      <tr>
+                        <th className="px-3 py-2 text-left font-medium">Student</th>
+                        <th className="px-3 py-2 text-left font-medium">Class</th>
+                        <th className="px-3 py-2 text-left font-medium">Selection</th>
+                        <th className="px-3 py-2 text-right font-medium">Amount</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {preview.problems.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-medium">Rows left out</p>
-                    <Button size="sm" variant="outline" onClick={() => exportCsv("vacation-group-problems", ["Line", "Reason"], preview.problems.map((p) => [p.line, p.reason]))}>
-                      <FileSpreadsheet /> Download problems
+                    </thead>
+                    <tbody>
+                      {preview.ready.map((r) => (
+                        <tr key={r.line} className="border-t">
+                          <td className="px-3 py-2">
+                            <p className="font-medium" data-no-translate>{r.name}</p>
+                            <p className="text-xs text-muted-foreground">{r.username ? <span data-no-translate>{r.username}</span> : "New student"}</p>
+                            {r.referral_code && <p className="text-xs text-muted-foreground">Referral code <span data-no-translate>{r.referral_code}</span></p>}
+                            {r.heard_from && <p className="text-xs text-muted-foreground">Heard from <span>{r.heard_from_other || heardFromLabel(r.heard_from)}</span></p>}
+                          </td>
+                          <td className="px-3 py-2">{r.class_name}</td>
+                          <td className="px-3 py-2">{r.bundle_name ?? r.subject_codes.join(", ")}</td>
+                          <td className="px-3 py-2 text-right tabular-nums">{money(r.amount_minor)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {refused && (
+                <div className="space-y-3">
+                  <Alert variant="destructive">
+                    <AlertTriangle />
+                    <AlertTitle>{wrongRows === 1 ? "Upload refused: 1 row has a mistake" : `Upload refused: ${wrongRows} rows have mistakes`}</AlertTitle>
+                    <AlertDescription>Correct the rows below in your file, then upload it again.</AlertDescription>
+                  </Alert>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" disabled={busy} onClick={() => input.current?.click()}>
+                      <UploadCloud /> Upload the corrected file
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => exportCsv("mistakes-to-correct", ["Row", "Problem"], preview.problems.map((p) => [p.line, p.reason]))}>
+                      <FileSpreadsheet /> Download the mistakes
                     </Button>
                   </div>
                   <ul className="space-y-1 text-sm text-muted-foreground">
                     {preview.problems.map((p) => (
-                      <li key={p.line}>Line {p.line}: {p.reason}</li>
+                      <li key={`${p.line} ${p.reason}`}>Row {p.line}: <span>{p.reason}</span></li>
                     ))}
                   </ul>
                 </div>
@@ -197,34 +216,36 @@ function BulkRegister({ school }: { school: boolean }) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>3. Payer details</CardTitle>
-              <CardDescription>One payment covers the whole group. You can pay now or later from the receipt page.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3 sm:grid-cols-2">
-              <Field label="Payer name" required>
-                <Input value={payer.name} onChange={(e) => setPayer({ ...payer, name: e.target.value })} />
-              </Field>
-              <Field label="Payer phone" required>
-                <Input type="tel" value={payer.phone} onChange={(e) => setPayer({ ...payer, phone: e.target.value })} />
-              </Field>
-              <Field label="Payer email">
-                <Input type="email" value={payer.email} onChange={(e) => setPayer({ ...payer, email: e.target.value })} />
-              </Field>
-              <Field label="Organisation">
-                <Input value={payer.organisation} onChange={(e) => setPayer({ ...payer, organisation: e.target.value })} />
-              </Field>
-              <div className="flex flex-wrap gap-2 sm:col-span-2">
-                <Button disabled={busy || preview.student_count === 0} onClick={() => void save(true)}>
-                  Continue to payment
-                </Button>
-                <Button variant="outline" disabled={busy || preview.student_count === 0} onClick={() => void save(false)}>
-                  Save and pay later
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          {!refused && (
+            <Card>
+              <CardHeader>
+                <CardTitle>3. Payer details</CardTitle>
+                <CardDescription>One payment covers the whole group. You can pay now or later from the receipt page.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-3 sm:grid-cols-2">
+                <Field label="Payer name" required>
+                  <Input value={payer.name} onChange={(e) => setPayer({ ...payer, name: e.target.value })} />
+                </Field>
+                <Field label="Payer phone" required>
+                  <Input type="tel" value={payer.phone} onChange={(e) => setPayer({ ...payer, phone: e.target.value })} />
+                </Field>
+                <Field label="Payer email">
+                  <Input type="email" value={payer.email} onChange={(e) => setPayer({ ...payer, email: e.target.value })} />
+                </Field>
+                <Field label="Organisation">
+                  <Input value={payer.organisation} onChange={(e) => setPayer({ ...payer, organisation: e.target.value })} />
+                </Field>
+                <div className="flex flex-wrap gap-2 sm:col-span-2">
+                  <Button disabled={busy || preview.student_count === 0} onClick={() => void save(true)}>
+                    Continue to payment
+                  </Button>
+                  <Button variant="outline" disabled={busy || preview.student_count === 0} onClick={() => void save(false)}>
+                    Save and pay later
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
       {!school && (

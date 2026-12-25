@@ -309,7 +309,7 @@ Category           (optional per row, one or more; defaults to the upload's cate
 School Type        (optional per row: Public / Private; defaults to the upload's type)
 GES EMIS Code      (optional at upload; `school_code` in other countries)
 WAEC Code          (optional at upload; WAEC countries only)
-Phone, Email       (phone numbers without a dialling code get the country's)
+Phone, Email       (phone numbers without a dialling code get the country's; digits only)
 School Administrator Name and Email (optional)
 ```
 
@@ -1581,13 +1581,22 @@ The Super Administrator can import from Excel too, under **Import Data**: Studen
 - **Teachers:** the Super Administrator picks the school in that country. The columns are `title, first_name, middle_name, last_name, gender, email, phone, staff_id, specialization`; `middle_name` may be left empty.
   - Each teacher is invited by email.
   - A blank staff ID is generated in the school's pattern (e.g. `RSHS-STF-014`).
-  - The phone column includes the country code without a plus sign (e.g. `233 24 555 0110`).
-  - Emails already on the platform, staff IDs already used at the school, and repeats within the file are skipped as duplicates.
+  - The phone column includes the country code without a plus sign and has no spaces (e.g. `233245550110`).
+  - Emails already on the platform, staff IDs already used at the school, and repeats within the file are duplicates, which count as mistakes.
   - Subjects and classes are assigned afterwards (section 20).
 - **Programmes:** the columns are `code, name, description`. They go into **that country's catalogue only**, never directly into a school, and that country's schools then choose from it (section 17.1). A code or name already in that country's catalogue is a duplicate.
 - **Subjects:** the columns are `code, name, category (core / elective), programme_codes, description`. They also go into that country's catalogue only. `programme_codes` lists the programmes from the same country's catalogue that an elective usually belongs to (e.g. `GSCI; STEM`); codes not in that catalogue are flagged.
 
-Every import has a **Download template** button and accepts common header variants (e.g. *Surname*, *Programme Code*). Rows with problems can be skipped, so the rest of the file still imports.
+Every import has a **Download template** button and accepts common header variants (e.g. *Surname*, *Programme Code*).
+
+**A file is taken whole or not at all.** Every row is checked before anything is written. If any row has a mistake, the upload is refused, nothing is imported, and every mistake is listed with its row, column and what was typed (it can be downloaded). The person corrects the file and uploads it again. Removing a row from the preview, or saying a possible duplicate is a different person, also settles that row. Notes that need no correction (such as restored leading zeros) don't refuse a file. The server applies the same rule, whatever the page sends. Question spreadsheets follow it too; question papers in Word or text still leave out the questions that couldn't be read.
+
+**Cells are tidied before they are checked and kept,** and the preview shows them as they will be saved:
+
+- **In capitals:** names of students, teachers, guardians, administrators and schools, school addresses, Student IDs, School IDs, staff IDs, school codes, referral codes and who they are for, and programme and subject codes.
+- **As typed:** programme and subject names, descriptions, specialisations and usernames. Emails are kept in lower case.
+- **Phone numbers are digits only,** with the country code, no plus sign and no spaces: `+233 24 555 0110`, `024 555 0110` and `245550110` are all kept as `233245550110` at a school in Ghana. A number with the wrong count of digits for its country is a mistake.
+- A name with no letters, or holding an email, a phone number or a formula, is a mistake.
 
 **Only files downloaded from Katon360 Classroom can be uploaded.** This covers every Excel file that brings in records: schools, students, teachers, programmes, subjects, question spreadsheets, referral codes and vacation group registrations.
 
@@ -1631,9 +1640,9 @@ Create Students
 | TVET elsewhere | first and last name, gender, date of birth, guardian phone, class (once the school has classes) | `student_number`, exam number, admission year, guardian name, email |
 | College, University | `student_number`, first and last name | gender, date of birth, admission year, class, guardian name and phone, email |
 
-Dates may be `2015-04-12` or `12/04/2015`, always **day first**. Where no index number is used, a row matching a registered student's name, date of birth and guardian phone, or another row in the file, is a **possible duplicate**: it is skipped unless the administrator chooses **Import anyway**. Emails already in use are duplicates. Students imported without an email get their sign-in details on a slip (section 10.1).
+Dates may be `2015-04-12` or `12/04/2015`, always **day first**. Where no index number is used, a row matching a registered student's name, date of birth and guardian phone, or another row in the file, is a **possible duplicate**: the file waits until the administrator chooses **Import anyway** or removes the row. Emails already in use are duplicates. Students imported without an email get their sign-in details on a slip (section 10.1).
 
-The School Administrator can also import teachers, under **Teachers → Import Teachers** (permission **teachers.create**). The file uses the same columns, checks and template as the Super Administrator's teacher import (section 23.1): `title, first_name, middle_name, last_name, gender, email, phone, staff_id, specialization`. The phone includes the country code without a plus sign. Each teacher is invited by email. A blank staff ID is generated. Duplicate emails and staff IDs are skipped. Subjects and classes are assigned afterwards (section 20). The Teachers list has an **Import** button for the same page.
+The School Administrator can also import teachers, under **Teachers → Import Teachers** (permission **teachers.create**). The file uses the same columns, checks and template as the Super Administrator's teacher import (section 23.1): `title, first_name, middle_name, last_name, gender, email, phone, staff_id, specialization`. The phone is digits only, with the country code. Each teacher is invited by email. A blank staff ID is generated. Duplicate emails and staff IDs are mistakes. Subjects and classes are assigned afterwards (section 20). The Teachers list has an **Import** button for the same page.
 
 Where there is no `student_number` column, Student IDs are generated on import (Section 22.1). JHS index numbers that lost their leading zeros in Excel (7–9 digits) are padded back to 10 digits with a warning; a full 12-digit index number is accepted and trimmed to the JHS index. The template's column is `jhs_index_number` in Ghana and `exam_number` elsewhere; the school's own ID goes in `school_id`. "N/A", "none" or a dash counts as empty. An exam number or School ID already used at the school, or twice in the file, is a duplicate. Common header names are recognised too (e.g. *BECE Index Number*, *JHS Index*, *Year of Admission*, *Surname*, *DOB*). The preview shows the derived 12-digit index number for every row that has one.
 
@@ -3481,7 +3490,7 @@ One receipt for the group + sign-in slips for the new students
   - no student appears twice;
   - the student isn't already registered for the batch;
   - Vacation Classes is running in the batch's country.
-- Rows with problems are shown with the reason and **left out of the group**. They can be downloaded, corrected and uploaded again.
+- **A list with a mistake in any row is refused whole:** nobody is registered and nothing can be paid for. Every mistake is shown with its row and can be downloaded; the list is corrected and uploaded again. Capitals and phone numbers follow section 23.1.
 - **Amount:** each student is priced exactly as in the single registration (the bundle price, or the sum of the subjects' fees, with bundle savings shown). The group's total is the sum of its students.
 - **One payment** covers the whole group, with one reference. Once it is confirmed, every student is placed in their class and enrolled in their subjects.
   - Each student gets their own "you're enrolled" message.
@@ -3490,8 +3499,7 @@ One receipt for the group + sign-in slips for the new students
 - **Pay later:** a group can be saved unpaid. It stays "Awaiting payment" and can be paid later from its receipt page or the registrations list, or cancelled, which cancels its unpaid registrations.
 - **Coordinators** see a **Group** column and filter on the registrations list, and a group's details (payer, students, payment, receipt). Exports include the group.
 - **To confirm with the product owner:**
-  - whether a group discount applies (none for now);
-  - whether a file with problems may be paid for at all, or must be corrected first (for now: pay for the valid rows).
+  - whether a group discount applies (none for now).
 
 The public template has an optional column for the exam number (`jhs_index_number` in Ghana, `exam_number` elsewhere, section 22.1).
 
@@ -3562,7 +3570,7 @@ Each level takes a WhatsApp link, a Katon Chat link (a group or a channel), or b
 
 **A student's own code** is made when their place is confirmed, and is theirs for every later batch in that country. It is on the last registration step and on My Vacation Classes, with **Copy my link** and **Share on WhatsApp** (the link opens the registration with the code filled in) and how many friends have joined with it. Friends count once their place is confirmed.
 
-**Codes the coordinator makes** are for an agent, a school, a teacher or an advert: a name, and a code of 4 to 16 letters and numbers, or one made for them. Up to 500 can be uploaded at once from an Excel file (`name`, and `code`, which can be empty): the rows are checked first, and those with a problem are shown with the reason and left out.
+**Codes the coordinator makes** are for an agent, a school, a teacher or an advert: a name, and a code of 4 to 16 letters and numbers, or one made for them. Up to 500 can be uploaded at once from an Excel file (`name`, and `code`, which can be empty): the rows are checked first, and a file with a problem in any row is refused whole, with the reasons shown (section 23.1).
 
 **The Referrals page** (Vacation Classes menu; anyone who can view Vacation Classes, changes with the registrations permission) covers the batch on screen:
 
@@ -4693,7 +4701,7 @@ The working version moves onto real data one part at a time. Signing in, the Sup
 - **Vacation Classes batches.** In the vacation workspace, the coordinator's Batches page lists each batch, sets up the next one (copying classes, subjects, subject prices and bundles from an earlier batch; students, enrolments, teacher assignments and results are never copied), and closes a batch so it becomes read-only. Closing cancels unpaid registrations. Nothing is deleted.
 - **Vacation Classes prices and bundles.** The coordinator's Bundles & Pricing page sets each subject's fee and the levels it is offered to, and creates or edits bundles. A closed batch is read-only. **Search subjects** filters the subject fees table by name. A bundle's subjects are ticked in the New bundle window; they are the batch's subjects, added on the Subjects page, and the window says so (with links to the Classes and Subjects pages) when the batch has no levels or fewer than two subjects. With no batch yet, Bundles & Pricing and Registrations & Payments say so and link to Batches instead of loading.
 - **Vacation Classes registration and payment.** The public Vacation Classes pages list the countries where it runs, the open batch, bundles and subject fees. A student registers, creates an account or signs in, and pays. A new account is given a KTNC username. After payment the student is placed in the chosen class when a place is free; otherwise they are given a personal join code and enter it on Vacation Classes. Only paid students are enrolled. The coordinator's Registrations & Payments page lists registrations, records a cash payment, cancels an unpaid one, issues a new join code, and grants or refuses a refund. A granted refund takes the student out of the vacation class; the records stay. On this working version a test payment is confirmed at once unless Paystack or Sao Pay keys are set. With Paystack test keys, a Ghana Mobile Money payment waits for the partner and then confirms the registration. Teacher matching is on the server (below).
-- **Vacation Classes bulk registration.** On the public pages, **Register a group** takes a spreadsheet of up to 500 students, prices the valid rows, and takes one payment for the group. A school administrator does the same for that school's students from **Register students for Vacation Classes**. Rows with problems are left out. A group can be saved unpaid and paid later, or cancelled. After payment the payer gets one receipt and sign-in slips for new students. Coordinators see each group, a Group column on the registrations list, and can record cash or cancel an unpaid group.
+- **Vacation Classes bulk registration.** On the public pages, **Register a group** takes a spreadsheet of up to 500 students, prices it, and takes one payment for the group. A school administrator does the same for that school's students from **Register students for Vacation Classes**. A list with a mistake in any row is refused. A group can be saved unpaid and paid later, or cancelled. After payment the payer gets one receipt and sign-in slips for new students. Coordinators see each group, a Group column on the registrations list, and can record cash or cancel an unpaid group.
 - **Vacation Classes teacher matching.** The coordinator's Teacher Matching page lists every subject class with paid students, suggests teachers by specialisation and current load, and can assign a teacher by hand or with **Auto-match**. **Add a teacher from a school** links an existing teacher from a school in the same country; they keep one account. **New vacation teacher** opens the teachers page. A closed batch is read-only.
 - **Vacation Classes overview and guardian alerts.** The coordinator's Overview shows registrations, paid and awaiting payment, revenue, payment methods, enrolments by subject, bundles sold and the latest registrations, and warns when a subject class still needs a teacher. Guardian Alerts sets when parents are texted and lists the texts sent.
 - **The parent portal.** A parent sees only the children the school has linked to their account: progress, grades, work due, live-class attendance and recent activity. Parent access must be on at the school. A graduate's parents follow them only while the graduate's own access lasts.
@@ -5220,3 +5228,4 @@ The prototype and this specification are updated together; each change to the pr
 | 24 Dec 2026 | **Registration message**: the Vacation Classes coordinator writes their own words for the receipt email and the text sent once a place is confirmed, with fields and a preview; schema `schools.registration_email_text`, `registration_sms_text` | 49.1.4.7 (new) |
 | 24 Dec 2026 | **Users under Settings**: the Super Administrator's Users menu moved from Schools & People to Settings; that first heading is now Schools | 50.1 |
 | 24 Dec 2026 | **Exam numbers, school IDs and password help**: the junior high exam number is collected under each country's own name (JHS index number in Ghana) and is now optional everywhere, including SHS in Ghana; also asked for in Vacation Classes. New optional **School ID** for the ID a school's own system already gave a student, on the form, in imports and in exports. Either number, or the Student ID, can be typed to ask the school for password help; schema `students.jhs_index_number` widened, `students.school_system_id` added | 4.1, 10.1, 22.1, 23.2, 49.1.4, 49.1.4.1, 58.1 |
+| 25 Dec 2026 | **Uploads are refused whole when any row has a mistake**: for every Excel template (schools, students, teachers, programmes, subjects, question spreadsheets, referral codes, vacation groups), on the page and on the server; every mistake is listed and can be downloaded. Names, IDs and codes are put in capitals, and phone numbers are kept as digits only with the country code. Names, phones and dates are checked more closely | 5.1, 23.1, 23.2, 49.1.4.1, 49.1.4.6 |

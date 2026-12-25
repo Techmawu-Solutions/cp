@@ -8,7 +8,7 @@ import { useApiCountries } from "@/lib/api/schools";
 import { structureFor } from "@/lib/academic-year";
 import { COUNTRIES, DEFAULT_COUNTRY, countryById, findDistrict, findRegion, labelWord } from "@/lib/data/geography";
 import { AVATAR_COLORS, uid } from "@/lib/helpers";
-import { joinPhone, splitPhone } from "@/lib/phone";
+import { badNames, capitals, importPhone, phoneFits } from "@/lib/import-text";
 import { ministryCodeProblem, takenSchoolCodes, waecCodeProblem, waecNeed } from "@/lib/school-codes";
 import { OWNERSHIP_LABEL, SHORT_NAME_MAX, categoriesShort, parentAccessDefault, parseCategories, parseOwnership } from "@/lib/school-meta";
 import { missingProfileFields } from "@/lib/school-profile";
@@ -60,6 +60,9 @@ const breakdownText = (parts: { ownership: SchoolOwnership; categories: SchoolTy
 /** A country by name or ISO code ("Ghana", "GH"); blank means the country chosen for the upload. */
 const findCountry = (v: string | undefined, upload: ID) => (v?.trim() ? COUNTRIES.find((c) => c.name.toLowerCase() === v.trim().toLowerCase() || c.code.toLowerCase() === v.trim().toLowerCase()) : countryById(upload));
 
+/** A row as it is checked and kept: names and codes in capitals, the phone as digits only. */
+export const tidySchoolRow = (r: SchoolFileRow, upload: ID): SchoolFileRow => ({ ...capitals(r, ["name", "short_name", "address", "ges_emis_code", "waec_code", "admin_name"]), ...("phone" in r ? { phone: importPhone(r.phone, findCountry(r.country, upload)?.id) } : {}) });
+
 function useDemoSource({ countryId, categories, ownership, activate }: SchoolUpload): SchoolImportSource {
   const schools = useStore((s) => s.schools);
   const users = useStore((s) => s.users);
@@ -96,6 +99,9 @@ function useDemoSource({ countryId, categories, ownership, activate }: SchoolUpl
           const district = findDistrict(r.district, region?.id, country?.id);
           if (!district) issues.push({ field: "district", message: region ? "District not in region" : "Unknown district" });
         }
+        if (r.phone && !phoneFits(r.phone)) issues.push({ field: "phone", message: "Invalid phone number" });
+        issues.push(...badNames(r, { admin_name: "admin name" }));
+        if (r.email?.trim() && !/^\S+@\S+\.\S+$/.test(r.email.trim())) issues.push({ field: "email", message: "Invalid email" });
         if (r.admin_email?.trim() && (!/^\S+@\S+\.\S+$/.test(r.admin_email) || emails.has(r.admin_email.trim().toLowerCase()))) issues.push({ field: "admin_email", message: emails.has(r.admin_email.trim().toLowerCase()) ? "Admin email already in use" : "Invalid admin email" });
         const missing = [!w && waecRule === "required" && "WAEC code", !e && codeLabel, !r.region?.trim() && "region", !r.district?.trim() && "district"].filter(Boolean);
         if (missing.length) issues.push({ field: "", message: `Missing ${missing.join(", ")} — admin will be prompted`, kind: "warning" });
@@ -114,7 +120,6 @@ function useDemoSource({ countryId, categories, ownership, activate }: SchoolUpl
       const created: School[] = rows.map((r, i) => {
         const country = findCountry(r.country, countryId);
         const runs = parseCategories(r.category) ?? categories;
-        const phone = splitPhone(r.phone ?? "", country?.id);
         const region = findRegion(r.region, country?.id);
         const district = r.district?.trim() ? findDistrict(r.district, region?.id, country?.id) : undefined;
         const id = uid("sch");
@@ -131,7 +136,7 @@ function useDemoSource({ countryId, categories, ownership, activate }: SchoolUpl
           regionId: region?.id ?? (district ? district.regionId : ""),
           districtId: district?.id ?? "",
           address: r.address ?? "",
-          phone: joinPhone(phone.countryId, phone.national),
+          phone: r.phone ?? "",
           email: r.email ?? "",
           logoColor: AVATAR_COLORS[i % AVATAR_COLORS.length]!,
           status: activate ? "active" : "pending",

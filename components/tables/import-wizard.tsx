@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, UploadCloud, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { exportCsv } from "@/components/tables/export-button";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
 import { errorText } from "@/lib/errors";
@@ -31,8 +31,8 @@ const STEPS = ["Upload file", "Validate & preview", "Confirm import"];
 
 /**
  * Bulk import flow (spec section 23): Upload → Validate → Preview → Identify errors →
- * Confirm → Create. Rows with errors can be skipped so a mostly-good file
- * doesn't block the whole import.
+ * Confirm → Create. A file with a mistake in any row is refused whole: the
+ * mistakes are listed, and nothing is written until they are corrected.
  */
 export function ImportWizard<T extends Record<string, string>>({
   kind,
@@ -70,7 +70,7 @@ export function ImportWizard<T extends Record<string, string>>({
   extraOptions?: React.ReactNode;
   /** Other header names accepted for a column, in snake_case (e.g. jhs_index_number ← bece_index_number). */
   aliases?: Record<string, string[]>;
-  /** Adds derived fields to each row (shown in the preview) after headers are matched. */
+  /** Rewrites each row after headers are matched, before it is checked: capitals, phone numbers, derived fields. */
   prepare?: (row: T) => T;
 }) {
   const [step, setStep] = useState(0);
@@ -78,7 +78,6 @@ export function ImportWizard<T extends Record<string, string>>({
   const [rows, setRows] = useState<T[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [skipInvalid, setSkipInvalid] = useState(true);
   const [dragging, setDragging] = useState(false);
   /** Rows someone looked at and chose to import although they may already exist. */
   const [approved, setApproved] = useState<Set<T>>(new Set());
@@ -100,7 +99,14 @@ export function ImportWizard<T extends Record<string, string>>({
   const stopped = (i: number) => blocking(issues[i]!) && !(reviewOnly(issues[i]!) && approved.has(rows[i]!));
   const invalidCount = rows.filter((_, i) => stopped(i)).length;
   const warningCount = issues.filter((l) => !blocking(l) && l.length > 0).length;
-  const validRows = rows.filter((_, i) => !stopped(i));
+  const refused = invalidCount > 0;
+  const column = (field: string) => previewColumns.find((c) => c.key === field)?.label ?? field.replaceAll("_", " ");
+  const downloadMistakes = () =>
+    exportCsv(
+      "mistakes-to-correct",
+      ["Row", "Column", "Typed", "Problem"],
+      rows.flatMap((r, i) => (stopped(i) ? issues[i]!.filter((x) => x.kind !== "warning").map((x) => [i + 2, column(x.field), r[x.field] ?? "", x.message]) : [])),
+    );
   const summary = useMemo(() => {
     // "Already registered: Ama Mensah" counts with the others already registered; a reason found once keeps its details.
     const kinds = new Map<string, { n: number; text: string }>();
@@ -167,7 +173,7 @@ export function ImportWizard<T extends Record<string, string>>({
   const importing = async () => {
     setStep(2);
     setBusy(true);
-    const ok = await onConfirm(validRows, approved);
+    const ok = await onConfirm(rows, approved);
     setBusy(false);
     // Refused: back to the file, with the reason already shown.
     if (ok === false) setStep(1);
@@ -207,6 +213,7 @@ export function ImportWizard<T extends Record<string, string>>({
               </Button>
               <input ref={input} type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => (e.target.files?.[0] && void handleFile(e.target.files[0]), (e.target.value = ""))} />
               <p className="mt-4 text-sm text-muted-foreground">Only the template downloaded from this page can be uploaded. Keep its headings as they are.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Every row is checked first. If any row has a mistake, the whole file is refused and the mistakes are listed.</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Columns: {columns.join(", ")} · required: {requiredColumns.join(", ")}
               </p>
@@ -229,15 +236,16 @@ export function ImportWizard<T extends Record<string, string>>({
                 <FileSpreadsheet className="size-4" /> {file.name}
               </CardTitle>
               <CardDescription>
-                {rows.length} records · {validRows.length} ready · {invalidCount} need attention
+                {rows.length} records · {rows.length - invalidCount} ready · {invalidCount} need attention
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {invalidCount > 0 ? (
-                <Alert className="border-amber-500/40 bg-amber-500/5">
-                  <AlertTriangle className="text-amber-600" />
-                  <AlertTitle>{invalidCount} records require attention</AlertTitle>
+              {refused ? (
+                <Alert variant="destructive">
+                  <AlertTriangle />
+                  <AlertTitle>{invalidCount === 1 ? "Upload refused: 1 row has a mistake" : `Upload refused: ${invalidCount} rows have mistakes`}</AlertTitle>
                   <AlertDescription>
+                    <p>Nothing has been imported. Correct the rows below in your file, then upload it again.</p>
                     <ul className="mt-1 space-y-0.5">
                       {summary.map(({ n, text }) => (
                         <li key={text}>
@@ -245,6 +253,9 @@ export function ImportWizard<T extends Record<string, string>>({
                         </li>
                       ))}
                     </ul>
+                    <Button size="sm" variant="outline" className="mt-2 text-foreground" onClick={downloadMistakes}>
+                      <Download /> Download the mistakes
+                    </Button>
                   </AlertDescription>
                 </Alert>
               ) : (
@@ -316,15 +327,6 @@ export function ImportWizard<T extends Record<string, string>>({
                 </Alert>
               )}
               {extraOptions}
-              {invalidCount > 0 && (
-                <label className="flex items-center justify-between gap-4 rounded-lg border p-3 text-sm">
-                  <span>
-                    Skip the {invalidCount} records with errors and import the rest
-                    <span className="block text-xs text-muted-foreground">Turn off to fix the file and re-upload instead.</span>
-                  </span>
-                  <Switch checked={skipInvalid} onCheckedChange={setSkipInvalid} />
-                </label>
-              )}
             </CardContent>
           </Card>
           {progress && (
@@ -336,7 +338,7 @@ export function ImportWizard<T extends Record<string, string>>({
           )}
           <div className="flex justify-between">
             <Button
-              variant="outline"
+              variant={refused ? "default" : "outline"}
               disabled={busy}
               onClick={() => {
                 setStep(0);
@@ -344,11 +346,11 @@ export function ImportWizard<T extends Record<string, string>>({
                 setRows([]);
               }}
             >
-              Upload a different file
+              {refused ? "Upload the corrected file" : "Upload a different file"}
             </Button>
-            <Button disabled={busy || validRows.length === 0 || (invalidCount > 0 && !skipInvalid)} onClick={() => void importing()}>
+            <Button disabled={busy || rows.length === 0 || refused} onClick={() => void importing()}>
               {busy && <Loader2 className="animate-spin" />}
-              Import {validRows.length} {entityLabel}
+              Import {rows.length} {entityLabel}
             </Button>
           </div>
         </>

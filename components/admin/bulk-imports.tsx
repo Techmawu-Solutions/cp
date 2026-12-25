@@ -10,14 +10,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "@/components/common/status-badge";
 import { ImportWizard, type ImportIssue } from "@/components/tables/import-wizard";
 import { downloadTemplate } from "@/lib/import-files";
+import { capitals } from "@/lib/import-text";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import { useCurrentUser } from "@/lib/session";
 import { useStudentImport, type StudentImportResult } from "@/lib/sources/student-import";
-import { TEACHER_COLUMNS, useTeacherImport, type TeacherRow } from "@/lib/sources/teacher-import";
+import { TEACHER_COLUMNS, tidyTeacherRow, useTeacherImport, type TeacherRow } from "@/lib/sources/teacher-import";
 import { PROGRAMME_COLUMNS, SUBJECT_COLUMNS, useProgrammeImport, useSubjectImport, type ProgrammeRow, type SubjectRow } from "@/lib/sources/platform-catalogue";
 import type { StudentRules } from "@/lib/students";
 import { useRun } from "@/lib/use-run";
-import { requiredStudentColumns, rowIndex, studentAliases, studentColumns, studentHeadings, type StudentRow } from "@/lib/student-import";
+import { requiredStudentColumns, rowIndex, studentAliases, studentColumns, studentHeadings, tidyStudentRow, type StudentRow } from "@/lib/student-import";
 import type { ID, SchoolClass } from "@/lib/types";
 
 /**
@@ -68,8 +69,8 @@ export function studentTemplate(rules: StudentRules, classes: SchoolClass[]) {
   const year = new Date().getFullYear();
   const age = rules.ownNumber === "required" ? 19 : !rules.fullDetails ? 16 : rules.jhsIndex === "none" ? 8 : 13;
   const pupils: Partial<StudentRow>[] = [
-    { student_number: "10293001", first_name: "Akosua", last_name: "Mensah", gender: "F", date_of_birth: `${year - age}-04-12`, guardian_name: "Yaw Mensah", guardian_phone: "+233 24 555 0101" },
-    { student_number: "10293002", first_name: "Kwabena", last_name: "Asare", gender: "M", date_of_birth: `${year - age}-08-30`, guardian_name: "Ama Asare", guardian_phone: "+233 20 555 0192" },
+    { student_number: "10293001", first_name: "AKOSUA", last_name: "MENSAH", gender: "F", date_of_birth: `${year - age}-04-12`, guardian_name: "YAW MENSAH", guardian_phone: "233245550101" },
+    { student_number: "10293002", first_name: "KWABENA", last_name: "ASARE", gender: "M", date_of_birth: `${year - age}-08-30`, guardian_name: "AMA ASARE", guardian_phone: "233205550192" },
   ];
   const columns = studentColumns(rules);
   const shared: Partial<StudentRow> = { admission_year: String(year), class: classes[0]?.name ?? "", jhs_index_number: rules.indexNumber && rules.ownNumber === "none" ? "0012345678" : "" };
@@ -94,7 +95,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
   const [slips, setSlips] = useState(false);
   const me = useCurrentUser();
   const [, run] = useRun();
-  const { rules, rulesFor, validate, check, start } = useStudentImport(schoolId, sessionId, classes);
+  const { rules, countryId, rulesFor, validate, check, start } = useStudentImport(schoolId, sessionId, classes);
 
   if (done !== null) {
     const { invited, waiting, skipped } = done;
@@ -130,7 +131,10 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
       columns={studentHeadings(rules)}
       requiredColumns={requiredStudentColumns(rules, classes.length > 0)}
       aliases={studentAliases(rules)}
-      prepare={(r) => ({ ...r, index_number: rowIndex(r, rulesFor(r.class ?? "")) })}
+      prepare={(typed) => {
+        const r = tidyStudentRow(typed, countryId);
+        return { ...r, index_number: rowIndex(r, rulesFor(r.class ?? "")) };
+      }}
       validate={validate}
       check={check}
       progress={progress}
@@ -170,7 +174,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
 // ------------------------------------------------------------------ teachers
 
 export function teacherTemplate() {
-  void downloadTemplate("teachers-import-template", "teachers", TEACHER_COLUMNS, [["Mrs.", "Abena", "", "Owusu", "F", "abena.owusu@school.edu.gh", "233 24 555 0110", "", "English Language"], ["Mr.", "Kofi", "", "Asante", "M", "kofi.asante@school.edu.gh", "233 20 555 0120", "", "Physics, Chemistry"]]);
+  void downloadTemplate("teachers-import-template", "teachers", TEACHER_COLUMNS, [["Mrs.", "ABENA", "", "OWUSU", "F", "abena.owusu@school.edu.gh", "233245550110", "", "English Language"], ["Mr.", "KOFI", "", "ASANTE", "M", "kofi.asante@school.edu.gh", "233205550120", "", "Physics, Chemistry"]]);
 }
 
 /** Teachers for one school. They're invited by email; subjects and classes are assigned afterwards (spec section 20). */
@@ -178,7 +182,7 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
   const [done, setDone] = useState<number | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [, run] = useRun();
-  const { validate, check, start } = useTeacherImport(schoolId);
+  const { countryId, validate, check, start } = useTeacherImport(schoolId);
 
   if (done !== null) return <Done count={done} label="teachers created" note="They've been invited by email. Assign their subjects and classes from the school's Subjects page." viewHref={viewHref} viewLabel="View teachers" onAgain={() => setDone(null)} />;
   return (
@@ -187,6 +191,7 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
       columns={[...TEACHER_COLUMNS]}
       requiredColumns={["first_name", "last_name", "email"]}
       aliases={{ first_name: ["firstname", "given_name"], middle_name: ["middlename", "other_names", "othernames"], last_name: ["lastname", "surname"], staff_id: ["staff_number", "staff_no", "staffid"], specialization: ["specialisation", "subjects", "subject"], phone: ["phone_number", "mobile", "telephone"] }}
+      prepare={(r) => tidyTeacherRow(r, countryId)}
       validate={validate}
       check={check}
       progress={progress}
@@ -197,6 +202,7 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
         { key: "middle_name", label: "Middle name" },
         { key: "last_name", label: "Last name" },
         { key: "email", label: "Email" },
+        { key: "phone", label: "Phone" },
         { key: "staff_id", label: "Staff ID" },
         { key: "specialization", label: "Specialisation" },
       ]}
@@ -241,6 +247,7 @@ export function ProgrammeImport({ countryId, viewHref }: { countryId: ID; viewHr
       columns={[...PROGRAMME_COLUMNS]}
       requiredColumns={["code", "name"]}
       aliases={{ name: ["programme", "programme_name", "program", "title"], code: ["programme_code", "short_code"] }}
+      prepare={(r) => capitals(r, ["code"])}
       validate={source.validate}
       check={source.check}
       entityLabel="programmes"
@@ -274,6 +281,7 @@ export function SubjectImport({ countryId, viewHref }: { countryId: ID; viewHref
       columns={[...SUBJECT_COLUMNS]}
       requiredColumns={["code", "name"]}
       aliases={{ name: ["subject", "subject_name", "title"], code: ["subject_code", "short_code"], category: ["type", "core_elective"], programme_codes: ["programmes", "programme", "programme_code"] }}
+      prepare={(r) => capitals(r, ["code", "programme_codes"])}
       validate={source.validate}
       check={source.check}
       entityLabel="subjects"

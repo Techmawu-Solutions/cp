@@ -27,6 +27,8 @@ export interface StudentImportResult {
 /** A file of students (spec section 23.2): checked and written in the browser, or by the server in the background. */
 export interface StudentImportSource {
   rules: StudentRules;
+  /** Whose phone numbers those without a country code are. */
+  countryId: ID | undefined;
   /** The rules for a row, by the class named in it. */
   rulesFor: (className: string) => StudentRules;
   validate?: (rows: StudentRow[]) => ImportIssue[][];
@@ -62,6 +64,7 @@ function useDemoSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[
   );
   return {
     rules,
+    countryId: school.countryId,
     rulesFor,
     validate,
     start: async (rows, { registerSubjects }) => {
@@ -107,6 +110,7 @@ function useApiSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[]
   const rulesFor = (className: string) => studentRules(school!, classes.find((c) => key(c.name) === key(className))?.level);
   return {
     rules: studentRules(school!),
+    countryId: school!.countryId,
     rulesFor,
     check: async (rows) => {
       const { data } = await unwrap(api.POST("/v1/students/import/check", { headers, body: { rows: importRows(rows) } }));

@@ -9,11 +9,12 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { ImportWizard } from "@/components/tables/import-wizard";
 import { errorText } from "@/lib/errors";
 import { downloadTemplate } from "@/lib/import-files";
+import { capitals } from "@/lib/import-text";
 import { CODES_IN_A_FILE, type CodeProblem, type CodeRow } from "@/lib/referrals";
 
 type Row = CodeRow & Record<string, string>;
 
-/** Many referral codes from an Excel file (spec section 49.1.4.6): checked first, then the good rows are added. */
+/** Many referral codes from an Excel file (spec section 49.1.4.6): checked first, then added only when every row is right. */
 export function ReferralUpload({ onCheck, onAdd }: { onCheck: (rows: CodeRow[]) => Promise<CodeProblem[]>; /** Answers with how many were added. */ onAdd: (rows: CodeRow[]) => Promise<number> }) {
   const [open, setOpen] = useState(false);
   const plain = (rows: Row[]) => rows.map((r) => ({ name: r.name ?? "", code: r.code ?? "" }));
@@ -39,7 +40,7 @@ export function ReferralUpload({ onCheck, onAdd }: { onCheck: (rows: CodeRow[]) 
             columns={["name", "code"]}
             requiredColumns={["name"]}
             aliases={{ name: ["who_it_is_for", "belongs_to"], code: ["referral_code"] }}
-            prepare={(r) => ({ ...r, code: (r.code ?? "").toUpperCase() })}
+            prepare={(r) => capitals(r, ["name", "code"])}
             check={async (rows) => {
               if (rows.length > CODES_IN_A_FILE) throw new Error(`A file can have at most ${CODES_IN_A_FILE} codes.`);
               const problems = rows.length ? await onCheck(plain(rows)) : [];

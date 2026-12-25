@@ -5,8 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createTeachers } from "@/lib/actions";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
-import { withPlus } from "@/lib/phone";
-import { followTask, refreshSchool, scope } from "@/lib/api/workspace";
+import { badNames, capitals, importPhone, phoneFits } from "@/lib/import-text";
+import { followTask, refreshSchool, scope, useApiWorkspace } from "@/lib/api/workspace";
 import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import { useStore } from "@/lib/store";
 import type { ID, Teacher } from "@/lib/types";
@@ -15,8 +15,13 @@ import type { ImportIssue } from "@/components/tables/import-wizard";
 export const TEACHER_COLUMNS = ["title", "first_name", "middle_name", "last_name", "gender", "email", "phone", "staff_id", "specialization"] as const;
 export type TeacherRow = Record<(typeof TEACHER_COLUMNS)[number], string>;
 
+/** A row as it is checked and kept: names and staff IDs in capitals, the phone as digits only. */
+export const tidyTeacherRow = (r: TeacherRow, countryId: ID | undefined): TeacherRow => ({ ...capitals(r, ["first_name", "middle_name", "last_name", "gender", "staff_id"]), ...("phone" in r ? { phone: importPhone(r.phone, countryId) } : {}) });
+
 /** A file of teachers for one school (spec section 23.1): checked and written in the browser, or by the server in the background. */
 export interface TeacherImportSource {
+  /** Whose phone numbers those without a country code are. */
+  countryId: ID | undefined;
   validate?: (rows: TeacherRow[]) => ImportIssue[][];
   check?: (rows: TeacherRow[]) => Promise<ImportIssue[][]>;
   /** `skipped`: those added by someone else in the meantime. */
@@ -32,6 +37,7 @@ const titleOf = (v: string) => TITLES.find((t) => key(t) === key(v));
 function useDemoSource(schoolId: ID): TeacherImportSource {
   const users = useStore((s) => s.users);
   const teachers = useStore((s) => s.teachers);
+  const countryId = useStore((s) => s.schools.find((x) => x.id === schoolId)?.countryId);
   const validate = useCallback(
     (rows: TeacherRow[]): ImportIssue[][] => {
       const emails = new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : [])));
@@ -44,6 +50,8 @@ function useDemoSource(schoolId: ID): TeacherImportSource {
         const email = (r.email ?? "").trim().toLowerCase();
         const staff = (r.staff_id ?? "").trim().toLowerCase();
         if (!r.first_name || !r.last_name) issues.push({ field: "first_name", message: "Missing name" });
+        issues.push(...badNames(r, { first_name: "first name", middle_name: "middle name", last_name: "last name" }));
+        if (r.phone && !phoneFits(r.phone)) issues.push({ field: "phone", message: "Invalid phone number" });
         if (!/^\S+@\S+\.\S+$/.test(email)) issues.push({ field: "email", message: email ? "Invalid email" : "Missing email" });
         else if (emails.has(email)) issues.push({ field: "email", message: "A user with this email already exists", kind: "duplicate" });
         else if ((fileEmails.get(email) ?? 0) > 1) issues.push({ field: "email", message: "Same email twice in this file", kind: "duplicate" });
@@ -58,13 +66,14 @@ function useDemoSource(schoolId: ID): TeacherImportSource {
     [users, teachers, schoolId],
   );
   return {
+    countryId,
     validate,
     start: async (rows) => {
       const created = createTeachers(
         schoolId,
         rows.map((r) => {
           const female = /^f/i.test(r.gender ?? "") || /^(mrs|ms)/i.test(r.title ?? "");
-          return { title: titleOf(r.title ?? "") ?? (female ? "Ms." : "Mr."), firstName: r.first_name.trim(), middleName: r.middle_name?.trim() || undefined, lastName: r.last_name.trim(), gender: female ? "F" : "M", email: r.email.trim().toLowerCase(), phone: withPlus(r.phone ?? ""), staffNumber: r.staff_id, specialization: r.specialization ?? "", status: "active" };
+          return { title: titleOf(r.title ?? "") ?? (female ? "Ms." : "Mr."), firstName: r.first_name.trim(), middleName: r.middle_name?.trim() || undefined, lastName: r.last_name.trim(), gender: female ? "F" : "M", email: r.email.trim().toLowerCase(), phone: r.phone ?? "", staffNumber: r.staff_id, specialization: r.specialization ?? "", status: "active" };
         }),
       );
       return { created: created.length, skipped: 0 };
@@ -72,13 +81,14 @@ function useDemoSource(schoolId: ID): TeacherImportSource {
   };
 }
 
-/** Rows as the server stores them: a phone typed with its country code but no plus sign gets the plus back. */
-const cells = (rows: TeacherRow[]) => filledCells(rows.map((r) => ({ ...r, phone: withPlus(r.phone ?? "") })), TEACHER_COLUMNS);
+const cells = (rows: TeacherRow[]) => filledCells(rows, TEACHER_COLUMNS);
 
 function useApiSource(schoolId: ID): TeacherImportSource {
   const client = useQueryClient();
   const headers = scope(schoolId);
+  const workspace = useApiWorkspace(schoolId).data;
   return {
+    countryId: workspace?.country.code.toLowerCase(),
     check: async (rows) => issuesByRow((await unwrap(api.POST("/v1/teachers/import/check", { headers, body: { rows: cells(rows) } }))).data.issues, rows.length),
     start: async (rows, onProgress) => {
       onProgress(0, rows.length);

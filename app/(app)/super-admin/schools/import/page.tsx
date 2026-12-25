@@ -19,7 +19,7 @@ import { CategoryPicker } from "@/components/forms/category-picker";
 import { DEFAULT_COUNTRY } from "@/lib/data/geography";
 import { downloadTemplate } from "@/lib/import-files";
 import { useCountryChoices } from "@/lib/sources/platform-catalogue";
-import { SCHOOL_COLUMNS, useSchoolImport, type SchoolFileRow, type SchoolImportResult } from "@/lib/sources/school-import";
+import { SCHOOL_COLUMNS, tidySchoolRow, useSchoolImport, type SchoolFileRow, type SchoolImportResult } from "@/lib/sources/school-import";
 import { useRun } from "@/lib/use-run";
 import type { SchoolOwnership, SchoolType } from "@/lib/types";
 
@@ -53,9 +53,9 @@ function ImportSchools() {
 
   const template = () =>
     void downloadTemplate("schools-import-template", "schools", SCHOOL_COLUMNS, [
-      ["Ghana", "Volta", "Keta Municipal", "P.O. Box 44, Keta", "Keta Senior High Technical School", "KETASCO", "SHS; TVET", "Public", "71020031", "0070101", "+233 36 219 0012", "info@ketasco.edu.gh", "Esi Agbeko", "admin@ketasco.edu.gh"],
-      ["Ghana", "Volta", "", "Anloga", "Anloga Community SHS", "ACSHS", "", "", "", "", "", "", "", ""],
-      ["Mozambique", "Gaza", "Chókwè", "Chókwè", "Escola Secundária de Chókwè", "ESC", "SHS", "Public", "", "", "", "", "", ""],
+      ["Ghana", "Volta", "Keta Municipal", "P.O. BOX 44, KETA", "KETA SENIOR HIGH TECHNICAL SCHOOL", "KETASCO", "SHS; TVET", "Public", "71020031", "0070101", "233362190012", "info@ketasco.edu.gh", "ESI AGBEKO", "admin@ketasco.edu.gh"],
+      ["Ghana", "Volta", "", "ANLOGA", "ANLOGA COMMUNITY SHS", "ACSHS", "", "", "", "", "", "", "", ""],
+      ["Mozambique", "Gaza", "Chókwè", "CHÓKWÈ", "ESCOLA SECUNDÁRIA DE CHÓKWÈ", "ESC", "SHS", "Public", "", "", "", "", "", ""],
     ]);
 
   return (
@@ -108,6 +108,7 @@ function ImportSchools() {
           columns={[...SCHOOL_COLUMNS]}
           requiredColumns={["name"]}
           aliases={{ ges_emis_code: ["school_code", "emis_code", "emis"], region: ["province", "state"] }}
+          prepare={(r) => tidySchoolRow(r, countryId)}
           validate={source.validate}
           check={source.check}
           recheck={`${countryId} ${categories.join()} ${ownership}`}
@@ -120,6 +121,7 @@ function ImportSchools() {
             { key: "school_type", label: "Type" },
             { key: "ges_emis_code", label: "EMIS / school code" },
             { key: "waec_code", label: "WAEC" },
+            { key: "phone", label: "Phone" },
             { key: "admin_email", label: "Admin" },
           ]}
           entityLabel="schools"

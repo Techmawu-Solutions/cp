@@ -62,6 +62,8 @@ export function QuestionImportDialog({ open, onOpenChange, onImport }: { open: b
   const invalid = parsed.length - valid.length;
   const defaultMarks = Number(marks) > 0 ? Number(marks) : 2;
   const M = METHODS[method];
+  // A spreadsheet is taken whole or not at all, like every template (spec section 23.1).
+  const refused = method === "sheet" && invalid > 0;
 
   const reset = () => (setSource(null), setParsed([]), setNotes([]));
   const show = (name: string, questions: ImportedQuestion[], extra: string[] = []) => {
@@ -192,7 +194,7 @@ export function QuestionImportDialog({ open, onOpenChange, onImport }: { open: b
             </div>
           </div>
         ) : (
-          <Preview source={source} parsed={parsed} notes={notes} valid={valid.length} invalid={invalid} onBack={reset} />
+          <Preview source={source} parsed={parsed} notes={notes} valid={valid.length} invalid={invalid} refused={refused} onBack={reset} />
         )}
 
         <DialogFooter className="sm:justify-between">
@@ -213,7 +215,7 @@ export function QuestionImportDialog({ open, onOpenChange, onImport }: { open: b
             <span />
           )}
           <Button
-            disabled={valid.length === 0}
+            disabled={valid.length === 0 || refused}
             onClick={() => {
               onImport(valid.map((p) => p.question!));
               toast.success(`${valid.length} question${valid.length === 1 ? "" : "s"} imported${invalid ? ` · ${invalid} skipped` : ""}`);
@@ -323,7 +325,7 @@ function Guide({ method, onBuild, equation, onCopy }: { method: Method; onBuild:
 }
 
 /** What was found, before anything is added: each question as students will see it, its answer marked, and any problem. */
-function Preview({ source, parsed, notes, valid, invalid, onBack }: { source: string; parsed: ImportedQuestion[]; notes: string[]; valid: number; invalid: number; onBack: () => void }) {
+function Preview({ source, parsed, notes, valid, invalid, refused, onBack }: { source: string; parsed: ImportedQuestion[]; notes: string[]; valid: number; invalid: number; refused: boolean; onBack: () => void }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -331,12 +333,13 @@ function Preview({ source, parsed, notes, valid, invalid, onBack }: { source: st
           {source}
         </span>
         <span className="text-muted-foreground">
-          · {parsed.length} found · {valid} ready{invalid > 0 && <>, {invalid} with problems (skipped)</>}
+          · {parsed.length} found · {valid} ready{invalid > 0 && <>, {invalid} with problems{refused ? "" : " (skipped)"}</>}
         </span>
         <Button size="xs" variant="ghost" className="ml-auto" onClick={onBack}>
           Go back
         </Button>
       </div>
+      {refused && <p className="rounded-lg border border-destructive/40 p-2 text-sm text-destructive">{invalid === 1 ? "Upload refused: 1 row has a mistake" : `Upload refused: ${invalid} rows have mistakes`}. <span>Correct the rows below in your file, then upload it again.</span></p>}
       {notes.length > 0 && (
         <ul className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-xs text-amber-800 dark:text-amber-300">
           {notes.map((n) => (

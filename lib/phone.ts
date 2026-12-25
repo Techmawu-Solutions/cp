@@ -13,7 +13,7 @@ export const OTHER = "other";
 /**
  * A number written with its country code but no plus sign ("233 24 555 0110", as lists and templates show it),
  * given its plus back. Only when it starts with a platform country's code and the rest is that country's length,
- * so a local number is never mistaken for one. Anything else comes back as it was.
+ * or when it is longer than any local number, so a local number is never mistaken for one. Anything else comes back as it was.
  */
 export function withPlus(value: string): string {
   const v = value.trim();
@@ -24,7 +24,7 @@ export function withPlus(value: string): string {
     const rest = digits.length - code.length;
     return digits.startsWith(code) && rest >= c.phoneDigits[0] && rest <= c.phoneDigits[1];
   });
-  return country ? `+${v}` : value;
+  return country || /^[1-9]\d{10,14}$/.test(digits) ? `+${v}` : value;
 }
 
 /** Splits a number into its country and the part after the dialling code. A number without a code belongs to `fallback`. */
