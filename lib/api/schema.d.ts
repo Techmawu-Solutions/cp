@@ -5309,7 +5309,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GET students: a page at a time. `class_id=none` lists those not in a class this session */
+        /** GET students: a page at a time. `class_id=none` lists those not in a class this session; `level` those in any class of a year group */
         get: operations["student.index"];
         put?: never;
         /** POST students: 409 POSSIBLE_DUPLICATE when someone with the same details is registered; send again with `different_person` */
@@ -21661,6 +21661,7 @@ export interface operations {
                             };
                             student_name: string;
                             class_name: string | null;
+                            class_level: string | null;
                             session: {
                                 name: string;
                                 type: string;
@@ -22891,6 +22892,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 class_id?: string | null;
+                level?: string | null;
                 status?: "active" | "withdrawn" | "graduated" | "transferred" | null;
                 gender?: "M" | "F" | null;
                 sign_in?: "slip" | "never" | null;
@@ -23003,6 +23005,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 class_id?: string | null;
+                level?: string | null;
                 status?: "active" | "withdrawn" | "graduated" | "transferred" | null;
                 gender?: "M" | "F" | null;
                 sign_in?: "slip" | "never" | null;

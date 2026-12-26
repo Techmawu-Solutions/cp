@@ -63,7 +63,7 @@ function ClassDetail() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: "Classes", href: "/school/classes" }, { label: cls.name }]}
+        breadcrumbs={[{ label: d.school?.kind === "vacation" ? "Year Groups" : "Classes", href: "/school/classes" }, { label: cls.name }]}
         title={cls.name}
         description={`${cls.programmeName} · Class teacher: ${cls.teacherName}`}
         actions={
@@ -77,7 +77,7 @@ function ClassDetail() {
               )}
               {me?.can("classes.update") && (
                 <Button variant="outline" onClick={() => setEditOpen(true)}>
-                  <Pencil /> Edit class
+                  <Pencil /> {d.school?.kind === "vacation" ? "Edit year group" : "Edit class"}
                 </Button>
               )}
             </>

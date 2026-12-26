@@ -21,6 +21,8 @@ import type { TableQuery } from "@/components/tables/data-table";
 
 export interface StudentRow extends Student {
   className?: string;
+  /** The class's year group. */
+  level?: string;
   platformUsername: string;
   /** False when the name shown is the platform username, because the school hasn't issued one. */
   hasSchoolUsername: boolean;
@@ -87,6 +89,7 @@ function useDemoSource(): StudentsSource {
     return {
       ...s,
       className: d.byId.class.get(d.classOf.get(s.id) ?? "")?.name,
+      level: d.byId.class.get(d.classOf.get(s.id) ?? "")?.level,
       platformUsername: u?.username ?? "",
       hasSchoolUsername: !!s.schoolUsername,
       subjectCount: subjects.get(s.id) ?? 0,
@@ -123,6 +126,7 @@ function useDemoSource(): StudentsSource {
 const toRow = (schoolId: ID, s: ApiStudent): StudentRow => ({
   ...toStudent(schoolId, s),
   className: s.class?.name ?? undefined,
+  level: s.class?.level ?? undefined,
   platformUsername: s.username,
   hasSchoolUsername: !!s.school_username,
   subjectCount: s.subjects_count,
@@ -157,6 +161,7 @@ export function studentQuery(q: TableQuery) {
   return {
     ...(q.search.trim() ? { q: q.search.trim() } : {}),
     ...(cls ? { class_id: cls === "__none" ? "none" : cls } : {}),
+    ...(picked("level") ? { level: picked("level") } : {}),
     ...(picked("status") ? { status: picked("status") as Student["status"] } : {}),
     ...(picked("gender") ? { gender: picked("gender") as Student["gender"] } : {}),
     ...(picked("signin") ? { sign_in: picked("signin") as "slip" | "never" } : {}),

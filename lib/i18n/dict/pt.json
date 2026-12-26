@@ -6344,5 +6344,6 @@
   "Leave at least one programme with the first teacher. To give them all to one teacher, change the teacher instead.": "Deixe pelo menos um programa com o primeiro professor. Para dar todos a um só professor, mude antes o professor.",
   "Choose programmes that don’t have their own teacher for this subject yet.": "Escolha programas que ainda não tenham professor próprio nesta disciplina.",
   "Only a year group for all programmes can be split by programme.": "Só um nível para todos os programas pode ser dividido por programa.",
-  "Some subjects are split by programme. Undo that in Teacher Matching first.": "Algumas disciplinas estão divididas por programa. Anule isso primeiro em Correspondência de Professores."
+  "Some subjects are split by programme. Undo that in Teacher Matching first.": "Algumas disciplinas estão divididas por programa. Anule isso primeiro em Correspondência de Professores.",
+  "Edit year group": "Editar nível"
 }

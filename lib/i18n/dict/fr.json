@@ -6344,5 +6344,6 @@
   "Leave at least one programme with the first teacher. To give them all to one teacher, change the teacher instead.": "Laissez au moins une filière au premier enseignant. Pour les confier toutes à un seul enseignant, changez plutôt l'enseignant.",
   "Choose programmes that don’t have their own teacher for this subject yet.": "Choisissez des filières qui n'ont pas encore leur propre enseignant pour cette matière.",
   "Only a year group for all programmes can be split by programme.": "Seul un niveau ouvert à toutes les filières peut être réparti par filière.",
-  "Some subjects are split by programme. Undo that in Teacher Matching first.": "Certaines matières sont réparties par filière. Annulez d'abord cela dans Affectation des enseignants."
+  "Some subjects are split by programme. Undo that in Teacher Matching first.": "Certaines matières sont réparties par filière. Annulez d'abord cela dans Affectation des enseignants.",
+  "Edit year group": "Modifier le niveau"
 }

@@ -85,7 +85,7 @@ export function ReportCardDocument({ card, className }: { card: ReportCardView; 
       <dl className="grid grid-cols-4 gap-x-[1.4em] gap-y-[0.6em] border-x border-b border-slate-300 px-[0.9em] py-[0.7em]">
         <Field wide label="Student" value={<span data-no-translate>{card.student_name}</span>} />
         <Field label="Student number" value={<span data-no-translate>{card.student.student_number}</span>} />
-        <Field label="Class" value={<span data-no-translate>{card.class_name}</span>} />
+        <Field label="Class" value={<span data-no-translate>{card.class_level && !card.class_name?.includes(card.class_level) ? `${card.class_name} (${card.class_level})` : card.class_name}</span>} />
         {vacation && <Field wide label="Home school" value={<span data-no-translate>{card.home_school}</span>} />}
         <Field label={vacation ? "Live classes attended" : "Attendance"} value={attended} />
         {place && <Field label="Position in class" value={place} />}

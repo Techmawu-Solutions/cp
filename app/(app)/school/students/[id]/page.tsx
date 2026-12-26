@@ -128,6 +128,8 @@ function StudentDetail() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <Row label="Student ID" value={student.studentNumber} />
+              {cls && <Row label="Year group" value={cls.level} />}
+              {cls && cls.name !== cls.level && <Row label="Class" value={cls.name} />}
               {programme && <Row label="Programme" value={programme} />}
               {rules.indexNumber && <Row label="Index number" value={student.indexNumber ?? "Not recorded"} />}
               {rules.jhsIndex !== "none" && <Row label={rules.exam.name} value={student.jhsIndexNumber ?? "Not recorded"} />}

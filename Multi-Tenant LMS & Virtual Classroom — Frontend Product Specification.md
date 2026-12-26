@@ -1330,6 +1330,8 @@ Administrators should be able to:
 - View student activity
 - Generate WAEC-prefixed school usernames for students who don't have one (spec section 10.1)
 
+**Year group and class** are two details: the year group is SHS 1, the class is SHS 1 Science A. The students list shows both, filters by a whole year group or by one class, and exports both; the student's page lists each, and a report card adds the year group when the class's name doesn't say it.
+
 ## 22.1 Student ID and index number
 
 Every student has a Student ID. Students can also have the number from their junior high exam and the ID from their school's own system. **Both are optional: a school that has them adds them, and one that doesn't leaves them empty.** What is asked for depends on the school's level and country:
@@ -5283,3 +5285,4 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **"Year group" instead of "level"** everywhere a school's SHS 1, JHS 3 or Level 100 is meant: classes, promotion, School Settings → Year groups, learning materials and Vacation Classes. The names of the year groups, and "school level" (Basic, JHS or SHS), are unchanged | 18, 22.4, 25.3, 49.1 |
 | 26 Dec 2026 | **Vacation Classes by year group and programme**: the class is the year group, SHS students choose their programme when they register, and its subjects come first in the list. The programme is on the receipt, the registrations list, the student's page and the group template, and the coordinator can set it. A full year group continues as "SHS 1 – Group 2" with the same teachers | 49.1.4, 49.1.4.1, 49.1.4.2 |
 | 26 Dec 2026 | **A Vacation Classes subject can be split between teachers by programme** in Teacher Matching: chosen programmes get their own teacher, course and live classes for that subject, while the students stay in their year group. It can be undone, and earlier work stays with the student | 49.1.5 |
+| 26 Dec 2026 | **Year group and class shown separately in schools**: the students list filters and exports by year group, the student's page lists both, and report cards add the year group when the class's name doesn't say it | 22 |

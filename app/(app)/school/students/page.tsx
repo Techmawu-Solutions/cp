@@ -126,6 +126,7 @@ function Students() {
         onSelectedChange={setSelected}
         initialSort={{ key: "name", dir: "asc" }}
         filters={[
+          { key: "level", label: "Year groups", options: [...new Set(classes.map((c) => c.level))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((l) => ({ value: l, label: l })), predicate: (s, v) => s.level === v },
           { key: "class", label: "Classes", options: [{ value: "__none", label: "Not in a class" }, ...classes.map((c) => ({ value: c.id, label: c.name }))], predicate: (s, v) => (v === "__none" ? !s.className : s.className === classes.find((c) => c.id === v)?.name) },
           { key: "status", label: "Statuses", options: [{ value: "active", label: "Current" }, { value: "transferred", label: "Transferred" }, { value: "withdrawn", label: "Withdrawn" }, { value: "graduated", label: "Graduated" }], predicate: (s, v) => s.status === v },
           { key: "gender", label: "Genders", options: [{ value: "F", label: "Female" }, { value: "M", label: "Male" }], predicate: (s, v) => s.gender === v },
@@ -146,8 +147,8 @@ function Students() {
             {me?.can("students.export") && (
               <ExportButton
                 filename={`students-${school?.shortName}`}
-                header={["Student ID", "School ID", "Index number", form.rulesFor("").exam.name, "Admission year", "School username", "Platform username", "First name", "Last name", "Gender", "Date of birth", "Class", "Guardian", "Guardian phone"]}
-                rows={async () => (await exportRows()).map((s) => [s.studentNumber, s.schoolSystemId ?? "", s.indexNumber ?? "", s.jhsIndexNumber ?? "", s.admissionYear ?? "", s.hasSchoolUsername ? (s.schoolUsername ?? "") : "", s.platformUsername, s.firstName, s.lastName, s.gender, s.dateOfBirth, s.className ?? "", s.guardianName, s.guardianPhone])}
+                header={["Student ID", "School ID", "Index number", form.rulesFor("").exam.name, "Admission year", "School username", "Platform username", "First name", "Last name", "Gender", "Date of birth", "Year group", "Class", "Guardian", "Guardian phone"]}
+                rows={async () => (await exportRows()).map((s) => [s.studentNumber, s.schoolSystemId ?? "", s.indexNumber ?? "", s.jhsIndexNumber ?? "", s.admissionYear ?? "", s.hasSchoolUsername ? (s.schoolUsername ?? "") : "", s.platformUsername, s.firstName, s.lastName, s.gender, s.dateOfBirth, s.level ?? "", s.className ?? "", s.guardianName, s.guardianPhone])}
                 onExported={onExported}
               />
             )}
@@ -170,7 +171,7 @@ function Students() {
               </div>
             ),
           },
-          { key: "class", header: "Class", sort: (s) => s.className ?? "~", cell: (s) => s.className ?? <StatusBadge tone="amber">Unplaced</StatusBadge> },
+          { key: "class", header: "Class", sort: (s) => s.className ?? "~", cell: (s) => (s.className ? <div className="leading-tight" data-no-translate>{s.className}{s.level && s.level !== s.className && <p className="text-[11px] text-muted-foreground">{s.level}</p>}</div> : <StatusBadge tone="amber">Unplaced</StatusBadge>) },
           { key: "gender", header: "Gender", cell: (s) => (s.gender === "M" ? "Male" : "Female") },
           { key: "subjects", header: "Subjects", sort: (s) => s.subjectCount, cell: (s) => s.subjectCount, className: "tabular-nums" },
           { key: "active", header: "Last active", sort: (s) => s.lastActive ?? "", cell: (s) => (s.lastActive ? <span className="text-xs text-muted-foreground">{new Date(s.lastActive).toLocaleDateString("en-GB")}</span> : s.needsSlip ? <StatusBadge tone="amber">Needs slip</StatusBadge> : <StatusBadge status="invited" />) },
@@ -210,7 +211,7 @@ function Students() {
             <DialogDescription>Students already in a class this session will be moved.</DialogDescription>
           </DialogHeader>
           <Field label="Class">
-            <AppSelect value={moveTo} onChange={setMoveTo} options={classes.map((c) => ({ value: c.id, label: `${c.name} (${c.studentCount}/${c.capacity})` }))} placeholder="Select class" />
+            <AppSelect value={moveTo} onChange={setMoveTo} options={classes.map((c) => ({ value: c.id, label: `${c.name} (${c.studentCount}/${c.capacity})`, group: c.level }))} placeholder="Select class" />
           </Field>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={autoEnroll} onCheckedChange={(c) => setAutoEnroll(!!c)} /> Register them for the class&apos;s subjects
