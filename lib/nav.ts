@@ -246,7 +246,7 @@ export const NAV: Record<Portal, NavItem[]> = {
       icon: GraduationCap,
       perm: ["programmes.view", "classes.view", "subjects.view", "subjects.assign", "report_cards.manage", "certificates.issue"],
       children: [
-        { label: "Classes", href: "/school/classes", perm: ["classes.view"] },
+        { label: "Year Groups", href: "/school/classes", perm: ["classes.view"] },
         { label: "Subjects", href: "/school/subjects", perm: ["subjects.view"] },
         { label: "Programmes", href: "/school/programmes", perm: ["programmes.view"] },
         { label: "Enrolments", href: "/school/enrolments", perm: ["subjects.assign"] },

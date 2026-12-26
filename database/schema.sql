@@ -520,6 +520,8 @@ CREATE TABLE programmes (
   code                   VARCHAR(20)  NOT NULL,
   description            TEXT NULL,
   status                 ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  -- Vacation Classes: the "All programmes" row of year groups for every programme, never a student's choice (spec section 49.1.4).
+  covers_all             TINYINT(1) NOT NULL DEFAULT 0,
   created_at             DATETIME NULL,
   updated_at             DATETIME NULL,
   UNIQUE KEY programmes_session_code (session_id, code),
@@ -2393,6 +2395,8 @@ CREATE TABLE vacation_registrations (
   student_id       BIGINT UNSIGNED NOT NULL,
   -- Empty until the student is placed (spec section 49.1.4.2).
   class_id         BIGINT UNSIGNED NULL,
+  -- The programme the student does, asked of SHS students (spec section 49.1.4).
+  programme_id     BIGINT UNSIGNED NULL,
   bundle_id        BIGINT UNSIGNED NULL,
   amount_minor     BIGINT UNSIGNED NOT NULL,   -- in minor units of currency
   currency         CHAR(3) NOT NULL,
@@ -2421,6 +2425,7 @@ CREATE TABLE vacation_registrations (
   KEY vacation_registrations_status_idx (session_id, status),
   KEY vacation_registrations_bulk_idx (bulk_order_id),
   KEY vacation_registrations_referral_idx (referral_code_id),
+  CONSTRAINT vacation_registrations_programme FOREIGN KEY (programme_id) REFERENCES programmes (id),
   CONSTRAINT vr_session FOREIGN KEY (session_id)     REFERENCES academic_sessions (id),
   CONSTRAINT vr_user    FOREIGN KEY (user_id)        REFERENCES users (id),
   CONSTRAINT vr_student FOREIGN KEY (student_id)     REFERENCES students (id),

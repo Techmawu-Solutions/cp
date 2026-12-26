@@ -293,6 +293,8 @@ export interface Programme {
   code: string;
   description: string;
   status: RecordStatus;
+  /** Vacation Classes: the row a year group for every programme belongs to, never one a student chooses (spec section 49.1.4). */
+  coversAll?: boolean;
 }
 
 export interface SchoolClass {
@@ -1340,6 +1342,8 @@ export interface VacationRegistration {
   /** Student record inside the vacation workspace. */
   studentId: ID;
   classId: ID;
+  /** The student's own programme, when their year group has programmes (spec section 49.1.4). */
+  programmeId?: ID;
   bundleId?: ID;
   subjectIds: ID[];
   amount: number;

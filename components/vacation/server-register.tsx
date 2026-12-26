@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, GraduationCap, Loader2, LogIn, Package, Smartphone, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, Loader2, LogIn, Smartphone, UserPlus } from "lucide-react";
 import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
 import { registrationReceipt } from "@/lib/vacation-receipt";
 import { toast } from "sonner";
@@ -39,6 +39,7 @@ import { usePlatformInfo } from "@/lib/sources/platform";
 import { cn } from "@/lib/utils";
 import type { Country, PaymentMethod, SchoolType } from "@/lib/types";
 import { TestPhoneNote } from "@/components/vacation/test-phone-note";
+import { SubjectList, YearGroupStep } from "@/components/vacation/registration-choices";
 import { BundleCard } from "@/components/vacation/bundle-card";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
 import { ReferralFields, ReferralShare } from "@/components/vacation/referral";
@@ -84,8 +85,9 @@ function Register() {
   const page = catalogue.data;
   const state = loadState(true, { isPending: pending || catalogue.isPending, data: page, error: catalogue.error, refetch: catalogue.refetch });
   const presetBundle = page?.bundles.find((b) => b.id === params.get("bundle"));
-  const [step, setStep] = useState(params.get("class") || (presetBundle && presetBundle.class_ids.length === 1) ? 1 : 0);
+  const [at, setStep] = useState(params.get("class") || (presetBundle && presetBundle.class_ids.length === 1) ? 1 : 0);
   const [classId, setClassId] = useState(params.get("class") ?? presetBundle?.class_ids[0] ?? "");
+  const [programmeId, setProgrammeId] = useState("");
   const [mode, setMode] = useState<"bundle" | "subjects">(params.get("mode") === "subjects" ? "subjects" : "bundle");
   const [bundleId, setBundleId] = useState(presetBundle?.id ?? "");
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -125,6 +127,7 @@ function Register() {
                   setClassId(existing.choice_class_id ?? existing.class_id ?? "");
                   setMode(existing.bundle_id ? "bundle" : "subjects");
                   setBundleId(existing.bundle_id ?? "");
+                  setProgrammeId(existing.programme_id ?? "");
                   setPicked(new Set(existing.bundle_id ? [] : existing.subject_ids));
                   setReg(existing);
                   setStep(1);
@@ -143,7 +146,7 @@ function Register() {
       <main className="mx-auto max-w-2xl px-4 py-8">
         <h1 className="text-2xl font-bold sm:text-3xl">{`Finish paying — ${page.session.name}`}</h1>
         <p className="mt-1 text-muted-foreground">
-          {resuming.class_name} · {resuming.bundle_name ?? resuming.subject_names.join(", ")}
+          {[resuming.class_name, resuming.programme_name].filter(Boolean).join(" · ")} · {resuming.bundle_name ?? resuming.subject_names.join(", ")}
         </p>
         {ended ? <p className="mt-1 mb-6 text-sm text-muted-foreground">Registration has ended, so your choice can&apos;t be changed. You can still pay for it.</p> : <Button
           variant="outline"
@@ -154,6 +157,7 @@ function Register() {
             setClassId(resuming.choice_class_id ?? resuming.class_id ?? "");
             setMode(resuming.bundle_id ? "bundle" : "subjects");
             setBundleId(resuming.bundle_id ?? "");
+            setProgrammeId(resuming.programme_id ?? "");
             setPicked(new Set(resuming.bundle_id ? [] : resuming.subject_ids));
             setReg(resuming);
             setStep(1);
@@ -178,6 +182,10 @@ function Register() {
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
   const alreadyPaid = new Set((mine.data ?? []).filter((r) => r.session_id === page.session.id && r.status === "paid").flatMap((r) => r.subject_ids));
   const cls = page.classes.find((c) => c.id === classId);
+  const programmes = cls?.asks_programme ? (page.programmes ?? []) : [];
+  const programme = programmes.find((p) => p.id === programmeId);
+  // A link that already chose the year group still stops for the programme.
+  const step = at === 1 && programmes.length > 0 && !programme ? 0 : at;
   const bundles = classId ? page.bundles.filter((b) => b.class_ids.length === 0 || b.class_ids.includes(classId)) : [];
   const subjects = classId ? page.subjects.filter((s) => page.prices.some((p) => p.subject_id === s.id && (p.class_ids.length === 0 || p.class_ids.includes(classId)))) : [];
   // Compulsory subjects are always in, and the batch may need a minimum number (spec section 49.1.3; cpback VacationQuote).
@@ -186,7 +194,7 @@ function Register() {
   const compulsory = new Set(quote.compulsoryIds);
   const hasPick = mode === "bundle" ? !!bundle : picked.size > 0 || compulsory.size > 0;
   const chosenIds = hasPick ? quote.subjectIds : [];
-  const canContinue = step === 0 ? !!classId : step === 1 ? hasPick && quote.short === 0 : true;
+  const canContinue = step === 0 ? !!cls && (programmes.length === 0 || !!programme) : step === 1 ? hasPick && quote.short === 0 : true;
   // Back from payment: the registration exists, so the new choice replaces its subjects and price.
   const saveChoice = async () => {
     if (!reg) return;
@@ -194,6 +202,7 @@ function Register() {
     try {
       const changed = await changeVacationChoice(reg.id, {
         class_id: classId,
+        programme_id: programme?.id ?? null,
         bundle_id: mode === "bundle" ? bundleId : null,
         subject_ids: mode === "subjects" ? [...picked].filter((id) => !alreadyPaid.has(id)) : undefined,
       });
@@ -227,24 +236,14 @@ function Register() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
         <div>
           {step === 0 && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {page.classes.map((c) => (
-                <button key={c.id} onClick={() => (setClassId(c.id), setBundleId(""), setPicked(new Set()))} className={cn("flex items-center gap-3 rounded-xl border p-4 text-left transition-colors hover:border-primary/60", classId === c.id && "border-primary bg-primary/5 ring-2 ring-primary/30")}>
-                  <GraduationCap className="size-6 text-primary" />
-                  <span>
-                    <span className="block font-semibold">{c.name}</span>
-                    <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="text-muted-foreground">{subjectsFor(page, c.id).length} subjects</span>
-                      {page.bundles.filter((b) => b.class_ids.length === 0 || b.class_ids.includes(c.id)).length > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">
-                          <Package className="size-3" /> {page.bundles.filter((b) => b.class_ids.length === 0 || b.class_ids.includes(c.id)).length} bundles
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
+            <YearGroupStep
+              groups={page.classes.map((c) => ({ id: c.id, name: c.name, subjects: subjectsFor(page, c.id).length, bundles: page.bundles.filter((b) => b.class_ids.length === 0 || b.class_ids.includes(c.id)).length }))}
+              value={classId}
+              onChange={(id) => (setClassId(id), setBundleId(""), setPicked(new Set()))}
+              programmes={programmes}
+              programmeId={programmeId}
+              onProgramme={setProgrammeId}
+            />
           )}
 
           {step === 1 && (
@@ -275,8 +274,8 @@ function Register() {
                 })}
               </TabsContent>
               <TabsContent value="subjects">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {subjects.map((s) => {
+                <SubjectList subjects={subjects.map((s) => ({ ...s, programmeId: s.programme_id }))} programmeId={programme?.id ?? ""}>
+                  {(s) => {
                     const paid = alreadyPaid.has(s.id);
                     const fee = page.prices.find((p) => p.subject_id === s.id)?.fee_minor ?? 0;
                     const must = compulsory.has(s.id);
@@ -291,8 +290,8 @@ function Register() {
                         <span className="text-sm tabular-nums">{paid ? "Registered" : money(fee)}</span>
                       </label>
                     );
-                  })}
-                </div>
+                  }}
+                </SubjectList>
               </TabsContent>
             </Tabs>
           )}
@@ -311,6 +310,7 @@ function Register() {
                   const created = await startVacationRegistration({
                     country: country.code,
                     class_id: classId,
+                    programme_id: programme?.id ?? null,
                     bundle_id: mode === "bundle" ? bundleId : null,
                     subject_ids: mode === "subjects" ? [...picked].filter((id) => !alreadyPaid.has(id)) : undefined,
                     referral_code: referral.code.trim() || null,
@@ -347,7 +347,7 @@ function Register() {
           <Card className="self-start lg:sticky lg:top-20">
             <CardHeader>
               <CardTitle>Your selection</CardTitle>
-              <CardDescription>{cls?.name ?? "Choose a year group"}</CardDescription>
+              <CardDescription>{cls ? <span data-no-translate>{[cls.name, programme?.name].filter(Boolean).join(" · ")}</span> : "Choose a year group"}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               {mode === "bundle" && bundleId && <p className="font-medium">{bundles.find((b) => b.id === bundleId)?.name}</p>}

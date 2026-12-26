@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { compulsoryIds, passwordChecks, selection, shortText, type FeeRule } from "@/lib/vacation-rules";
+import { compulsoryIds, passwordChecks, selection, shortText, type FeeRule, subjectGroups } from "@/lib/vacation-rules";
 
 const prices: FeeRule[] = [
   { subjectId: "maths", fee: 150, classIds: [] },
@@ -48,4 +48,11 @@ describe("vacation registration rules (spec section 49.1.3, same as cpback Vacat
     assert.equal(good.strength, 4);
     assert.equal(passwordChecks("", who).strength, 0);
   });
+});
+
+test("the programme's own subjects and core ones come first (spec section 49.1.4)", () => {
+  const subjects = [{ id: "phy", programmeId: "sci" }, { id: "eng", programmeId: null }, { id: "food", programmeId: "hec" }, { id: "maths" }];
+  const { first, others } = subjectGroups(subjects, "hec");
+  assert.deepEqual([first.map((s) => s.id), others.map((s) => s.id)], [["eng", "food", "maths"], ["phy"]]);
+  assert.equal(subjectGroups(subjects, "").first.length, 4);
 });

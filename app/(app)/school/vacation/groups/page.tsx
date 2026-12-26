@@ -23,14 +23,13 @@ function DemoGroupLinks() {
   if (!session) return <NoBatch />;
   const saved = session.batch?.groupLinks ?? [];
   const urls = (is: (l: BatchGroupLink) => boolean): GroupUrls => ({ whatsapp: saved.find((l) => l.app === "whatsapp" && is(l))?.url ?? null, katon_chat: saved.find((l) => l.app === "katon_chat" && is(l))?.url ?? null });
-  const inUse = new Set(d.classes.map((c) => c.programmeId));
   return (
     <GroupLinksPageView
       key={session.id}
       editable={editable && canEdit}
       page={{
         everyone: urls((l) => !l.classId && !l.programmeId),
-        programmes: d.programmes.filter((p) => inUse.has(p.id)).map((p) => ({ id: p.id, name: p.name, ...urls((l) => l.programmeId === p.id) })),
+        programmes: d.programmes.map((p) => ({ id: p.id, name: p.name, ...urls((l) => l.programmeId === p.id) })),
         classes: d.classes.map((c) => ({ id: c.id, name: c.name, programme_id: c.programmeId, ...urls((l) => l.classId === c.id) })),
       }}
       onSave={async (page) => {

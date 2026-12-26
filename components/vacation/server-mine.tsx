@@ -83,7 +83,7 @@ export function ServerVacationMine() {
                 <StatusBadge status={st[0]}>{st[1]}</StatusBadge>
               </CardTitle>
               <CardDescription>
-                {fmtMoney(r.amount_minor / 100, r.currency)} · {r.class_name ?? (r.join_code_waiting ? "Waiting for your join code" : "No class yet")} · {fmtDateTime(r.created_at)}
+                {fmtMoney(r.amount_minor / 100, r.currency)} · {[r.class_name, r.programme_name].filter(Boolean).join(" · ") || (r.join_code_waiting ? "Waiting for your join code" : "No class yet")} · {fmtDateTime(r.created_at)}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">

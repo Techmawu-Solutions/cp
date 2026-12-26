@@ -73,7 +73,7 @@ function Enrolments() {
       <PageHeader title="Subject Enrolment" description={`Register ${activeClass.name} students for subjects.`} breadcrumbs={[{ label: "Students", href: "/school/students" }, { label: "Enrolments" }]} />
       <SessionBanner />
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-        <AppSelect className="sm:w-56" value={activeClass.id} onChange={(v) => (setClassId(v), setPicked(new Set()))} options={d.classes.map((c) => ({ value: c.id, label: `${c.name} — ${d.byId.programme.get(c.programmeId)?.name}` }))} />
+        <AppSelect className="sm:w-56" value={activeClass.id} onChange={(v) => (setClassId(v), setPicked(new Set()))} options={d.classes.map((c) => ({ value: c.id, label: [c.name, d.byId.programme.get(c.programmeId)?.name].filter(Boolean).join(" — ") }))} />
         <Input className="sm:max-w-xs" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" />
       </div>
 

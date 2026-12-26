@@ -52,7 +52,7 @@ function DemoTeacherClassesPage() {
                           {cls.name} {cls.classTeacherId === t.teacher?.id && <Badge variant="secondary">Form class</Badge>}
                         </CardTitle>
                         <CardDescription>
-                          {d.byId.programme.get(cls.programmeId)?.name} · {d.placements.filter((p) => p.classId === cid).length} students
+                          {d.byId.programme.has(cls.programmeId) && <>{d.byId.programme.get(cls.programmeId)!.name} · </>}{d.placements.filter((p) => p.classId === cid).length} students
                         </CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-1.5">

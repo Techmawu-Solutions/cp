@@ -20,7 +20,7 @@ export function useSchoolData() {
     const inSchool = <T extends { schoolId: ID | null }>(xs: T[]) => xs.filter((x) => x.schoolId === schoolId);
     const inSession = <T extends { schoolId: ID; sessionId: ID }>(xs: T[]) => xs.filter((x) => x.schoolId === schoolId && x.sessionId === sessionId);
 
-    const programmes = inSession(s.programmes);
+    const programmes = inSession(s.programmes).filter((p) => !p.coversAll);
     const classes = inSession(s.classes).sort((a, b) => a.name.localeCompare(b.name));
     const subjects = inSession(s.subjects).sort((a, b) => a.name.localeCompare(b.name));
     const teachingAssignments = inSession(s.teachingAssignments);

@@ -18,7 +18,7 @@ import { classWithRoom, firstClasses } from "@/lib/vacation-overflow";
 import { selection, shortText } from "@/lib/vacation-rules";
 import { chooseCountry, countryOfTimeZone, visitorTimeZone } from "@/lib/visitor-country";
 import { cleanCode, randomCode, type ReferralAnswers } from "@/lib/referrals";
-import type { AcademicSession, Country, Gender, ID, PaymentMethod, PlatformSettings, School, SchoolType, Student, VacationReferralCode, VacationRegistration } from "@/lib/types";
+import type { AcademicSession, Country, Gender, ID, PaymentMethod, PlatformSettings, Programme, School, SchoolClass, SchoolType, Student, VacationReferralCode, VacationRegistration } from "@/lib/types";
 
 /**
  * Vacation Classes (spec section 49.1): pricing, bundles, paid registration and
@@ -171,6 +171,31 @@ export function setVacationCountry(countryId: ID, on: boolean): School | undefin
   return school;
 }
 
+/** What applicants to a class choose from: nothing for Basic and JHS, or for a class kept for one programme (cpback VacationProgrammes). */
+export function programmesFor(db: Pick<DB, "programmes" | "schools">, cls: SchoolClass): Programme[] {
+  const school = db.schools.find((s) => s.id === cls.schoolId);
+  if (!school || !db.programmes.find((p) => p.id === cls.programmeId)?.coversAll || categoryOfLevel(school, cls.level) !== "SHS") return [];
+  return db.programmes.filter((p) => p.sessionId === cls.sessionId && !p.coversAll && p.status === "active").sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The programme kept on a registration, or an error the student can act on. */
+function chosenProgramme(db: Pick<DB, "programmes" | "schools" | "classes">, classId: ID, programmeId: ID | undefined): ID | undefined {
+  const cls = db.classes.find((c) => c.id === classId);
+  const choices = cls ? programmesFor(db, cls) : [];
+  if (choices.length === 0) return undefined;
+  if (!choices.some((p) => p.id === programmeId)) throw new Error("Choose your programme.");
+  return programmeId;
+}
+
+/** The coordinator fills in or corrects a student's programme. The price doesn't change. */
+export function setRegistrationProgramme(regId: ID, programmeId: ID | undefined) {
+  const s = S();
+  const reg = s.vacationRegistrations.find((r) => r.id === regId);
+  if (!reg) return;
+  s.update("vacationRegistrations", regId, { programmeId });
+  s.audit({ schoolId: vacationSchoolOfSession(s, reg.sessionId)?.id ?? null, action: "Vacation programme changed", target: s.users.find((u) => u.id === reg.userId)?.name ?? regId, category: "user" });
+}
+
 /** Everything the landing page and registration flow need about the open vacation session. */
 export function useVacationCatalogue(countryId: ID | undefined, preferSessionId?: string) {
   const db = useStore();
@@ -186,7 +211,7 @@ export function useVacationCatalogue(countryId: ID | undefined, preferSessionId?
     const subjectsFor = (classId: ID) => subjects.filter((x) => prices.some((p) => p.subjectId === x.id && (p.classIds.length === 0 || p.classIds.includes(classId))));
     const bundlesFor = (classId: ID) => bundles.filter((b) => b.classIds.length === 0 || b.classIds.includes(classId));
     const teachers = batchTeachers(db, school?.id, session);
-    return { school, session, sessions, classes, subjects, prices, bundles, priceOf, subjectsFor, bundlesFor, money: moneyOf(school), teachers };
+    return { school, session, sessions, classes, subjects, prices, bundles, priceOf, subjectsFor, bundlesFor, programmesFor: (c: SchoolClass) => programmesFor(db, c), money: moneyOf(school), teachers };
   }, [db, countryId, preferSessionId]);
 }
 
@@ -260,13 +285,14 @@ export function myReferral(db: Pick<DB, "vacationReferralCodes" | "vacationRegis
 }
 
 /** Creates (or reuses) the account and vacation student record, and a registration awaiting payment. */
-export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?: ID; subjectIds: ID[]; existingUserId?: ID; newStudent?: NewStudentInput; referral?: ReferralAnswers }): VacationRegistration {
+export function startRegistration(input: { sessionId: ID; classId: ID; programmeId?: ID; bundleId?: ID; subjectIds: ID[]; existingUserId?: ID; newStudent?: NewStudentInput; referral?: ReferralAnswers }): VacationRegistration {
   const s = S();
   const school = vacationSchoolOfSession(s, input.sessionId);
   if (!school) throw new Error("That vacation batch doesn't exist.");
   const country = countryIdOf(school);
   if (!vacationRunsIn(s.settings, country)) throw new Error(`Vacation Classes isn't taking registrations in ${countryById(country)?.name ?? "this country"} right now.`);
   const money = moneyOf(school);
+  const programmeId = chosenProgramme(s, input.classId, input.programmeId);
   const referral = input.referral?.code.trim() ? findReferralCode(s.vacationReferralCodes, school.id, input.referral.code) : undefined;
   if (input.referral?.code.trim() && !referral) throw new Error("We don't know this referral code. Check it, or leave it empty.");
   if (referral?.userId && referral.userId === input.existingUserId) throw new Error("This is your own code. Leave it empty, or use the code of the person who told you.");
@@ -316,13 +342,13 @@ export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?
   }
   const q = quote(S(), { bundleId: input.bundleId, subjectIds: input.subjectIds, classId: input.classId });
   if (q.short > 0) throw new Error(shortText(q.minSubjects, q.short));
-  const reg: VacationRegistration = { id: uid("vreg"), sessionId: input.sessionId, userId: userId!, studentId: student.id, classId: input.classId, bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, status: "awaiting_payment", source, homeSchoolId, homeSchoolName, homeSchoolType, referralCodeId: referral?.id, heardFrom: input.referral?.heardFrom || undefined, heardFromOther: (input.referral?.heardFrom === "other" && input.referral.other.trim()) || undefined, createdAt: new Date().toISOString() };
+  const reg: VacationRegistration = { id: uid("vreg"), sessionId: input.sessionId, userId: userId!, studentId: student.id, classId: input.classId, programmeId, bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, status: "awaiting_payment", source, homeSchoolId, homeSchoolName, homeSchoolType, referralCodeId: referral?.id, heardFrom: input.referral?.heardFrom || undefined, heardFromOther: (input.referral?.heardFrom === "other" && input.referral.other.trim()) || undefined, createdAt: new Date().toISOString() };
   S().insert("vacationRegistrations", reg);
   S().audit({ schoolId: school.id, action: "Vacation registration started", target: `${user.name} · ${money(q.total)}`, category: "user" });
   return reg;
 }
 
-/** The student's class: the one they are in already, else the chosen one, else the next for the same level and programme (spec section 49.1.4.2). */
+/** The student's class: the one they are in already, else the chosen one, else the next for the same year group and programme (spec section 49.1.4.2). */
 function placeInClass(reg: VacationRegistration, schoolId: ID): ID {
   const s = S();
   let classId = s.placements.find((p) => p.studentId === reg.studentId && p.sessionId === reg.sessionId)?.classId;
@@ -332,9 +358,14 @@ function placeInClass(reg: VacationRegistration, schoolId: ID): ID {
       classId = uid("cls");
       s.insert("classes", { ...found.add, id: classId });
       const full = s.classes.find((c) => c.id === reg.classId)?.name;
+      // The new group starts with the teachers of the one it continues.
+      for (const a of s.teachingAssignments.filter((t) => t.classId === found.add.overflowOf)) {
+        const theirs = S().teachingAssignments.filter((t) => t.sessionId === a.sessionId && t.subjectId === a.subjectId && t.teacherId === a.teacherId).map((t) => t.classId);
+        assignTeacher(schoolId, a.sessionId, a.subjectId, a.teacherId, [...theirs, classId]);
+      }
       s.audit({ schoolId, action: "Class created: another was full", target: `${found.add.name} (after ${full})`, category: "academic" });
       for (const u of s.users.filter((u) => u.schoolId === schoolId && u.roleId === "role_vacation_coordinator")) {
-        s.notify({ userId: u.id, schoolId, kind: "system", title: "Vacation Classes: new class added", body: `${full} is full, so ${found.add.name} was added. It has no teachers yet: match them or choose Auto-match.`, href: "/school/vacation/matching" });
+        s.notify({ userId: u.id, schoolId, kind: "system", title: "Vacation Classes: new class added", body: `${full} is full, so ${found.add.name} was added with the same teachers. You can change them in Teacher Matching.`, href: "/school/vacation/matching" });
       }
     } else classId = found.classId;
     s.insert("placements", { id: uid("plc"), schoolId, sessionId: reg.sessionId, studentId: reg.studentId, classId });
@@ -382,13 +413,13 @@ export function placeFree(regId: ID) {
 }
 
 /** The student goes back from payment and changes their choice (cpback ChangeRegistrationChoice): new subjects, new price. */
-export function changeRegistrationChoice(regId: ID, input: { classId: ID; bundleId?: ID; subjectIds: ID[] }) {
+export function changeRegistrationChoice(regId: ID, input: { classId: ID; programmeId?: ID; bundleId?: ID; subjectIds: ID[] }) {
   const s = S();
   const reg = s.vacationRegistrations.find((r) => r.id === regId);
   if (!reg || reg.status !== "awaiting_payment") throw new Error("This registration can't be changed.");
   const q = quote(s, { bundleId: input.bundleId, subjectIds: input.subjectIds, classId: input.classId });
   if (q.short > 0) throw new Error(shortText(q.minSubjects, q.short));
-  s.update("vacationRegistrations", regId, { classId: input.classId, bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, createdAt: new Date().toISOString() });
+  s.update("vacationRegistrations", regId, { classId: input.classId, programmeId: chosenProgramme(s, input.classId, input.programmeId), bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, createdAt: new Date().toISOString() });
   s.audit({ schoolId: vacationSchoolOfSession(s, reg.sessionId)?.id ?? null, action: "Vacation registration changed", target: s.users.find((u) => u.id === reg.userId)?.name ?? regId, category: "user" });
   return placeFree(regId) ?? S().vacationRegistrations.find((r) => r.id === regId)!;
 }

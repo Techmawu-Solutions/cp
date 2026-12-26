@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 const EMAIL_FIELDS = ["first_name", "name", "guardian_name", "batch", "class", "start_date"];
 const SMS_FIELDS = [...EMAIL_FIELDS, "group_links"];
 const EMAIL_MAX = 1500;
-const LABEL: Record<string, string> = { first_name: "First name", name: "Full name", guardian_name: "Parent or guardian's name", batch: "Batch", class: "Class", start_date: "Start date", group_links: "Group links" };
+const LABEL: Record<string, string> = { first_name: "First name", name: "Full name", guardian_name: "Parent or guardian's name", batch: "Batch", class: "Year group", start_date: "Start date", group_links: "Group links" };
 
 export function ServerRegistrationMessage() {
   const { schoolId } = useScope();

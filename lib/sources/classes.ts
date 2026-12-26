@@ -37,15 +37,27 @@ export const useClassesSource: () => ClassesSource = usesApi("school") ? useApiC
 
 const UNASSIGNED = teacherName(null);
 
+/** Demo mode: the row a Vacation year group for every programme belongs to, made when first needed (cpback VacationProgrammes::all). */
+function programmeOrAll(schoolId: ID, sessionId: ID, programmeId: ID): ID {
+  if (programmeId) return programmeId;
+  const st = useStore.getState();
+  const all = st.programmes.find((p) => p.sessionId === sessionId && p.coversAll);
+  if (all) return all.id;
+  const id = uid("prg");
+  st.insert("programmes", { id, schoolId, sessionId, name: "All programmes", code: "ALL-PROGRAMMES", description: "", status: "active", coversAll: true });
+  return id;
+}
+
 function useDemoClassesSource(): ClassesSource {
   const d = useSchoolData();
+  const stored = useStore((s) => s.programmes);
   return {
     state: READY,
     programmes: d.programmes,
     teachers: d.teachers,
     rows: d.classes.map((c) => ({
       ...c,
-      programmeName: d.byId.programme.get(c.programmeId)?.name ?? "",
+      programmeName: stored.find((p) => p.id === c.programmeId)?.name ?? "",
       teacherName: teacherName(d.byId.teacher.get(c.classTeacherId ?? "")),
       subjectCount: new Set(d.teachingAssignments.filter((t) => t.classId === c.id).map((t) => t.subjectId)).size,
       studentCount: d.placements.filter((p) => p.classId === c.id).length,
@@ -53,14 +65,14 @@ function useDemoClassesSource(): ClassesSource {
     create: async (v) => {
       const st = useStore.getState();
       const id = uid("cls");
-      st.insert("classes", { id, schoolId: d.schoolId!, sessionId: d.sessionId!, name: v.name.trim(), programmeId: v.programmeId, level: v.level, classTeacherId: v.classTeacherId || undefined, capacity: v.capacity, status: v.status, thumbnailUrl: v.thumbnail || undefined });
+      st.insert("classes", { id, schoolId: d.schoolId!, sessionId: d.sessionId!, name: v.name.trim(), programmeId: programmeOrAll(d.schoolId!, d.sessionId!, v.programmeId), level: v.level, classTeacherId: v.classTeacherId || undefined, capacity: v.capacity, status: v.status, thumbnailUrl: v.thumbnail || undefined });
       st.audit({ schoolId: d.schoolId, action: "Class created", target: v.name, category: "academic" });
       return id;
     },
   };
 }
 
-const classBody = (v: ClassValues) => ({ name: v.name.trim(), programme_id: v.programmeId, level: v.level, class_teacher_id: v.classTeacherId || null, capacity: v.capacity, status: v.status });
+const classBody = (v: ClassValues) => ({ name: v.name.trim(), programme_id: v.programmeId || null, level: v.level, class_teacher_id: v.classTeacherId || null, capacity: v.capacity, status: v.status });
 
 /** Saves the form's picture after the class itself (spec section 18). */
 async function saveClassThumbnail(schoolId: ID, sessionId: ID | null, id: ID, before: string | undefined, after: string) {
@@ -146,7 +158,7 @@ function useDemoClassSource(id: ID): ClassSource {
     update: (v) => {
       const st = useStore.getState();
       const { thumbnail, ...rest } = v;
-      st.update("classes", id, { ...rest, name: v.name.trim(), classTeacherId: v.classTeacherId || undefined, thumbnailUrl: thumbnail || undefined });
+      st.update("classes", id, { ...rest, name: v.name.trim(), programmeId: programmeOrAll(d.schoolId!, d.sessionId!, v.programmeId), classTeacherId: v.classTeacherId || undefined, thumbnailUrl: thumbnail || undefined });
       st.audit({ schoolId: d.schoolId, action: "Class updated", target: v.name, category: "academic" });
     },
     removeStudents: (ids) => {

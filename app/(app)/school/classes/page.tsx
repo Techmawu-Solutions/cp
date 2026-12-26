@@ -35,20 +35,22 @@ function Classes() {
   const me = useCurrentUser();
   const router = useRouter();
   const editable = useSessionEditable();
+  // Vacation Classes: the class is the year group (spec section 49.1.4).
+  const vacation = d.school?.kind === "vacation";
   const [creating, setCreating] = useState(false);
 
   if (state.pending || state.error) return <PageLoading state={state} />;
   return (
     <>
       <PageHeader
-        title="Classes"
-        description={"Open a class to manage its students and subjects."}
-        breadcrumbs={[{ label: "Academic" }, { label: "Classes" }]}
+        title={vacation ? "Year Groups" : "Classes"}
+        description={vacation ? "Open a year group to manage its students and subjects." : "Open a class to manage its students and subjects."}
+        breadcrumbs={[{ label: "Academic" }, { label: vacation ? "Year Groups" : "Classes" }]}
         actions={
           editable &&
           me?.can("classes.create") && (
-            <Button onClick={() => setCreating(true)} disabled={programmes.length === 0} title={programmes.length === 0 ? "Create a programme first" : undefined}>
-              <Plus /> Add class
+            <Button onClick={() => setCreating(true)} disabled={!vacation && programmes.length === 0} title={!vacation && programmes.length === 0 ? "Create a programme first" : undefined}>
+              <Plus /> {vacation ? "Add year group" : "Add class"}
             </Button>
           )
         }
@@ -63,9 +65,9 @@ function Classes() {
           { key: "prog", label: "Programmes", options: programmes.map((p) => ({ value: p.id, label: p.name })), predicate: (c, v) => c.programmeId === v },
           { key: "level", label: "Year groups", options: [...new Set(rows.map((c) => c.level))].map((l) => ({ value: l, label: l })), predicate: (c, v) => c.level === v },
         ]}
-        emptyTitle="No classes in this session"
+        emptyTitle={vacation ? "No year groups in this batch" : "No classes in this session"}
         columns={[
-          { key: "name", header: "Class", sort: (c) => c.name, cell: (c) => (<span className="flex items-center gap-2"><Cover size="icon" url={c.thumbnailUrl} name={c.name} /><span className="font-medium">{c.name}</span></span>) },
+          { key: "name", header: vacation ? "Name" : "Class", sort: (c) => c.name, cell: (c) => (<span className="flex items-center gap-2"><Cover size="icon" url={c.thumbnailUrl} name={c.name} /><span className="font-medium">{c.name}</span></span>) },
           { key: "prog", header: "Programme", sort: (c) => c.programmeName, cell: (c) => c.programmeName },
           { key: "level", header: "Year group", cell: (c) => c.level },
           { key: "teacher", header: "Class teacher", cell: (c) => c.teacherName },
@@ -89,7 +91,7 @@ function Classes() {
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Add class</DialogTitle>
+            <DialogTitle>{vacation ? "Add year group" : "Add class"}</DialogTitle>
             <DialogDescription>For {d.session.label}.</DialogDescription>
           </DialogHeader>
           <ClassForm

@@ -25,8 +25,11 @@ export type VacationCataloguePage = {
   card_checkout?: "form" | "hosted";
   /** Paystack's test Mobile Money number while a test key is set; null with a live key. Older servers leave it out. */
   test_phone?: string | null;
-  classes: { id: string; name: string; level: string; capacity: number }[];
-  subjects: { id: string; name: string; code: string; color: string | null }[];
+  /** asks_programme: applicants say which programme they do (spec section 49.1.4). Older servers leave it out. */
+  classes: { id: string; name: string; level: string; capacity: number; asks_programme?: boolean }[];
+  programmes?: { id: string; name: string }[];
+  /** programme_id: null for core subjects. */
+  subjects: { id: string; name: string; code: string; color: string | null; programme_id?: string | null }[];
   /** compulsory: in every registration for its classes (spec section 49.1.3). Older servers leave it out. */
   prices: { subject_id: string; fee_minor: number; compulsory?: boolean; class_ids: string[] }[];
   /** The fewest subjects a registration needs, compulsory ones included. Older servers leave it out (1). */
@@ -46,6 +49,9 @@ export type VacationRegistrationRow = {
   email: string | null;
   class_id: string | null;
   class_name: string | null;
+  /** The student's own programme (spec section 49.1.4). Older servers leave it out. */
+  programme_id?: string | null;
+  programme_name?: string | null;
   /** The class as chosen: the first of classes made because it was full (spec section 49.1.4.2). Older servers leave it out. */
   choice_class_id?: string | null;
   /** The Vacation Classes as named in Settings, and the batch (for the receipt). */
@@ -190,6 +196,7 @@ const idempotency = () => ({ "Idempotency-Key": crypto.randomUUID() });
 export async function startVacationRegistration(body: {
   country: string;
   class_id: string;
+  programme_id?: string | null;
   bundle_id?: string | null;
   subject_ids?: string[];
   referral_code?: string | null;
@@ -221,7 +228,7 @@ export async function payVacationRegistration(id: string, body: { method: Exclud
 }
 
 /** The student goes back from payment and changes their class, bundle or subjects (cpback ChangeRegistrationChoice). */
-export async function changeVacationChoice(id: string, body: { class_id: string; bundle_id?: string | null; subject_ids?: string[] }): Promise<VacationRegistrationRow> {
+export async function changeVacationChoice(id: string, body: { class_id: string; programme_id?: string | null; bundle_id?: string | null; subject_ids?: string[] }): Promise<VacationRegistrationRow> {
   return (await unwrap(api.PUT("/v1/vacation/registrations/{registration}/choice", { params: { path: { registration: id } }, body }))).data as VacationRegistrationRow;
 }
 

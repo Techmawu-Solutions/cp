@@ -26,6 +26,14 @@ const SUBJECTS: { code: string; name: string; fee: number; levels?: string[]; co
   { code: "FACC", name: "Financial Accounting", fee: 220, levels: ["shs1", "shs2", "shs3"], color: "#9333ea" },
 ];
 
+/** What SHS applicants choose from, and which subjects are a programme's own. */
+const PROGRAMMES: { code: string; name: string; subjects: string[] }[] = [
+  { code: "GSCI", name: "General Science", subjects: ["PHY", "CHEM", "BIO", "EMATH"] },
+  { code: "GART", name: "General Arts", subjects: ["ECON"] },
+  { code: "BUS", name: "Business", subjects: ["FACC"] },
+  { code: "HEC", name: "Home Economics", subjects: [] },
+];
+
 const CLASSES = [
   { key: "jhs3", name: "JHS 3 — BECE Prep", level: "JHS 3" },
   { key: "shs1", name: "SHS 1", level: "SHS 1" },
@@ -97,12 +105,15 @@ export function seedVacation(db: DB, t: Time) {
     { id: sessionId, schoolId: sid, academicYearId: "ay_vac_2627", type: "vacation", name: "October Vacation Classes", startDate: "2026-09-28", endDate: "2026-10-23", status: "active", batch: { number: 2, registrationOpens: "2026-08-24", registrationCloses: "2026-10-02" } },
     { id: "ses_vac_dec26", schoolId: sid, academicYearId: "ay_vac_2627", type: "vacation", name: "Christmas Vacation Classes", startDate: "2026-12-14", endDate: "2027-01-08", status: "upcoming", batch: { number: 3, registrationOpens: "2026-11-02", registrationCloses: "2026-12-18" } },
   );
-  db.programmes.push({ id: "prg_vac", schoolId: sid, sessionId, catalogueId: catProgrammeId("GSCI"), name: "Vacation Classes", code: "VAC", description: "All vacation cohorts.", status: "active" });
+  db.programmes.push({ id: "prg_vac", schoolId: sid, sessionId, catalogueId: catProgrammeId("GSCI"), name: "All programmes", code: "ALL", description: "Year groups for every programme.", status: "active", coversAll: true });
+
+  const programmeId = (code: string) => `prg_vac_${code}`;
+  PROGRAMMES.forEach((p) => db.programmes.push({ id: programmeId(p.code), schoolId: sid, sessionId, catalogueId: catProgrammeId(p.code), name: p.name, code: p.code, description: "", status: "active" }));
 
   const classId = (key: string) => `cls_vac_${key}`;
   CLASSES.forEach((c) => db.classes.push({ id: classId(c.key), schoolId: sid, sessionId, programmeId: "prg_vac", name: c.name, level: c.level, capacity: 300, status: "active" }));
   const subjectId = (code: string) => `sub_vac_${code}`;
-  SUBJECTS.forEach((s) => db.subjects.push({ id: subjectId(s.code), schoolId: sid, sessionId, catalogueId: catSubjectId(s.code), name: s.name, code: s.code, description: `${s.name} vacation revision.`, color: s.color }));
+  SUBJECTS.forEach((s) => db.subjects.push({ id: subjectId(s.code), schoolId: sid, sessionId, catalogueId: catSubjectId(s.code), programmeId: PROGRAMMES.find((p) => p.subjects.includes(s.code)) && programmeId(PROGRAMMES.find((p) => p.subjects.includes(s.code))!.code), name: s.name, code: s.code, description: `${s.name} vacation revision.`, color: s.color }));
 
   db.vacationPrices = SUBJECTS.map((s) => ({ id: `vp_${s.code}`, sessionId, subjectId: subjectId(s.code), fee: s.fee, classIds: (s.levels ?? CLASSES.map((c) => c.key)).map(classId) }) as VacationPrice);
   const fee = (codes: string[]) => codes.reduce((a, c) => a + SUBJECTS.find((s) => s.code === c)!.fee, 0);
@@ -229,7 +240,7 @@ export function seedVacation(db: DB, t: Time) {
   // ---- batch 1 (closed): classes, subjects, paid registrations and teaching, kept as records.
   const augClass = (key: string) => `cls_vac_aug_${key}`;
   const augSubject = (code: string) => `sub_vac_aug_${code}`;
-  db.programmes.push({ id: "prg_vac_aug", schoolId: sid, sessionId: augId, catalogueId: catProgrammeId("GSCI"), name: "Vacation Classes", code: "VAC", description: "All vacation cohorts.", status: "active" });
+  db.programmes.push({ id: "prg_vac_aug", schoolId: sid, sessionId: augId, catalogueId: catProgrammeId("GSCI"), name: "All programmes", code: "ALL", description: "Year groups for every programme.", status: "active", coversAll: true });
   CLASSES.forEach((c) => db.classes.push({ id: augClass(c.key), schoolId: sid, sessionId: augId, programmeId: "prg_vac_aug", name: c.name, level: c.level, capacity: 300, status: "active" }));
   SUBJECTS.forEach((x) => db.subjects.push({ id: augSubject(x.code), schoolId: sid, sessionId: augId, catalogueId: catSubjectId(x.code), name: x.name, code: x.code, description: `${x.name} vacation revision.`, color: x.color }));
   const returningStudents = db.vacationRegistrations.filter((x) => x.status === "paid" && x.source === "new").slice(0, 7);

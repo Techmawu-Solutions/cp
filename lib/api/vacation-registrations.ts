@@ -40,6 +40,11 @@ export function useServerVacationRegistrations(schoolId: ID | null, sessionId: I
     mutationFn: async (id: string) => (await unwrap(api.POST("/v1/vacation/registrations/{registration}/join-code", { params: { path: { registration: id } }, headers: scope(schoolId!, sessionId) }))).data as VacationRegistrationRow,
     onSuccess: refresh,
   });
+  const programme = useMutation({
+    mutationFn: async ({ id, programmeId }: { id: string; programmeId: string | null }) =>
+      (await unwrap(api.PATCH("/v1/vacation/registrations/{registration}/programme", { params: { path: { registration: id } }, headers: scope(schoolId!, sessionId), body: { programme_id: programmeId } }))).data,
+    onSuccess: refresh,
+  });
   const retryRefund = useMutation({
     mutationFn: async (id: string) => (await unwrap(api.POST("/v1/vacation/refunds/{refund}/retry", { params: { path: { refund: id } }, headers: scope(schoolId!, sessionId) }))).data as VacationRefundRow,
     onSuccess: refresh,
@@ -49,5 +54,5 @@ export function useServerVacationRegistrations(schoolId: ID | null, sessionId: I
       (await unwrap(api.POST("/v1/vacation/refunds/{refund}/paid-by-hand", { params: { path: { refund: id } }, headers: scope(schoolId!, sessionId), body: { reference: reference || null, note: note || null } }))).data as VacationRefundRow,
     onSuccess: refresh,
   });
-  return { query, cancel, cash, refund, joinCode, retryRefund, refundByHand };
+  return { query, programme, cancel, cash, refund, joinCode, retryRefund, refundByHand };
 }

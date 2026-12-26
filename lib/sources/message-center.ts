@@ -190,7 +190,7 @@ function demoPeople(d: SchoolData, regs: VacationRegistration[], session: { name
     const r = reg.get(st.id);
     if (vacation ? !r || (draft.payment === "paid" && r.status !== "paid") || (draft.payment === "unpaid" && r.status !== "awaiting_payment") : st.status !== "active") continue;
     const classId = vacation ? r?.classId : d.classOf.get(st.id);
-    if (classIds && !(classId && classIds.includes(classId))) continue;
+    if (classIds && !(classId && classIds.includes(classId)) && !(draft.by === "programmes" && r?.programmeId && draft.ids.includes(r.programmeId))) continue;
     if (draft.by === "subjects" && !(vacation ? r!.subjectIds.some((x) => draft.ids.includes(x)) : d.enrollments.some((e) => e.studentId === st.id && draft.ids.includes(e.subjectId)))) continue;
     if (draft.by === "people" && !draft.ids.includes(st.id)) continue;
     const cls = classId ? d.byId.class.get(classId) : undefined;
@@ -200,7 +200,7 @@ function demoPeople(d: SchoolData, regs: VacationRegistration[], session: { name
       name: fullName(st),
       guardian_name: st.guardianName ?? "",
       class: cls?.name ?? "",
-      ...(r ? { amount: moneyOf(d.school)(r.amount), group_links: r.status === "paid" ? groupLinksFor(session?.batch?.groupLinks ?? [], r.classId, cls?.programmeId).map((l) => `${l.name}: ${l.url}`).join("\n") : "" } : {}),
+      ...(r ? { amount: moneyOf(d.school)(r.amount), group_links: r.status === "paid" ? groupLinksFor(session?.batch?.groupLinks ?? [], r.classId, r.programmeId ?? cls?.programmeId).map((l) => `${l.name}: ${l.url}`).join("\n") : "" } : {}),
     };
     if (draft.to.includes("students")) out.push({ party: `student:${st.id}`, name: fullName(st), ...contact(st.userId), vars });
     if (draft.to.includes("guardians")) out.push({ party: `guardian:${st.id}`, name: st.guardianName || fullName(st), phone: st.guardianPhone || null, email: null, vars });

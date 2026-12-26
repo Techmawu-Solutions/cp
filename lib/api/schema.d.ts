@@ -7011,6 +7011,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/registrations/{registration}/programme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH vacation/registrations/{registration}/programme: fill in or correct the student's programme (null clears it) */
+        patch: operations["vacationRegistration.programme"];
+        trace?: never;
+    };
     "/v1/vacation/registrations/{registration}/cancel": {
         parameters: {
             query?: never;
@@ -7641,7 +7658,8 @@ export interface components {
          */
         ClassRequest: {
             name: string;
-            programme_id: string;
+            /** @description Left empty in Vacation Classes: a year group for all programmes (cp spec section 49.1.4). */
+            programme_id?: string | null;
             level: string;
             class_teacher_id?: string | null;
             capacity: number;
@@ -7657,6 +7675,7 @@ export interface components {
             programme: {
                 id: string;
                 name: string;
+                covers_all: boolean;
             };
             class_teacher: {
                 id: string;
@@ -8830,6 +8849,8 @@ export interface components {
         StartRegistrationRequest: {
             country: string;
             class_id: string;
+            /** @description Asked when the class's `asks_programme` is true. */
+            programme_id?: string | null;
             bundle_id?: string | null;
             subject_ids?: string[];
             /** @description Who referred them, and how they heard about us (cp spec section 49.1.4.6). Both can be left empty. */
@@ -9127,6 +9148,8 @@ export interface components {
                 cohort_label: string | null;
                 alumni_access_until: string | null;
             } | null;
+            /** @description The programme they chose when they registered for Vacation Classes (cp spec section 49.1.4). */
+            programme?: string | null;
             class_history?: {
                 session_id: string;
                 session: string;
@@ -26142,6 +26165,7 @@ export interface operations {
                                 guardian_phone: string | null;
                                 home_school_name: string | null;
                                 class_name: string | null;
+                                programme_name: string | null;
                                 bundle_name: string | null;
                                 subject_names: string[];
                                 amount_minor: number;
@@ -26566,12 +26590,18 @@ export interface operations {
                                 name: string;
                                 level: string;
                                 capacity: number;
+                                asks_programme: boolean;
+                            }[];
+                            programmes: {
+                                id: string;
+                                name: string;
                             }[];
                             subjects: {
                                 id: string;
                                 name: string;
                                 code: string;
                                 color: string | null;
+                                programme_id: string | null;
                             }[];
                             prices: {
                                 subject_id: string;
@@ -26721,6 +26751,8 @@ export interface operations {
                             email: string | null;
                             class_id: string | null;
                             class_name: string | null;
+                            programme_id: string | null;
+                            programme_name: string | null;
                             bundle_id: string | null;
                             bundle_name: string | null;
                             subject_ids: string[];
@@ -26790,6 +26822,8 @@ export interface operations {
                             email: string | null;
                             class_id: string | null;
                             class_name: string | null;
+                            programme_id: string | null;
+                            programme_name: string | null;
                             bundle_id: string | null;
                             bundle_name: string | null;
                             subject_ids: string[];
@@ -26860,6 +26894,8 @@ export interface operations {
                             email: string | null;
                             class_id: string | null;
                             class_name: string | null;
+                            programme_id: string | null;
+                            programme_name: string | null;
                             bundle_id: string | null;
                             bundle_name: string | null;
                             subject_ids: string[];
@@ -26919,6 +26955,8 @@ export interface operations {
                             email: string | null;
                             class_id: string | null;
                             class_name: string | null;
+                            programme_id: string | null;
+                            programme_name: string | null;
                             bundle_id: string | null;
                             bundle_name: string | null;
                             subject_ids: string[];
@@ -26982,6 +27020,8 @@ export interface operations {
                             email: string | null;
                             class_id: string | null;
                             class_name: string | null;
+                            programme_id: string | null;
+                            programme_name: string | null;
                             bundle_id: string | null;
                             bundle_name: string | null;
                             subject_ids: string[];
@@ -27029,6 +27069,7 @@ export interface operations {
             content: {
                 "application/json": {
                     class_id: string;
+                    programme_id?: string | null;
                     bundle_id?: string | null;
                     subject_ids?: string[] | null;
                 };
@@ -27051,6 +27092,8 @@ export interface operations {
                             email: string | null;
                             class_id: string | null;
                             class_name: string | null;
+                            programme_id: string | null;
+                            programme_name: string | null;
                             bundle_id: string | null;
                             bundle_name: string | null;
                             subject_ids: string[];
@@ -27127,6 +27170,8 @@ export interface operations {
                             email: string | null;
                             class_id: string | null;
                             class_name: string | null;
+                            programme_id: string | null;
+                            programme_name: string | null;
                             bundle_id: string | null;
                             bundle_name: string | null;
                             subject_ids: string[];
@@ -27189,6 +27234,8 @@ export interface operations {
                             email: string | null;
                             class_id: string | null;
                             class_name: string | null;
+                            programme_id: string | null;
+                            programme_name: string | null;
                             bundle_id: string | null;
                             bundle_name: string | null;
                             subject_ids: string[];
@@ -27444,6 +27491,40 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "vacationRegistration.programme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    programme_id: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            programme_id: string | null;
+                            programme_name: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "vacationRegistration.cancel": {

@@ -46,7 +46,7 @@ export default function StudentDetailPage() {
 function StudentDetail() {
   const { id } = useParams<{ id: string }>();
   const { session } = useScope();
-  const { state, student, issuedUsername, platformUsername, email, avatarColor, avatarUrl, lastActive, cls, subjects, history, guardians, learning, form, update, invited, signInEmail, transferOut, transferIn } = useStudentSource(id);
+  const { state, student, issuedUsername, platformUsername, email, avatarColor, avatarUrl, lastActive, cls, programme, subjects, history, guardians, learning, form, update, invited, signInEmail, transferOut, transferIn } = useStudentSource(id);
   const [busy, run] = useRun();
   const client = useQueryClient();
   const me = useCurrentUser();
@@ -128,6 +128,7 @@ function StudentDetail() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <Row label="Student ID" value={student.studentNumber} />
+              {programme && <Row label="Programme" value={programme} />}
               {rules.indexNumber && <Row label="Index number" value={student.indexNumber ?? "Not recorded"} />}
               {rules.jhsIndex !== "none" && <Row label={rules.exam.name} value={student.jhsIndexNumber ?? "Not recorded"} />}
               {(rules.ownId || student.schoolSystemId) && <Row label="School ID" value={student.schoolSystemId ?? "Not recorded"} />}

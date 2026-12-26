@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { classWithRoom, firstClasses, nextClassName } from "@/lib/vacation-overflow";
+import { classWithRoom, firstClasses, nextClassName, studentClassName } from "@/lib/vacation-overflow";
 import type { SchoolClass } from "@/lib/types";
 
 const cls = (over: Partial<SchoolClass>): SchoolClass => ({ id: "c1", schoolId: "s", sessionId: "b", programmeId: "p", name: "SCI 1", level: "SHS 1", capacity: 1, status: "active", ...over });
@@ -11,11 +11,16 @@ const data = (classes: SchoolClass[], full: string[]) => ({
 });
 
 describe("a full Vacation Classes class (spec section 49.1.4.2)", () => {
+  test("students see their year group, whichever group of it they are in", () => {
+    const classes = [cls({ name: "SHS 1" }), cls({ id: "c2", name: "SHS 1 – Group 2", overflowOf: "c1" }), cls({ id: "c3", name: "Evening", overflowOf: "c1" })];
+    assert.deepEqual(["c1", "c2", "c3", "none"].map((id) => studentClassName(classes, id)), ["SHS 1", "SHS 1", "Evening", undefined]);
+  });
+
   test("names follow on, and a level's own number is left alone", () => {
     assert.equal(nextClassName("SCI 1", "SHS 1", ["SCI 1", "sci 2"]), "SCI 3");
-    assert.equal(nextClassName("SHS 1", "SHS 1", ["SHS 1"]), "SHS 1 (2)");
-    assert.equal(nextClassName("SHS 1A", "SHS 1", []), "SHS 1A 2");
-    assert.equal(nextClassName("x".repeat(60), "SHS 1", []), `${"x".repeat(58)} 2`);
+    assert.equal(nextClassName("SHS 1", "SHS 1", ["SHS 1"]), "SHS 1 – Group 2");
+    assert.equal(nextClassName("SHS 1A", "SHS 1", []), "SHS 1A – Group 2");
+    assert.equal(nextClassName("x".repeat(60), "SHS 1", []), `${"x".repeat(50)} – Group 2`);
   });
 
   test("the chosen class while it has a place", () => {

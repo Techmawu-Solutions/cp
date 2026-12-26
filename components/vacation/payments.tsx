@@ -378,7 +378,7 @@ export function UnpaidList({
         <div className="max-w-56 text-xs">
           <p className="font-medium tabular-nums">{moneyOf(r.amount_minor, r.currency)}</p>
           <p className="truncate text-muted-foreground" data-no-translate>
-            {[r.class_name, r.bundle_name ?? r.subject_names.join(", ")].filter(Boolean).join(" · ")}
+            {[r.class_name, r.programme_name, r.bundle_name ?? r.subject_names.join(", ")].filter(Boolean).join(" · ")}
           </p>
           <p className="text-muted-foreground">{fmtDateTime(r.created_at)}</p>
         </div>

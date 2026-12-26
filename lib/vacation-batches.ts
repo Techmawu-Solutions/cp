@@ -195,17 +195,18 @@ export function setupBatch(input: SetupInput): AcademicSession | null {
   const classMap = new Map<ID, ID>();
   const subjectMap = new Map<ID, ID>();
   if (from) {
-    const programme = s.programmes.find((p) => p.schoolId === school.id && p.sessionId === from);
-    let programmeId = programme?.id ?? "";
-    if (programme && !s.programmes.some((p) => p.sessionId === session.id)) {
-      programmeId = uid("prg");
-      s.insert("programmes", { ...programme, id: programmeId, sessionId: session.id });
+    // Every programme goes along; one the batch already has (by code) is used as it is.
+    const programmeMap = new Map<ID, ID>();
+    for (const p of s.programmes.filter((x) => x.schoolId === school.id && x.sessionId === from)) {
+      const there = s.programmes.find((x) => x.sessionId === session.id && x.code === p.code);
+      programmeMap.set(p.id, there?.id ?? uid("prg"));
+      if (!there) s.insert("programmes", { ...p, id: programmeMap.get(p.id)!, sessionId: session.id });
     }
     if (input.copy.classes) {
       const classes: SchoolClass[] = firstClasses(s.classes).filter((c) => c.sessionId === from).map((c) => {
         const id = uid("cls");
         classMap.set(c.id, id);
-        return { ...c, id, sessionId: session.id, programmeId: programmeId || c.programmeId, classTeacherId: undefined };
+        return { ...c, id, sessionId: session.id, programmeId: programmeMap.get(c.programmeId) ?? c.programmeId, classTeacherId: undefined };
       });
       s.insertMany("classes", classes);
     }
@@ -213,7 +214,7 @@ export function setupBatch(input: SetupInput): AcademicSession | null {
       const subjects: Subject[] = s.subjects.filter((x) => x.sessionId === from).map((x) => {
         const id = uid("sub");
         subjectMap.set(x.id, id);
-        return { ...x, id, sessionId: session.id };
+        return { ...x, id, sessionId: session.id, programmeId: x.programmeId && programmeMap.get(x.programmeId) };
       });
       s.insertMany("subjects", subjects);
     }
@@ -271,7 +272,7 @@ export function batchRecord(db: DB, sessionId: ID, opts: { withPay?: boolean } =
   const payments = regs.map((r) => [name(r.userId), r.status, r.amount, r.payment?.reference ?? "", r.payment?.method ?? "", r.payment?.paidAt ? new Date(r.payment.paidAt).toLocaleDateString("en-GB") : ""]);
   return {
     sheets: [
-      { name: "Students", header: ["Student ID", "Name", "Index number", "Home school", "Class", "Subjects", "Paid (GHS)", "Live attendance %", "Minutes in live classes", "Average score %"], rows: students },
+      { name: "Students", header: ["Student ID", "Name", "Index number", "Home school", "Year group", "Subjects", "Paid (GHS)", "Live attendance %", "Minutes in live classes", "Average score %"], rows: students },
       { name: "Teachers", header: ["Staff ID", "Teacher", "Subjects taught", "Live classes scheduled", "Live classes held", "Hours taught", ...(opts.withPay ? ["Hourly rate (GHS)", "Amount owed (GHS)", "Paid (GHS)", "Balance (GHS)"] : [])], rows: teachers },
       { name: "Payments", header: ["Student", "Status", "Amount (GHS)", "Reference", "Method", "Paid on"], rows: payments },
     ],

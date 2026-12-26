@@ -38,8 +38,8 @@ import { examNumberOf } from "@/lib/exam-number";
 import { groupReceipt } from "@/lib/vacation-receipt";
 import { HEARD_FROM, heardFromLabel } from "@/lib/referrals";
 
-const PUBLIC_COLUMNS = ["username", "first_name", "middle_name", "last_name", "gender", "date_of_birth", "email", "phone", "home_school_type", "home_school", "guardian_name", "guardian_phone", "class", "bundle", "subjects", "referral_code", "heard_from"];
-const SCHOOL_COLUMNS = ["username", "class", "bundle", "subjects", "referral_code", "heard_from"];
+const PUBLIC_COLUMNS = ["username", "first_name", "middle_name", "last_name", "gender", "date_of_birth", "email", "phone", "home_school_type", "home_school", "guardian_name", "guardian_phone", "year_group", "programme", "bundle", "subjects", "referral_code", "heard_from"];
+const SCHOOL_COLUMNS = ["username", "year_group", "programme", "bundle", "subjects", "referral_code", "heard_from"];
 
 /** A row as it is checked and kept: names and codes in capitals, phones as digits only. Usernames and emails stay as typed. */
 const tidyRow = (r: BulkRow, countryId: string): BulkRow => ({
@@ -140,7 +140,7 @@ function BulkRegister({ school }: { school: boolean }) {
         <CardHeader>
           <CardTitle>1. Download the template and upload the list</CardTitle>
           <CardDescription>
-            {school ? "Each row is one of this school's students, by username, with the vacation class and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."} The referral code and how they heard about us can be left empty. Only the template downloaded from this page can be uploaded. Keep its headings as they are. Phone numbers are digits only, with the country code. If any row has a mistake, the whole list is refused and the mistakes are listed.
+            {school ? "Each row is one of this school's students, by username, with the year group, their programme (SHS) and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."} The referral code and how they heard about us can be left empty. Only the template downloaded from this page can be uploaded. Keep its headings as they are. Phone numbers are digits only, with the country code. If any row has a mistake, the whole list is refused and the mistakes are listed.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
@@ -365,7 +365,7 @@ function Receipt({ order, page, country, startPay, onChange }: { order: Vacation
           </div>
           <div className="flex flex-wrap gap-2">
             <ReceiptActions data={receipt} />
-            <Button variant="outline" onClick={() => exportCsv("vacation-group-receipt", ["Student", "Username", "Class", "Selection", "Amount", "Status"], order.students.map((s) => [s.name, s.username, s.class_name, s.bundle_name ?? s.subject_names.join(", "), s.amount_minor / 100, s.status]))}>
+            <Button variant="outline" onClick={() => exportCsv("vacation-group-receipt", ["Student", "Username", "Year group", "Programme", "Selection", "Amount", "Status"], order.students.map((s) => [s.name, s.username, s.class_name, s.programme_name ?? "", s.bundle_name ?? s.subject_names.join(", "), s.amount_minor / 100, s.status]))}>
               <Download /> Spreadsheet
             </Button>
             {order.status === "paid" && order.slips.length > 0 && (
@@ -373,7 +373,7 @@ function Receipt({ order, page, country, startPay, onChange }: { order: Vacation
                 <Button variant="outline" onClick={() => printOnly(<SlipSheet order={order} />)}>
                   <Printer /> Print sign-in slips
                 </Button>
-                <Button variant="outline" onClick={() => exportCsv("vacation-group-slips", ["Name", "Username", "Code", "Class"], order.slips.map((s) => [s.name, s.username, s.code, s.class]))}>
+                <Button variant="outline" onClick={() => exportCsv("vacation-group-slips", ["Name", "Username", "Code", "Year group"], order.slips.map((s) => [s.name, s.username, s.code, s.class]))}>
                   <FileSpreadsheet /> Slips spreadsheet
                 </Button>
               </>
@@ -464,7 +464,8 @@ function Receipt({ order, page, country, startPay, onChange }: { order: Vacation
 async function downloadTemplate(page: VacationCataloguePage, school: boolean) {
   const codes = [
     ["Kind", "Name or code"],
-    ...page.classes.map((c) => ["Class", c.name]),
+    ...page.classes.map((c) => ["Year group", c.name]),
+    ...(page.classes.some((c) => c.asks_programme) ? (page.programmes ?? []).map((p) => ["Programme", p.name]) : []),
     ...page.bundles.filter((b) => b.active).map((b) => ["Bundle", b.name]),
     ...page.subjects.map((s) => ["Subject", s.code]),
     ...Object.values(HEARD_FROM).map((label) => ["Heard from", label]),

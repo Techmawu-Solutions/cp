@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, GraduationCap, Loader2, LogIn, Package, Smartphone, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, Loader2, LogIn, Smartphone, UserPlus } from "lucide-react";
 import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
 import { demoReceipt } from "@/lib/vacation-receipt";
 import { usePlatformInfo } from "@/lib/sources/platform";
@@ -30,10 +30,12 @@ import { cleanExamNumber, examNumberOf, examNumberProblem } from "@/lib/exam-num
 import { ExamNumberField } from "@/components/vacation/exam-number-field";
 import type { PaymentMethod, SchoolType, VacationRegistration } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { SubjectList, YearGroupStep } from "@/components/vacation/registration-choices";
 import { BundleCard } from "@/components/vacation/bundle-card";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
 import { ReferralFields, ReferralShare } from "@/components/vacation/referral";
 import { cleanCode, type ReferralAnswers } from "@/lib/referrals";
+import { studentClassName } from "@/lib/vacation-overflow";
 import { groupLinksFor } from "@/lib/group-links";
 import type { DB } from "@/lib/data/seed";
 import { API_MODE } from "@/lib/api/mode";
@@ -60,8 +62,9 @@ function Register() {
   const fmtGhs = v.money;
   const me = useCurrentUser();
   const presetBundle = v.bundles.find((b) => b.id === params.get("bundle"));
-  const [step, setStep] = useState(params.get("class") || (presetBundle && presetBundle.classIds.length === 1) ? 1 : 0);
+  const [at, setStep] = useState(params.get("class") || (presetBundle && presetBundle.classIds.length === 1) ? 1 : 0);
   const [classId, setClassId] = useState(params.get("class") ?? presetBundle?.classIds[0] ?? "");
+  const [programmeId, setProgrammeId] = useState("");
   const [mode, setMode] = useState<"bundle" | "subjects">(params.get("mode") === "subjects" ? "subjects" : "bundle");
   const [bundleId, setBundleId] = useState(presetBundle?.id ?? "");
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -73,6 +76,10 @@ function Register() {
   // Subjects this person already paid for in this session are excluded (spec: no double charging).
   const alreadyPaid = useMemo(() => new Set(db.vacationRegistrations.filter((r) => r.userId === me?.user.id && r.sessionId === v.session?.id && r.status === "paid").flatMap((r) => r.subjectIds)), [db.vacationRegistrations, me, v.session]);
   const cls = v.classes.find((c) => c.id === classId);
+  const programmes = cls ? v.programmesFor(cls) : [];
+  const programme = programmes.find((p) => p.id === programmeId);
+  // A link that already chose the year group still stops for the programme.
+  const step = at === 1 && programmes.length > 0 && !programme ? 0 : at;
   const bundles = classId ? v.bundlesFor(classId) : [];
   const subjects = classId ? v.subjectsFor(classId) : [];
   // Compulsory subjects are always in, and the batch may need a minimum number (spec section 49.1.3).
@@ -80,7 +87,7 @@ function Register() {
   const q = quote(db, mode === "bundle" ? { bundleId: bundles.some((b) => b.id === bundleId) ? bundleId : undefined, subjectIds: [], classId } : { subjectIds: [...picked], classId });
   const compulsory = new Set(q.compulsoryIds);
   const chosenIds = hasPick || compulsory.size > 0 ? q.subjectIds : [];
-  const canContinue = step === 0 ? !!classId : step === 1 ? (hasPick || (mode === "subjects" && compulsory.size > 0)) && q.short === 0 : true;
+  const canContinue = step === 0 ? !!cls && (programmes.length === 0 || !!programme) : step === 1 ? (hasPick || (mode === "subjects" && compulsory.size > 0)) && q.short === 0 : true;
 
   if (!v.session || !v.school) return <p className="p-8 text-center text-muted-foreground">Registration isn&apos;t open right now.</p>;
   const isStaff = me && me.portal !== "student";
@@ -102,24 +109,14 @@ function Register() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
         <div>
           {step === 0 && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {v.classes.map((c) => (
-                <button key={c.id} onClick={() => (setClassId(c.id), setBundleId(""), setPicked(new Set()))} className={cn("flex items-center gap-3 rounded-xl border p-4 text-left transition-colors hover:border-primary/60", classId === c.id && "border-primary bg-primary/5 ring-2 ring-primary/30")}>
-                  <GraduationCap className="size-6 text-primary" />
-                  <span>
-                    <span className="block font-semibold">{c.name}</span>
-                    <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="text-muted-foreground">{v.subjectsFor(c.id).length} subjects</span>
-                      {v.bundlesFor(c.id).length > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">
-                          <Package className="size-3" /> {v.bundlesFor(c.id).length} bundles
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
+            <YearGroupStep
+              groups={v.classes.map((c) => ({ id: c.id, name: c.name, subjects: v.subjectsFor(c.id).length, bundles: v.bundlesFor(c.id).length }))}
+              value={classId}
+              onChange={(id) => (setClassId(id), setBundleId(""), setPicked(new Set()))}
+              programmes={programmes}
+              programmeId={programmeId}
+              onProgramme={setProgrammeId}
+            />
           )}
 
           {step === 1 && (
@@ -150,8 +147,8 @@ function Register() {
                 })}
               </TabsContent>
               <TabsContent value="subjects">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {subjects.map((s) => {
+                <SubjectList subjects={subjects} programmeId={programme?.id ?? ""}>
+                  {(s) => {
                     const paid = alreadyPaid.has(s.id);
                     const must = compulsory.has(s.id);
                     return (
@@ -165,8 +162,8 @@ function Register() {
                         <span className="text-sm tabular-nums">{paid ? "Registered" : fmtGhs(v.priceOf(s.id))}</span>
                       </label>
                     );
-                  })}
-                </div>
+                  }}
+                </SubjectList>
               </TabsContent>
             </Tabs>
           )}
@@ -183,7 +180,7 @@ function Register() {
               onReady={(input) => {
                 let r: VacationRegistration;
                 try {
-                  r = startRegistration({ referral, sessionId: v.session!.id, classId, bundleId: mode === "bundle" ? bundleId : undefined, subjectIds: chosenIds.filter((id) => !alreadyPaid.has(id)), ...input });
+                  r = startRegistration({ referral, sessionId: v.session!.id, classId, programmeId: programme?.id, bundleId: mode === "bundle" ? bundleId : undefined, subjectIds: chosenIds.filter((id) => !alreadyPaid.has(id)), ...input });
                 } catch (e) {
                   toast.error(errorText(e, "The registration couldn't be started."));
                   return;
@@ -220,7 +217,7 @@ function Register() {
           <Card className="self-start lg:sticky lg:top-20">
             <CardHeader>
               <CardTitle>Your selection</CardTitle>
-              <CardDescription>{cls?.name ?? "Choose a year group"}</CardDescription>
+              <CardDescription>{cls ? <span data-no-translate>{[cls.name, programme?.name].filter(Boolean).join(" · ")}</span> : "Choose a year group"}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               {mode === "bundle" && bundleId && <p className="font-medium">{bundles.find((b) => b.id === bundleId)?.name}</p>}
@@ -255,7 +252,7 @@ function Register() {
                       if (!(reg && step === 1)) return setStep(step + 1);
                       // Back from payment: the new choice replaces the registration's subjects and price.
                       try {
-                        const changed = changeRegistrationChoice(reg.id, { classId, bundleId: mode === "bundle" ? bundleId : undefined, subjectIds: chosenIds.filter((id) => !alreadyPaid.has(id)) });
+                        const changed = changeRegistrationChoice(reg.id, { classId, programmeId: programme?.id, bundleId: mode === "bundle" ? bundleId : undefined, subjectIds: chosenIds.filter((id) => !alreadyPaid.has(id)) });
                         setReg(changed);
                         setStep(changed.status === "paid" ? 4 : 3);
                       } catch (e) {
@@ -608,7 +605,7 @@ function PaymentStep({ reg, onPaid }: { reg: VacationRegistration; onPaid: (r: V
 /** The groups a paid demo registration joins (spec section 49.1.4.5). */
 function demoGroups(db: Pick<DB, "academicSessions" | "classes">, reg: VacationRegistration) {
   if (reg.status !== "paid") return [];
-  return groupLinksFor(db.academicSessions.find((x) => x.id === reg.sessionId)?.batch?.groupLinks ?? [], reg.classId, db.classes.find((c) => c.id === reg.classId)?.programmeId);
+  return groupLinksFor(db.academicSessions.find((x) => x.id === reg.sessionId)?.batch?.groupLinks ?? [], reg.classId, reg.programmeId ?? db.classes.find((c) => c.id === reg.classId)?.programmeId);
 }
 
 function Receipt({ reg, onGo }: { reg: VacationRegistration; onGo: () => void }) {
@@ -623,7 +620,8 @@ function Receipt({ reg, onGo }: { reg: VacationRegistration; onGo: () => void })
     username: user?.username,
     homeSchool: reg.homeSchoolName,
     payment: reg.payment,
-    className: db.classes.find((c) => c.id === reg.classId)?.name,
+    className: studentClassName(db.classes, reg.classId),
+    programme: db.programmes.find((p) => p.id === reg.programmeId)?.name,
     bundle: db.vacationBundles.find((b) => b.id === reg.bundleId)?.name,
     subjects: reg.subjectIds.flatMap((id) => db.subjects.find((x) => x.id === id)?.name ?? []),
     amount: fmtGhs(reg.amount),

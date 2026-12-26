@@ -18,11 +18,14 @@ import { examNumberOf } from "@/lib/exam-number";
 import { useSchoolData } from "@/lib/queries";
 import { CATEGORY_LABEL, CATEGORY_SHORT } from "@/lib/school-meta";
 import { useStore } from "@/lib/store";
-import { PAYMENT_LABEL, cancelRegistration, confirmPayment, useVacationMoney } from "@/lib/vacation";
+import { PAYMENT_LABEL, cancelRegistration, confirmPayment, programmesFor, setRegistrationProgramme, useVacationMoney } from "@/lib/vacation";
 import { fmtDateTime } from "@/lib/helpers";
 import type { VacationRegistration } from "@/lib/types";
 import { usesApi } from "@/lib/api/mode";
 import { ServerRegistrations } from "@/components/vacation/server-registrations";
+import { useSessionEditable } from "@/components/academic/session-banner";
+import { ProgrammeDialog, YearGroupCell, type ProgrammeRow } from "@/components/vacation/programme-dialog";
+import { studentClassName } from "@/lib/vacation-overflow";
 import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { demoReceipt } from "@/lib/vacation-receipt";
@@ -42,6 +45,7 @@ export default function VacationRegistrationsPage() {
 function Registrations() {
   const money = useVacationMoney();
   const d = useSchoolData();
+  const editable = useSessionEditable();
   const all = useStore((s) => s.vacationRegistrations);
   const users = useStore((s) => s.users);
   const bundles = useStore((s) => s.vacationBundles);
@@ -64,7 +68,8 @@ function Registrations() {
       username: users.find((u) => u.id === r.userId)?.username,
       homeSchool: r.homeSchoolName,
       payment: r.payment,
-      className: d.byId.class.get(r.classId)?.name,
+      className: studentClassName(d.classes, r.classId),
+      programme: programmeOf(r),
       bundle: bundles.find((b) => b.id === r.bundleId)?.name,
       subjects: r.subjectIds.flatMap((id) => d.byId.subject.get(id)?.name ?? []),
       amount: money(r.amount),
@@ -72,11 +77,20 @@ function Registrations() {
     });
   const exam = examNumberOf(d.school ? countryIdOf(d.school) : undefined);
   const examNumber = (r: VacationRegistration) => d.byId.student.get(r.studentId)?.jhsIndexNumber ?? "";
+  const programmeOf = (r: VacationRegistration) => d.programmes.find((p) => p.id === r.programmeId)?.name;
+  const [programmeRow, setProgrammeRow] = useState<ProgrammeRow | null>(null);
+  const allProgrammes = useStore((s) => s.programmes);
+  const schools = useStore((s) => s.schools);
+  const asks = (r: VacationRegistration) => {
+    const cls = d.byId.class.get(r.classId);
+    return editable && !!cls && (r.status === "paid" || r.status === "awaiting_payment") && programmesFor({ programmes: allProgrammes, schools }, cls).length > 0;
+  };
   const pick = (r: VacationRegistration) => (r.bundleId ? bundles.find((b) => b.id === r.bundleId)?.name ?? "Bundle" : `${r.subjectIds.length} subjects`);
 
   return (
     <>
       <PageHeader title="Registrations & Payments" description={`${rows.filter((r) => r.status === "paid").length} paid · ${money(rows.filter((r) => r.status === "paid").reduce((a, r) => a + r.amount, 0))} received.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Registrations" }]} />
+      <ProgrammeDialog row={programmeRow} programmes={d.programmes} onClose={() => setProgrammeRow(null)} onSave={setRegistrationProgramme} />
       <DataTable
         rows={rows}
         search={(r) => `${name(r)} ${examNumber(r)} ${r.homeSchoolName ?? ""} ${r.payment?.reference ?? ""}`}
@@ -84,11 +98,12 @@ function Registrations() {
         initialSort={{ key: "date", dir: "desc" }}
         filters={[
           { key: "status", label: "Statuses", options: Object.entries(STATUS).map(([k, v]) => ({ value: k, label: v[1] })), predicate: (r, v) => r.status === v },
-          { key: "class", label: "Classes", options: d.classes.map((c) => ({ value: c.id, label: c.name })), predicate: (r, v) => r.classId === v },
+          { key: "class", label: "Year groups", options: d.classes.map((c) => ({ value: c.id, label: c.name })), predicate: (r, v) => r.classId === v },
+          { key: "programme", label: "Programmes", options: d.programmes.map((p) => ({ value: p.id, label: p.name })), predicate: (r, v) => r.programmeId === v },
           { key: "source", label: "Students", options: [{ value: "new", label: "New to the platform" }, { value: "existing", label: "Existing accounts" }], predicate: (r, v) => r.source === v },
           { key: "heard", label: "How they heard", options: Object.entries(HEARD_FROM).map(([k, label]) => ({ value: k, label })), predicate: (r, v) => r.heardFrom === v },
         ]}
-        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Email", "Class", "Selection", `Amount (${money.currency})`, "Status", "Method", "Reference", "Home school", "School level", exam.name, "Referral code", "Referred by", "Heard from", "Registered"]} rows={() => rows.map((r) => [name(r), users.find((u) => u.id === r.userId)?.email, d.byId.class.get(r.classId)?.name, pick(r), r.amount, STATUS[r.status][1], r.payment ? PAYMENT_LABEL[r.payment.method] : "", r.payment?.reference ?? "", r.homeSchoolName ?? "", r.homeSchoolType ? CATEGORY_LABEL[r.homeSchoolType] : "", examNumber(r), codes.find((c) => c.id === r.referralCodeId)?.code ?? "", referredBy(r), r.heardFromOther || heardFromLabel(r.heardFrom), r.createdAt])} />}
+        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Email", "Year group", "Programme", "Selection", `Amount (${money.currency})`, "Status", "Method", "Reference", "Home school", "School level", exam.name, "Referral code", "Referred by", "Heard from", "Registered"]} rows={() => rows.map((r) => [name(r), users.find((u) => u.id === r.userId)?.email, d.byId.class.get(r.classId)?.name, programmeOf(r) ?? "", pick(r), r.amount, STATUS[r.status][1], r.payment ? PAYMENT_LABEL[r.payment.method] : "", r.payment?.reference ?? "", r.homeSchoolName ?? "", r.homeSchoolType ? CATEGORY_LABEL[r.homeSchoolType] : "", examNumber(r), codes.find((c) => c.id === r.referralCodeId)?.code ?? "", referredBy(r), r.heardFromOther || heardFromLabel(r.heardFrom), r.createdAt])} />}
         columns={[
           {
             key: "student",
@@ -109,7 +124,7 @@ function Registrations() {
               );
             },
           },
-          { key: "class", header: "Class", cell: (r) => d.byId.class.get(r.classId)?.name },
+          { key: "class", header: "Year group", cell: (r) => (<YearGroupCell name={d.byId.class.get(r.classId)?.name} programme={programmeOf(r)} onEdit={asks(r) ? () => setProgrammeRow({ id: r.id, student: name(r), programmeId: r.programmeId ?? "" }) : undefined} />) },
           { key: "pick", header: "Selection", cell: (r) => (<div><p>{pick(r)}</p><p className="max-w-56 truncate text-xs text-muted-foreground">{r.subjectIds.map((id) => d.byId.subject.get(id)?.code).join(", ")}</p></div>) },
           { key: "amount", header: "Amount", sort: (r) => r.amount, cell: (r) => <span className="font-medium tabular-nums">{money(r.amount)}</span> },
           { key: "status", header: "Status", sort: (r) => r.status, cell: (r) => <StatusBadge status={STATUS[r.status][0]}>{STATUS[r.status][1]}</StatusBadge> },

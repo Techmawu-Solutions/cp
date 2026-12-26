@@ -3,6 +3,7 @@
 import { ServerVacationMine } from "@/components/vacation/server-mine";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
 import { ReferralShare } from "@/components/vacation/referral";
+import { studentClassName } from "@/lib/vacation-overflow";
 import { groupLinksFor } from "@/lib/group-links";
 import { API_MODE } from "@/lib/api/mode";
 import { EmptyState } from "@/components/common/empty-state";
@@ -28,6 +29,7 @@ function DemoMine() {
   const awards = useStore((s) => s.vacationIncentiveAwards);
   const incentives = useStore((s) => s.vacationIncentives);
   const classes = useStore((s) => s.classes);
+  const programmes = useStore((s) => s.programmes);
   const codes = useStore((s) => s.vacationReferralCodes);
   const schools = useStore((s) => s.schools);
   const sessions = useStore((s) => s.academicSessions);
@@ -82,11 +84,11 @@ function DemoMine() {
                 <StatusBadge status={st[0]}>{st[1]}</StatusBadge>
               </CardTitle>
               <CardDescription>
-                {fmtMoney(r.amount)} · {classes.find((c) => c.id === r.classId)?.name ?? "No class yet"} · {fmtDateTime(r.createdAt)}
+                {fmtMoney(r.amount)} · {[studentClassName(classes, r.classId), programmes.find((p) => p.id === r.programmeId)?.name].filter(Boolean).join(" · ") || "No class yet"} · {fmtDateTime(r.createdAt)}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              {r.status === "paid" && <GroupLinkButtons links={groupLinksFor(sessions.find((x) => x.id === r.sessionId)?.batch?.groupLinks ?? [], r.classId, classes.find((c) => c.id === r.classId)?.programmeId)} />}
+              {r.status === "paid" && <GroupLinkButtons links={groupLinksFor(sessions.find((x) => x.id === r.sessionId)?.batch?.groupLinks ?? [], r.classId, r.programmeId ?? classes.find((c) => c.id === r.classId)?.programmeId)} />}
               {r.payment && (
                 <p className="text-muted-foreground">
                   {PAYMENT_LABEL[r.payment.method]} · {r.payment.reference}

@@ -43,6 +43,8 @@ export interface StudentSource {
   avatarUrl?: string;
   lastActive?: string;
   cls?: { id: ID; name: string; level: string };
+  /** Vacation Classes: the programme given when registering (spec section 49.1.4). */
+  programme?: string;
   subjects: StudentSubject[];
   /** One row per session: the class, and moves within it (spec sections 22.4 and 22.5). */
   history: { id: ID; session: string; value: string }[];
@@ -123,6 +125,7 @@ function useDemoSource(id: ID): StudentSource {
     avatarUrl: user?.avatarUrl,
     lastActive: user?.lastActive,
     cls,
+    programme: db.programmes.find((p) => p.id === db.vacationRegistrations.find((r) => r.studentId === id && r.sessionId === d.sessionId && r.status === "paid")?.programmeId)?.name,
     subjects,
     history,
     guardians: db.guardianLinks.flatMap((l) => {
@@ -201,6 +204,7 @@ function useApiSource(id: ID): StudentSource {
     avatarUrl: data?.avatar_url ?? undefined,
     lastActive: data?.last_active_at ?? undefined,
     cls: data?.class ? { id: data.class.id, name: data.class.name ?? "", level: data.class.level ?? "" } : undefined,
+    programme: data?.programme ?? undefined,
     ...studentRecord(data ?? {}),
     guardians: (data?.guardians ?? []).map((g) => ({ linkId: g.id, name: g.name, email: g.email ?? undefined, phone: g.phone ?? undefined, relationship: g.relationship as Guardian["relationship"], status: g.account_status })),
     learning: null,

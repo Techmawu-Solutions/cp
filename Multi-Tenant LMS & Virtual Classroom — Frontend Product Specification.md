@@ -3433,6 +3433,8 @@ Landing page → Register
         ↓
 Choose year group
         ↓
+Choose programme (SHS only)
+        ↓
 Choose a bundle OR pick subjects (running total)
         ↓
 Account — two clearly separate choices:
@@ -3442,14 +3444,23 @@ Account — two clearly separate choices:
         ↓
 Pay the fee (the country's mobile money, e.g. MTN / Telecel / AirtelTigo in Ghana or M-Pesa / e-Mola / mKesh in Mozambique, or card; section 49.1.0)
         ↓
-Payment confirmed → registered; placed in the chosen class, or in the next one if it is full (section 49.1.4.2)
+Payment confirmed → registered; placed in the year group, or in its next group if it is full (section 49.1.4.2)
         ↓
 Receipt + "Go to Vacation Classes"
 ```
 
+**Year group and programme.** In Vacation Classes the class **is** the year group (SHS 1, SHS 2, JHS 3), for students of every programme. The coordinator's page is called **Year Groups**, and a year group's Programme is *All programmes* unless it is kept for one.
+
+- An SHS student must say which **programme** they do (for example Home Economics), from the batch's programmes. Basic and JHS pupils aren't asked, nor is anyone when the batch has no programmes or the year group is kept for one programme.
+- The subject list then shows core subjects and the programme's own first, and the rest under **Subjects of other programmes**. The student may take any of them. Fees and bundles don't depend on the programme.
+- The programme shows on the receipt, the registrations list (with a filter and in the export), the student's page and group lists. The coordinator can set or correct it from the registrations list; subjects and payment stay the same. Registrations made before this have none until the coordinator fills it in.
+- A message to a programme in the Message Center reaches the registered students who do it, and a programme's group link is shown to them (section 49.1.4.5).
+
+Schema: `programmes.covers_all` marks a batch's *All programmes* row, which is never offered as a choice; `vacation_registrations.programme_id`.
+
 **Exam number:** a new student whose current school is a JHS or SHS can add their JHS index number, or their country's exam number (section 22.1). It is optional. An existing student's is picked up from their school. The coordinator sees it in the registrations list, its search and its export; it isn't on the receipt.
 
-**The receipt** is one document wherever it appears: after paying, on My Vacation Classes, in the coordinator's registrations list, and on a group's receipt page. It shows the platform's name and emblem, the **Vacation Classes name set in Settings** and the batch's name, the receipt number (the payment reference; a registration with nothing to pay gets its own number starting `EVF`, and shows *Nothing to pay* instead of a payment), a status stamp (Paid, Awaiting payment, Cancelled or Refunded), who paid and their username or school, when and how they paid, what for (the class and the bundle or subjects, or one line per student for a group), the total, any refund paid back, a join code when there is one, and the support email. **Print receipt** prints the receipt on its own, not the page around it. **Download PDF** saves it as an A4 PDF in the reader's interface language; a long group receipt runs over several pages. A group's sign-in slips print on their own in the same way. When the student's account has an email, the receipt is also **emailed** to them once they are registered (paid, or placed with nothing to pay), in their interface language; this does not depend on their notification settings. The email is laid out as a receipt: the **Vacation Classes logo** (from Settings, else the Branding logo, else initials), the amount or *Nothing to pay*, receipt number, date, student, batch, class, subjects and a **View or download your receipt** button, with a plain-text version for mail apps that don't show designs. A group's receipt is not emailed.
+**The receipt** is one document wherever it appears: after paying, on My Vacation Classes, in the coordinator's registrations list, and on a group's receipt page. It shows the platform's name and emblem, the **Vacation Classes name set in Settings** and the batch's name, the receipt number (the payment reference; a registration with nothing to pay gets its own number starting `EVF`, and shows *Nothing to pay* instead of a payment), a status stamp (Paid, Awaiting payment, Cancelled or Refunded), who paid and their username or school, when and how they paid, what for (the year group, programme and the bundle or subjects, or one line per student for a group), the total, any refund paid back, a join code when there is one, and the support email. **Print receipt** prints the receipt on its own, not the page around it. **Download PDF** saves it as an A4 PDF in the reader's interface language; a long group receipt runs over several pages. A group's sign-in slips print on their own in the same way. When the student's account has an email, the receipt is also **emailed** to them once they are registered (paid, or placed with nothing to pay), in their interface language; this does not depend on their notification settings. The email is laid out as a receipt: the **Vacation Classes logo** (from Settings, else the Branding logo, else initials), the amount or *Nothing to pay*, receipt number, date, student, batch, year group, programme, subjects and a **View or download your receipt** button, with a plain-text version for mail apps that don't show designs. A group's receipt is not emailed.
 
 **Bundles stand out** wherever they are offered: on the public page and the registration they are tinted cards with a solid band, a bundle icon, the subjects as chips and the price in the brand colour (a Popular bundle has an amber band and badge); the chosen one says **Selected**. On the level step, each level shows its number of bundles as a chip. No gradients.
 
@@ -3484,7 +3495,7 @@ Choose the vacation batch → download its template
         ↓
 Upload the filled list (.xlsx, up to 500 students)
         ↓
-Review: one line per student with class, bundle or subjects and amount; rows with problems listed with the reason
+Review: one line per student with year group, programme, bundle or subjects and amount; rows with problems listed with the reason
         ↓
 Total for the group (the batch's currency) and number of students
         ↓
@@ -3498,13 +3509,14 @@ One receipt for the group + sign-in slips for the new students
 - **Who can do it:**
   - a **school administrator**, for their own school's students, from their portal ("Register students for Vacation Classes");
   - **anyone on the public register page** ("Register a group"), such as a parent with several children, a sponsor or an organisation.
-- **The template** is made for the chosen batch. Its second sheet lists the batch's classes, bundles and subject codes. Each row is one student:
+- **The template** is made for the chosen batch. Its second sheet lists the batch's year groups, programmes, bundles and subject codes. Each row is one student:
   - an existing student by **username** (their details are reused, as in section 49.1.4), **or** a new student with the same details as the single form (name, gender, date of birth, email, phone, current school level and school, guardian), but **no password**;
-  - the vacation **class**;
+  - the **year group** (`year_group`; a list made from an older template with a `class` column still works);
+  - the **programme** (`programme`, by name or code) for SHS students, when the batch has programmes;
   - a **bundle** or a list of **subject codes**;
   - optionally, a **referral code** and how the student heard about us (section 49.1.4.6).
 - **Every row is checked:**
-  - the class exists in the batch;
+  - the year group exists in the batch, and the programme when one is needed;
   - the bundle or subjects are offered to that class;
   - the username is known;
   - a new student's details are complete and their email unused;
@@ -3531,9 +3543,10 @@ Once a place is confirmed (the payment went through, or there was nothing to pay
 **When the chosen class is full** (its capacity, section 18):
 
 1. The student goes into the next active class of the batch for the **same year group and programme** that has a place and offers every subject they chose.
-2. If there is none, **a class is made by itself**: same year group, programme, capacity, fees and bundles, and the next name (SCI 1, SCI 2, SCI 3; SHS 1, SHS 1 (2)). It has no teachers yet, so the coordinators are told and link to Teacher Matching. They can rename it or change its capacity like any class.
+2. If there is none, **a class is made by itself**: same year group, programme, capacity, fees and bundles, and the next name (SCI 1, SCI 2, SCI 3; SHS 1, SHS 1 – Group 2, SHS 1 – Group 3). It starts with the **same teachers** as the first, and the coordinators are told and link to Teacher Matching, where they can change them. They can rename it or change its capacity like any class.
 
-- Students see and choose **one class** (SCI 1) on the public page and in registration, however many continue it. Bundles & Pricing also shows only the first; a change there applies to all of them.
+- To its students, SHS 1 – Group 2 is simply **SHS 1**: on the receipt, in messages and on their pages. Coordinators and teachers see which group it is.
+- Students see and choose **one class** (SHS 1) on the public page and in registration, however many continue it. Bundles & Pricing also shows only the first; a change there applies to all of them.
 - A place that comes free in the chosen class is used before any other. Two people paying at the same moment never get the same last place.
 - A class made this way uses the first class's WhatsApp and Katon Chat links until it has its own (section 49.1.4.5), and isn't copied into the next batch.
 - Group registrations and cash payments follow the same rule.
@@ -5263,3 +5276,4 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **Many schools can import at the same time.** Large files take turns being checked, and an import waiting for others says so instead of "taking longer than usual". Sending the same file again follows the import already under way. The public demo is unchanged | 23, 23.1 |
 | 26 Dec 2026 | **A full Vacation Classes class no longer stops anyone**: the next student goes into the next class for the same level and programme, and it is made by itself when there is none, with the same fees and bundles. Students still see one class to choose. Paid students left waiting with a join code are placed by themselves | 49.1.4, 49.1.4.2 |
 | 26 Dec 2026 | **"Year group" instead of "level"** everywhere a school's SHS 1, JHS 3 or Level 100 is meant: classes, promotion, School Settings → Year groups, learning materials and Vacation Classes. The names of the year groups, and "school level" (Basic, JHS or SHS), are unchanged | 18, 22.4, 25.3, 49.1 |
+| 26 Dec 2026 | **Vacation Classes by year group and programme**: the class is the year group, SHS students choose their programme when they register, and its subjects come first in the list. The programme is on the receipt, the registrations list, the student's page and the group template, and the coordinator can set it. A full year group continues as "SHS 1 – Group 2" with the same teachers | 49.1.4, 49.1.4.1, 49.1.4.2 |

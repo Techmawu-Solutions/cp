@@ -97,3 +97,13 @@ export function passwordChecks(password: string, person: { email?: string; first
 }
 
 export const STRENGTH_LABEL = ["", "Too weak", "Fair", "Good", "Strong"] as const;
+
+/**
+ * Core subjects (no programme) and the student's own programme's come first; the
+ * others can be taken too. Without a programme, every subject is in one list.
+ */
+export function subjectGroups<T extends { programmeId?: string | null }>(subjects: T[], programmeId: string): { first: T[]; others: T[] } {
+  if (!programmeId) return { first: subjects, others: [] };
+  const own = (s: T) => !s.programmeId || s.programmeId === programmeId;
+  return { first: subjects.filter(own), others: subjects.filter((s) => !own(s)) };
+}

@@ -57,7 +57,7 @@ export function registrationReceipt(reg: VacationRegistrationRow, money: (minor:
   const refunds = (reg.refunds ?? []).filter((r) => r.reason === "granted" && r.status === "completed");
   // Free subjects only: registered with nothing to pay, so no payment, but still a receipt.
   const free = reg.status === "paid" && reg.amount_minor === 0 && !reg.payment;
-  const what = [reg.batch_name, reg.class_name].filter(Boolean).join(" — ");
+  const what = [reg.batch_name, reg.class_name, reg.programme_name].filter(Boolean).join(" — ");
   return {
     number: reg.receipt_number ?? reg.payment?.reference ?? "—",
     status: statusOf(reg.status, !!reg.payment),
@@ -79,7 +79,7 @@ export function groupReceipt(order: VacationBulkOrderRow, money: (minor: number)
     status: statusOf(order.status, !!order.payment),
     billedTo: { name: order.payer_name, lines: lines([[undefined, order.payer_organisation], [undefined, order.payer_phone], [undefined, order.payer_email]]) },
     payment: paymentRows(order.payment && { method: order.payment.method, phone: order.payment.phone, last4: order.payment.last4, paidAt: order.payment.paid_at }),
-    items: order.students.map((s) => ({ name: true, title: s.name, detail: [s.class_name, selection(s.bundle_name, s.subject_names)].filter(Boolean).join(" · "), amount: money(s.amount_minor) })),
+    items: order.students.map((s) => ({ name: true, title: s.name, detail: [s.class_name, s.programme_name, selection(s.bundle_name, s.subject_names)].filter(Boolean).join(" · "), amount: money(s.amount_minor) })),
     total: money(order.amount_minor),
     refunds: [],
     notes: [order.student_count === 1 ? "1 student registered in this group." : `${order.student_count} students registered in this group.`],
@@ -96,6 +96,7 @@ export function demoReceipt(r: {
   homeSchool?: string;
   payment?: { method: PaymentMethod; paidAt: string; phone?: string; last4?: string };
   className?: string;
+  programme?: string;
   bundle?: string;
   subjects: string[];
   amount: string;
@@ -106,7 +107,7 @@ export function demoReceipt(r: {
     status: r.status,
     billedTo: { name: r.name, lines: lines([["Username:", r.username], [undefined, r.homeSchool]]) },
     payment: paymentRows(r.payment),
-    items: [{ title: r.className ? `Vacation Classes — ${r.className}` : "Vacation Classes", detail: selection(r.bundle, r.subjects), amount: r.amount }],
+    items: [{ title: ["Vacation Classes", r.className, r.programme].filter(Boolean).join(" — "), detail: selection(r.bundle, r.subjects), amount: r.amount }],
     total: r.amount,
     refunds: [],
     notes: [],
