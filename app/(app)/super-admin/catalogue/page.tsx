@@ -21,6 +21,7 @@ import { PageLoading } from "@/components/api/load-state";
 import { API_MODE } from "@/lib/api/mode";
 import { DEFAULT_COUNTRY, countryById } from "@/lib/data/geography";
 import { fmtAgo } from "@/lib/helpers";
+import { CATEGORY_LABEL, CATEGORY_SHORT, SCHOOL_CATEGORIES, categoriesShort, sortCategories, teaches } from "@/lib/school-meta";
 import { useCatalogueRequests, useCountryChoices, usePlatformCatalogue, type CatalogueEntry, type EntryDraft, type PlatformCatalogue, type RequestRow, type RequestsSource } from "@/lib/sources/platform-catalogue";
 import { useRun } from "@/lib/use-run";
 
@@ -96,6 +97,7 @@ function SubjectsTab({ catalogue }: { catalogue: PlatformCatalogue }) {
         search={(s) => `${s.name} ${s.code}`}
         initialSort={{ key: "name", dir: "asc" }}
         filters={[
+          { key: "school", label: "Kinds of school", options: SCHOOL_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_SHORT[c] })), predicate: (s, v) => teaches(SCHOOL_CATEGORIES.filter((c) => c === v), s) },
           { key: "cat", label: "Categories", options: [{ value: "core", label: "Core" }, { value: "elective", label: "Elective" }], predicate: (s, v) => s.category === v },
           { key: "prog", label: "Programmes", options: catalogue.programmes.map((p) => ({ value: p.code, label: p.name })), predicate: (s, v) => s.programmeCodes.includes(v) },
         ]}
@@ -108,6 +110,7 @@ function SubjectsTab({ catalogue }: { catalogue: PlatformCatalogue }) {
           { key: "name", header: "Subject", sort: (s) => s.name, cell: (s) => <span className="font-medium">{s.name}</span> },
           { key: "code", header: "Code", cell: (s) => <code className="text-xs">{s.code}</code> },
           { key: "cat", header: "Category", cell: (s) => (s.category === "core" ? "Core" : "Elective") },
+          { key: "at", header: "Taught at", cell: (s) => (s.schoolCategories?.length ? categoriesShort(s.schoolCategories) : "Every school") },
           { key: "progs", header: "Programmes", cell: (s) => <div className="flex flex-wrap gap-1">{s.programmeCodes.map((c) => <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>)}</div> },
           { key: "usage", header: "Schools", sort: (s) => s.schools, cell: (s) => s.schools, className: "tabular-nums" },
           { key: "active", header: "Status", cell: (s) => <StatusBadge status={s.active ? "active" : "inactive"} /> },
@@ -124,13 +127,13 @@ function CatalogueItemDialog({ kind, catalogue, value, onClose }: { kind: "progr
   const { programmes } = catalogue;
   const all = kind === "programme" ? programmes : catalogue.subjects;
   const [busy, run] = useRun();
-  const [draft, setDraft] = useState<EntryDraft>({ name: "", code: "", description: "", active: true, category: "elective", programmeCodes: [] });
+  const [draft, setDraft] = useState<EntryDraft>({ name: "", code: "", description: "", active: true, category: "elective", programmeCodes: [], schoolCategories: [] });
   const [loaded, setLoaded] = useState<string | null>(null);
   const key = value === "new" ? "new" : value?.id ?? null;
   if (key !== loaded) {
     setLoaded(key);
     const v = value && value !== "new" ? value : null;
-    setDraft({ name: v?.name ?? "", code: v?.code ?? "", description: v?.description ?? "", active: v?.active ?? true, category: v?.category ?? "elective", programmeCodes: v?.programmeCodes ?? [] });
+    setDraft({ name: v?.name ?? "", code: v?.code ?? "", description: v?.description ?? "", active: v?.active ?? true, category: v?.category ?? "elective", programmeCodes: v?.programmeCodes ?? [], schoolCategories: v?.schoolCategories ?? [] });
   }
   const id = value && value !== "new" ? value.id : null;
   const dupe = all.some((x) => x.id !== id && (x.code.toUpperCase() === draft.code.trim().toUpperCase() || x.name.toLowerCase() === draft.name.trim().toLowerCase()));
@@ -159,6 +162,18 @@ function CatalogueItemDialog({ kind, catalogue, value, onClose }: { kind: "progr
               <Field label="Category">
                 <AppSelect value={draft.category} onChange={(v) => setDraft({ ...draft, category: v as "core" | "elective" })} options={[{ value: "core", label: "Core" }, { value: "elective", label: "Elective" }]} />
               </Field>
+              <div className="sm:col-span-2">
+                <p className="text-sm font-medium">Taught at</p>
+                <p className="mb-1.5 text-xs text-muted-foreground">Leave all of them unticked for every kind of school.</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {SCHOOL_CATEGORIES.map((c) => (
+                    <label key={c} className="flex items-center gap-2 text-sm">
+                      <Checkbox checked={draft.schoolCategories.includes(c)} onCheckedChange={(on) => setDraft({ ...draft, schoolCategories: on ? sortCategories([...draft.schoolCategories, c]) : draft.schoolCategories.filter((x) => x !== c) })} />
+                      {CATEGORY_LABEL[c]}
+                    </label>
+                  ))}
+                </div>
+              </div>
               <div className="sm:col-span-2">
                 <p className="mb-1.5 text-sm font-medium">Usually offered in</p>
                 <div className="grid grid-cols-2 gap-1.5">

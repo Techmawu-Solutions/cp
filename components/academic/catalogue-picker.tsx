@@ -12,28 +12,44 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Field } from "@/components/forms/field";
-import { useCatalogueSource, type CatalogueKind as Kind } from "@/lib/sources/catalogue";
+import { useCatalogueSource, type CatalogueItem, type CatalogueKind as Kind } from "@/lib/sources/catalogue";
 import { usesApi } from "@/lib/api/mode";
+import { teaches } from "@/lib/school-meta";
+import type { SchoolType } from "@/lib/types";
 import { useRun } from "@/lib/use-run";
 import { fmtAgo } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
+
+const GROUPS = ["Subjects for your school", "Core subjects", "Electives for your programmes", "Programmes", "Other electives", "Taught at other kinds of school"];
 
 /**
  * Schools select the programmes/subjects they offer from the platform
  * catalogue (spec section 17.1); anything missing is requested (spec section 17.2).
  */
-export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId, existingCatalogueIds, programmeCodes }: { kind: Kind; open: boolean; onOpenChange: (o: boolean) => void; schoolId: string; sessionId: string; existingCatalogueIds: Set<string | undefined>; programmeCodes: string[] }) {
+export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId, existingCatalogueIds, programmeCodes, schoolCategories = [] }: { kind: Kind; open: boolean; onOpenChange: (o: boolean) => void; schoolId: string; sessionId: string; existingCatalogueIds: Set<string | undefined>; programmeCodes: string[]; /** What the school runs, to show its own subjects first. */ schoolCategories?: SchoolType[] }) {
   const { items: catalogue, pending, offer } = useCatalogueSource(kind, schoolId);
   const [busy, run] = useRun();
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [requestOpen, setRequestOpen] = useState(false);
+  const [others, setOthers] = useState(false);
 
+  // A school the list has nothing for (a TVET school, for now) sees all of it.
+  const covered = useMemo(() => catalogue.some((i) => i.schoolCategories?.length && teaches(schoolCategories, i)), [catalogue, schoolCategories]);
+  const hasOthers = covered && catalogue.some((i) => i.active && !existingCatalogueIds.has(i.id) && !teaches(schoolCategories, i));
+  // Basic and JHS pupils have no programmes, so nothing there is an elective of one.
+  const basicOnly = covered && schoolCategories.every((c) => c === "Primary" || c === "JHS");
   const items = useMemo(() => {
-    const list = kind === "programme" ? catalogue.map((p) => ({ ...p, group: "Programmes", hint: p.description })) : catalogue.map((s) => ({ ...s, group: s.category === "core" ? "Core subjects" : programmeCodes.some((c) => s.programmeCodes.includes(c)) ? "Electives for your programmes" : "Other electives", hint: s.programmeCodes.length ? s.programmeCodes.join(", ") : s.description }));
-    return list.filter((i) => i.active && !existingCatalogueIds.has(i.id) && `${i.name} ${i.code}`.toLowerCase().includes(q.toLowerCase()));
-  }, [kind, catalogue, existingCatalogueIds, q, programmeCodes]);
-  const groups = [...new Set(items.map((i) => i.group))].sort((a, b) => ["Core subjects", "Electives for your programmes", "Programmes", "Other electives"].indexOf(a) - ["Core subjects", "Electives for your programmes", "Programmes", "Other electives"].indexOf(b));
+    const groupOf = (s: CatalogueItem) => {
+      if (covered && !teaches(schoolCategories, s)) return "Taught at other kinds of school";
+      if (basicOnly) return "Subjects for your school";
+      if (s.category === "core") return "Core subjects";
+      return programmeCodes.some((c) => s.programmeCodes.includes(c)) ? "Electives for your programmes" : "Other electives";
+    };
+    const list = kind === "programme" ? catalogue.map((p) => ({ ...p, group: "Programmes", hint: p.description })) : catalogue.map((s) => ({ ...s, group: groupOf(s), hint: basicOnly ? "" : s.programmeCodes.length ? s.programmeCodes.join(", ") : s.description }));
+    return list.filter((i) => (others || i.group !== "Taught at other kinds of school") && i.active && !existingCatalogueIds.has(i.id) && `${i.name} ${i.code}`.toLowerCase().includes(q.toLowerCase()));
+  }, [kind, catalogue, existingCatalogueIds, q, programmeCodes, schoolCategories, covered, basicOnly, others]);
+  const groups = GROUPS.filter((g) => items.some((i) => i.group === g));
   const label = kind === "programme" ? "programmes" : "subjects";
 
   return (
@@ -48,6 +64,12 @@ export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId,
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${label}`} className="pl-8" autoFocus />
           </div>
+          {hasOthers && (
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={others} onCheckedChange={(on) => setOthers(on === true)} />
+              Also show subjects taught at other kinds of school
+            </label>
+          )}
           <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
             {items.length === 0 && !pending && <p className="py-6 text-center text-sm text-muted-foreground">{q ? `No ${label} match “${q}”.` : `Your school already offers every ${kind} in the catalogue.`}</p>}
             {groups.map((g) => {

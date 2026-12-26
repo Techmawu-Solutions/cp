@@ -265,6 +265,8 @@ export interface CatalogueSubject {
   category: "core" | "elective";
   /** Catalogue programme codes this elective usually belongs to. */
   programmeCodes: string[];
+  /** The kinds of school that teach it; empty or missing for every kind. */
+  schoolCategories?: SchoolType[];
   active: boolean;
 }
 

@@ -18,6 +18,8 @@ export const CATEGORY_SHORT: Record<SchoolType, string> = { Primary: "Basic", JH
 /** Categories without repeats, in display order. */
 export const sortCategories = (categories: readonly SchoolType[]): SchoolType[] => SCHOOL_CATEGORIES.filter((c) => categories.includes(c));
 export const categoriesLabel = (categories: readonly SchoolType[]) => sortCategories(categories).map((c) => CATEGORY_LABEL[c]).join(", ");
+/** Whether a school teaches a catalogue subject (spec section 17.1). One that names no kind of school is for them all. */
+export const teaches = (school: readonly SchoolType[], subject: { schoolCategories?: readonly SchoolType[] }) => !subject.schoolCategories?.length || subject.schoolCategories.some((c) => school.includes(c));
 export const categoriesShort = (categories: readonly SchoolType[]) => sortCategories(categories).map((c) => CATEGORY_SHORT[c]).join(" + ");
 
 /** Longest short name: room for names such as "KETASCO TECH". */

@@ -1195,6 +1195,13 @@ Programmes and subjects come from a **catalogue** maintained by the Super Admini
 - A code only has to be unique within one country: Ghana and Nigeria can both have `GSCI`.
 - A school's catalogue request is added to its own country's catalogue when approved.
 
+**Each subject says which kinds of school teach it** (Basic, JHS, SHS and so on). One that names none is for every school.
+- When a school adds subjects, it sees those of its own categories. It can tick **Also show subjects taught at other kinds of school**. A school whose categories have no subjects yet (TVET, for now) sees the whole list.
+- The Super Administrator sees **Taught at** on the catalogue page, can filter by it, and sets it on each subject.
+- A subject added from a file or by approving a request is for every school until this is set.
+
+**Ghana's subjects** are those on the Ministry of Education's curriculum site, as listed at edumawu.com/curriculum-resources in December 2026: 65 subjects, 58 of them taught at SHS. The site gives Basic learners only the Ghanaian languages, so the other Basic subjects come from its teachers' section. The 12 Ghanaian languages are offered at JHS too. TVET subjects aren't published there yet. Subjects no longer on the list (such as Cost Accounting and Picture Making) can't be newly chosen; schools that already offer one keep it, with its marks and materials, under the name they have.
+
 Schools do not type programmes or subjects in freely. Instead they **select the ones they offer** from the catalogue:
 
 ```text
@@ -5371,3 +5378,4 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **One student, one account**: a school that adds a student who already joined Vacation Classes puts its record on the account they have, when index number, name and date of birth agree; otherwise the student joins the two accounts by signing in to both; the index number is on the student's profile; password help asks for the school first and looks a number up only there; schema `former_usernames`, `users.vacation_link_asked_at` | 10.1, 10.1.1 (new) |
 | 26 Dec 2026 | **Vacation Classes footer** shows the support email from Platform Settings (info@katon360.com) instead of a fixed address | 49.1.2, 50.3 |
 | 26 Dec 2026 | **School short names keep the letters as typed**, capital and small, when adding, editing or uploading schools; staff IDs made from them stay in capitals | 5.1, 23.1 |
+| 26 Dec 2026 | **Ghana's subjects replaced** with the Ministry of Education's current list (65 subjects); each catalogue subject says which kinds of school teach it, and a school choosing subjects sees its own level's first; schema `catalogue_subjects.school_categories` | 17.1, 58.1 |

@@ -150,7 +150,7 @@ function Subjects() {
       </Dialog>
       {d.schoolId && d.sessionId && (
         <>
-          <CataloguePicker kind="subject" open={pickerOpen} onOpenChange={setPickerOpen} schoolId={d.schoolId} sessionId={d.sessionId} existingCatalogueIds={new Set(rows.map((s) => s.catalogueId))} programmeCodes={programmes.map((p) => p.code)} />
+          <CataloguePicker kind="subject" open={pickerOpen} onOpenChange={setPickerOpen} schoolId={d.schoolId} sessionId={d.sessionId} existingCatalogueIds={new Set(rows.map((s) => s.catalogueId))} programmeCodes={programmes.map((p) => p.code)} schoolCategories={d.school?.categories} />
           <RequestDialog kind="subject" open={requestOpen} onOpenChange={setRequestOpen} schoolId={d.schoolId} />
           <MyCatalogueRequests kind="subject" schoolId={d.schoolId} />
         </>

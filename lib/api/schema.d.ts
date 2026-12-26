@@ -7794,6 +7794,7 @@ export interface components {
             active?: boolean;
             /** @enum {string} */
             category?: "core" | "elective";
+            school_categories?: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University")[];
             programme_ids?: string[];
         };
         /** CatalogueSubjectResource */
@@ -7804,6 +7805,8 @@ export interface components {
             description: string | null;
             /** @enum {string} */
             category: "core" | "elective";
+            /** @description The kinds of school that teach it; empty for every kind. */
+            school_categories: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University")[];
             programmes: {
                 id: string;
                 code: string;

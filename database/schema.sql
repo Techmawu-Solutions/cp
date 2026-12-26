@@ -117,6 +117,8 @@ CREATE TABLE catalogue_subjects (
   code        VARCHAR(20)  NOT NULL,
   description TEXT NULL,
   category    ENUM('core','elective') NOT NULL,
+  -- The kinds of school that teach it, comma-separated as in school_categories (e.g. 'Primary,JHS'); NULL for every kind.
+  school_categories VARCHAR(60) NULL,
   active      BOOLEAN NOT NULL DEFAULT TRUE,
   created_at  DATETIME NULL,
   updated_at  DATETIME NULL,

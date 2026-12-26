@@ -13,7 +13,7 @@ import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import { loadState, READY, type LoadState } from "@/lib/sources/load";
 import type { CatalogueItem, CatalogueKind } from "@/lib/sources/catalogue";
 import { useStore } from "@/lib/store";
-import type { CatalogueRequest, ID } from "@/lib/types";
+import type { CatalogueRequest, ID, SchoolType } from "@/lib/types";
 import type { ImportIssue } from "@/components/tables/import-wizard";
 
 /*
@@ -40,7 +40,7 @@ export interface CatalogueEntry extends CatalogueItem {
   schools: number;
 }
 
-export type EntryDraft = { name: string; code: string; description: string; active: boolean; category: "core" | "elective"; programmeCodes: string[] };
+export type EntryDraft = { name: string; code: string; description: string; active: boolean; category: "core" | "elective"; programmeCodes: string[]; schoolCategories: SchoolType[] };
 
 export interface PlatformCatalogue {
   state: LoadState;
@@ -66,13 +66,13 @@ function useDemoCatalogue(countryId: ID | null): PlatformCatalogue {
       state: READY,
       programmes: allProgrammes.filter(mine).map((p) => ({ ...p, programmeCodes: [], schools: schools(p.id) })),
       subjects: allSubjects.filter(mine).map((s) => ({ ...s, schools: schools(s.id) })),
-      save: (kind, id, { category, programmeCodes, ...base }) => {
+      save: (kind, id, { category, programmeCodes, schoolCategories, ...base }) => {
         const st = useStore.getState();
         if (kind === "programme") {
           if (id) st.update("catalogueProgrammes", id, base);
           else st.insert("catalogueProgrammes", { id: uid("cat_p"), countryId: countryId ?? DEFAULT_COUNTRY, ...base });
         } else {
-          const full = { ...base, category, programmeCodes };
+          const full = { ...base, category, programmeCodes, schoolCategories };
           if (id) st.update("catalogueSubjects", id, full);
           else st.insert("catalogueSubjects", { id: uid("cat_s"), countryId: countryId ?? DEFAULT_COUNTRY, ...full });
         }
@@ -94,14 +94,14 @@ function useApiCatalogue(countryId: ID | null): PlatformCatalogue {
   return {
     state: loadState(!!countryId, countries, programmes, subjects),
     programmes: (programmes.data ?? []).map((p) => ({ id: p.id, name: p.name, code: p.code, description: p.description ?? "", active: p.active, programmeCodes: [], schools: p.schools_count ?? 0 })),
-    subjects: (subjects.data ?? []).map((s) => ({ id: s.id, name: s.name, code: s.code, description: s.description ?? "", active: s.active, category: s.category, programmeCodes: s.programmes.map((p) => p.code), schools: s.schools_count ?? 0 })),
+    subjects: (subjects.data ?? []).map((s) => ({ id: s.id, name: s.name, code: s.code, description: s.description ?? "", active: s.active, category: s.category, programmeCodes: s.programmes.map((p) => p.code), schoolCategories: s.school_categories, schools: s.schools_count ?? 0 })),
     save: async (kind, id, d) => {
       const base = { name: d.name, code: d.code, description: d.description || null, active: d.active };
       if (kind === "programme") {
         if (id) await unwrap(api.PATCH("/v1/platform/catalogue/programmes/{catalogueProgramme}", { params: { path: { catalogueProgramme: id } }, body: base }));
         else await unwrap(api.POST("/v1/platform/catalogue/programmes", { body: { ...base, country_id: country! } }));
       } else {
-        const body = { ...base, category: d.category, programme_ids: (programmes.data ?? []).filter((p) => d.programmeCodes.includes(p.code)).map((p) => p.id) };
+        const body = { ...base, category: d.category, school_categories: d.schoolCategories, programme_ids: (programmes.data ?? []).filter((p) => d.programmeCodes.includes(p.code)).map((p) => p.id) };
         if (id) await unwrap(api.PATCH("/v1/platform/catalogue/subjects/{catalogueSubject}", { params: { path: { catalogueSubject: id } }, body }));
         else await unwrap(api.POST("/v1/platform/catalogue/subjects", { body: { ...body, country_id: country! } }));
       }

@@ -10,7 +10,7 @@ import { refreshSchool, scope } from "@/lib/api/workspace";
 import { DEFAULT_COUNTRY, countryIdOf, inCatalogueOf } from "@/lib/data/geography";
 import { useCurrentUser } from "@/lib/session";
 import { useStore } from "@/lib/store";
-import type { CatalogueRequest, ID } from "@/lib/types";
+import type { CatalogueRequest, ID, SchoolType } from "@/lib/types";
 
 export type CatalogueKind = "programme" | "subject";
 
@@ -23,6 +23,8 @@ export interface CatalogueItem {
   /** Subjects only. */
   category?: "core" | "elective";
   programmeCodes: string[];
+  /** Subjects only: the kinds of school that teach it; empty or missing for every kind. */
+  schoolCategories?: SchoolType[];
 }
 
 /** Choosing from the platform catalogue, and asking for what it lacks (spec sections 17.1 and 17.2). */
@@ -70,7 +72,7 @@ function useApiSource(kind: CatalogueKind, schoolId: ID): CatalogueSource {
     (): CatalogueItem[] =>
       kind === "programme"
         ? (catalogue?.programmes ?? []).map((p) => ({ id: p.id, name: p.name, code: p.code, description: p.description ?? "", active: p.active, programmeCodes: [] }))
-        : (catalogue?.subjects ?? []).map((s) => ({ id: s.id, name: s.name, code: s.code, description: s.description ?? "", active: s.active, category: s.category, programmeCodes: s.programmes.map((p) => p.code) })),
+        : (catalogue?.subjects ?? []).map((s) => ({ id: s.id, name: s.name, code: s.code, description: s.description ?? "", active: s.active, category: s.category, programmeCodes: s.programmes.map((p) => p.code), schoolCategories: s.school_categories })),
     [kind, catalogue],
   );
   return {

@@ -6533,5 +6533,12 @@
 "This account can't be joined with another one. It may be joined already.":"Ce compte ne peut pas être réuni avec un autre. Il l'est peut-être déjà.",
 "{0} added you":"{0} vous a ajouté",
 "Your school added you to its classes, on the account you use for Vacation Classes. Your email or username and your password are the same. If this isn't your school, tell {0} at once.":"Votre école vous a ajouté à ses classes, avec le compte que vous utilisez pour les Cours de vacances. Votre e-mail ou nom d'utilisateur et votre mot de passe restent les mêmes. Si ce n'est pas votre école, prévenez {0} immédiatement.",
-"{0} ({1} into {2})":"{0} ({1} vers {2})"
+"{0} ({1} into {2})":"{0} ({1} vers {2})",
+"Kinds of school":"Types d’établissement",
+"Taught at":"Enseignée dans",
+"Every school":"Tous les établissements",
+"Leave all of them unticked for every kind of school.":"Ne cochez rien pour tous les types d’établissement.",
+"Subjects for your school":"Matières pour votre établissement",
+"Taught at other kinds of school":"Enseignées dans d’autres types d’établissement",
+"Also show subjects taught at other kinds of school":"Afficher aussi les matières enseignées dans d’autres types d’établissement"
 }
