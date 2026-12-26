@@ -1,5 +1,7 @@
 # Working version: server setup and how to move it
 
+**Moving everything to another server or to AWS?** Follow `docs/MOVING_SERVERS.md` in the private **cpback** repository, step by step. It covers this website together with the API, the database, the uploaded files and the background work, in the right order. This page is the reference for the website part only.
+
 This page records every setting behind the working version at https://classroom.techmawu.com, so it can be rebuilt on another server or on AWS. The Vercel demo is separate and is not covered here; see the Deploy section of the README.
 
 Secret values (the server's address, SSH port, SSH key) are deliberately not written here, because this repository is public. The table in section 2.3 says where each one is kept.
@@ -20,7 +22,7 @@ Secret values (the server's address, SSH port, SSH key) are deliberately not wri
 
 The VPS also hosts other apps, including cpback (`classapi.techmawu.com`). Moving the working version does not move them.
 
-**There is no server-side data to move today.** Like the Vercel demo, the working version is still the prototype: it keeps its data in each visitor's browser (IndexedDB), seeded with the demo data, and nothing is saved on the server. That browser data belongs to the web address: keeping `classroom.techmawu.com` on the new server keeps it, and a new address starts everyone from the demo data again. It is also thrown away whenever a release raises `DB_VERSION` (`lib/data/seed.ts`), so it is not a place for real records. When the working version is connected to cpback (`cpback/CP_CONNECTION_PLAN.md`, the `work` space), its data lives in cpback's database, not on this server.
+**The website keeps no data of its own.** Schools, people, marks, payments and uploaded files are all in cpback: its database and its `storage` folder. Moving the website alone moves none of them. (Only the Vercel demo keeps its data in the visitor's browser.)
 
 ## 2. The settings, by place
 
@@ -59,7 +61,7 @@ GitHub never shows a secret again after it is saved. If a value is lost, make a 
 | `VPS_DEPLOY_PATH` | `/home/admin/apps/cp-classroom` |
 | `VPS_APP_URL` | `https://classroom.techmawu.com` |
 | `VPS_APP_PORT` | not set, so `3100` |
-| `VPS_BUILD_ENV` | not set yet; later `NEXT_PUBLIC_DEMO_SYNC_URL=…` for the cpback connection |
+| `VPS_BUILD_ENV` | `NEXT_PUBLIC_DATA_SOURCE=api` and `NEXT_PUBLIC_API_URL=https://classapi.techmawu.com`, one per line; `NEXT_PUBLIC_API_URL_BY_HOST` too when there is a second web address (README, Deploy) |
 
 ### 2.4 The server
 
@@ -91,6 +93,8 @@ systemctl status pm2-admin --no-pager
 ```
 
 ## 3. Moving to another server
+
+These steps move the website only, and leave cpback where it is. To move both, follow cpback's `docs/MOVING_SERVERS.md` instead.
 
 The build happens on GitHub, so the new server needs only Node.js, a web server in front, and SSH access for the deploy.
 
@@ -157,7 +161,7 @@ An EC2 instance or a Lightsail instance with Ubuntu is just another server: foll
 - Give it an **Elastic IP** (Lightsail: a static IP), so the address survives restarts; that address goes in Cloudflare and `VPS_HOST`.
 - **Security group** (Lightsail: networking tab): allow the SSH port from anywhere (key-only login), 80 and 443 from anywhere. Nothing else.
 - The default user is `ubuntu`; use it as `VPS_USER` or create a deploy user. `VPS_DEPLOY_PATH` becomes `/home/ubuntu/apps/cp-classroom`.
-- A small instance is enough for the prototype: the server only serves pages, and the build happens on GitHub. Use at least 1 GB of memory.
+- For the website alone a small instance is enough (at least 1 GB of memory), because the build happens on GitHub. With cpback and its database on the same server, start with about 2 processors and 8 GB.
 
 Nothing in the workflow or the scripts changes.
 
@@ -165,13 +169,13 @@ Nothing in the workflow or the scripts changes.
 
 AWS Amplify Hosting builds and runs Next.js apps itself, like Vercel. It would replace this whole setup (no SSH, pm2 or nginx): connect cp-classroom in Amplify, keep the default build, and set the same `NEXT_PUBLIC_*` values as `VPS_BUILD_ENV` in Amplify's environment variables. Then remove `VPS_DEPLOY_PATH` from cp-classroom so the server deploy stops. Check that the Next.js version in `package.json` is supported by Amplify before choosing this.
 
-## 5. When the cpback connection is built
+## 5. When a web address changes
 
 To add a second web address and keep the first, see "A second web address" in the README.
 
 If the address of the working version changes, also update:
 
-- cpback's `DEMO_ALLOWED_ORIGINS` in its production `.env` (the browser is refused otherwise);
+- cpback's production `.env`: `SESSION_DOMAIN`, `SANCTUM_STATEFUL_DOMAINS`, `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` (sign-in fails otherwise), then `php artisan config:cache`;
 - `VPS_BUILD_ENV` in cp-classroom, if cpback's address changes.
 
 ## 6. Problems seen so far
