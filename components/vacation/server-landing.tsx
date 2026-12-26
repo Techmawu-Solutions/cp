@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronDown, CreditCard, GraduationCap, MonitorPlay, Package, Star, UserPlus } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarX2, CheckCircle2, ChevronDown, CreditCard, GraduationCap, MonitorPlay, Package, Star, UserPlus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { LinkButton } from "@/components/common/link-button";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageLoading } from "@/components/api/load-state";
+import { endedText, registrationEnded } from "@/lib/vacation-registration";
 import { ServerCountryPicker, useServerVacationCountry } from "@/components/vacation/server-country";
 import { VacationTeachers } from "@/components/vacation/vacation-teachers";
 import { useVacationCatalogue } from "@/lib/api/vacation-public";
@@ -40,6 +41,7 @@ export function ServerVacationLanding() {
       </div>
     );
 
+  const ended = registrationEnded(page);
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
   const methods = page.payment_methods.map((m) => (m === "card" ? "a debit/credit card" : PAYMENT_LABEL[m as PaymentMethod]));
   const payWith = methods.length > 1 ? `${methods.slice(0, -1).join(", ")} or ${methods.at(-1)}` : `With ${methods[0]}`;
@@ -61,18 +63,31 @@ export function ServerVacationLanding() {
             </Badge>
             <h1 className="text-3xl leading-tight font-bold sm:text-5xl">{page.session.name}</h1>
             <p className="mt-4 max-w-xl text-lg text-white/90">{country.bece ? `Live online revision for BECE, WASSCE and every SHS level. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.` : `Live online revision for every level. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.`}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <LinkButton href="/vacation/register" size="lg" className="h-11 bg-white px-5 text-base text-katon-navy hover:bg-white/90">
-                Register now <ArrowRight />
-              </LinkButton>
-              <LinkButton href="/vacation/register-group" size="lg" variant="outline" className="h-11 border-white/50 bg-transparent px-5 text-base text-white hover:bg-white/10">
-                Register a group
-              </LinkButton>
+            {ended && (
+              <div role="status" className="mt-8 flex max-w-xl items-start gap-3 rounded-lg bg-amber-100 p-4 text-amber-950">
+                <CalendarX2 className="mt-0.5 size-5 shrink-0" aria-hidden />
+                <div>
+                  <p className="font-semibold">{endedText(page)}</p>
+                  <p className="mt-0.5 text-sm">No new students can register for this batch. You can still see its classes, subjects and prices here.</p>
+                </div>
+              </div>
+            )}
+            <div className={cn("flex flex-wrap gap-3", ended ? "mt-5" : "mt-8")}>
+              {!ended && (
+                <>
+                  <LinkButton href="/vacation/register" size="lg" className="h-11 bg-white px-5 text-base text-katon-navy hover:bg-white/90">
+                    Register now <ArrowRight />
+                  </LinkButton>
+                  <LinkButton href="/vacation/register-group" size="lg" variant="outline" className="h-11 border-white/50 bg-transparent px-5 text-base text-white hover:bg-white/10">
+                    Register a group
+                  </LinkButton>
+                </>
+              )}
               <LinkButton href="/vacation#bundles" size="lg" variant="outline" className="h-11 border-white/50 bg-transparent px-5 text-base text-white hover:bg-white/10">
                 See bundles & prices
               </LinkButton>
             </div>
-            <p className="mt-4 text-sm text-white/80">Already have an account from your school? Sign in during registration — your details are picked up automatically.</p>
+            {!ended && <p className="mt-4 text-sm text-white/80">Already have an account from your school? Sign in during registration — your details are picked up automatically.</p>}
           </div>
           <Card className="self-center bg-white/95 text-slate-900 ring-0">
             <CardContent className="space-y-3">
@@ -148,7 +163,7 @@ export function ServerVacationLanding() {
                       <div>
                         <p className="text-2xl font-bold text-primary">{money(b.price_minor)}</p>
                       </div>
-                      <LinkButton href={`/vacation/register?bundle=${b.id}${b.class_ids.length === 1 ? `&class=${b.class_ids[0]}` : ""}`}>Choose</LinkButton>
+                      {ended ? <Badge variant="secondary">Registration ended</Badge> : <LinkButton href={`/vacation/register?bundle=${b.id}${b.class_ids.length === 1 ? `&class=${b.class_ids[0]}` : ""}`}>Choose</LinkButton>}
                     </div>
                   </CardContent>
                 </Card>
@@ -192,11 +207,13 @@ export function ServerVacationLanding() {
             </tbody>
           </table>
         </div>
-        <div className="mt-6 text-center">
-          <LinkButton href="/vacation/register?mode=subjects" size="lg">
-            <UserPlus /> Choose my subjects
-          </LinkButton>
-        </div>
+        {!ended && (
+          <div className="mt-6 text-center">
+            <LinkButton href="/vacation/register?mode=subjects" size="lg">
+              <UserPlus /> Choose my subjects
+            </LinkButton>
+          </div>
+        )}
       </section>
 
       <VacationTeachers teachers={(page.teachers ?? []).map((t) => ({ id: t.id, name: t.name, photoUrl: t.photo_url ?? undefined, color: t.avatar_color, specialization: t.specialization, subjects: t.subjects }))} />
@@ -217,12 +234,18 @@ export function ServerVacationLanding() {
           ))}
         </div>
         <div className="mt-10 flex flex-col items-center gap-3">
-          <LinkButton href="/vacation/register" size="lg" className="h-auto min-h-11 max-w-full bg-primary px-6 py-2 text-base whitespace-normal text-primary-foreground hover:bg-primary/90">
-            Register for {page.session.name} <ArrowRight />
-          </LinkButton>
-          <LinkButton href="/vacation/register-group" variant="outline">
-            Register a group
-          </LinkButton>
+          {ended ? (
+            <p className="font-medium">{endedText(page)}</p>
+          ) : (
+            <>
+              <LinkButton href="/vacation/register" size="lg" className="h-auto min-h-11 max-w-full bg-primary px-6 py-2 text-base whitespace-normal text-primary-foreground hover:bg-primary/90">
+                Register for {page.session.name} <ArrowRight />
+              </LinkButton>
+              <LinkButton href="/vacation/register-group" variant="outline">
+                Register a group
+              </LinkButton>
+            </>
+          )}
           <LinkButton href="/vacation/join" variant="outline">
             I have a join code
           </LinkButton>

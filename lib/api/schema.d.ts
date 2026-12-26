@@ -6728,7 +6728,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GET vacation/countries: countries where Vacation Classes is on */
+        /**
+         * GET vacation/countries: countries where Vacation Classes is on, and the
+         *     country the visitor's connection is in when it can be told
+         */
         get: operations["vacationPublic.countries"];
         put?: never;
         post?: never;
@@ -6745,7 +6748,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GET vacation/catalogue: the open batch, prices and payment methods of one country */
+        /**
+         * GET vacation/catalogue: the current batch, prices and payment methods of one
+         *     country. Still answered after registration has ended (`registration.open` is false)
+         */
         get: operations["vacationPublic.catalogue"];
         put?: never;
         post?: never;
@@ -26495,6 +26501,9 @@ export interface operations {
                             name: string;
                             currency: string;
                         }[];
+                        meta: {
+                            detected_country: string | null;
+                        };
                     };
                 };
             };
@@ -26544,6 +26553,11 @@ export interface operations {
                                 name: string;
                                 start_date: string;
                                 end_date: string;
+                            };
+                            registration: {
+                                open: boolean;
+                                opens_on: string | null;
+                                closes_on: string | null;
                             };
                             currency: string;
                             payment_methods: string[];

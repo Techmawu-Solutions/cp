@@ -13,6 +13,8 @@ import { PageLoading } from "@/components/api/load-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
 import { exportCsv } from "@/components/tables/export-button";
+import { RegistrationEnded } from "@/components/vacation/registration-ended";
+import { registrationEnded } from "@/lib/vacation-registration";
 import { useServerVacationCountry } from "@/components/vacation/server-country";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { useApiWorkspace } from "@/lib/api/workspace";
@@ -79,6 +81,7 @@ function BulkRegister({ school }: { school: boolean }) {
   if (state.pending || state.error) return <div className={school ? "" : "p-8"}><PageLoading state={state} /></div>;
   if (!country || !page) return <EmptyState title="Registration isn't open right now" description="Check back before the next school vacation." className={school ? "" : "m-8"} />;
   if (school && tenant?.kind === "vacation") return <EmptyState title="This page is for a school's own students" description="Vacation Classes coordinators see groups on Registrations & Payments." />;
+  if (registrationEnded(page)) return <RegistrationEnded page={page} className={school ? "" : "m-8"} />;
 
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
   // One mistake refuses the whole list: nothing is saved or paid for until it is corrected.

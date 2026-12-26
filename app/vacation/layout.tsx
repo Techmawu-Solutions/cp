@@ -11,7 +11,9 @@ import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { useCountryFromLink } from "@/components/vacation/country-picker";
 import { useVacationCountry } from "@/lib/vacation";
 import { API_MODE } from "@/lib/api/mode";
-import { useServerVacationCountry } from "@/components/vacation/server-country";
+import { useServerCountryFromLink, useServerVacationCountry } from "@/components/vacation/server-country";
+import { registrationEnded } from "@/lib/vacation-registration";
+import { useVacationCatalogue } from "@/lib/api/vacation-public";
 
 /** Public Vacation Classes site (spec section 49.1.2) — no sign-in required. */
 export default function VacationLayout({ children }: { children: React.ReactNode }) {
@@ -27,9 +29,11 @@ export default function VacationLayout({ children }: { children: React.ReactNode
 function ServerVacationLayout({ children }: { children: React.ReactNode }) {
   const me = useCurrentUser();
   const { country } = useServerVacationCountry();
+  useServerCountryFromLink();
+  const page = useVacationCatalogue(country?.code ?? null).data;
   return (
     <div className="min-h-dvh bg-background">
-      <VacationHeader countryName={country?.name} signedInHome={me ? PORTAL_HOME[me.portal] : null} join />
+      <VacationHeader countryName={country?.name} signedInHome={me ? PORTAL_HOME[me.portal] : null} join ended={!!page && registrationEnded(page)} />
       {children}
       <VacationFooter />
     </div>
@@ -51,7 +55,7 @@ function DemoVacationLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-function VacationHeader({ countryName, signedInHome, join }: { countryName?: string; signedInHome: string | null; join?: boolean }) {
+function VacationHeader({ countryName, signedInHome, join, ended }: { countryName?: string; signedInHome: string | null; join?: boolean; ended?: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
@@ -85,9 +89,11 @@ function VacationHeader({ countryName, signedInHome, join }: { countryName?: str
               Sign in
             </LinkButton>
           )}
-          <LinkButton href="/vacation/register" size="sm">
-            Register
-          </LinkButton>
+          {!ended && (
+            <LinkButton href="/vacation/register" size="sm">
+              Register
+            </LinkButton>
+          )}
         </nav>
       </div>
     </header>

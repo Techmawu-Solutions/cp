@@ -6300,5 +6300,13 @@
   "Enter your parent's or guardian's full name.": "Saisissez le nom complet de votre parent ou tuteur.",
   "Enter your parent's or guardian's phone number.": "Saisissez le numéro de téléphone de votre parent ou tuteur.",
   "Enter a valid phone number.": "Saisissez un numéro de téléphone valide.",
-  "This is your parent's or guardian's number. If you don't have your own phone, tick the box instead.": "C'est le numéro de votre parent ou tuteur. Si vous n'avez pas de téléphone, cochez plutôt la case."
+  "This is your parent's or guardian's number. If you don't have your own phone, tick the box instead.": "C'est le numéro de votre parent ou tuteur. Si vous n'avez pas de téléphone, cochez plutôt la case.",
+  "Registration ended on {0}": "Les inscriptions ont pris fin le {0}",
+  "Registration has ended": "Les inscriptions sont terminées",
+  "Registration ended": "Inscriptions terminées",
+  "No new students can register for this batch.": "Aucun nouvel élève ne peut s'inscrire à cette promotion.",
+  "No new students can register for this batch. If you registered but haven't paid yet, sign in to finish paying.": "Aucun nouvel élève ne peut s'inscrire à cette promotion. Si vous êtes inscrit mais n'avez pas encore payé, connectez-vous pour terminer le paiement.",
+  "No new students can register for this batch. You can still see its classes, subjects and prices here.": "Aucun nouvel élève ne peut s'inscrire à cette promotion. Vous pouvez toujours voir ici ses classes, ses matières et ses prix.",
+  "See the classes and prices": "Voir les classes et les prix",
+  "Registration has ended, so your choice can't be changed. You can still pay for it.": "Les inscriptions sont terminées : votre choix ne peut plus être modifié. Vous pouvez encore le payer."
 }

@@ -17,6 +17,8 @@ export type VacationCataloguePage = {
   country: VacationCountryRow;
   school: { id: string; name: string };
   session: { id: string; name: string; start_date: string; end_date: string };
+  /** `open` is false once the last day to register has passed; the page still shows the batch. Older servers leave it out. */
+  registration?: { open: boolean; opens_on: string | null; closes_on: string | null };
   currency: string;
   payment_methods: PaymentMethod[];
   payment_driver?: string;
@@ -114,7 +116,11 @@ export function storeVacationCountry(code: string) {
 export function useVacationCountries() {
   return useQuery({
     queryKey: ["vacation-countries"],
-    queryFn: async () => (await unwrap(api.GET("/v1/vacation/countries"))).data as VacationCountryRow[],
+    queryFn: async () => {
+      const res = await unwrap(api.GET("/v1/vacation/countries"));
+      // Older servers don't send the country of the visitor's connection.
+      return { countries: res.data as VacationCountryRow[], detected: res.meta?.detected_country ?? null };
+    },
     enabled: API_MODE,
     retry: retryUnlessRefused,
   });

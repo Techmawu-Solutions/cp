@@ -26,6 +26,8 @@ import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
 import { cleanExamNumber, examNumberOf, examNumberProblem } from "@/lib/exam-number";
 import { ExamNumberField } from "@/components/vacation/exam-number-field";
+import { RegistrationEnded } from "@/components/vacation/registration-ended";
+import { registrationEnded } from "@/lib/vacation-registration";
 import { useServerVacationCountry } from "@/components/vacation/server-country";
 import { useCurrentUser } from "@/lib/session";
 import { signIn, signOut, useRememberMe } from "@/lib/api/identity";
@@ -96,6 +98,9 @@ function Register() {
   if (state.pending || state.error) return <div className="p-8"><PageLoading state={state} /></div>;
   if (!country || !page) return <EmptyState title="Registration isn't open right now" description="Check back before the next school vacation." className="m-8" />;
 
+  const ended = registrationEnded(page);
+  if (ended && mine.isLoading) return <div className="p-8"><PageLoading state={loadState(true, { isPending: true, data: undefined, error: null, refetch: mine.refetch })} /></div>;
+
   // A student has one registration per batch (spec section 49.1.4): an unpaid one is
   // picked up at payment; a paid, refunded or group one can't be changed here.
   const existing = reg ? undefined : (mine.data ?? []).find((r) => r.session_id === page.session.id && r.status !== "cancelled");
@@ -106,13 +111,13 @@ function Register() {
           <CardHeader>
             <CardTitle>{`You're already registered for ${page.session.name}`}</CardTitle>
             <CardDescription>
-              {existing.status === "paid" && existing.amount_minor === 0 ? "You're registered, with nothing to pay. You can still add subjects; you pay only for those with a fee." : existing.status === "paid" ? "Your registration is paid. To change your subjects, ask the coordinator." : existing.status === "refunded" ? "Your registration for this batch was refunded." : "You were registered in a group. The person who registered the group pays for it."}
+              {existing.status === "paid" && existing.amount_minor === 0 && !ended ? "You're registered, with nothing to pay. You can still add subjects; you pay only for those with a fee." : existing.status === "paid" ? "Your registration is paid. To change your subjects, ask the coordinator." : existing.status === "refunded" ? "Your registration for this batch was refunded." : "You were registered in a group. The person who registered the group pays for it."}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             <LinkButton href="/vacation/mine">My Vacation Classes</LinkButton>
             {/* Placed for free: they can still add subjects, and pay for what they add. */}
-            {existing.status === "paid" && existing.amount_minor === 0 && !existing.bulk_order_id && (
+            {existing.status === "paid" && existing.amount_minor === 0 && !existing.bulk_order_id && !ended && (
               <Button
                 variant="outline"
                 title="Add or change subjects. You pay only for subjects with a fee."
@@ -140,7 +145,7 @@ function Register() {
         <p className="mt-1 text-muted-foreground">
           {resuming.class_name} · {resuming.bundle_name ?? resuming.subject_names.join(", ")}
         </p>
-        <Button
+        {ended ? <p className="mt-1 mb-6 text-sm text-muted-foreground">Registration has ended, so your choice can&apos;t be changed. You can still pay for it.</p> : <Button
           variant="outline"
           size="sm"
           className="mt-3 mb-6"
@@ -155,7 +160,7 @@ function Register() {
           }}
         >
           <ArrowLeft /> Change my choice
-        </Button>
+        </Button>}
         <PaymentStep
           page={page}
           country={country}
@@ -167,6 +172,8 @@ function Register() {
         />
       </main>
     );
+  // Only a registration already started here goes on.
+  if (ended && !reg) return <RegistrationEnded page={page} signIn={!me} className="m-8" />;
 
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
   const alreadyPaid = new Set((mine.data ?? []).filter((r) => r.session_id === page.session.id && r.status === "paid").flatMap((r) => r.subject_ids));

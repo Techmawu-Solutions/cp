@@ -15,6 +15,7 @@ import { nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
 import { categoryOfLevel } from "@/lib/promotion";
 import { selection, shortText } from "@/lib/vacation-rules";
+import { chooseCountry, countryOfTimeZone, visitorTimeZone } from "@/lib/visitor-country";
 import { cleanCode, randomCode, type ReferralAnswers } from "@/lib/referrals";
 import type { AcademicSession, Country, Gender, ID, PaymentMethod, PlatformSettings, School, SchoolType, Student, VacationReferralCode, VacationRegistration } from "@/lib/types";
 
@@ -99,8 +100,8 @@ export function vacationSchoolOfSession(db: Pick<DB, "schools" | "academicSessio
 
 /**
  * The country the public Vacation Classes pages show: the one the visitor picked,
- * else their own school's country, else the first where it runs. Only countries
- * where it runs are offered.
+ * else their own school's country, the one they are in, or the first where it
+ * runs. Only countries where it runs are offered.
  */
 export function useVacationCountry(): { country: Country | undefined; countries: Country[]; pick: (id: ID) => void } {
   const settings = useStore((s) => s.settings);
@@ -114,8 +115,7 @@ export function useVacationCountry(): { country: Country | undefined; countries:
     const countries = COUNTRIES.filter((c) => on.includes(c.id));
     const home = schools.find((s) => s.id === users.find((u) => u.id === userId)?.schoolId);
     const mine = home ? countryIdOf(home) : undefined;
-    const id = [picked, mine].find((x) => x && on.includes(x)) ?? countries[0]?.id;
-    return { country: countries.find((c) => c.id === id), countries, pick };
+    return { country: chooseCountry(countries, [picked, mine, countryOfTimeZone(visitorTimeZone())]), countries, pick };
   }, [settings, userId, users, schools, picked, pick]);
 }
 
