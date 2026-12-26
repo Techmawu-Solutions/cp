@@ -257,6 +257,8 @@ Lists show them together, e.g. "Basic + JHS". Filtering by a category finds ever
 
 Up to **15 characters**. Longer names are cut as they are typed and flagged in imports.
 
+It is **kept exactly as typed**, capital and small letters included ("Mozano SHS" stays "Mozano SHS"), on the Add School page, the school profile and in uploads, because it is meant to serve as the school's SMS sender ID. When an upload leaves it blank, it is made from the first letters of the school's name, in capitals. Staff IDs and Student IDs made from it are always in capitals.
+
 ### Phone Numbers
 
 A phone number has two parts: the dialling code and the number. The dialling code **follows the school's country** and changes with it; it can be set to another country's for a person who lives elsewhere. A leading 0 is dropped where the country doesn't use it after the dialling code, and the number's length is checked for the country.
@@ -1632,7 +1634,7 @@ Every import has a **Download template** button and accepts common header varian
 **Cells are tidied before they are checked and kept,** and the preview shows them as they will be saved:
 
 - **In capitals:** names of students, teachers, guardians, administrators and schools, school addresses, Student IDs, School IDs, staff IDs, school codes, referral codes and who they are for, and programme and subject codes.
-- **As typed:** programme and subject names, descriptions, specialisations and usernames. Emails are kept in lower case.
+- **As typed:** school short names, programme and subject names, descriptions, specialisations and usernames. Emails are kept in lower case.
 - **Phone numbers are digits only,** with the country code, no plus sign and no spaces: `+233 24 555 0110`, `024 555 0110` and `245550110` are all kept as `233245550110` at a school in Ghana. A number with the wrong count of digits for its country is a mistake.
 - A name with no letters, or holding an email, a phone number or a formula, is a mistake.
 
@@ -5368,3 +5370,4 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **Adding subjects after registration**: a paid student adds subjects at their full fee until the batch's last day, recordings included; the coordinator can add them for cash; each lot has its own payment and receipt; subjects can also be picked beside a bundle; schema `vacation_additions`, `vacation_addition_subjects`, `payments.addition_id` | 49.1.4, 49.1.4.8 (new) |
 | 26 Dec 2026 | **One student, one account**: a school that adds a student who already joined Vacation Classes puts its record on the account they have, when index number, name and date of birth agree; otherwise the student joins the two accounts by signing in to both; the index number is on the student's profile; password help asks for the school first and looks a number up only there; schema `former_usernames`, `users.vacation_link_asked_at` | 10.1, 10.1.1 (new) |
 | 26 Dec 2026 | **Vacation Classes footer** shows the support email from Platform Settings (info@katon360.com) instead of a fixed address | 49.1.2, 50.3 |
+| 26 Dec 2026 | **School short names keep the letters as typed**, capital and small, when adding, editing or uploading schools; staff IDs made from them stay in capitals | 5.1, 23.1 |

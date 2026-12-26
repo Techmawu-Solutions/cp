@@ -228,7 +228,7 @@ function Wizard() {
     try {
       const school = await onboardOnServer(queries, serverCountries.data, {
         name: vals.name,
-        shortName: vals.shortName.toUpperCase(),
+        shortName: vals.shortName.trim(),
         categories: vals.categories,
         ownership: vals.ownership,
         parentAccess: vals.parentAccess,
@@ -264,7 +264,7 @@ function Wizard() {
     (vals) => {
       if (ON_SERVER) return createOnServer(vals);
       const school = onboardSchool({
-        school: { name: vals.name, shortName: vals.shortName.toUpperCase(), categories: vals.categories, ownership: vals.ownership, parentAccess: vals.parentAccess, countryId: vals.countryId, waecCode: vals.waecCode, emisCode: vals.emisCode, regionId: vals.regionId, districtId: vals.districtId, address: vals.address, phone: vals.phone, email: vals.email, website: vals.website || undefined, examNumberName: (asksExamName(vals.countryId, vals.categories) && vals.examNumberName.trim()) || undefined },
+        school: { name: vals.name, shortName: vals.shortName.trim(), categories: vals.categories, ownership: vals.ownership, parentAccess: vals.parentAccess, countryId: vals.countryId, waecCode: vals.waecCode, emisCode: vals.emisCode, regionId: vals.regionId, districtId: vals.districtId, address: vals.address, phone: vals.phone, email: vals.email, website: vals.website || undefined, examNumberName: (asksExamName(vals.countryId, vals.categories) && vals.examNumberName.trim()) || undefined },
         admin: { firstName: vals.adminFirstName, middleName: vals.adminMiddleName, lastName: vals.adminLastName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
         year: { name: vals.yearName, startDate: vals.yearStart, endDate: vals.yearEnd, structure: vals.structure },
         sessions: vals.sessions,
@@ -328,7 +328,7 @@ function Wizard() {
                     <Field label="School name" htmlFor="name" error={e.name?.message} required className="sm:col-span-2">
                       <Input id="name" {...form.register("name")} />
                     </Field>
-                    <Field label="Short name" htmlFor="shortName" error={e.shortName?.message} required hint={`Shown across the platform. Up to ${SHORT_NAME_MAX} characters.`}>
+                    <Field label="Short name" htmlFor="shortName" error={e.shortName?.message} required hint={`Kept exactly as you type it, capital and small letters included. Up to ${SHORT_NAME_MAX} characters.`}>
                       <Input id="shortName" maxLength={SHORT_NAME_MAX} {...form.register("shortName")} />
                     </Field>
                     <Field label="School type" error={e.ownership?.message} required>
@@ -469,7 +469,7 @@ function Wizard() {
               {step === 6 && (
                 <StepIntro title="Review & activate" text="Check the details below. An active school can sign in immediately; a pending school waits for activation.">
                   <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                    <Review label="School" value={`${v.name} (${v.shortName.toUpperCase()}) · ${categoriesLabel(v.categories)} · ${v.ownership ? OWNERSHIP_LABEL[v.ownership] : ""}`} />
+                    <Review label="School" value={`${v.name} (${v.shortName.trim()}) · ${categoriesLabel(v.categories)} · ${v.ownership ? OWNERSHIP_LABEL[v.ownership] : ""}`} />
                     {v.waecCode && <Review label="WAEC code" value={v.waecCode} />}
                     <Review label={country.schoolCodeLabel} value={v.emisCode} />
                     <Review label="Location" value={`${districtById(v.districtId)?.name}, ${regionById(v.regionId)?.name}, ${countryById(v.countryId)?.name}`} />

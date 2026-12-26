@@ -161,6 +161,7 @@ describe("generated staff IDs", () => {
   test("uses hyphens, drops spaces, and continues after older slash IDs", () => {
     assert.equal(generatedStaffId("KATON", 14), "KATON-STF-014");
     assert.equal(generatedStaffId("EVC GH", 1), "EVCGH-STF-001");
+    assert.equal(generatedStaffId("Mozano SHS", 1), "MOZANOSHS-STF-001");
     assert.equal(nextStaffSeq(["KATON/STF/002", "KATON-STF-003"], "KATON"), 4);
   });
 });

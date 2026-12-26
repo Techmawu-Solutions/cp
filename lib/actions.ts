@@ -162,7 +162,7 @@ export function updateSchoolProfile(schoolId: ID, v: Pick<School, "name" | "shor
   if (!school) return;
   requireSchoolInCountry(school);
   requireCountry(v.countryId ?? countryIdOf(school));
-  const patch: Partial<School> = { ...v, shortName: v.shortName.toUpperCase(), website: v.website || undefined, examNumberName: v.examNumberName?.trim() || undefined };
+  const patch: Partial<School> = { ...v, shortName: v.shortName.trim(), website: v.website || undefined, examNumberName: v.examNumberName?.trim() || undefined };
   if (v.categories.join() !== school.categories.join()) {
     const open = new Set(s.academicSessions.filter((x) => x.schoolId === schoolId && x.status !== "closed").map((x) => x.id));
     const ladder = ladderAfterChange(school, v.categories, [...new Set(s.classes.filter((c) => open.has(c.sessionId)).map((c) => c.level))]);

@@ -61,7 +61,7 @@ const breakdownText = (parts: { ownership: SchoolOwnership; categories: SchoolTy
 const findCountry = (v: string | undefined, upload: ID) => (v?.trim() ? COUNTRIES.find((c) => c.name.toLowerCase() === v.trim().toLowerCase() || c.code.toLowerCase() === v.trim().toLowerCase()) : countryById(upload));
 
 /** A row as it is checked and kept: names and codes in capitals, the phone as digits only. */
-export const tidySchoolRow = (r: SchoolFileRow, upload: ID): SchoolFileRow => ({ ...capitals(r, ["name", "short_name", "address", "ges_emis_code", "waec_code", "admin_name"]), ...("phone" in r ? { phone: importPhone(r.phone, findCountry(r.country, upload)?.id) } : {}) });
+export const tidySchoolRow = (r: SchoolFileRow, upload: ID): SchoolFileRow => ({ ...capitals(r, ["name", "address", "ges_emis_code", "waec_code", "admin_name"]), ...("short_name" in r ? { short_name: r.short_name!.trim().replace(/\s+/g, " ") } : {}), ...("phone" in r ? { phone: importPhone(r.phone, findCountry(r.country, upload)?.id) } : {}) });
 
 function useDemoSource({ countryId, categories, ownership, activate }: SchoolUpload): SchoolImportSource {
   const schools = useStore((s) => s.schools);
@@ -127,7 +127,7 @@ function useDemoSource({ countryId, categories, ownership, activate }: SchoolUpl
         return {
           id,
           name: r.name.trim(),
-          shortName: (r.short_name || r.name.split(/\s+/).map((w) => w[0]).join("")).slice(0, SHORT_NAME_MAX).toUpperCase(),
+          shortName: (r.short_name?.trim() || r.name.split(/\s+/).map((w) => w[0]).join("").toUpperCase()).slice(0, SHORT_NAME_MAX),
           categories: runs,
           ownership: parseOwnership(r.school_type) ?? ownership,
           waecCode: r.waec_code?.trim() ?? "",

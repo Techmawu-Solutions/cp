@@ -4177,7 +4177,7 @@
 "Enter {0} digits after {1}":"Saisissez {0} chiffres après {1}",
 "Schools in {0} have no WAEC code. Use school_code for the {1}.":"Les écoles de ce pays ({0}) n'ont pas de code WAEC. Utilisez school_code pour : {1}.",
 "Short name is longer than {0} characters":"Le nom court dépasse {0} caractères",
-"Shown across the platform. Up to {0} characters.":"Affiché sur toute la plateforme. {0} caractères au maximum.",
+"Kept exactly as you type it, capital and small letters included. Up to {0} characters.":"Conservé exactement comme vous le tapez, majuscules et minuscules comprises. {0} caractères au maximum.",
 "West Africa":"Afrique de l'Ouest",
 "Southern Africa":"Afrique australe",
 "NEMIS school code":"Code scolaire NEMIS",

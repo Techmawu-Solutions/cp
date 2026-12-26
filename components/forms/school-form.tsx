@@ -153,7 +153,7 @@ export function SchoolForm({
       <Field label="School name" htmlFor="name" error={e.name?.message} required className="sm:col-span-2" hint={isLocked("name") ? lockedHint : undefined}>
         <Input id="name" readOnly={isLocked("name")} className={isLocked("name") ? lockedClass : undefined} {...form.register("name")} aria-invalid={!!e.name} />
       </Field>
-      <Field label="Short name" htmlFor="shortName" error={e.shortName?.message} required hint={isLocked("shortName") ? lockedHint : undefined}>
+      <Field label="Short name" htmlFor="shortName" error={e.shortName?.message} required hint={isLocked("shortName") ? lockedHint : `Kept exactly as you type it, capital and small letters included. Up to ${SHORT_NAME_MAX} characters.`}>
         <Input id="shortName" maxLength={SHORT_NAME_MAX} readOnly={isLocked("shortName")} className={isLocked("shortName") ? lockedClass : undefined} {...form.register("shortName")} aria-invalid={!!e.shortName} />
       </Field>
       <Field label="School type" error={e.ownership?.message} required hint={isLocked("ownership") ? lockedHint : undefined}>
