@@ -1406,6 +1406,7 @@ The fields:
 - The index number is **unique across the platform**. Saving a student whose index number is already registered shows "Already registered to *Name (School)*", which also catches a student being added twice or registered at two schools.
 - **Without an index number**, a student with the same name, date of birth and guardian phone as one already registered is shown as a **possible duplicate**. Twins and shared phones are real, so a person decides; it isn't blocked.
 - Student lists, the user directory and imports **search and match by index number** (and by exam number, School ID or Student ID), so a student can be found and mapped between schools, vacation batches and imports with one number.
+- **Add Student** is in the side menu under Students, and as a button on the Students page, on the Import Students page (*Add one student*) and in an empty students list. All open the same form (`/school/students?add=1`), for people with `students.create` while the academic session is open.
 - The Add Student form is a mobile-first dialog: it scrolls within the screen, groups fields into Student / Admission & identification / Contact, and keeps **Save** pinned at the bottom on phones.
 
 ## 22.2 Numeric-only fields
@@ -1647,11 +1648,14 @@ Every import has a **Download template** button and accepts common header varian
 
 **A file is taken whole or not at all.** Every row is checked before anything is written. If any row has a mistake, the upload is refused, nothing is imported, and every mistake is listed with its row, column and what was typed (it can be downloaded). The person corrects the file and uploads it again. Removing a row from the preview, or saying a possible duplicate is a different person, also settles that row. Notes that need no correction (such as restored leading zeros) don't refuse a file. The server applies the same rule, whatever the page sends. Question spreadsheets follow it too; question papers in Word or text still leave out the questions that couldn't be read.
 
+**Small files are imported at once.** Students and teachers files of up to 50 rows are written while the page waits. Larger ones wait in line and are written in the background; the page says so and shows how far they are.
+
 **Cells are tidied before they are checked and kept,** and the preview shows them as they will be saved:
 
 - **In capitals:** names of students, teachers, guardians, administrators and schools, school addresses, Student IDs, School IDs, staff IDs, school codes, referral codes and who they are for, and programme and subject codes.
 - **As typed:** school short names, programme and subject names, descriptions, specialisations and usernames. Emails are kept in lower case.
 - **Phone numbers are digits only,** with the country code, no plus sign and no spaces: `+233 24 555 0110`, `024 555 0110` and `245550110` are all kept as `233245550110` at a school in Ghana. A number with the wrong count of digits for its country is a mistake.
+- **Template columns:** phone numbers, index and student numbers, IDs and codes are Text columns in the Excel templates, so Excel keeps a first 0 and shows long numbers in full. The import pages for students and teachers say that phone numbers can be typed with or without the country code or the first 0.
 - A name with no letters, or holding an email, a phone number or a formula, is a mistake.
 
 **Only files downloaded from Katon360 Classroom can be uploaded.** This covers every Excel file that brings in records: schools, students, teachers, programmes, subjects, question spreadsheets, referral codes and vacation group registrations.
@@ -2663,6 +2667,8 @@ Live Session
 Date
 Recording
 ```
+
+**Recording quality.** Classes are recorded at 1280x720 with 15 pictures a second and clear voice sound, about 0.6 GB for an hour. Writing and slides stay readable, files stay small, and students use less mobile data. The server's settings can raise or lower it.
 
 
 ### 34.1 Recording library
@@ -4079,6 +4085,7 @@ Academic
 
 Students
 ├── All Students
+├── Add Student
 ├── Import Students
 └── Enrolments
 
@@ -5389,3 +5396,7 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **School short names keep the letters as typed**, capital and small, when adding, editing or uploading schools; staff IDs made from them stay in capitals | 5.1, 23.1 |
 | 26 Dec 2026 | **Ghana's subjects replaced** with the Ministry of Education's current list (65 subjects); each catalogue subject says which kinds of school teach it, and a school choosing subjects sees its own level's first; schema `catalogue_subjects.school_categories` | 17.1, 58.1 |
 | 26 Dec 2026 | **SMS name**: a school can have its own sender's name for texts, separate from its short name; schema `schools.sms_name`. The sign-in page's code button now reads **First time here, or have a code from your school?** | 5, 10.1, 58.1 |
+| 26 Dec 2026 | **Smaller class recordings**: 1280x720 at 15 pictures a second, about 0.6 GB an hour | 34 |
+| 26 Dec 2026 | **Add Student in the side menu**, on the Import Students page and in an empty students list, opening the existing form | 22.1, 52 |
+| 26 Dec 2026 | **Import templates keep numbers as typed**: phone, index, ID and code columns are Text, and the student and teacher import pages say how phone numbers can be typed | 23.1 |
+| 26 Dec 2026 | **Small imports start at once**: files of up to 50 students or teachers no longer wait in line, and the message for larger ones no longer says other imports are running | 23.1 |

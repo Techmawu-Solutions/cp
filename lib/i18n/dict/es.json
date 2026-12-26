@@ -6309,7 +6309,6 @@
   "No new students can register for this batch. You can still see its classes, subjects and prices here.": "Ningún estudiante nuevo puede inscribirse en esta tanda. Aquí puedes seguir viendo sus clases, asignaturas y precios.",
   "See the classes and prices": "Ver las clases y los precios",
   "Registration has ended, so your choice can't be changed. You can still pay for it.": "Las inscripciones han terminado, así que ya no puedes cambiar tu elección. Todavía puedes pagarla.",
-  "Waiting for other imports to finish. Yours starts by itself, so there is no need to upload the file again.": "Esperando a que terminen otras importaciones. La suya empieza sola, así que no hace falta volver a subir el archivo.",
   "Many schools are uploading files right now. Wait a minute and try again.": "Muchas escuelas están subiendo archivos en este momento. Espere un minuto e inténtelo de nuevo.",
   "Vacation Classes: new class added": "Clases de vacaciones: nueva clase añadida",
   "{0} is full, so {1} was added with the same teachers. You can change them in Teacher Matching.": "{0} está lleno, así que se añadió {1} con los mismos profesores. Puedes cambiarlos en Asignación de profesores.",
@@ -6544,5 +6543,9 @@
 "First time here, or have a code from your school?":"¿Es su primera vez o tiene un código de su colegio?",
 "SMS name":"Nombre del SMS",
 "Optional. The sender's name on the school's text messages, exactly as you type it. Up to {0} letters, numbers or spaces. Register it with the SMS partner first, or texts may not be delivered.":"Opcional. El nombre del remitente de los SMS de la escuela, exactamente como lo escribe. Hasta {0} letras, números o espacios. Regístrelo primero con el proveedor de SMS, o los mensajes podrían no entregarse.",
-"Use only letters, numbers and spaces":"Use solo letras, números y espacios"
+"Use only letters, numbers and spaces":"Use solo letras, números y espacios",
+"Add Student":"Añadir estudiante",
+"Add one student":"Añadir un solo estudiante",
+"Phone numbers can be typed with or without the country code or the first 0. The country code is added for you.":"Los números de teléfono pueden escribirse con o sin el código del país o el primer 0. El código del país se añade automáticamente.",
+"Your import is in line and starts by itself. There is no need to upload the file again.":"Su importación está en la cola y empieza sola. No hace falta volver a subir el archivo."
 }

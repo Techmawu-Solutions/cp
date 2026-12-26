@@ -6309,7 +6309,6 @@
   "No new students can register for this batch. You can still see its classes, subjects and prices here.": "Aucun nouvel élève ne peut s'inscrire à cette promotion. Vous pouvez toujours voir ici ses classes, ses matières et ses prix.",
   "See the classes and prices": "Voir les classes et les prix",
   "Registration has ended, so your choice can't be changed. You can still pay for it.": "Les inscriptions sont terminées : votre choix ne peut plus être modifié. Vous pouvez encore le payer.",
-  "Waiting for other imports to finish. Yours starts by itself, so there is no need to upload the file again.": "En attente de la fin d'autres importations. La vôtre démarrera d'elle-même : inutile d'importer à nouveau le fichier.",
   "Many schools are uploading files right now. Wait a minute and try again.": "De nombreuses écoles importent des fichiers en ce moment. Attendez une minute et réessayez.",
   "Vacation Classes: new class added": "Cours de vacances : nouvelle classe ajoutée",
   "{0} is full, so {1} was added with the same teachers. You can change them in Teacher Matching.": "{0} est complet, donc {1} a été ajouté avec les mêmes enseignants. Vous pouvez les changer dans Affectation des enseignants.",
@@ -6544,5 +6543,9 @@
 "First time here, or have a code from your school?":"Première visite, ou un code de votre école ?",
 "SMS name":"Nom SMS",
 "Optional. The sender's name on the school's text messages, exactly as you type it. Up to {0} letters, numbers or spaces. Register it with the SMS partner first, or texts may not be delivered.":"Facultatif. Le nom de l’expéditeur des SMS de l’établissement, exactement comme vous le tapez. {0} lettres, chiffres ou espaces au maximum. Enregistrez-le d’abord auprès du partenaire SMS, sinon les messages risquent de ne pas arriver.",
-"Use only letters, numbers and spaces":"Utilisez uniquement des lettres, des chiffres et des espaces"
+"Use only letters, numbers and spaces":"Utilisez uniquement des lettres, des chiffres et des espaces",
+"Add Student":"Ajouter un élève",
+"Add one student":"Ajouter un seul élève",
+"Phone numbers can be typed with or without the country code or the first 0. The country code is added for you.":"Les numéros de téléphone peuvent être saisis avec ou sans l’indicatif du pays ou le premier 0. L’indicatif du pays est ajouté pour vous.",
+"Your import is in line and starts by itself. There is no need to upload the file again.":"Votre importation est dans la file d’attente et démarre d’elle-même. Il est inutile de téléverser à nouveau le fichier."
 }

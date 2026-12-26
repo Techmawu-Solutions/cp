@@ -78,6 +78,9 @@ export function studentTemplate(rules: StudentRules, classes: SchoolClass[]) {
   void downloadTemplate("students-import-template", "students", studentHeadings(rules), pupils.map((p, i) => columns.map((c) => ({ ...p, ...shared, ...(i ? { jhs_index_number: "" } : {}) })[c] ?? "")));
 }
 
+/** Phone numbers in the students and teachers files (lib/import-text.ts, importPhone). */
+export const IMPORT_PHONE_HELP = "Phone numbers can be typed with or without the country code or the first 0. The country code is added for you.";
+
 /** What to tell administrators about the file for their school's level. */
 export function studentImportHelp(rules: StudentRules): string {
   if (rules.mixed) return "Include every student's class: the school runs more than one category, and the class decides what each student needs. Add exam numbers and school IDs for the students who have them.";

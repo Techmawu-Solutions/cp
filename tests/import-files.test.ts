@@ -30,6 +30,18 @@ describe("only files downloaded from here can be uploaded", () => {
     assert.equal([...strFromU8(parts["xl/worksheets/sheet1.xml"]!).matchAll(/<c r="[A-Z]+1"/g)].length, columns.length);
   });
 
+  test("phone, index and ID columns are Text, so Excel keeps the first 0 of what is typed", async () => {
+    const headings = ["first_name", "phone", "jhs_index_number", "admission_year", "staff_id"];
+    const file = await template("teachers", headings, [["Abena", "0500010186", "0012345678", "2026", ""]]);
+    const parts = unzipSync(new Uint8Array(await file.arrayBuffer()));
+    const sheet = strFromU8(parts["xl/worksheets/sheet1.xml"]!);
+    const styles = [...strFromU8(parts["xl/styles.xml"]!).split("<cellXfs")[1]!.matchAll(/<xf [^>]*>/g)].map((m) => m[0]);
+    const format = (style: string | undefined) => (style && styles[Number(style)]!.includes('numFmtId="49"') ? "text" : "general");
+    assert.deepEqual([...sheet.matchAll(/<col [^>]*>/g)].map((m) => format(/style="(\d+)"/.exec(m[0])?.[1])), ["general", "text", "text", "general", "text"]);
+    assert.equal(format(/<c r="B2" s="(\d+)"/.exec(sheet)?.[1]), "text");
+    assert.deepEqual(await parseFile(file, "teachers"), [{ first_name: "Abena", phone: "0500010186", jhs_index_number: "0012345678", admission_year: "2026", staff_id: "" }]);
+  });
+
   test("an empty template has no rows, and lookup sheets are not data", async () => {
     assert.deepEqual(await parseFile(await template("vacation_group", columns, [], [{ sheet: "Codes", rows: [["Kind", "Name"], ["Class", "JHS 1"]] }]), "vacation_group"), []);
   });

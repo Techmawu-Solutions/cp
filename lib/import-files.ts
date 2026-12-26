@@ -37,6 +37,24 @@ const MARK_SHEET = "Katon360";
 /** What says the file came from here, and what it is for. */
 export const templateMark = (kind: ImportFile) => `${MARK}${kind}`;
 
+/** Columns of numbers that aren't amounts: in an ordinary column Excel drops their first 0 and shows long ones as 2.335E+11. */
+const AS_TEXT = /(^|_)(phone|number|id|code|username)$/;
+
+/** The sheet to fill in, with those columns as Text from top to bottom and every column wide enough to read. */
+function formatColumns(sheet: string, styles: string, columns: readonly string[]): { sheet: string; styles: string } {
+  const text = Number(/<cellXfs count="(\d+)"/.exec(styles)?.[1]);
+  const newStyles = styles.replace(/<cellXfs count="\d+"/, `<cellXfs count="${text + 1}"`).replace("</cellXfs>", '<xf numFmtId="49" applyNumberFormat="1"/></cellXfs>');
+  const isText = columns.map((c) => AS_TEXT.test(c));
+  const cols = columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(16, c.length + 4)}" customWidth="1"${isText[i] ? ` style="${text}"` : ""}/>`).join("");
+  const letters = new Set(columns.flatMap((_, i) => (isText[i] ? [letterOf(i)] : [])));
+  const newSheet = sheet
+    .replace("<sheetData>", `<cols>${cols}</cols><sheetData>`)
+    // The example rows have cells of their own, which need the format too. The headings keep their bold.
+    .replace(/<c r="([A-Z]+)(\d+)"(?! s=)/g, (cell, letter: string) => (letters.has(letter) ? `${cell} s="${text}"` : cell));
+  if (!text || newStyles === styles || newSheet === sheet) throw new Error("The template's columns weren't formatted.");
+  return { sheet: newSheet, styles: newStyles };
+}
+
 /** An Excel template: the sheet to fill in, any sheets to look things up in, and our hidden one. */
 export async function templateFile(kind: ImportFile, columns: readonly string[], rows: readonly (readonly (string | number)[])[] = [], lookups: { sheet: string; rows: string[][] }[] = []): Promise<Blob> {
   const [{ default: writeXlsxFile }, { strFromU8, strToU8, unzipSync, zipSync }] = await Promise.all([import("write-excel-file/universal"), import("fflate")]);
@@ -52,6 +70,9 @@ export async function templateFile(kind: ImportFile, columns: readonly string[],
   const hidden = book.replace(`name="${MARK_SHEET}"`, `name="${MARK_SHEET}" state="veryHidden"`);
   if (hidden === book) throw new Error("The template's hidden sheet wasn't written.");
   parts["xl/workbook.xml"] = strToU8(hidden);
+  const formatted = formatColumns(strFromU8(parts["xl/worksheets/sheet1.xml"]!), strFromU8(parts["xl/styles.xml"]!), columns);
+  parts["xl/worksheets/sheet1.xml"] = strToU8(formatted.sheet);
+  parts["xl/styles.xml"] = strToU8(formatted.styles);
   return new Blob([zipSync(parts) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 

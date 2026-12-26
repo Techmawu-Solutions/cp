@@ -1,8 +1,8 @@
 "use client";
 
 import { StudentName } from "@/components/common/student-name";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Upload, ArrowRightLeft, KeyRound, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -33,7 +33,9 @@ import { AdmitTransferDialog } from "@/components/school/student-moves";
 export default function StudentsPage() {
   return (
     <RequirePermission perm="students.view">
-      <Students />
+      <Suspense>
+        <Students />
+      </Suspense>
     </RequirePermission>
   );
 }
@@ -52,7 +54,11 @@ function Students() {
   const me = useCurrentUser();
   const router = useRouter();
   const editable = useSessionEditable();
-  const [creating, setCreating] = useState(false);
+  // The side menu and the import page open the form with ?add=1.
+  const params = useSearchParams();
+  const canAdd = editable && !!me?.can("students.create");
+  const creating = canAdd && params.get("add") === "1";
+  const setCreating = (open: boolean) => (open ? router.push("/school/students?add=1", { scroll: false }) : router.replace("/school/students", { scroll: false }));
   const [admitting, setAdmitting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [moveOpen, setMoveOpen] = useState(false);
@@ -66,8 +72,7 @@ function Students() {
       const done = await create(values, differentPerson);
       if ("ask" in done) return setSame({ values, question: done.ask });
       toast.success(`${values.firstName} ${values.lastName} added`);
-      setCreating(false);
-      router.push(`/school/students/${done.id}`);
+      router.replace(`/school/students/${done.id}`);
     });
 
   if (state.pending || state.error) return <PageLoading state={state} />;
@@ -91,7 +96,7 @@ function Students() {
                   <LogIn /> Admit transfer student
                 </Button>
               )}
-              {me?.can("students.create") && (
+              {canAdd && (
                 <Button onClick={() => setCreating(true)}>
                   <Plus /> Add student
                 </Button>
@@ -155,7 +160,18 @@ function Students() {
           </>
         }
         emptyTitle="No students in this session"
-        emptyAction={<LinkButton href="/school/students/import">Import students</LinkButton>}
+        emptyAction={
+          editable && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {canAdd && <Button onClick={() => setCreating(true)}>Add student</Button>}
+              {me?.can("students.import") && (
+                <LinkButton href="/school/students/import" variant="outline">
+                  Import students
+                </LinkButton>
+              )}
+            </div>
+          )
+        }
         columns={[
           { key: "name", header: "Student", sort: (s) => `${s.lastName} ${s.firstName}`, cell: (s) => (s.status === "active" ? <StudentName student={s} /> : <span className="flex items-center gap-2"><StudentName student={s} /><StatusBadge status={s.status} /></span>) },
           { key: "num", header: "Student ID", sort: (s) => s.studentNumber, cell: (s) => <code className="text-xs">{s.studentNumber}</code> },

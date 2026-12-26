@@ -346,7 +346,7 @@ export function ImportWizard<T extends Record<string, string>>({
           </Card>
           {progress && (
             <div ref={intoView} className="space-y-1.5 rounded-lg border p-3" role="status">
-              <p className="text-sm">{progress.done > 0 ? `${progress.done} of ${progress.total} records imported` : progress.waiting ? "Waiting for other imports to finish. Yours starts by itself, so there is no need to upload the file again." : "Waiting to start…"}</p>
+              <p className="text-sm">{progress.done > 0 ? `${progress.done} of ${progress.total} records imported` : progress.waiting ? "Your import is in line and starts by itself. There is no need to upload the file again." : "Waiting to start…"}</p>
               <Progress value={progress.total ? (progress.done / progress.total) * 100 : 0} />
               <p className="text-xs text-muted-foreground">You can leave this page. The import carries on.</p>
             </div>

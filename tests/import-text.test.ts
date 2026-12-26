@@ -15,6 +15,8 @@ describe("cells of an uploaded file", () => {
         assert.equal(importPhone(cleaned, country), cleaned);
         assert.ok(phoneFits(cleaned));
       }
+    // The same number as three schools type it.
+    for (const t of ["0500010186", "500010186", "+233500010186"]) assert.equal(importPhone(t, "gh"), "233500010186", t);
     assert.equal(importPhone("+44 20 7946 0000", "gh"), "442079460000");
     // Still read as a foreign number afterwards, not as a Ghanaian one.
     assert.equal(withPlus("442079460000"), "+442079460000");

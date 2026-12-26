@@ -266,6 +266,7 @@ export const NAV: Record<Portal, NavItem[]> = {
       perm: ["students.view"],
       children: [
         { label: "All Students", href: "/school/students" },
+        { label: "Add Student", href: "/school/students?add=1", perm: ["students.create"] },
         { label: "Import Students", href: "/school/students/import", perm: ["students.import"] },
       ],
     },
@@ -350,6 +351,7 @@ export const NAV: Record<Portal, NavItem[]> = {
       perm: ["students.view"],
       children: [
         { label: "All Students", href: "/school/students" },
+        { label: "Add Student", href: "/school/students?add=1", perm: ["students.create"] },
         { label: "Import Students", href: "/school/students/import", perm: ["students.import"] },
         { label: "Parents & Guardians", href: "/school/parents", perm: ["guardians.view"], parentAccessOnly: true },
         { label: "Enrolments", href: "/school/enrolments", perm: ["subjects.assign"] },
