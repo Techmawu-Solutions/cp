@@ -245,7 +245,7 @@ University
 ```
 
 The categories decide:
-- the class levels the school starts with, and so its final year (section 22.4.1);
+- the year groups the school starts with, and so its final year (section 22.4.1);
 - whether a WAEC code is required (section 4.1);
 - what is asked for about each student, by class (section 22.1);
 - whether the school starts with semesters or terms, together with its country (section 6.3);
@@ -272,7 +272,7 @@ Private
 
 How students move on at the end of each year (section 22.4). The Super Administrator sets it on the school's page; the school can't change it.
 
-- **By class** (Basic School, JHS, SHS and most TVET): a class moves up a level together, and the final year graduates.
+- **By class** (Basic School, JHS, SHS and most TVET): a class moves up a year group together, and the final year graduates.
 - **By student** (universities and most colleges): each student registers for courses every semester and progresses on their own results.
 
 New schools take it from their categories: a school with only College or University progresses by student, all others by class.
@@ -527,7 +527,7 @@ Closing a Vacation Classes batch (Section 49.1.7) follows the same rule.
 Every session has its own programmes, classes, subjects and class lists (section 7). Before a new session becomes active, it is filled from the one before:
 
 - **Within an academic year** (Semester 1 → Semester 2, Term 1 → Term 2): on the new session, **Copy structure** copies programmes, classes, subjects and teacher assignments from another session. When both sessions are in the same academic year, **Carry students forward** is ticked by default: every current student keeps their class and subject registrations. Graduates and students who have left aren't carried.
-- **Into a new academic year**: students aren't copied. Students move up a level through **promotion** (section 22.4), which also copies the classes if the new session has none yet. The Copy structure dialog says so and links to Promotion & Graduation. An empty upcoming session in a new year shows a **Promote students** button.
+- **Into a new academic year**: students aren't copied. Students move up a year group through **promotion** (section 22.4), which also copies the classes if the new session has none yet. The Copy structure dialog says so and links to Promotion & Graduation. An empty upcoming session in a new year shows a **Promote students** button.
 
 **Set active** warns when the session has no students yet while the active one has some, and says whether to carry students forward or promote them first.
 
@@ -1211,7 +1211,7 @@ Administrators should be able to create classes.
 Class Name
 Programme
 Academic Session
-Level
+Year group
 Class Teacher
 Capacity
 Status
@@ -1229,7 +1229,7 @@ Capacity: 50
 
 **Capacity** is at most the platform administrator's limit, set in Platform Settings → Class sizes: one limit for schools (200 at first) and a larger one for Vacation Classes workspaces (1,000 at first), because those classes are taught online to students from many schools. The platform administrator can raise either limit. A class already above a lowered limit keeps its capacity but can't be made larger.
 
-**Level** is chosen from the school's own class levels (School Settings → Class levels, section 22.4). A class that still has a level the school has since removed keeps it until it is moved to another level.
+**Year group** is chosen from the school's own year groups (School Settings → Year groups, section 22.4). A class that still has a year group the school has since removed keeps it until it is moved to another year group.
 
 **Picture.** A class may have a cover picture, chosen when it is created or edited (PNG, JPEG or WebP). The browser cuts it to 16:9 from the middle and shrinks it before it is sent, and it can be changed or removed later. It shows beside the class in the Classes list, on the class's page (whole, at 16:9, beside the Students, Subjects, Level and Status figures; above them on a phone) and on the teacher's My Classes cards. A class without one shows its first letters instead. Copying a session's structure (section 22) carries the picture over, and the old picture is deleted only once no class uses it.
 
@@ -1430,15 +1430,15 @@ Vacation Classes have no parent portal. There, guardians are kept informed by th
 
 ## 22.4 Promotion, repeating and graduation
 
-At the end of each academic year, students move up a level, repeat it, graduate or leave. Last year's records never change: a student who was in **2A1** in 2026/2027 and is promoted to **3A1** has a class place in each year's session, and both stay on their record. Their **Class history** card (on the student's page) lists the class they were in each session.
+At the end of each academic year, students move up a year group, repeat it, graduate or leave. Last year's records never change: a student who was in **2A1** in 2026/2027 and is promoted to **3A1** has a class place in each year's session, and both stay on their record. Their **Class history** card (on the student's page) lists the class they were in each session.
 
 This section applies to schools that progress **by class** (section 5). Vacation Classes run in batches and have no promotion.
 
-### 22.4.1 Class levels
+### 22.4.1 Year groups
 
-Each school has an ordered list of levels in **School Settings → Class levels**, lowest first. Students who complete the **final year** graduate. A school has **only one final year: its last level**.
+Each school has an ordered list of year groups in **School Settings → Year groups**, lowest first. Students who complete the **final year** graduate. A school has **only one final year: its last year group**.
 
-| Category | Default levels | Final year |
+| Category | Default year groups | Final year |
 |---|---|---|
 | Basic School | Basic 1 – Basic 6 | Basic 6 |
 | JHS | JHS 1 – JHS 3 | JHS 3 |
@@ -1446,16 +1446,16 @@ Each school has an ordered list of levels in **School Settings → Class levels*
 | TVET | Year 1 – Year 3 | Year 3 |
 | College, University | Level 100 – Level 400 | Level 400 |
 
-A school with several categories starts with all their levels in one list, and the last of them is its final year. At a Basic + JHS school, Basic 6 moves on to JHS 1 and JHS 3 is the final year. At an SHS + TVET school the list runs SHS 1 – SHS 3, then Year 1 – Year 3, so Year 3 is the final year; the school reorders or removes levels to suit how it runs.
+A school with several categories starts with all their year groups in one list, and the last of them is its final year. At a Basic + JHS school, Basic 6 moves on to JHS 1 and JHS 3 is the final year. At an SHS + TVET school the list runs SHS 1 – SHS 3, then Year 1 – Year 3, so Year 3 is the final year; the school reorders or removes year groups to suit how it runs.
 
-Administrators can add, rename, reorder and remove levels:
-- The last level shows **Final year**. To make another level the final year, move it to the bottom.
-- When the school's categories change, its levels follow. If the list was never edited it becomes the new default list, keeping any level that current classes use. If it was edited it is kept, and the new category's levels are added at the end.
-- Renaming a level renames it on the classes of the active and upcoming sessions; closed sessions keep the name they had.
-- A level can't be removed while classes in the active or upcoming sessions use it.
-- **Use the default levels** puts back the categories' list.
+Administrators can add, rename, reorder and remove year groups:
+- The last year group shows **Final year**. To make another year group the final year, move it to the bottom.
+- When the school's categories change, its year groups follow. If the list was never edited it becomes the new default list, keeping any year group that current classes use. If it was edited it is kept, and the new category's year groups are added at the end.
+- Renaming a year group renames it on the classes of the active and upcoming sessions; closed sessions keep the name they had.
+- A year group can't be removed while classes in the active or upcoming sessions use it.
+- **Use the default year groups** puts back the categories' list.
 
-Class forms offer only the school's levels (section 18).
+Class forms offer only the school's year groups (section 18).
 
 ### 22.4.2 Promoting students
 
@@ -1465,10 +1465,10 @@ Class forms offer only the school's levels (section 18).
    - **Promote from:** normally the last session of the year that's ending. It can be closed already, since promotion only reads it.
    - **Into:** an upcoming session of a later academic year that has no students yet in any of its sessions, normally its first term or semester.
    - If the new year doesn't exist yet, the page links to Academic Sessions to create it. If the target session has no classes, **Copy classes** copies last year's programmes, classes, subjects and teacher assignments into it.
-2. **Classes.** Each class of the old year is matched to a class one level up: the same programme and the same stream, read from the class name (2A1 → 3A1, SHS 2B → SHS 3B, JHS 1 Gold → JHS 2 Gold). If only one class of that programme exists at the next level, it is used. The administrator can change any match. Classes in any final year show **Graduates**. A class whose level isn't on the school's list gets a warning, because it has no next level.
+2. **Classes.** Each class of the old year is matched to a class one year group up: the same programme and the same stream, read from the class name (2A1 → 3A1, SHS 2B → SHS 3B, JHS 1 Gold → JHS 2 Gold). If only one class of that programme exists at the next year group, it is used. The administrator can change any match. Classes in any final year show **Graduates**. A class whose year group isn't on the school's list gets a warning, because it has no next year group.
 3. **Students.** One class at a time, every current student is listed with an outcome:
    - **Promote** (the default below the final year): to the matched class.
-   - **Repeat:** to the class at the same level next year with the same stream. The administrator can pick another.
+   - **Repeat:** to the class in the same year group next year with the same stream. The administrator can pick another.
    - **Graduate** (the default in a final year, and only offered there).
    - **Leave the school:** the student is marked withdrawn and can't sign in. Their account stays open if they still study elsewhere on the platform, such as Vacation Classes.
 
@@ -1509,8 +1509,8 @@ The student's page shows the graduation date, cohort and alumni access. **Reinst
 ### 22.4.4 Universities and colleges
 
 Schools that progress **by student** (section 5) don't promote classes together:
-- Students register for courses every semester. A course can mix levels, including students retaking it.
-- A student moves up a level (Level 100 → 200) when their credits and results allow. They may be on probation, retake courses or defer.
+- Students register for courses every semester. A course can mix year groups, including students retaking it.
+- A student moves up a year group (Level 100 → 200) when their credits and results allow. They may be on probation, retake courses or defer.
 - Programmes last three to six years. A student graduates when they complete their programme's requirements.
 
 For these schools, Katon360 Classroom is the learning platform, not the student records system. Course registrations, each student's level and graduations come from the university's records system at the start of each semester, and the Promotion & Graduation page explains this instead of showing the steps. Their Student IDs are their own student numbers; the BECE index fields don't apply.
@@ -1522,7 +1522,7 @@ For these schools, Katon360 Classroom is the learning platform, not the student 
 Sometimes a student moves class part-way through a session, for example from 2A1 to 2A2, or to another programme. Promotion (section 22.4) is for moving up between years; this is for moves within one.
 
 **Change class** on the student's page (permission **students.update**, while the session isn't closed) asks for:
-- the new class (classes at the same level are listed first, each with its size and capacity);
+- the new class (classes in the same year group are listed first, each with its size and capacity);
 - the student's **first day in the new class**: today by default, not in the future and not before the session started. In a session that has ended but isn't closed yet, it is at most the session's last day. Before the session starts there is no date, because nothing has happened yet;
 - a reason (optional), kept with the move.
 
@@ -1734,13 +1734,13 @@ Teachers write **learning outcomes** and **learning indicators** for **each less
 
 Both lists search, filter by status and export to Excel/CSV. A lesson counts as complete when it has at least one outcome and one indicator.
 
-## 25.3 Class library: shared learning materials by subject and level
+## 25.3 Class library: shared learning materials by subject and year group
 
-The Super Administrator publishes **learning materials once, for a subject at a level**, for example **Core Mathematics · SHS 1**. **Every class at that level that takes the subject, in every school**, then gets them inside its own course, so students feel they're part of the class, not on a separate site.
+The Super Administrator publishes **learning materials once, for a subject in a year group**, for example **Core Mathematics · SHS 1**. **Every class in that year group that takes the subject, in every school**, then gets them inside its own course, so students feel they're part of the class, not on a separate site.
 
 **How it's organised**
 
-- **Subject** (from the catalogue, section 17.1) → **level** (Basic 1–6, JHS 1–3, SHS 1–3) → **topics** → **materials**.
+- **Subject** (from the catalogue, section 17.1) → **year group** (Basic 1–6, JHS 1–3, SHS 1–3) → **topics** → **materials**.
 - Materials can be text lessons, videos, documents or links, the same types as course content (section 26). They open in the same viewer, and in the app rather than a new tab.
 
 **What students see**
@@ -1748,16 +1748,16 @@ The Super Administrator publishes **learning materials once, for a subject at a 
 - In their subject's course, **after the teacher's own sections**, a **Class library** heading introduces the topics: "Learning materials from Katon360 Classroom for every SHS 1 class taking Core Mathematics."
 - Each topic appears like a course section, labelled **From Katon360 Classroom**. The library also shows in the course index, under its own heading.
 - Library items **count towards the student's course progress**, and are marked complete the same way as other items.
-- A course shows the library for its subject and its class's level only. A class whose level can't be recognised gets no library.
+- A course shows the library for its subject and its class's year group only. A class whose year group can't be recognised gets no library.
 - Library documents follow the school's document download setting (section 5.3), the same as the teacher's own documents. In a closed session the library can still be read but records no progress.
 
 **What the Super Administrator does** (Content → **Learning Materials**)
 
-- Choose a **subject and level**. The page shows who it reaches: the number of schools, classes and students in active sessions.
+- Choose a **subject and year group**. The page shows who it reaches: the number of schools, classes and students in active sessions.
 - A **country** list comes first when the Super Administrator works in more than one country, because each country has its own catalogue. Country administrators don't keep the library (section 9.2); they add class materials to chosen classes instead (section 25.4).
 - Documents upload with their progress shown and are checked like teachers' documents (section 26) before any class can open them.
 - **Add, edit, reorder and delete topics and materials**, and **show or hide** either. A hidden topic or material disappears from every class at once.
-- A list shows what's already in the library for each subject and level, and selecting one opens it.
+- A list shows what's already in the library for each subject and year group, and selecting one opens it.
 - Changes are recorded in the audit log.
 - Managing the library needs the **library.manage** permission, which only the Super Administrator has by default (section 10).
 
@@ -1768,16 +1768,16 @@ The Super Administrator publishes **learning materials once, for a subject at a 
 
 ## 25.4 Class Materials: videos, documents and links for chosen classes
 
-School administrators, and country administrators for many schools at once, give **chosen classes** materials to watch, read or open: a video, a document (a PDF, Word or Excel file, an image or a text file) or a link. Unlike the class library (section 25.3), which reaches every class at a level, class materials go to the classes picked.
+School administrators, and country administrators for many schools at once, give **chosen classes** materials to watch, read or open: a video, a document (a PDF, Word or Excel file, an image or a text file) or a link. Unlike the class library (section 25.3), which reaches every class in a year group, class materials go to the classes picked.
 
 **Adding a material**
 
 - **Type:** a **video** is a link (YouTube, Vimeo or a video file's address), because video files are too large to upload; a **document** is uploaded, with its progress shown, and is checked like teachers' documents (section 26) before anyone can open it; a **link** is any web address.
 - **Title** (required) and a short **description**.
-- **Classes:** one or more, ticked from a list grouped by level, with **Select all** for a level. Only classes in the active session are listed.
+- **Classes:** one or more, ticked from a list grouped by year group, with **Select all** for a year group. Only classes in the active session are listed.
 - **Subject** (optional): a subject from the country's catalogue (section 17.1). A material with a subject also shows inside that subject's course for the classes chosen.
 - A school administrator adds materials under **Class Materials** in their menu, for their own school's classes.
-- A country administrator adds them under **Class Materials** in theirs: first the **schools** (one, several or every school in the country, with a search), then the **classes** in those schools, grouped by school, with **Select all** for a level across every chosen school (for example, every SHS 1 class). The Super Administrator does the same, choosing the country first.
+- A country administrator adds them under **Class Materials** in theirs: first the **schools** (one, several or every school in the country, with a search), then the **classes** in those schools, grouped by school, with **Select all** for a year group across every chosen school (for example, every SHS 1 class). The Super Administrator does the same, choosing the country first.
 
 **Who sees them**
 
@@ -2172,7 +2172,7 @@ Before the tutor starts in a subject, it asks the student a few quick questions,
 The first two are asked once and used for every subject; the last two are asked once per subject. The student must answer the first three to start. **About me** in the chat's header shows the answers again to change; the change is used from the next message.
 
 The card also lists what the tutor will use from the platform, so the student sees everything it knows about them:
-- their class level;
+- their year group;
 - lessons finished in the subject, and the next one;
 - their marked work in the subject: the average mark and how many pieces it comes from;
 - the questions they got wrong in work that is closed or marked;
@@ -3397,19 +3397,19 @@ The switcher appears **only for someone who is currently in both**: a teacher wi
 
 Vacation Classes coordinators work in a **Vacation Classes portal**, separate from a school's School Administration portal. After sign-in the sidebar is labelled Vacation Classes and lists the coordinator tools in section 49.1.6. The workspace is how the records are kept apart; people never meet it as a school (section 49.1.0).
 
-A workspace teaches **Basic school, JHS and SHS** (Basic 1 to SHS 3): students join from any school in the country, at any of those levels. It has no WAEC or ministry code, ownership, region or district, so its Settings page shows **Vacation Classes details** (name, country, email, phone and the levels taught) instead of a school profile. Under **Who signs your documents** there is no head of school to choose from staff: the signer's name and title are typed (titles such as Vacation Classes Coordinator or Programme Director are suggested), and the Vacation Classes logo is uploaded where a school uploads its stamp. It prints at the top of Vacation Classes report cards, certificates and receipts (there is no stamp); with none, the logo under Branding is used.
+A workspace teaches **Basic school, JHS and SHS** (Basic 1 to SHS 3): students join from any school in the country, at any of those year groups. It has no WAEC or ministry code, ownership, region or district, so its Settings page shows **Vacation Classes details** (name, country, email, phone and the year groups taught) instead of a school profile. Under **Who signs your documents** there is no head of school to choose from staff: the signer's name and title are typed (titles such as Vacation Classes Coordinator or Programme Director are suggested), and the Vacation Classes logo is uploaded where a school uploads its stamp. It prints at the top of Vacation Classes report cards, certificates and receipts (there is no stamp); with none, the logo under Branding is used.
 
 ## 49.1.2 Landing page
 
 A public landing page (no sign-in needed) at `/vacation` shows:
 
-- The current vacation programme, dates and levels (e.g. JHS 3 BECE prep, SHS 1–3, WASSCE prep)
+- The current vacation programme, dates and year groups (e.g. JHS 3 BECE prep, SHS 1–3, WASSCE prep)
 - Subject bundles with prices and savings
 - Individual subjects with prices
 - How it works, and FAQs
 - **Register now**
 
-**After registration ends** (working version), the page stays up until the coordinator closes the batch: levels, bundles, subjects, prices and teachers still show, under a clear notice such as "Registration ended on 25 December 2026". Register now, Register a group, Choose and Choose my subjects are taken away, and the registration pages say it has ended. The last day to register still counts. A student who registered in time but hasn't paid can still sign in and pay, but can't change their choice; a join code still works. To take more students, the coordinator moves the registration close date. A batch shows from the day its registration opens, so one still being set up isn't shown. The demo keeps registration open, so it can always be tried.
+**After registration ends** (working version), the page stays up until the coordinator closes the batch: year groups, bundles, subjects, prices and teachers still show, under a clear notice such as "Registration ended on 25 December 2026". Register now, Register a group, Choose and Choose my subjects are taken away, and the registration pages say it has ended. The last day to register still counts. A student who registered in time but hasn't paid can still sign in and pay, but can't change their choice; a join code still works. To take more students, the coordinator moves the registration close date. A batch shows from the day its registration opens, so one still being set up isn't shown. The demo keeps registration open, so it can always be tried.
 
 ## 49.1.3 Bundles and subjects
 
@@ -3420,7 +3420,7 @@ Students either:
 
 **A bundle costs what its subjects cost together**: its price is the sum of its subjects' fees, worked out by the server and changed whenever one of those fees changes. A subject without a fee can't go in a bundle. The bundle window shows the price read-only.
 
-**Compulsory subjects.** On Bundles & Pricing the coordinator can mark a subject **compulsory**, fee and all. A compulsory subject is in every registration for the levels it is offered to: ticked and locked on the subjects list, and added to any bundle a student picks (the bundle card shows "+ compulsory" and its cost).
+**Compulsory subjects.** On Bundles & Pricing the coordinator can mark a subject **compulsory**, fee and all. A compulsory subject is in every registration for the year groups it is offered to: ticked and locked on the subjects list, and added to any bundle a student picks (the bundle card shows "+ compulsory" and its cost).
 
 **A minimum number of subjects.** **Registration rules** sets the fewest subjects a student takes (compulsory ones count). A student with fewer can't go on to payment; the summary says how many more are needed. The server checks it too.
 
@@ -3431,7 +3431,7 @@ Students either:
 ```text
 Landing page → Register
         ↓
-Choose level/class
+Choose year group
         ↓
 Choose a bundle OR pick subjects (running total)
         ↓
@@ -3530,8 +3530,8 @@ Once a place is confirmed (the payment went through, or there was nothing to pay
 
 **When the chosen class is full** (its capacity, section 18):
 
-1. The student goes into the next active class of the batch for the **same level and programme** that has a place and offers every subject they chose.
-2. If there is none, **a class is made by itself**: same level, programme, capacity, fees and bundles, and the next name (SCI 1, SCI 2, SCI 3; SHS 1, SHS 1 (2)). It has no teachers yet, so the coordinators are told and link to Teacher Matching. They can rename it or change its capacity like any class.
+1. The student goes into the next active class of the batch for the **same year group and programme** that has a place and offers every subject they chose.
+2. If there is none, **a class is made by itself**: same year group, programme, capacity, fees and bundles, and the next name (SCI 1, SCI 2, SCI 3; SHS 1, SHS 1 (2)). It has no teachers yet, so the coordinators are told and link to Teacher Matching. They can rename it or change its capacity like any class.
 
 - Students see and choose **one class** (SCI 1) on the public page and in registration, however many continue it. Bundles & Pricing also shows only the first; a change there applies to all of them.
 - A place that comes free in the chosen class is used before any other. Two people paying at the same moment never get the same last place.
@@ -3777,13 +3777,13 @@ Vacation students study from home, so their parents and guardians get a text mes
 ### How courses are matched
 
 - A course matches through the student's **subjects**, as catalogue codes (Section 17.1): `ENG`, `MATH`, `EMATH`, `ICT`…
-- It must suit the student's **level**, taken from their class (`SHS 1` → `SHS1`). A course pitched mostly below the student's level ranks lower.
+- It must suit the student's **year group**, taken from their class (`SHS 1` → `SHS1`). A course pitched mostly below the student's year group ranks lower.
 - **Ranking order:** own subjects, then interests, then exam years, then free courses.
 - **Diversity:** at most two courses per subject among the first six.
 
 ### Privacy
 
-- Katon360 Classroom sends Open **only subject codes and a level**, never the student's name, school, ID or grades. The link to the course carries only `ref=katon360-classroom`, the subject and the level.
+- Katon360 Classroom sends Open **only subject codes and a year group**, never the student's name, school, ID or grades. The link to the course carries only `ref=katon360-classroom`, the subject and the year group.
 - Learning on Open **doesn't count towards school grades**, and nothing comes back to Katon360 Classroom. The preview says both.
 - If the student signs up on Open, Open's under-18 rules apply: guardian consent, and a private account.
 
@@ -3910,7 +3910,7 @@ Import Data
 Content
 ├── Content Library
 ├── Courses
-├── Learning Materials (class library by subject and level)
+├── Learning Materials (class library by subject and year group)
 ├── Learning Outcomes
 └── Resources
 
@@ -4295,7 +4295,7 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
   - learning events record answers, skips and completions for later mastery tracking;
   - suggested questions are kept as pending until a teacher decides.
 - **Leaving and rejoining keeps every stretch.** Each stretch a student spends in a live class is its own attendance row (Section 40).
-- **The class library is stored once, not per school.** Topics and materials are kept by catalogue subject and level (section 25.3), and courses find them through their subject and class level. Students' completion of library materials is kept separately from course items.
+- **The class library is stored once, not per school.** Topics and materials are kept by catalogue subject and year group (section 25.3), and courses find them through their subject and year group. Students' completion of library materials is kept separately from course items.
 - **Every SMS is logged.** The SMS outbox keeps each guardian alert (section 49.1.8), at most one per student, live class and kind, and each sign-in code text with the code blanked out. Each row records the partner it went through, why it failed and when it was delivered.
 - **Each country has its own SMS partner** (`sms_providers`): the partner, sender ID, gateway address and keys, the keys kept encrypted and never shown again (only their last four characters). Partners today: Arkesel (or a gateway with the same API), Twilio, and Record only, which keeps texts without sending them.
 - **Devices for push notifications** (`device_tokens`): each browser's push address and keys, or a phone's FCM token, registered to one person, never shown again. **Every push is logged** (`push_outbox`), one row per device, with the device's name kept after the device is removed.
@@ -4723,10 +4723,10 @@ The working version moves onto real data one part at a time. Signing in, the Sup
 - **A school's teachers, students and parents.** The School Administrator adds and edits teachers and students, places students in classes, moves one to another class, links parents, prints sign-in slips, issues school usernames and exports the student list. Someone invited by email can be sent the invitation, or a password link, again. When a new student has the same name, date of birth and guardian phone as one already registered, the administrator is asked whether it is a different person. The student list comes a page at a time, so a school of several thousand opens as fast as a small one.
 - **Importing students** checks the whole file first, then adds them in the background with their progress shown; leaving the page doesn't stop it. The preview lists up to 200 records, those needing attention first. When many schools upload at once, a large file waits its turn to be checked, and an import waiting for others says so and that there is no need to upload the file again. The same file sent again while its import is waiting or running shows that import instead of starting a second one. Teachers' files work the same way.
 - **Importing teachers.** The School Administrator uploads an Excel file of teachers under **Teachers → Import Teachers**. The file is checked first, then teachers are invited in the background. Blank staff IDs are generated. Subjects and classes are assigned afterwards.
-- **A school's own profile and class levels.** A school added with missing details completes them before anything else (section 5.2), and keeps its contact details and class levels up to date afterwards.
+- **A school's own profile and year groups.** A school added with missing details completes them before anything else (section 5.2), and keeps its contact details and year groups up to date afterwards.
 - **A student's and a teacher's pages.** Courses, lessons, assessments, grades, live classes, attendance, messages, forums and announcements run on the server. Branding is in School Settings. Transfers between schools run on the server: Transfer out, the slip and code, New code, Cancel transfer, and Admit transfer student. Katon AI Tutor runs on the server: one chat per registered subject, the questions before the first chat, About me, Start over, and hints only on work that is still open. Open recommendations run on the server: the dashboard card, Explore Beyond Class, interests and hidden subjects. The working version asks Open with the student's subjects and level only. A teacher opens My Classes (with the class register for a form class), Students, and Academic Sessions. A student opens My Classes and Academic Sessions. The Super Administrator's Live Classroom lists live sessions, recordings, attendance and reports across every school.
 - **Vacation Classes batches.** In the vacation workspace, the coordinator's Batches page lists each batch, sets up the next one (copying classes, subjects, subject prices and bundles from an earlier batch; students, enrolments, teacher assignments and results are never copied), and closes a batch so it becomes read-only. Closing cancels unpaid registrations. Nothing is deleted.
-- **Vacation Classes prices and bundles.** The coordinator's Bundles & Pricing page sets each subject's fee and the levels it is offered to, and creates or edits bundles. A closed batch is read-only. **Search subjects** filters the subject fees table by name. A bundle's subjects are ticked in the New bundle window; they are the batch's subjects, added on the Subjects page, and the window says so (with links to the Classes and Subjects pages) when the batch has no levels or fewer than two subjects. With no batch yet, Bundles & Pricing and Registrations & Payments say so and link to Batches instead of loading.
+- **Vacation Classes prices and bundles.** The coordinator's Bundles & Pricing page sets each subject's fee and the year groups it is offered to, and creates or edits bundles. A closed batch is read-only. **Search subjects** filters the subject fees table by name. A bundle's subjects are ticked in the New bundle window; they are the batch's subjects, added on the Subjects page, and the window says so (with links to the Classes and Subjects pages) when the batch has no year groups or fewer than two subjects. With no batch yet, Bundles & Pricing and Registrations & Payments say so and link to Batches instead of loading.
 - **Vacation Classes registration and payment.** The public Vacation Classes pages list the countries where it runs, the open batch, bundles and subject fees. A student registers, creates an account or signs in, and pays. A new account is given a KTNC username. After payment the student is placed in the chosen class, or in the next one if it is full (section 49.1.4.2). Only paid students are enrolled. The coordinator's Registrations & Payments page lists registrations, records a cash payment, cancels an unpaid one, issues a new join code, and grants or refuses a refund. A granted refund takes the student out of the vacation class; the records stay. On this working version a test payment is confirmed at once unless Paystack or Sao Pay keys are set. With Paystack test keys, a Ghana Mobile Money payment waits for the partner and then confirms the registration. Teacher matching is on the server (below).
 - **Vacation Classes bulk registration.** On the public pages, **Register a group** takes a spreadsheet of up to 500 students, prices it, and takes one payment for the group. A school administrator does the same for that school's students from **Register students for Vacation Classes**. A list with a mistake in any row is refused. A group can be saved unpaid and paid later, or cancelled. After payment the payer gets one receipt and sign-in slips for new students. Coordinators see each group, a Group column on the registrations list, and can record cash or cancel an unpaid group.
 - **Vacation Classes teacher matching.** The coordinator's Teacher Matching page lists every subject class with paid students, suggests teachers by specialisation and current load, and can assign a teacher by hand or with **Auto-match**. **Add a teacher from a school** links an existing teacher from a school in the same country; they keep one account. **New vacation teacher** opens the teachers page. A closed batch is read-only.
@@ -5262,3 +5262,4 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **The Vacation Classes page stays up after registration ends**, with the date it ended and no way to register, instead of saying no classes are open. **It opens on the visitor's own country**, told from their connection or time zone, and the country choice stays for when that is wrong | 49.1.0, 49.1.2 |
 | 26 Dec 2026 | **Many schools can import at the same time.** Large files take turns being checked, and an import waiting for others says so instead of "taking longer than usual". Sending the same file again follows the import already under way. The public demo is unchanged | 23, 23.1 |
 | 26 Dec 2026 | **A full Vacation Classes class no longer stops anyone**: the next student goes into the next class for the same level and programme, and it is made by itself when there is none, with the same fees and bundles. Students still see one class to choose. Paid students left waiting with a join code are placed by themselves | 49.1.4, 49.1.4.2 |
+| 26 Dec 2026 | **"Year group" instead of "level"** everywhere a school's SHS 1, JHS 3 or Level 100 is meant: classes, promotion, School Settings → Year groups, learning materials and Vacation Classes. The names of the year groups, and "school level" (Basic, JHS or SHS), are unchanged | 18, 22.4, 25.3, 49.1 |

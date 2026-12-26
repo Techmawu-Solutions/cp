@@ -101,7 +101,7 @@ function ClassDetail() {
             <p className="text-xl font-semibold">{subjects.length}</p>
           </Card>
           <Card size="sm" className="justify-center px-4">
-            <p className="text-xs text-muted-foreground">Level</p>
+            <p className="text-xs text-muted-foreground">Year group</p>
             <p className="text-xl font-semibold">{cls.level}</p>
           </Card>
           <Card size="sm" className="justify-center px-4">

@@ -30,7 +30,7 @@ export default function SchoolSettingsPage() {
     <RequirePermission perm="academic_sessions.update">
       <PageHeader
         title={vacation ? "Settings" : "School Settings"}
-        description={vacation ? "Branding and who signs the documents for Vacation Classes, and what they are." : onServer ? "Your school's profile, branding, who signs its documents, class levels, grading and report cards." : "Your school's profile, branding, who signs its documents, content rules, class levels and grading."} />
+        description={vacation ? "Branding and who signs the documents for Vacation Classes, and what they are." : onServer ? "Your school's profile, branding, who signs its documents, year groups, grading and report cards." : "Your school's profile, branding, who signs its documents, content rules, year groups and grading."} />
       <div className="space-y-4">
         {onServer ? <ServerBrandingSettings school={school} /> : (
           <>

@@ -46,7 +46,7 @@ import { useReferralCheck } from "@/lib/api/vacation-referrals";
 import type { ReferralAnswers } from "@/lib/referrals";
 import { useQueryClient } from "@tanstack/react-query";
 
-const STEPS = ["Level", "Subjects", "Account", "Payment", "Done"] as const;
+const STEPS = ["Year group", "Subjects", "Account", "Payment", "Done"] as const;
 
 type NewStudent = {
   firstName: string;
@@ -347,7 +347,7 @@ function Register() {
           <Card className="self-start lg:sticky lg:top-20">
             <CardHeader>
               <CardTitle>Your selection</CardTitle>
-              <CardDescription>{cls?.name ?? "Choose a level"}</CardDescription>
+              <CardDescription>{cls?.name ?? "Choose a year group"}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               {mode === "bundle" && bundleId && <p className="font-medium">{bundles.find((b) => b.id === bundleId)?.name}</p>}

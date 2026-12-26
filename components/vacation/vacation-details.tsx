@@ -55,7 +55,7 @@ export function VacationDetails({ school }: { school: School }) {
             </dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-muted-foreground">Levels taught</dt>
+            <dt className="text-muted-foreground">Year groups taught</dt>
             <dd className="mt-1.5 space-y-2">
               {stages.map((s) => (
                 <div key={s.type} className="flex flex-wrap items-center gap-1.5">

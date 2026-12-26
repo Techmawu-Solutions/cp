@@ -112,7 +112,7 @@ export function seedVacation(db: DB, t: Time) {
     bundle("vb_wassce_bus", "WASSCE Business Bundle", "Core Maths, English, Social Studies, Economics and Financial Accounting.", ["shs3"], ["MATH", "ENG", "SOC", "ECON", "FACC"], 850),
     bundle("vb_bece", "BECE Core Bundle", "Maths, English, Integrated Science and Social Studies for JHS 3.", ["jhs3"], ["MATH", "ENG", "ISCI", "SOC"], 650, true),
     bundle("vb_sci_found", "Science Foundation", "Build strong foundations in Maths, Physics, Chemistry and Biology.", ["shs1", "shs2"], ["MATH", "PHY", "CHEM", "BIO"], 800, true),
-    bundle("vb_core4", "Core Four", "The four core subjects, for any level.", [], ["MATH", "ENG", "ISCI", "SOC"], 700),
+    bundle("vb_core4", "Core Four", "The four core subjects, for any year group.", [], ["MATH", "ENG", "ISCI", "SOC"], 700),
   ];
   void fee;
 

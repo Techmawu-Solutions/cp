@@ -152,7 +152,7 @@ export function onboardSchool(input: OnboardInput): School {
   return school;
 }
 
-/** Saves a school's profile form. New categories bring their class levels with them (spec section 22.4). */
+/** Saves a school's profile form. New categories bring their year groups with them (spec section 22.4). */
 export function updateSchoolProfile(schoolId: ID, v: Pick<School, "name" | "shortName" | "categories" | "ownership" | "waecCode" | "emisCode" | "regionId" | "districtId" | "address" | "phone" | "email" | "countryId" | "website">, action: string, target = v.name) {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
@@ -567,7 +567,7 @@ export function reinstateStudent(studentId: ID) {
 }
 
 /**
- * Saves the school's class levels. `renames` maps an old level name to its new one;
+ * Saves the school's year groups. `renames` maps an old level name to its new one;
  * classes in sessions that aren't closed follow the rename, closed sessions keep
  * the name they had (spec section 6.5).
  */
@@ -576,16 +576,16 @@ export function setSchoolLevels(schoolId: ID, levels: string[], renames: Record<
   const school = s.schools.find((x) => x.id === schoolId);
   if (!school) return { ok: false, error: "School not found." };
   const clean = levels.map((l) => l.trim()).filter(Boolean);
-  if (clean.length === 0) return { ok: false, error: "Add at least one level." };
-  if (new Set(clean.map((l) => l.toLowerCase())).size !== clean.length) return { ok: false, error: "Each level needs a different name." };
+  if (clean.length === 0) return { ok: false, error: "Add at least one year group." };
+  if (new Set(clean.map((l) => l.toLowerCase())).size !== clean.length) return { ok: false, error: "Each year group needs a different name." };
   const open = new Set(s.academicSessions.filter((x) => x.schoolId === schoolId && x.status !== "closed").map((x) => x.id));
   const openClasses = s.classes.filter((c) => open.has(c.sessionId));
   const renamed = (level: string) => renames[level] ?? level;
   const orphaned = openClasses.filter((c) => !clean.includes(renamed(c.level)));
-  if (orphaned.length) return { ok: false, error: `${orphaned.length} classes still use ${[...new Set(orphaned.map((c) => c.level))].join(", ")}. Move them to another level first.` };
+  if (orphaned.length) return { ok: false, error: `${orphaned.length} classes still use ${[...new Set(orphaned.map((c) => c.level))].join(", ")}. Move them to another year group first.` };
   s.update("schools", schoolId, { levels: clean });
   for (const c of openClasses) if (renamed(c.level) !== c.level) s.update("classes", c.id, { level: renamed(c.level) });
-  s.audit({ schoolId, action: "Class levels updated", target: clean.join(" → "), category: "academic" });
+  s.audit({ schoolId, action: "Year groups updated", target: clean.join(" → "), category: "academic" });
   return { ok: true };
 }
 

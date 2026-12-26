@@ -14,7 +14,7 @@ import type { School } from "@/lib/types";
 type Row = { key: number; orig?: string; name: string };
 
 /**
- * The school's class levels, lowest first (spec section 22.4). Promotion moves each
+ * The school's year groups, lowest first (spec section 22.4). Promotion moves each
  * class one level up; the last level is the school's one final year, whose students graduate.
  */
 export function LevelsSettings({ school, canEdit }: { school: School; canEdit: boolean }) {
@@ -36,8 +36,8 @@ export function LevelsSettings({ school, canEdit }: { school: School; canEdit: b
   return (
     <Card className="max-w-3xl">
       <CardHeader>
-        <CardTitle>Class levels</CardTitle>
-        <CardDescription>Lowest first. Each year students move up one level. The last level is the final year, and a school has only one: students who complete it graduate. A school that runs Basic and JHS together lists both, so Basic 6 moves on to JHS 1. To change the final year, move the level you want to the bottom.</CardDescription>
+        <CardTitle>Year groups</CardTitle>
+        <CardDescription>Lowest first. Each year students move up one year group. The last year group is the final year, and a school has only one: students who complete it graduate. A school that runs Basic and JHS together lists both, so Basic 6 moves on to JHS 1. To change the final year, move the year group you want to the bottom.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <ol className="space-y-1.5">
@@ -58,7 +58,7 @@ export function LevelsSettings({ school, canEdit }: { school: School; canEdit: b
                   <Button size="icon-xs" variant="ghost" disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label="Move down">
                     <ArrowDown />
                   </Button>
-                  <Button size="icon-xs" variant="ghost" disabled={rows.length === 1} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} aria-label="Remove level">
+                  <Button size="icon-xs" variant="ghost" disabled={rows.length === 1} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} aria-label="Remove year group">
                     <Trash2 />
                   </Button>
                 </span>
@@ -69,10 +69,10 @@ export function LevelsSettings({ school, canEdit }: { school: School; canEdit: b
         {canEdit && (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => (setRows((rs) => [...rs, { key: nextKey, name: "" }]), setNextKey((k) => k + 1))}>
-              <Plus /> Add level
+              <Plus /> Add year group
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setRows(toRows(defaultLadder(school.categories).levels))}>
-              Use the default levels
+              Use the default year groups
             </Button>
             <Button
               size="sm"
@@ -83,11 +83,11 @@ export function LevelsSettings({ school, canEdit }: { school: School; canEdit: b
                   const renames = Object.fromEntries(rows.filter((r) => r.orig && r.orig !== r.name.trim()).map((r) => [r.orig!, r.name.trim()]));
                   await saveLevels(rows.map((r) => r.name), renames);
                   setRows(toRows(rows.map((r) => r.name.trim()).filter(Boolean)));
-                  toast.success("Class levels saved", { description: Object.keys(renames).length ? "Classes in current and upcoming sessions follow the new names; closed sessions keep theirs." : undefined });
+                  toast.success("Year groups saved", { description: Object.keys(renames).length ? "Classes in current and upcoming sessions follow the new names; closed sessions keep theirs." : undefined });
                 })
               }
             >
-              Save levels
+              Save year groups
             </Button>
           </div>
         )}

@@ -158,7 +158,7 @@ export function ProgrammeForm({ initial, takenCodes, onSubmit, onCancel, lockIde
 const classSchema = z.object({
   name: z.string().trim().min(2, "Enter a class name"),
   programmeId: z.string().min(1, "Select a programme"),
-  level: z.string().min(1, "Select a level"),
+  level: z.string().min(1, "Select a year group"),
   classTeacherId: z.string(),
   capacity: z.coerce.number().int().min(1, "At least 1"),
   status: z.enum(["active", "inactive"]),
@@ -175,7 +175,7 @@ export function useClassCapacityLimit(current?: number) {
   return Math.max(limit, current ?? 0);
 }
 
-/** `levels` is the school's ladder (School Settings → Class levels, spec section 22.4). */
+/** `levels` is the school's ladder (School Settings → Year groups, spec section 22.4). */
 export function ClassForm({ initial, levels, programmes, teachers, takenNames, onSubmit, onCancel }: { initial?: Partial<SchoolClass>; levels: string[]; programmes: Programme[]; teachers: Teacher[]; takenNames: string[]; onSubmit: (v: ClassValues) => unknown; onCancel: () => void }) {
   const maxCapacity = useClassCapacityLimit(initial?.capacity);
   // A class keeps a level the school has since dropped until it's moved to another.
@@ -195,7 +195,7 @@ export function ClassForm({ initial, levels, programmes, teachers, takenNames, o
       <Field label="Class name" htmlFor="cn" error={e.name?.message} required>
         <Input id="cn" placeholder="e.g. SHS 1A" {...form.register("name")} />
       </Field>
-      <Field label="Level" error={e.level?.message} required>
+      <Field label="Year group" error={e.level?.message} required>
         <Controller control={form.control} name="level" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={levelOptions.map((l) => ({ value: l, label: l }))} />} />
       </Field>
       <Field label="Programme" error={e.programmeId?.message} required>

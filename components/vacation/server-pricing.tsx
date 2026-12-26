@@ -97,7 +97,7 @@ export function ServerPricing() {
       <Card className="mb-4">
         <CardHeader>
           <CardTitle>Subject fees</CardTitle>
-          <CardDescription>Fee per subject and the levels it&apos;s offered to. A compulsory subject is in every registration for those levels, bundles included. Changes apply to new registrations.</CardDescription>
+          <CardDescription>Fee per subject and the year groups it&apos;s offered to. A compulsory subject is in every registration for those year groups, bundles included. Changes apply to new registrations.</CardDescription>
           <div className="relative mt-2 max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search subjects" aria-label="Search subjects" className="pl-8" />
@@ -180,7 +180,7 @@ export function ServerPricing() {
                   {b.featured && <Star className="size-4 fill-primary/60 text-primary/60" />}
                   {!b.active && <Badge variant="outline">Hidden</Badge>}
                 </div>
-                <p className="text-xs text-muted-foreground">{b.class_ids.length ? b.class_ids.map((id) => page.classes.find((c) => c.id === id)?.name).join(", ") : "All levels"}</p>
+                <p className="text-xs text-muted-foreground">{b.class_ids.length ? b.class_ids.map((id) => page.classes.find((c) => c.id === id)?.name).join(", ") : "All year groups"}</p>
                 <p className="text-sm" data-no-translate>
                   {b.subject_ids.map((id) => page.subjects.find((s) => s.id === id)?.name).join(" · ")}
                 </p>
@@ -288,7 +288,7 @@ function BundleDialog({
           <Field label="Description">
             <Textarea rows={2} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
           </Field>
-          <Field label="Levels" hint="None ticked = available to every level">
+          <Field label="Year groups" hint="None ticked = available to every year group">
             {page.classes.length === 0 && <NoneYet what="levels" href="/school/classes" page="Classes" />}
             <div className="grid grid-cols-2 gap-1.5">
               {page.classes.map((c) => (
@@ -367,9 +367,9 @@ function BundleDialog({
 function NoneYet({ what, href, page }: { what: "levels" | "subjects"; href: string; page: string }) {
   return (
     <p className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
-      {what === "subjects" ? "A bundle needs at least two subjects, and the Vacation Classes don't have that many yet." : "The Vacation Classes have no levels yet."}{" "}
+      {what === "subjects" ? "A bundle needs at least two subjects, and the Vacation Classes don't have that many yet." : "The Vacation Classes have no year groups yet."}{" "}
       <Link href={href} className="font-medium text-primary underline underline-offset-2">
-        {page === "Subjects" ? "Add subjects on the Subjects page" : "Add levels on the Classes page"}
+        {page === "Subjects" ? "Add subjects on the Subjects page" : "Add year groups on the Classes page"}
       </Link>
       .
     </p>

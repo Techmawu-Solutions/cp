@@ -60,7 +60,7 @@ function Overview({ base }: { base: string }) {
           emptyDescription={overview.data.can_manage ? "Classes set up for the session appear here." : "Classes you are the class teacher of appear here."}
           columns={[
             { key: "name", header: "Class", sort: (c) => c.name, cell: (c) => <span className="font-medium" data-no-translate>{c.name}</span> },
-            { key: "level", header: "Level", sort: (c) => c.level, cell: (c) => <span data-no-translate>{c.level}</span> },
+            { key: "level", header: "Year group", sort: (c) => c.level, cell: (c) => <span data-no-translate>{c.level}</span> },
             { key: "teacher", header: "Class teacher", cell: (c) => (c.class_teacher ? <span data-no-translate>{c.class_teacher}</span> : <span className="text-muted-foreground">None yet</span>) },
             { key: "published", header: "Published", sort: (c) => c.published, cell: (c) => <span className="tabular-nums">{`${c.published} of ${c.students}`}</span> },
             {

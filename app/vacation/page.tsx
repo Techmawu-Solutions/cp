@@ -50,7 +50,7 @@ function DemoVacationLanding() {
   const methods = paymentMethodsFor(country.id).map((m) => (m === "card" ? "a debit/credit card" : PAYMENT_LABEL[m]));
   const payWith = methods.length > 1 ? `${methods.slice(0, -1).join(", ")} or ${methods.at(-1)}` : `With ${methods[0]}`;
   const bundles = [...v.bundles].sort((a, b) => Number(b.featured) - Number(a.featured));
-  const levelName = (ids: string[]) => (ids.length === 0 ? "All levels" : ids.map((id) => v.classes.find((c) => c.id === id)?.name).join(", "));
+  const levelName = (ids: string[]) => (ids.length === 0 ? "All year groups" : ids.map((id) => v.classes.find((c) => c.id === id)?.name).join(", "));
 
   return (
     <main>
@@ -65,7 +65,7 @@ function DemoVacationLanding() {
               <CalendarDays /> {fmtDateLong(v.session.startDate)} – {fmtDateLong(v.session.endDate)}
             </Badge>
             <h1 className="text-3xl leading-tight font-bold sm:text-5xl">{v.session.name}</h1>
-            <p className="mt-4 max-w-xl text-lg text-white/90">{country.bece ? `Live online revision for BECE, WASSCE and every SHS level. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.` : `Live online revision for every level. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.`}</p>
+            <p className="mt-4 max-w-xl text-lg text-white/90">{country.bece ? `Live online revision for BECE, WASSCE and every SHS year group. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.` : `Live online revision for every year group. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.`}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <LinkButton href="/vacation/register" size="lg" className="h-11 bg-white px-5 text-base text-katon-navy hover:bg-white/90">
                 Register now <ArrowRight />
@@ -78,7 +78,7 @@ function DemoVacationLanding() {
           </div>
           <Card className="self-center bg-white/95 text-slate-900 ring-0">
             <CardContent className="space-y-3">
-              <p className="text-sm font-semibold">Levels</p>
+              <p className="text-sm font-semibold">Year groups</p>
               {v.classes.map((c) => (
                 <div key={c.id} className="flex items-center gap-3 rounded-lg bg-[#eef3ff] p-2.5">
                   <GraduationCap className="size-5 text-primary" />
@@ -96,7 +96,7 @@ function DemoVacationLanding() {
         <h2 className="text-center text-2xl font-bold">How it works</h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: GraduationCap, title: "Choose your level", text: country.bece ? "JHS 3 BECE prep through SHS 3 WASSCE prep." : "Pick the class you are in or going into." },
+            { icon: GraduationCap, title: "Choose your year group", text: country.bece ? "JHS 3 BECE prep through SHS 3 WASSCE prep." : "Pick the year group you are in or going into." },
             { icon: Star, title: "Pick a bundle or subjects", text: "Bundles save you money; or pay only for the subjects you need." },
             { icon: CreditCard, title: "Pay securely", text: paymentMethodsFor(country.id).length > 1 ? "Mobile money or card. Enrolled the moment payment is confirmed." : "By card. Enrolled the moment payment is confirmed." },
             { icon: MonitorPlay, title: "Start learning", text: "Live classes, recordings, notes, quizzes and a class forum." },

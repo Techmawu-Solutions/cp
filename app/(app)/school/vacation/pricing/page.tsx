@@ -94,7 +94,7 @@ function Pricing() {
       <Card className="mb-4">
         <CardHeader>
           <CardTitle>Subject fees</CardTitle>
-          <CardDescription>Fee per subject and the levels it&apos;s offered to. A compulsory subject is in every registration for those levels, bundles included. Changes apply to new registrations.</CardDescription>
+          <CardDescription>Fee per subject and the year groups it&apos;s offered to. A compulsory subject is in every registration for those year groups, bundles included. Changes apply to new registrations.</CardDescription>
           <div className="relative mt-2 max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search subjects" aria-label="Search subjects" className="pl-8" />
@@ -163,7 +163,7 @@ function Pricing() {
                   {b.featured && <Star className="size-4 fill-primary/60 text-primary/60" />}
                   {!b.active && <Badge variant="outline">Hidden</Badge>}
                 </div>
-                <p className="text-xs text-muted-foreground">{b.classIds.length ? b.classIds.map((id) => d.byId.class.get(id)?.name).join(", ") : "All levels"}</p>
+                <p className="text-xs text-muted-foreground">{b.classIds.length ? b.classIds.map((id) => d.byId.class.get(id)?.name).join(", ") : "All year groups"}</p>
                 <p className="text-sm">{b.subjectIds.map((id) => d.byId.subject.get(id)?.name).join(" · ")}</p>
                 <div className="flex items-end justify-between border-t pt-2">
                   <span>
@@ -214,7 +214,7 @@ function BundleDialog({ value, onClose }: { value: VacationBundle | "new" | null
           <Field label="Description">
             <Textarea rows={2} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
           </Field>
-          <Field label="Levels" hint="None ticked = available to every level">
+          <Field label="Year groups" hint="None ticked = available to every year group">
             <div className="grid grid-cols-2 gap-1.5">
               {firstClasses(d.classes).map((c) => (
                 <label key={c.id} className="flex items-center gap-2 text-sm">

@@ -243,7 +243,7 @@ function Detail({ school }: { school: SchoolRow }) {
                     onChange={(v) => write(() => setProgression(queries, school.id, v as ProgressionModel), "Progression updated", PROGRESSION_LABEL[v as ProgressionModel])}
                     options={(Object.keys(PROGRESSION_LABEL) as ProgressionModel[]).map((k) => ({ value: k, label: PROGRESSION_LABEL[k] }))}
                   />
-                  <p className="text-xs text-muted-foreground">{progressionOf(school) === "cohort" ? "Classes move up a level together at the end of each year, and the final year graduates." : "Each student registers for courses every semester and progresses on their own results."}</p>
+                  <p className="text-xs text-muted-foreground">{progressionOf(school) === "cohort" ? "Classes move up a year group together at the end of each year, and the final year graduates." : "Each student registers for courses every semester and progresses on their own results."}</p>
                 </div>
               )}
             </CardContent>

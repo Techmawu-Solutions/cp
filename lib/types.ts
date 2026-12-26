@@ -20,7 +20,7 @@ export type SchoolOwnership = "public" | "private";
 
 /**
  * How students move on at the end of a year (spec section 22.4). "cohort": a class
- * moves up a level together (Basic, JHS, SHS, most TVET). "credit": each student
+ * moves up a year group together (Basic, JHS, SHS, most TVET). "credit": each student
  * progresses on their own results and registers for courses every semester
  * (universities, most colleges).
  */
@@ -135,7 +135,7 @@ export interface School {
   /** Set by the Super Administrator; undefined means the categories' default (lib/promotion.ts). */
   progressionModel?: ProgressionModel;
   /**
-   * The school's class levels, lowest first (spec section 22.4). The last one is the
+   * The school's year groups, lowest first (spec section 22.4). The last one is the
    * school's only final year: students who complete it graduate. Undefined means the
    * categories' default ladder (lib/promotion.ts).
    */

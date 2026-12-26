@@ -52,7 +52,7 @@ export function ServerPromotion() {
     <>
       <PageHeader
         title="Promotion & Graduation"
-        description="At the end of the academic year, move each class up a level into the new year, keep back students who repeat, and graduate the final year. Last year's records don't change."
+        description="At the end of the academic year, move each class up a year group into the new year, keep back students who repeat, and graduate the final year. Last year's records don't change."
         breadcrumbs={[{ label: "Academic" }, { label: "Promotion & Graduation" }]}
       />
       {board.kind === "vacation" ? (
@@ -64,8 +64,8 @@ export function ServerPromotion() {
             <CardDescription>{`${school.name} progresses each student on their own results, as universities and colleges do.`}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>Each semester, students register for courses, and each course can mix levels, including students retaking it. A student moves up a level when their credits and results allow, and graduates when they complete their programme.</p>
-            <p>Course registrations, levels and graduations come from the school&apos;s student records system at the start of each semester, so classes aren&apos;t promoted together here.</p>
+            <p>Each semester, students register for courses, and each course can mix year groups, including students retaking it. A student moves up a year group when their credits and results allow, and graduates when they complete their programme.</p>
+            <p>Course registrations, year groups and graduations come from the school&apos;s student records system at the start of each semester, so classes aren&apos;t promoted together here.</p>
             <p>The platform administrator sets how a school progresses.</p>
           </CardContent>
         </Card>
@@ -300,7 +300,7 @@ function PlanBody({
         <>
           {offLadder.length > 0 && (
             <Notice>
-              <span>{`${offLadder.join(", ")} isn't one of the school's levels, so its students have no next level. Add it in School Settings → Class levels, or choose a class for each student.`}</span>
+              <span>{`${offLadder.join(", ")} isn't one of the school's year groups, so its students have no next year group. Add it in School Settings → Year groups, or choose a class for each student.`}</span>
             </Notice>
           )}
           <div className="divide-y rounded-lg border">
@@ -327,7 +327,7 @@ function PlanBody({
               );
             })}
           </div>
-          <p className="text-xs text-muted-foreground">Suggested from the class names: the same programme and stream one level up (2A1 → 3A1, SHS 2B → SHS 3B). Repeaters go to the same level next year.</p>
+          <p className="text-xs text-muted-foreground">Suggested from the class names: the same programme and stream one year group up (2A1 → 3A1, SHS 2B → SHS 3B). Repeaters stay in the same year group next year.</p>
           <StepButtons back={() => setStep(0)} next={() => setStep(2)} />
         </>
       )}

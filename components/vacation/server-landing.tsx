@@ -20,7 +20,7 @@ import type { PaymentMethod } from "@/lib/types";
 const faq = (payWith: string) => [
   ["Who can join?", "Any student — whether or not your school uses Katon360 Classroom. If you already have an account from your school, sign in and your details are picked up; you only pay the vacation fee."],
   ["How are classes delivered?", "Live online classes with experienced teachers, plus recordings, notes, quizzes and assignments you can access any time during the vacation."],
-  ["How do I pay?", `${payWith}. You're enrolled as soon as your payment is confirmed. If the class you chose is full, you're placed in the next one for the same level.`],
+  ["How do I pay?", `${payWith}. You're enrolled as soon as your payment is confirmed. If the class you chose is full, you're placed in the next one for the same year group.`],
   ["Can I choose only some subjects?", "Yes. Pick a bundle for the best value, or choose individual subjects and pay for just those."],
   ["What if I miss a live class?", "Every live class is recorded and added to your course so you can watch it later — including in picture-in-picture while you take notes."],
 ];
@@ -48,7 +48,7 @@ export function ServerVacationLanding() {
   const subjectsFor = (classId: string) => page.subjects.filter((s) => page.prices.some((p) => p.subject_id === s.id && (p.class_ids.length === 0 || p.class_ids.includes(classId))));
   const priceOf = (subjectId: string) => page.prices.find((p) => p.subject_id === subjectId)?.fee_minor ?? 0;
   const bundles = [...page.bundles].sort((a, b) => Number(b.featured) - Number(a.featured));
-  const levelName = (ids: string[]) => (ids.length === 0 ? "All levels" : ids.map((id) => page.classes.find((c) => c.id === id)?.name).join(", "));
+  const levelName = (ids: string[]) => (ids.length === 0 ? "All year groups" : ids.map((id) => page.classes.find((c) => c.id === id)?.name).join(", "));
 
   return (
     <main>
@@ -62,7 +62,7 @@ export function ServerVacationLanding() {
               <CalendarDays /> {fmtDateLong(page.session.start_date)} – {fmtDateLong(page.session.end_date)}
             </Badge>
             <h1 className="text-3xl leading-tight font-bold sm:text-5xl">{page.session.name}</h1>
-            <p className="mt-4 max-w-xl text-lg text-white/90">{country.bece ? `Live online revision for BECE, WASSCE and every SHS level. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.` : `Live online revision for every level. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.`}</p>
+            <p className="mt-4 max-w-xl text-lg text-white/90">{country.bece ? `Live online revision for BECE, WASSCE and every SHS year group. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.` : `Live online revision for every year group. Learn from experienced teachers, watch recordings, take quizzes and track your progress — from anywhere in ${country.name}.`}</p>
             {ended && (
               <div role="status" className="mt-8 flex max-w-xl items-start gap-3 rounded-lg bg-amber-100 p-4 text-amber-950">
                 <CalendarX2 className="mt-0.5 size-5 shrink-0" aria-hidden />
@@ -91,7 +91,7 @@ export function ServerVacationLanding() {
           </div>
           <Card className="self-center bg-white/95 text-slate-900 ring-0">
             <CardContent className="space-y-3">
-              <p className="text-sm font-semibold">Levels</p>
+              <p className="text-sm font-semibold">Year groups</p>
               {page.classes.map((c) => {
                 const fees = subjectsFor(c.id).map((s) => priceOf(s.id)).filter((n) => n > 0);
                 return (
@@ -111,7 +111,7 @@ export function ServerVacationLanding() {
         <h2 className="text-center text-2xl font-bold">How it works</h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: GraduationCap, title: "Choose your level", text: country.bece ? "JHS 3 BECE prep through SHS 3 WASSCE prep." : "Pick the class you are in or going into." },
+            { icon: GraduationCap, title: "Choose your year group", text: country.bece ? "JHS 3 BECE prep through SHS 3 WASSCE prep." : "Pick the year group you are in or going into." },
             { icon: Star, title: "Pick a bundle or subjects", text: "Bundles save you money; or pay only for the subjects you need." },
             { icon: CreditCard, title: "Pay securely", text: page.payment_methods.length > 1 ? "Mobile money or card. You're in class as soon as the payment is confirmed." : "By card. You're in class as soon as the payment is confirmed." },
             { icon: MonitorPlay, title: "Start learning", text: "Live classes, recordings, notes, quizzes and a class forum." },

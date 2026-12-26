@@ -175,7 +175,7 @@ export function MoocPreviewDialog({ rec, level, onClose }: { rec: MoocRecommenda
             </dl>
             <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-              {MOOC_NAME} is a separate learning platform. Only the subject{rec.subject ? ` (${catalogueSubjectName(rec.subject)})` : ""} and your level are shared — not your name, school or grades. Work there doesn&apos;t count towards your school grades.
+              {MOOC_NAME} is a separate learning platform. Only the subject{rec.subject ? ` (${catalogueSubjectName(rec.subject)})` : ""} and your year group are shared — not your name, school or grades. Work there doesn&apos;t count towards your school grades.
             </p>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>

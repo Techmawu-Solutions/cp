@@ -39,7 +39,7 @@ import type { DB } from "@/lib/data/seed";
 import { API_MODE } from "@/lib/api/mode";
 import { ServerVacationRegister } from "@/components/vacation/server-register";
 
-const STEPS = ["Level", "Subjects", "Account", "Payment", "Done"] as const;
+const STEPS = ["Year group", "Subjects", "Account", "Payment", "Done"] as const;
 
 export default function VacationRegisterPage() {
   return API_MODE ? (
@@ -220,7 +220,7 @@ function Register() {
           <Card className="self-start lg:sticky lg:top-20">
             <CardHeader>
               <CardTitle>Your selection</CardTitle>
-              <CardDescription>{cls?.name ?? "Choose a level"}</CardDescription>
+              <CardDescription>{cls?.name ?? "Choose a year group"}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               {mode === "bundle" && bundleId && <p className="font-medium">{bundles.find((b) => b.id === bundleId)?.name}</p>}

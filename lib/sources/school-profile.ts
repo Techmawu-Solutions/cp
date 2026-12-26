@@ -21,7 +21,7 @@ export interface SchoolProfileSource {
   school: School | null;
   takenCodes: TakenCodes;
   save: (v: SchoolValues, action: string, target?: string) => unknown;
-  /** The class levels, lowest first (spec section 22.4). `renames`: from the old name to the new. */
+  /** The year groups, lowest first (spec section 22.4). `renames`: from the old name to the new. */
   saveLevels: (levels: string[], renames: Record<string, string>) => unknown;
 }
 

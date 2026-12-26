@@ -61,13 +61,13 @@ function Classes() {
         initialSort={{ key: "name", dir: "asc" }}
         filters={[
           { key: "prog", label: "Programmes", options: programmes.map((p) => ({ value: p.id, label: p.name })), predicate: (c, v) => c.programmeId === v },
-          { key: "level", label: "Levels", options: [...new Set(rows.map((c) => c.level))].map((l) => ({ value: l, label: l })), predicate: (c, v) => c.level === v },
+          { key: "level", label: "Year groups", options: [...new Set(rows.map((c) => c.level))].map((l) => ({ value: l, label: l })), predicate: (c, v) => c.level === v },
         ]}
         emptyTitle="No classes in this session"
         columns={[
           { key: "name", header: "Class", sort: (c) => c.name, cell: (c) => (<span className="flex items-center gap-2"><Cover size="icon" url={c.thumbnailUrl} name={c.name} /><span className="font-medium">{c.name}</span></span>) },
           { key: "prog", header: "Programme", sort: (c) => c.programmeName, cell: (c) => c.programmeName },
-          { key: "level", header: "Level", cell: (c) => c.level },
+          { key: "level", header: "Year group", cell: (c) => c.level },
           { key: "teacher", header: "Class teacher", cell: (c) => c.teacherName },
           { key: "subjects", header: "Subjects", cell: (c) => c.subjectCount, className: "tabular-nums" },
           {

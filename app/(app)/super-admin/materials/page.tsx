@@ -39,7 +39,7 @@ const TYPES: LibraryMaterialType[] = ["text", "video", "document", "link"];
 export default function MaterialsPage() {
   return (
     <RequirePermission perm="library.manage">
-      <PageHeader title="Learning Materials" description="Shared materials by subject and level. Every class at the level that takes the subject gets them in its course — in every school." breadcrumbs={[{ label: "Content", href: "/super-admin/content" }, { label: "Learning Materials" }]} />
+      <PageHeader title="Learning Materials" description="Shared materials by subject and year group. Every class in the year group that takes the subject gets them in its course — in every school." breadcrumbs={[{ label: "Content", href: "/super-admin/content" }, { label: "Learning Materials" }]} />
       <Materials />
     </RequirePermission>
   );
@@ -76,7 +76,7 @@ function Materials() {
           <Field label="Subject" htmlFor="subj">
             <AppSelect id="subj" className="w-64" value={subject} onChange={setSubject} options={src.subjects.map((c) => ({ value: c.id, label: c.name }))} />
           </Field>
-          <Field label="Level" htmlFor="lvl">
+          <Field label="Year group" htmlFor="lvl">
             <AppSelect id="lvl" className="w-40" value={level} onChange={setLevel} options={LIBRARY_LEVELS.map((l) => ({ value: l.code, label: l.label }))} />
           </Field>
           <div className="ml-auto flex flex-wrap gap-4 text-sm text-muted-foreground">
@@ -104,7 +104,7 @@ function Materials() {
             </Button>
           </div>
           {(src.state.pending || src.state.error) && <PageLoading state={src.state} />}
-          {!src.state.pending && !src.state.error && topics.length === 0 && <EmptyState icon={Library} title="No materials for this subject and level yet" description={`Add a topic, then add lessons, videos, documents and links. They appear in every ${levelLabel(level)} ${subjectName} class.`} action={<Button onClick={() => setTopicDialog("new")}><Plus /> Add topic</Button>} />}
+          {!src.state.pending && !src.state.error && topics.length === 0 && <EmptyState icon={Library} title="No materials for this subject and year group yet" description={`Add a topic, then add lessons, videos, documents and links. They appear in every ${levelLabel(level)} ${subjectName} class.`} action={<Button onClick={() => setTopicDialog("new")}><Plus /> Add topic</Button>} />}
           {topics.map((t, ti) => {
             const list = materialsOf(t.id);
             return (
@@ -189,7 +189,7 @@ function Materials() {
         <Card className="h-fit">
           <CardHeader>
             <CardTitle className="text-base">What&apos;s in the library</CardTitle>
-            <CardDescription>Materials per subject and level. Select one to open it.</CardDescription>
+            <CardDescription>Materials per subject and year group. Select one to open it.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-1">
             {coverage.length === 0 && <p className="text-sm text-muted-foreground">Nothing yet.</p>}
@@ -327,7 +327,7 @@ function MaterialDialog({ value, maxMb, busy, progress, onClose, onSave }: { val
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{value?.material ? "Edit material" : "Add material"}</DialogTitle>
-          <DialogDescription>Lessons, videos, documents and links for every class at this level.</DialogDescription>
+          <DialogDescription>Lessons, videos, documents and links for every class in this year group.</DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[65vh] gap-4 overflow-y-auto pr-1">
           {!value?.material && (

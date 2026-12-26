@@ -265,7 +265,7 @@ function Sessions() {
           )}
           {byClass && !!copyFrom && !sameYearCopy && (
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span className="min-w-0 flex-1">Students aren&apos;t copied into a new academic year. They move up a level with promotion.</span>
+              <span className="min-w-0 flex-1">Students aren&apos;t copied into a new academic year. They move up a year group with promotion.</span>
               {promotionOpen && (
                 <LinkButton href="/school/promotion" size="sm" variant="outline">
                   Promotion & Graduation

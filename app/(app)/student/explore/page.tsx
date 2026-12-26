@@ -76,7 +76,7 @@ export default function StudentExplorePage() {
             ))}
           </div>
           {shown.length === 0 ? (
-            <EmptyState title="Nothing here yet" description="No courses match this subject at your level yet. New courses are added regularly — or add another interest." />
+            <EmptyState title="Nothing here yet" description="No courses match this subject for your year group yet. New courses are added regularly — or add another interest." />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((r) => (
@@ -136,7 +136,7 @@ export default function StudentExplorePage() {
           </Card>
           <p className="flex items-start gap-1.5 px-1 text-xs text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-            {MOOC_NAME} is a separate platform. To find these courses it only receives your subjects and level ({m.level?.replace(/^(\D+)(\d)$/, "$1 $2") ?? "not set"}) — never your name, school or grades.
+            {MOOC_NAME} is a separate platform. To find these courses it only receives your subjects and year group ({m.level?.replace(/^(\D+)(\d)$/, "$1 $2") ?? "not set"}) — never your name, school or grades.
           </p>
         </div>
       </div>
