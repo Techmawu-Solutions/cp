@@ -570,6 +570,8 @@ CREATE TABLE classes (
   thumbnail_file_id BIGINT UNSIGNED NULL,
   -- Vacation Classes: the full class this one was made by itself to continue (spec section 49.1.4.2).
   overflow_of_id   BIGINT UNSIGNED NULL,
+  -- Vacation Classes: a teaching group of this year group, for a subject split by programme. Never listed as a class (spec section 49.1.5).
+  group_of_id      BIGINT UNSIGNED NULL,
   created_at       DATETIME NULL,
   updated_at       DATETIME NULL,
   UNIQUE KEY classes_session_name (session_id, name),
@@ -578,7 +580,8 @@ CREATE TABLE classes (
   CONSTRAINT classes_session   FOREIGN KEY (session_id)       REFERENCES academic_sessions (id),
   CONSTRAINT classes_programme FOREIGN KEY (programme_id)     REFERENCES programmes (id),
   CONSTRAINT classes_teacher   FOREIGN KEY (class_teacher_id) REFERENCES teachers (id) ON DELETE SET NULL,
-  CONSTRAINT classes_overflow  FOREIGN KEY (overflow_of_id)   REFERENCES classes (id) ON DELETE SET NULL
+  CONSTRAINT classes_overflow  FOREIGN KEY (overflow_of_id)   REFERENCES classes (id) ON DELETE SET NULL,
+  CONSTRAINT classes_group_of  FOREIGN KEY (group_of_id)      REFERENCES classes (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE subjects (
@@ -2385,6 +2388,27 @@ CREATE TABLE vacation_referral_codes (
   CONSTRAINT vrc_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
   CONSTRAINT vrc_user    FOREIGN KEY (user_id)    REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT vrc_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A subject of a year group shared between teachers by programme (spec section
+-- 49.1.5): this programme's students have the subject in the teaching group.
+CREATE TABLE vacation_subject_groups (
+  id             BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id      BIGINT UNSIGNED NOT NULL,
+  session_id     BIGINT UNSIGNED NOT NULL,
+  class_id       BIGINT UNSIGNED NOT NULL,
+  subject_id     BIGINT UNSIGNED NOT NULL,
+  programme_id   BIGINT UNSIGNED NOT NULL,
+  group_class_id BIGINT UNSIGNED NOT NULL,   -- classes.group_of_id = class_id
+  created_at     DATETIME NOT NULL,
+  UNIQUE KEY vacation_subject_groups_programme (class_id, subject_id, programme_id),
+  KEY vacation_subject_groups_session_idx (session_id),
+  CONSTRAINT vsg_school    FOREIGN KEY (school_id)      REFERENCES schools (id),
+  CONSTRAINT vsg_session   FOREIGN KEY (session_id)     REFERENCES academic_sessions (id),
+  CONSTRAINT vsg_class     FOREIGN KEY (class_id)       REFERENCES classes (id),
+  CONSTRAINT vsg_subject   FOREIGN KEY (subject_id)     REFERENCES subjects (id),
+  CONSTRAINT vsg_programme FOREIGN KEY (programme_id)   REFERENCES programmes (id),
+  CONSTRAINT vsg_group     FOREIGN KEY (group_class_id) REFERENCES classes (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE vacation_registrations (

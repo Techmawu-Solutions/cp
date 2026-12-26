@@ -46,6 +46,7 @@ import { SAMPLE_VIDEO_URL } from "@/lib/data/content-library";
 import { countryById, countryIdOf } from "@/lib/data/geography";
 import { assignSchoolUsernames, isValidWaec, needsSchoolUsername, resolveSignIn } from "@/lib/usernames";
 import { completing } from "@/lib/session-lock";
+import { settled } from "@/lib/teaching-groups";
 import { categoryOfLevel, defaultLadder, ladderAfterChange, needsClass, progressionOf, subjectsToEnrol, type PlannedStudent } from "@/lib/promotion";
 import { subjectCode } from "@/lib/mooc";
 import { lockedForSchool } from "@/lib/school-profile";
@@ -753,8 +754,8 @@ export function generateSchoolUsernames(schoolId: ID): number {
 export function assignTeacher(schoolId: ID, sessionId: ID, subjectId: ID, teacherId: ID, classIds: ID[]) {
   const s = S();
   const existing = s.teachingAssignments.filter((t) => t.sessionId === sessionId && t.subjectId === subjectId);
-  // Remove this teacher from classes that were unticked.
-  s.removeWhere("teachingAssignments", (t) => t.sessionId === sessionId && t.subjectId === subjectId && t.teacherId === teacherId && !classIds.includes(t.classId));
+  // Remove this teacher from classes that were unticked. Teaching groups are never listed to tick, so they stay.
+  s.removeWhere("teachingAssignments", (t) => t.sessionId === sessionId && t.subjectId === subjectId && t.teacherId === teacherId && !classIds.includes(t.classId) && !s.classes.find((c) => c.id === t.classId)?.groupOf);
   for (const classId of classIds) {
     const current = existing.find((t) => t.classId === classId);
     if (current) {
@@ -1021,6 +1022,7 @@ export function changeClass(studentId: ID, sessionId: ID, toClassId: ID, opts: {
     enrollments: [...db.enrollments.filter((e) => !oldIds.has(e.id)), ...fresh],
     ...(move ? { classMoves: [...db.classMoves, move], pastEnrollments: [...db.pastEnrollments, ...old.map((e) => ({ ...e, until: movedOn, moveId: move.id }))] } : {}),
   }));
+  settleGroups(sessionId, [studentId]);
   s.notify({ userId: student.userId, schoolId: student.schoolId, kind: "system", title: "You've moved class", body: `You're now in ${to.name}${started ? ` from ${new Date(`${movedOn}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}. Your subjects and timetable follow your new class.`, href: "/student/classes" });
   s.audit({ schoolId: student.schoolId, action: "Student changed class", target: `${student.firstName} ${student.lastName}: ${from?.name ?? "?"} → ${to.name}${started ? ` from ${movedOn}` : ""}`, category: "academic" });
   return { ok: true, move };
@@ -1046,6 +1048,14 @@ export function placeStudents(schoolId: ID, sessionId: ID, studentIds: ID[], cla
   }
 }
 
+/** Vacation Classes: registrations follow the student's programme where a subject is split (spec section 49.1.5). */
+export function settleGroups(sessionId: ID, studentIds: ID[]) {
+  const s = S();
+  const session = s.academicSessions.find((x) => x.id === sessionId);
+  const next = session && settled(s, session, studentIds, today());
+  if (next) s.mutate(() => next);
+}
+
 /** Spec section 21: register students for subjects within a class (idempotent). */
 export function enroll(schoolId: ID, sessionId: ID, classId: ID, studentIds: ID[], subjectIds: ID[], silent = false) {
   const s = S();
@@ -1053,6 +1063,7 @@ export function enroll(schoolId: ID, sessionId: ID, classId: ID, studentIds: ID[
   const now = new Date().toISOString();
   const rows = studentIds.flatMap((studentId) => subjectIds.filter((subjectId) => !have.has(`${studentId}:${subjectId}`)).map((subjectId) => ({ id: uid("enr"), schoolId, sessionId, studentId, classId, subjectId, enrolledAt: now })));
   if (rows.length) s.insertMany("enrollments", rows);
+  settleGroups(sessionId, studentIds);
   if (!silent && rows.length) s.audit({ schoolId, action: "Students registered for subjects", target: `${studentIds.length} students × ${subjectIds.length} subjects`, category: "academic" });
   return rows.length;
 }

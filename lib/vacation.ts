@@ -10,7 +10,8 @@ import { suggestYear } from "@/lib/academic-year";
 import { uid } from "@/lib/helpers";
 import { nameFields } from "@/lib/names";
 import { AVATAR_COLORS } from "@/lib/helpers";
-import { assignTeacher, enroll, requirePlatformWide } from "@/lib/actions";
+import { groupName } from "@/lib/teaching-groups";
+import { assignTeacher, enroll, requirePlatformWide, settleGroups } from "@/lib/actions";
 import { nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
 import { categoryOfLevel } from "@/lib/promotion";
@@ -193,6 +194,7 @@ export function setRegistrationProgramme(regId: ID, programmeId: ID | undefined)
   const reg = s.vacationRegistrations.find((r) => r.id === regId);
   if (!reg) return;
   s.update("vacationRegistrations", regId, { programmeId });
+  settleGroups(reg.sessionId, [reg.studentId]);
   s.audit({ schoolId: vacationSchoolOfSession(s, reg.sessionId)?.id ?? null, action: "Vacation programme changed", target: s.users.find((u) => u.id === reg.userId)?.name ?? regId, category: "user" });
 }
 
@@ -363,6 +365,12 @@ function placeInClass(reg: VacationRegistration, schoolId: ID): ID {
         const theirs = S().teachingAssignments.filter((t) => t.sessionId === a.sessionId && t.subjectId === a.subjectId && t.teacherId === a.teacherId).map((t) => t.classId);
         assignTeacher(schoolId, a.sessionId, a.subjectId, a.teacherId, [...theirs, classId]);
       }
+      for (const g of s.classes.filter((c) => c.groupOf === found.add.overflowOf)) {
+        for (const f of g.groupFor ?? []) {
+          const teacherId = s.teachingAssignments.find((t) => t.classId === g.id && t.subjectId === f.subjectId)?.teacherId;
+          if (teacherId) putInGroup(classId, f.subjectId, f.programmeIds, teacherId);
+        }
+      }
       s.audit({ schoolId, action: "Class created: another was full", target: `${found.add.name} (after ${full})`, category: "academic" });
       for (const u of s.users.filter((u) => u.schoolId === schoolId && u.roleId === "role_vacation_coordinator")) {
         s.notify({ userId: u.id, schoolId, kind: "system", title: "Vacation Classes: new class added", body: `${full} is full, so ${found.add.name} was added with the same teachers. You can change them in Teacher Matching.`, href: "/school/vacation/matching" });
@@ -453,6 +461,81 @@ export function linkExistingTeacher(userId: ID, schoolId: ID) {
   s.insert("teachers", { ...home, id: uid("tch"), schoolId: school.id, staffNumber: `EVC-T-${String(count).padStart(3, "0")}`, status: "active" });
   s.audit({ schoolId: school.id, action: "Teacher linked to Vacation Classes", target: `${home.title} ${home.firstName} ${home.lastName}`, category: "user" });
   s.notify({ userId, schoolId: null, kind: "system", title: "Added to Vacation Classes", body: "You can now teach in Vacation Classes. Switch workspace from the sidebar.", href: "/teacher/dashboard" });
+}
+
+/** A subject to match: of a year group, or of one of its teaching groups (cpback VacationMatching). */
+export interface MatchingRow {
+  classId: ID;
+  subjectId: ID;
+  className: string;
+  students: number;
+  teacherId?: ID;
+  teachingGroup: boolean;
+  split: boolean;
+  /** Who it is for. In a year group for all programmes: those without a teacher of their own. */
+  programmes: { id: ID; name: string; students: number }[];
+}
+
+export function matchingRows(db: DB, sessionId: ID): MatchingRow[] {
+  const enrolled = db.enrollments.filter((e) => e.sessionId === sessionId);
+  const classes = new Map(db.classes.filter((c) => c.sessionId === sessionId).map((c) => [c.id, c]));
+  const does = new Map(db.vacationRegistrations.filter((r) => r.sessionId === sessionId).map((r) => [r.studentId, r.programmeId]));
+  const keys = new Set([...[...classes.values()].flatMap((c) => (c.groupFor ?? []).map((f) => `${c.id}:${f.subjectId}`)), ...enrolled.map((e) => `${e.classId}:${e.subjectId}`)]);
+  return [...keys]
+    .flatMap((key): MatchingRow[] => {
+      const [classId, subjectId] = key.split(":") as [ID, ID];
+      const cls = classes.get(classId);
+      if (!cls) return [];
+      const here = enrolled.filter((e) => e.classId === classId && e.subjectId === subjectId);
+      const count = (id: ID) => here.filter((e) => does.get(e.studentId) === id).length;
+      const home = classes.get(cls.groupOf ?? cls.id) ?? cls;
+      const own = new Set((cls.groupOf ? [cls] : [...classes.values()].filter((c) => c.groupOf === cls.id)).flatMap((c) => c.groupFor?.filter((f) => f.subjectId === subjectId).flatMap((f) => f.programmeIds) ?? []));
+      const programmes = programmesFor(db, home).filter((p) => own.has(p.id) === !!cls.groupOf).map((p) => ({ id: p.id, name: p.name, students: count(p.id) }));
+      return [{ classId, subjectId, className: home.name, students: here.length, teacherId: db.teachingAssignments.find((t) => t.classId === classId && t.subjectId === subjectId)?.teacherId, teachingGroup: !!cls.groupOf, split: !cls.groupOf && own.size > 0, programmes }];
+    })
+    .sort((a, b) => Number(!!a.teacherId) - Number(!!b.teacherId) || a.className.localeCompare(b.className));
+}
+
+/** Points programmes to the year group's teaching group for them, made when there is none, and gives it its teacher. */
+function putInGroup(classId: ID, subjectId: ID, programmeIds: ID[], teacherId: ID) {
+  const s = S();
+  const cls = s.classes.find((c) => c.id === classId)!;
+  const name = groupName(cls.name, s.programmes.filter((p) => programmeIds.includes(p.id)));
+  const there = s.classes.find((c) => c.groupOf === classId && c.name === name);
+  const id = there?.id ?? uid("cls");
+  const groupFor = [...(there?.groupFor ?? []), { subjectId, programmeIds }];
+  if (there) s.update("classes", id, { groupFor });
+  else s.insert("classes", { ...cls, id, name, classTeacherId: undefined, overflowOf: undefined, programmeId: programmeIds.length === 1 ? programmeIds[0]! : cls.programmeId, groupOf: classId, groupFor });
+  const theirs = S().teachingAssignments.filter((t) => t.sessionId === cls.sessionId && t.subjectId === subjectId && t.teacherId === teacherId).map((t) => t.classId);
+  assignTeacher(cls.schoolId, cls.sessionId, subjectId, teacherId, [...theirs, id]);
+}
+
+const settleSubject = (cls: SchoolClass, subjectId: ID) =>
+  settleGroups(cls.sessionId, S().enrollments.filter((e) => e.sessionId === cls.sessionId && e.subjectId === subjectId).map((e) => e.studentId));
+
+/** Some programmes' students get a teacher of their own for the subject (cpback SplitSubject). */
+export function splitSubject(classId: ID, subjectId: ID, programmeIds: ID[], teacherId: ID) {
+  const cls = S().classes.find((c) => c.id === classId);
+  if (!cls) return;
+  putInGroup(classId, subjectId, programmeIds, teacherId);
+  settleSubject(cls, subjectId);
+}
+
+/** The group's students go back to the year group's teacher. The group's course stays when it has been used. */
+export function undoSplit(groupId: ID, subjectId: ID) {
+  const s = S();
+  const group = s.classes.find((c) => c.id === groupId);
+  if (!group?.groupOf) return;
+  const groupFor = (group.groupFor ?? []).filter((f) => f.subjectId !== subjectId);
+  s.update("classes", groupId, { groupFor });
+  settleSubject(group, subjectId);
+  s.removeWhere("teachingAssignments", (t) => t.classId === groupId && t.subjectId === subjectId);
+  const now = S();
+  const course = now.courses.find((c) => c.classId === groupId && c.subjectId === subjectId);
+  const used = course && (now.pastEnrollments.some((e) => e.classId === groupId && e.subjectId === subjectId) || now.modules.some((m) => m.courseId === course.id) || now.assessments.some((a) => a.courseId === course.id) || now.liveSessions.some((l) => l.courseId === course.id));
+  if (course && !used) now.removeWhere("courses", (c) => c.id === course.id);
+  if (groupFor.length === 0 && !used && !S().courses.some((c) => c.classId === groupId)) S().removeWhere("classes", (c) => c.id === groupId);
+  S().audit({ schoolId: group.schoolId, action: "Subject no longer split by programme", target: `${s.subjects.find((x) => x.id === subjectId)?.name} (${group.name})`, category: "academic" });
 }
 
 /** Teachers ranked for a subject: specialisation match first, then lightest load. */

@@ -6,6 +6,7 @@ import { useScope } from "@/lib/session";
 import { indexBy } from "@/lib/helpers";
 import { markQuestion } from "@/lib/questions";
 import { gradeWith, WAEC, type GradingScheme } from "@/lib/grading";
+import { realClasses } from "@/lib/teaching-groups";
 import type { Assessment, Course, Enrollment, ID, PastEnrollment, Student, Submission } from "@/lib/types";
 
 /**
@@ -21,7 +22,9 @@ export function useSchoolData() {
     const inSession = <T extends { schoolId: ID; sessionId: ID }>(xs: T[]) => xs.filter((x) => x.schoolId === schoolId && x.sessionId === sessionId);
 
     const programmes = inSession(s.programmes).filter((p) => !p.coversAll);
-    const classes = inSession(s.classes).sort((a, b) => a.name.localeCompare(b.name));
+    const everyClass = inSession(s.classes);
+    // Teaching groups name their courses, but aren't classes anyone picks or counts (spec section 49.1.5).
+    const classes = realClasses(everyClass).sort((a, b) => a.name.localeCompare(b.name));
     const subjects = inSession(s.subjects).sort((a, b) => a.name.localeCompare(b.name));
     const teachingAssignments = inSession(s.teachingAssignments);
     const placements = inSession(s.placements);
@@ -76,7 +79,7 @@ export function useSchoolData() {
       classOf,
       byId: {
         programme: indexBy(programmes),
-        class: indexBy(classes),
+        class: indexBy(everyClass),
         subject: indexBy(subjects),
         teacher: indexBy(teachers),
         student: indexBy(allStudents),

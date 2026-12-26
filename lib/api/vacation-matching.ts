@@ -7,7 +7,12 @@ import type { ID } from "@/lib/types";
 
 export type MatchingPair = {
   class_id: string;
+  /** The year group, also for one of its teaching groups. */
   class_name: string;
+  /** Older servers leave these out. */
+  teaching_group?: boolean;
+  split?: boolean;
+  programmes?: { id: string; name: string; students: number }[];
   subject_id: string;
   subject_name: string;
   subject_code: string;
@@ -65,6 +70,14 @@ export function useServerMatching(schoolId: ID | null, sessionId: ID | null) {
     query,
     assign: async (subjectId: string, teacherId: string, classIds: string[]) => {
       await unwrap(api.PUT("/v1/subjects/{subject}/teacher", { headers: scope(schoolId!, sessionId), params: { path: { subject: subjectId } }, body: { teacher_id: teacherId, class_ids: classIds } }));
+      await refresh();
+    },
+    split: async (classId: string, subjectId: string, programmeIds: string[], teacherId: string) => {
+      await unwrap(api.POST("/v1/vacation/matching/split", { headers: scope(schoolId!, sessionId), body: { class_id: classId, subject_id: subjectId, programme_ids: programmeIds, teacher_id: teacherId } }));
+      await refresh();
+    },
+    unsplit: async (classId: string, subjectId: string) => {
+      await unwrap(api.POST("/v1/vacation/matching/unsplit", { headers: scope(schoolId!, sessionId), body: { class_id: classId, subject_id: subjectId } }));
       await refresh();
     },
     autoMatch: async () => {

@@ -30,8 +30,8 @@ export function studentClassName(classes: SchoolClass[], id: ID): string | undef
   return first && cls?.name.startsWith(`${first} – `) ? first : cls?.name;
 }
 
-/** Classes students and prices know: not those made because another was full. */
-export const firstClasses = <T extends Pick<SchoolClass, "overflowOf">>(classes: T[]): T[] => classes.filter((c) => !c.overflowOf);
+/** Classes students and prices know: not those made because another was full, nor teaching groups. */
+export const firstClasses = <T extends Pick<SchoolClass, "overflowOf" | "groupOf">>(classes: T[]): T[] => classes.filter((c) => !c.overflowOf && !c.groupOf);
 
 type Data = Pick<DB, "classes" | "placements" | "vacationPrices">;
 
@@ -43,7 +43,7 @@ export function classWithRoom(db: Data, chosenId: ID, subjectIds: ID[]): { class
   const offers = (c: SchoolClass) =>
     db.vacationPrices.filter((p) => p.sessionId === c.sessionId && subjectIds.includes(p.subjectId)).every((p) => p.classIds.length === 0 || p.classIds.includes(c.overflowOf ?? c.id));
   const here = db.classes.filter((c) => c.sessionId === chosen.sessionId);
-  const next = room(chosen) ? chosen : here.find((c) => c.id !== chosen.id && c.level === chosen.level && c.programmeId === chosen.programmeId && c.status === "active" && room(c) && offers(c));
+  const next = room(chosen) ? chosen : here.find((c) => !c.groupOf && c.id !== chosen.id && c.level === chosen.level && c.programmeId === chosen.programmeId && c.status === "active" && room(c) && offers(c));
   if (next) return { classId: next.id };
   const first = here.find((c) => c.id === chosen.overflowOf) ?? chosen;
   return { add: { ...first, name: nextClassName(first.name, first.level, here.map((c) => c.name)), classTeacherId: undefined, status: "active", overflowOf: first.id } };

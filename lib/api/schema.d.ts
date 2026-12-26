@@ -6380,6 +6380,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/matching/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/matching/split: give some programmes' students a teacher of their own for a subject */
+        post: operations["vacationMatching.split"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/matching/unsplit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/matching/unsplit: the group's students go back to the year group's teacher */
+        post: operations["vacationMatching.unsplit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/teachers/candidates": {
         parameters: {
             query?: never;
@@ -8841,6 +8875,16 @@ export interface components {
          */
         ShowVacationTeachersRequest: {
             show: boolean;
+        };
+        /**
+         * SplitSubjectRequest
+         * @description POST vacation/matching/split (cp spec section 49.1.5).
+         */
+        SplitSubjectRequest: {
+            class_id: string;
+            subject_id: string;
+            programme_ids: string[];
+            teacher_id: string;
         };
         /**
          * StartRegistrationRequest
@@ -25596,6 +25640,13 @@ export interface operations {
                             pairs: {
                                 class_id: string;
                                 class_name: string;
+                                teaching_group: boolean;
+                                split: boolean;
+                                programmes: {
+                                    id: string;
+                                    name: string;
+                                    students: number;
+                                }[];
                                 subject_id: string;
                                 subject_name: string;
                                 subject_code: string;
@@ -25628,6 +25679,65 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "vacationMatching.split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitSubjectRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            ok: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationMatching.unsplit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    class_id: string;
+                    subject_id: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            ok: boolean;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "vacationMatching.candidates": {

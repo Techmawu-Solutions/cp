@@ -1,5 +1,6 @@
 "use client";
 
+import { realClasses } from "@/lib/teaching-groups";
 import { useQueryClient } from "@tanstack/react-query";
 import { activateSession, copyStructure, createAcademicYear } from "@/lib/actions";
 import { api, unwrap } from "@/lib/api/client";
@@ -33,7 +34,7 @@ function useDemoSessions(): SessionsSource {
   const db = useStore();
   return {
     state: READY,
-    counts: (sid) => ({ classes: db.classes.filter((c) => c.sessionId === sid).length, students: db.placements.filter((p) => p.sessionId === sid).length, subjects: db.subjects.filter((s) => s.sessionId === sid).length }),
+    counts: (sid) => ({ classes: realClasses(db.classes).filter((c) => c.sessionId === sid).length, students: db.placements.filter((p) => p.sessionId === sid).length, subjects: db.subjects.filter((s) => s.sessionId === sid).length }),
     createYear: (v) => createAcademicYear(schoolId!, { name: v.name, startDate: v.startDate, endDate: v.endDate, type: v.type, sessions: v.sessions }),
     saveDates: (s, startDate, endDate) => {
       const st = useStore.getState();

@@ -6332,5 +6332,17 @@
   "Give the year group.": "Indique o nível.",
   "That year group is not in this batch.": "Esse nível não está neste lote.",
   "Give the programme: {0}.": "Indique o programa: {0}.",
-  "That programme is not in this batch: {0}.": "Esse programa não está neste lote: {0}."
+  "That programme is not in this batch: {0}.": "Esse programa não está neste lote: {0}.",
+  "Split by programme": "Dividir por programa",
+  "Split subject": "Dividir disciplina",
+  "Subject split": "Disciplina dividida",
+  "Undo split": "Anular divisão",
+  "Undo this split?": "Anular esta divisão?",
+  "Split undone": "Divisão anulada",
+  "These students go back to the year group's teacher for this subject. Work they have already done stays with them.": "Estes alunos voltam ao professor do nível nesta disciplina. O trabalho já feito fica com eles.",
+  "Choose the programmes that get their own teacher. They will have their own live classes, notes and assessments; everyone else stays with the current teacher.": "Escolha os programas que terão o seu próprio professor. Terão as suas próprias aulas ao vivo, apontamentos e avaliações; os restantes ficam com o professor atual.",
+  "Leave at least one programme with the first teacher. To give them all to one teacher, change the teacher instead.": "Deixe pelo menos um programa com o primeiro professor. Para dar todos a um só professor, mude antes o professor.",
+  "Choose programmes that don’t have their own teacher for this subject yet.": "Escolha programas que ainda não tenham professor próprio nesta disciplina.",
+  "Only a year group for all programmes can be split by programme.": "Só um nível para todos os programas pode ser dividido por programa.",
+  "Some subjects are split by programme. Undo that in Teacher Matching first.": "Algumas disciplinas estão divididas por programa. Anule isso primeiro em Correspondência de Professores."
 }

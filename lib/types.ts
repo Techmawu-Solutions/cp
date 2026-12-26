@@ -311,6 +311,10 @@ export interface SchoolClass {
   thumbnailUrl?: string;
   /** Vacation Classes: the full class this one was made by itself to continue (spec section 49.1.4.2). */
   overflowOf?: ID;
+  /** Vacation Classes: a teaching group of this year group, for subjects split by programme. Never listed as a class (spec section 49.1.5). */
+  groupOf?: ID;
+  /** Which programmes' students have which subject in this teaching group. */
+  groupFor?: { subjectId: ID; programmeIds: ID[] }[];
 }
 
 export interface Subject {
@@ -500,7 +504,8 @@ export interface ClassMove {
 export interface PastEnrollment extends Enrollment {
   /** The day they moved out (YYYY-MM-DD): work due before it counts. */
   until: string;
-  moveId: ID;
+  /** None when only the subject's teaching group changed (spec section 49.1.5). */
+  moveId?: ID;
 }
 
 /** One session of a transfer transcript: what the sending school shares (spec section 22.6). */

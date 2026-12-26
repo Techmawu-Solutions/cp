@@ -17,6 +17,7 @@ import { PageLoading } from "@/components/api/load-state";
 import { NoBatch } from "@/components/vacation/no-batch";
 import { PublicTeachersSwitch } from "@/components/vacation/public-teachers-switch";
 import { useSessionEditable } from "@/components/academic/session-banner";
+import { PairLabel, SplitActions } from "@/components/vacation/split-subject";
 import { ApiError } from "@/lib/api/client";
 import { useLinkableTeachers, useServerMatching } from "@/lib/api/vacation-matching";
 import { useScope } from "@/lib/session";
@@ -26,7 +27,7 @@ import { loadState } from "@/lib/sources/load";
 export function ServerMatching() {
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
-  const { query, assign, autoMatch, link, showTeachers } = useServerMatching(schoolId, sessionId);
+  const { query, assign, split, unsplit, autoMatch, link, showTeachers } = useServerMatching(schoolId, sessionId);
   const [linkOpen, setLinkOpen] = useState(false);
   const page = query.data;
   const ranking = useMemo(() => new Map((page?.ranking ?? []).map((row) => [row.subject_id, row.teachers])), [page]);
@@ -76,20 +77,18 @@ export function ServerMatching() {
                   <th className="px-4 py-2 text-right font-medium">Students</th>
                   <th className="px-4 py-2 text-left font-medium">Teacher</th>
                   <th className="px-4 py-2 text-left font-medium">Status</th>
+                  {editable && <th />}
                 </tr>
               </thead>
               <tbody>
                 {page.pairs.map((r) => {
                   const ranked = ranking.get(r.subject_id) ?? [];
+                  const options = ranked.map((x) => ({ value: x.id, label: `${x.name}${x.match ? " ★" : ""} · ${x.load} classes`, group: x.match ? "Suggested (specialisation match)" : "Other teachers" }));
+                  const pair = { subject: r.subject_name, className: r.class_name, teachingGroup: !!r.teaching_group, split: !!r.split, programmes: r.programmes ?? [] };
                   return (
                     <tr key={`${r.class_id}:${r.subject_id}`} className="border-t">
                       <td className="px-4 py-2.5">
-                        <p className="font-medium" data-no-translate>
-                          {r.subject_name}
-                        </p>
-                        <p className="text-xs text-muted-foreground" data-no-translate>
-                          {r.class_name}
-                        </p>
+                        <PairLabel pair={pair} />
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums">{r.students}</td>
                       <td className="px-4 py-2.5">
@@ -108,17 +107,18 @@ export function ServerMatching() {
                                 toast.error(e instanceof ApiError ? e.message : "Could not assign the teacher.");
                               }
                             }}
-                            options={ranked.map((x) => ({
-                              value: x.id,
-                              label: `${x.name}${x.match ? " ★" : ""} · ${x.load} classes`,
-                              group: x.match ? "Suggested (specialisation match)" : "Other teachers",
-                            }))}
+                            options={options}
                           />
                         ) : (
                           <span data-no-translate>{r.teacher_name ?? "—"}</span>
                         )}
                       </td>
                       <td className="px-4 py-2.5">{r.teacher_id ? <StatusBadge status="active">Matched</StatusBadge> : <StatusBadge tone="amber">Needs teacher</StatusBadge>}</td>
+                      {editable && (
+                        <td className="px-4 py-2.5 text-right">
+                          <SplitActions pair={pair} teachers={options} onSplit={(ids, tid) => split(r.class_id, r.subject_id, ids, tid)} onUndo={() => unsplit(r.class_id, r.subject_id)} />
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

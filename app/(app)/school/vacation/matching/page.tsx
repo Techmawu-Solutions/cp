@@ -20,7 +20,8 @@ import { usesApi } from "@/lib/api/mode";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
 import { assignTeacher } from "@/lib/actions";
-import { autoMatch, linkExistingTeacher, rankTeachers } from "@/lib/vacation";
+import { PairLabel, SplitActions } from "@/components/vacation/split-subject";
+import { autoMatch, linkExistingTeacher, matchingRows, rankTeachers, splitSubject, undoSplit } from "@/lib/vacation";
 import { teacherName } from "@/lib/session";
 import { countryIdOf } from "@/lib/data/geography";
 
@@ -37,17 +38,7 @@ function Matching() {
   const d = useSchoolData();
   const db = useStore();
   const [linkOpen, setLinkOpen] = useState(false);
-  const rows = useMemo(() => {
-    const pairs = new Map<string, number>();
-    d.enrollments.forEach((e) => pairs.set(`${e.classId}:${e.subjectId}`, (pairs.get(`${e.classId}:${e.subjectId}`) ?? 0) + 1));
-    return [...pairs.entries()]
-      .map(([k, students]) => {
-        const [classId, subjectId] = k.split(":") as [string, string];
-        const ta = d.teachingAssignments.find((t) => t.classId === classId && t.subjectId === subjectId);
-        return { classId, subjectId, students, teacherId: ta?.teacherId };
-      })
-      .sort((a, b) => Number(!!a.teacherId) - Number(!!b.teacherId) || (d.byId.class.get(a.classId)?.name ?? "").localeCompare(d.byId.class.get(b.classId)?.name ?? ""));
-  }, [d]);
+  const rows = useMemo(() => (d.sessionId ? matchingRows(db, d.sessionId) : []), [db, d.sessionId]);
   const unmatched = rows.filter((r) => !r.teacherId).length;
   const load = (tid: string) => d.teachingAssignments.filter((t) => t.teacherId === tid).length;
   const batchSession = db.academicSessions.find((s) => s.id === d.sessionId);
@@ -96,17 +87,19 @@ function Matching() {
                   <th className="px-4 py-2 text-right font-medium">Students</th>
                   <th className="px-4 py-2 text-left font-medium">Teacher</th>
                   <th className="px-4 py-2 text-left font-medium">Status</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => {
                   const subject = d.byId.subject.get(r.subjectId)!;
                   const ranked = rankTeachers(db, d.schoolId!, d.sessionId!, subject.name, subject.code);
+                  const pair = { ...r, subject: subject.name };
+                  const options = ranked.map((x) => ({ value: x.teacher.id, label: `${teacherName(x.teacher)}${x.match ? " ★" : ""} · ${x.load} classes`, group: x.match ? "Suggested (specialisation match)" : "Other teachers" }));
                   return (
                     <tr key={`${r.classId}:${r.subjectId}`} className="border-t">
                       <td className="px-4 py-2.5">
-                        <p className="font-medium">{subject.name}</p>
-                        <p className="text-xs text-muted-foreground">{d.byId.class.get(r.classId)?.name}</p>
+                        <PairLabel pair={pair} />
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums">{r.students}</td>
                       <td className="px-4 py-2.5">
@@ -119,10 +112,13 @@ function Matching() {
                             assignTeacher(d.schoolId!, d.sessionId!, r.subjectId, tid, [...already, r.classId]);
                             toast.success(`${teacherName(d.byId.teacher.get(tid))} → ${subject.name}, ${d.byId.class.get(r.classId)?.name}`);
                           }}
-                          options={ranked.map((x) => ({ value: x.teacher.id, label: `${teacherName(x.teacher)}${x.match ? " ★" : ""} · ${x.load} classes`, group: x.match ? "Suggested (specialisation match)" : "Other teachers" }))}
+                          options={options}
                         />
                       </td>
                       <td className="px-4 py-2.5">{r.teacherId ? <StatusBadge status="active">Matched</StatusBadge> : <StatusBadge tone="amber">Needs teacher</StatusBadge>}</td>
+                      <td className="px-4 py-2.5 text-right">
+                        <SplitActions pair={pair} teachers={options} onSplit={(ids, tid) => splitSubject(r.classId, r.subjectId, ids, tid)} onUndo={() => undoSplit(r.classId, r.subjectId)} />
+                      </td>
                     </tr>
                   );
                 })}

@@ -1,5 +1,6 @@
 "use client";
 
+import { realClasses } from "@/lib/teaching-groups";
 import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api/client";
@@ -168,7 +169,7 @@ function useDemoSchoolMaterials(): SchoolMaterialsSource {
     // What the viewer sees: a student their classes, a teacher the classes they teach; staff everything.
     let mine: Set<ID> | null = null;
     if (student) mine = new Set([...db.placements.filter((p) => p.studentId === student.id && p.sessionId === sessionId).map((p) => p.classId), ...db.enrollments.filter((e) => e.studentId === student.id && e.sessionId === sessionId).map((e) => e.classId)]);
-    else if (teacher) mine = new Set([...db.teachingAssignments.filter((a) => a.teacherId === teacher.id && a.sessionId === sessionId).map((a) => a.classId), ...db.classes.filter((c) => c.classTeacherId === teacher.id && c.sessionId === sessionId).map((c) => c.id)]);
+    else if (teacher) mine = new Set([...db.teachingAssignments.filter((a) => a.teacherId === teacher.id && a.sessionId === sessionId).map((a) => db.classes.find((c) => c.id === a.classId)?.groupOf ?? a.classId), ...db.classes.filter((c) => c.classTeacherId === teacher.id && c.sessionId === sessionId).map((c) => c.id)]);
     const visible = (id: ID) => (mine ? mine.has(id) : schoolClassIds.has(id));
     const materials = db.classMaterials
       .filter((m) => (!mine && m.ownerSchoolId === schoolId) || m.classIds.some(visible))
@@ -182,7 +183,7 @@ function useDemoSchoolMaterials(): SchoolMaterialsSource {
       manager,
       editable,
       materials,
-      classes: db.classes
+      classes: realClasses(db.classes)
         .filter((c) => c.schoolId === schoolId && c.sessionId === sessionId && c.status === "active")
         .map((c) => ({ id: c.id, name: c.name, level: c.level }))
         .sort((a, b) => a.level.localeCompare(b.level) || a.name.localeCompare(b.name)),
@@ -282,7 +283,7 @@ function useDemoCountryClasses(_countryId: ID, schoolIds: ID[]): { state: LoadSt
   return useMemo(() => {
     const picked = new Set(key ? key.split(",") : []);
     const active = new Set(db.academicSessions.filter((s) => s.status === "active" && picked.has(s.schoolId)).map((s) => s.id));
-    return { state: READY, classes: demoClassRows(db, db.classes.filter((c) => active.has(c.sessionId) && c.status === "active").map((c) => c.id)).sort(byClass) };
+    return { state: READY, classes: demoClassRows(db, realClasses(db.classes).filter((c) => active.has(c.sessionId) && c.status === "active").map((c) => c.id)).sort(byClass) };
   }, [db, key]);
 }
 
