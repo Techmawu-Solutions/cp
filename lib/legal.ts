@@ -5,14 +5,14 @@
  */
 export const LEGAL_UPDATED = "2026-12-26";
 
-/** Shown where the platform has no support address of its own set. */
-export const LEGAL_EMAIL = "support@katon360.com";
+/** Shown until the address in Platform Settings is known. */
+export const LEGAL_EMAIL = "info@katon360.com";
 
 /** h: a heading; p: a paragraph; li: one point of a list. */
 export type LegalBlock = { h: string } | { p: string } | { li: string };
 
 export const PRIVACY: LegalBlock[] = [
-  { p: "Katon360 Classroom is a learning platform for schools, provided by Katon360. This page says what information we keep about you, why, and what you can ask us to do." },
+  { p: "Katon360 Classroom is a learning platform for schools, provided by KATON Technologies LLC (“Katon360”, “we”). This page says what information we keep about you, why, and what you can ask us to do." },
   { h: "Who is responsible" },
   { p: "Your school decides which of its students and staff use the platform and what is recorded about them. We keep that information for the school and follow its instructions. For Vacation Classes, and for running the platform itself, we are responsible." },
   { h: "What we keep" },
@@ -45,7 +45,7 @@ export const PRIVACY: LegalBlock[] = [
 ];
 
 export const TERMS: LegalBlock[] = [
-  { p: "These terms apply to everyone who uses Katon360 Classroom, provided by Katon360. By using it, you accept them. If you are under 18, a parent or guardian, or your school, accepts them for you." },
+  { p: "These terms apply to everyone who uses Katon360 Classroom, provided by KATON Technologies LLC (“Katon360”, “we”). By using it, you accept them. If you are under 18, a parent or guardian, or your school, accepts them for you." },
   { h: "Your account" },
   { p: "Give correct details, keep your password to yourself, and don’t use another person’s account. Tell your school’s administrator, or us, if you think someone else has got in." },
   { h: "Using it fairly" },

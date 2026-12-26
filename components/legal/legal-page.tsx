@@ -2,11 +2,11 @@
 
 import { LEGAL_EMAIL, LEGAL_UPDATED, type LegalBlock } from "@/lib/legal";
 import { fmtDateLong } from "@/lib/helpers";
-import { usePlatformInfo } from "@/lib/sources/platform";
+import { useSupportEmail } from "@/lib/sources/platform";
 
 /** The Privacy Policy or the Terms of Service (spec section 50.3). */
 export function LegalPage({ title, blocks }: { title: string; blocks: LegalBlock[] }) {
-  const email = usePlatformInfo().supportEmail || LEGAL_EMAIL;
+  const email = useSupportEmail() || LEGAL_EMAIL;
   return (
     <article className="space-y-4 leading-relaxed">
       <header className="mb-6">

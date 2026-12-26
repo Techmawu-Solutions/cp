@@ -4277,6 +4277,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where to get help, for the pages anyone can open without signing in (cp spec section 50.3) */
+        get: operations["platformSettings.contact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/settings": {
         parameters: {
             query?: never;
@@ -20389,6 +20406,41 @@ export interface operations {
                             indicators: number;
                             updated_at: string | null;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    "platformSettings.contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            support_email: string;
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };

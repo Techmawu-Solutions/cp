@@ -36,7 +36,7 @@ import { ApiError } from "@/lib/api/client";
 import { changeVacationChoice, getVacationRegistration, payVacationRegistration, startVacationRegistration, useMyVacationRegistrations, useVacationEmailTaken, useRefreshMe, useVacationCatalogue, useVacationSchools, type VacationCataloguePage, type VacationRegistrationRow } from "@/lib/api/vacation-public";
 import { PAYMENT_LABEL, fmtMoney, isMobileMoney, momoNumberOk } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
-import { usePlatformInfo } from "@/lib/sources/platform";
+import { usePlatformInfo, useSupportEmail } from "@/lib/sources/platform";
 import { cn } from "@/lib/utils";
 import type { Country, PaymentMethod, SchoolType } from "@/lib/types";
 import { TestPhoneNote } from "@/components/vacation/test-phone-note";
@@ -453,6 +453,7 @@ function AccountStep({
   const refreshMe = useRefreshMe();
   const client = useQueryClient();
   const platform = usePlatformInfo();
+  const supportEmail = useSupportEmail();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -611,7 +612,7 @@ function AccountStep({
               />
             </Field>
             <p className="sm:col-span-2 text-xs text-muted-foreground">
-              School not listed? Contact {platform.name} support{platform.supportEmail ? ` at ${platform.supportEmail}` : ""}. You can still continue registering.
+              School not listed? Contact {platform.name} support{supportEmail ? ` at ${supportEmail}` : ""}. You can still continue registering.
             </p>
             {(n.currentSchoolType === "JHS" || n.currentSchoolType === "SHS") && <ExamNumberField className="sm:col-span-2" exam={exam} value={n.jhsIndexNumber ?? ""} onChange={(v) => set("jhsIndexNumber", v)} />}
             <Field label="Parent / guardian name" required>

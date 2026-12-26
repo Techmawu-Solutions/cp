@@ -2765,7 +2765,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- 15. Reference data every install needs
 -- -----------------------------------------------------------------------------
 
-INSERT INTO platform_settings (id, platform_name, support_email) VALUES (1, 'Katon360 Classroom', 'support@katon360classroom.com');
+INSERT INTO platform_settings (id, platform_name, support_email) VALUES (1, 'Katon360 Classroom', 'info@katon360.com');
 -- Platform usernames start at KTNC1000001 (spec section 10.1). Older cp names keep working.
 INSERT INTO sequences (name, last_value) VALUES ('platform_username', 1000000);
 

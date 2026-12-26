@@ -330,7 +330,7 @@ export function createSeed(now = new Date()): DB {
     seededAt: now.toISOString(),
     settings: {
       platformName: "Katon360 Classroom",
-      supportEmail: "support@katon360classroom.com",
+      supportEmail: "info@katon360.com",
       allowSelfRegistration: false,
       maintenanceMode: false,
       moocRecommendations: true,

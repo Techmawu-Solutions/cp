@@ -1,6 +1,8 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useStore } from "@/lib/store";
+import { api, unwrap } from "@/lib/api/client";
 import { API_MODE } from "@/lib/api/mode";
 import { useMe } from "@/lib/api/identity";
 
@@ -50,4 +52,20 @@ function useDemoPlatformInfo(): PlatformInfo {
   const maintenanceMode = useStore((s) => s.settings.maintenanceMode);
   const moocRecommendations = useStore((s) => s.settings.moocRecommendations !== false);
   return { name, supportEmail, maxUploadMb, maxClassCapacity, maxVacationClassCapacity, maintenanceMode, moocRecommendations };
+}
+
+/** Where to get help, also for people who haven't signed in (cpback GET platform/contact); empty until known. */
+export const useSupportEmail: () => string = API_MODE ? useApiSupportEmail : () => useDemoPlatformInfo().supportEmail;
+
+function useApiSupportEmail(): string {
+  const me = useMe();
+  const own = me.data?.platform?.support_email;
+  const contact = useQuery({
+    queryKey: ["platform-contact"],
+    queryFn: async () => (await unwrap(api.GET("/v1/platform/contact"))).data.support_email,
+    enabled: !own && !me.isPending,
+    staleTime: Infinity,
+    retry: false,
+  });
+  return own || contact.data || "";
 }
