@@ -81,7 +81,7 @@ function useApiSource(): SchoolProfileSource {
       await unwrap(
         api.PATCH("/v1/workspace/profile", {
           headers,
-          body: { region_id: place?.region_id ?? null, district_id: place?.district_id ?? null, address: v.address.trim(), phone: v.phone.trim(), email: v.email.trim(), website: v.website.trim() || null, codes: apiCodes(country, v.waecCode, v.emisCode) },
+          body: { region_id: place?.region_id ?? null, district_id: place?.district_id ?? null, address: v.address.trim(), phone: v.phone.trim(), email: v.email.trim(), website: v.website.trim() || null, exam_number_name: v.examNumberName.trim() || null, codes: apiCodes(country, v.waecCode, v.emisCode) },
         }),
       );
       await refreshSchool(client, schoolId!);

@@ -182,7 +182,7 @@ function Register() {
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
   const alreadyPaid = new Set((mine.data ?? []).filter((r) => r.session_id === page.session.id && r.status === "paid").flatMap((r) => r.subject_ids));
   const cls = page.classes.find((c) => c.id === classId);
-  const programmes = cls?.asks_programme ? (page.programmes ?? []) : [];
+  const programmes = cls?.asks_programme ? (page.programmes ?? []).filter((p) => !cls.programme_ids || cls.programme_ids.includes(p.id)) : [];
   const programme = programmes.find((p) => p.id === programmeId);
   // A link that already chose the year group still stops for the programme.
   const step = at === 1 && programmes.length > 0 && !programme ? 0 : at;
@@ -300,6 +300,7 @@ function Register() {
             <AccountStep
               page={page}
               countryCode={country.code}
+              examName={page.exam_number_name}
               referral={referral}
               setReferral={setReferral}
               referralValid={referralValid}
@@ -410,6 +411,7 @@ function rulesOf(page: VacationCataloguePage): FeeRule[] {
 function AccountStep({
   page,
   countryCode,
+  examName,
   isStaff,
   free,
   referral,
@@ -419,6 +421,8 @@ function AccountStep({
 }: {
   page: VacationCataloguePage;
   countryCode: string;
+  /** What this country's Vacation Classes call the junior high exam number. */
+  examName: string | null | undefined;
   isStaff: boolean;
   /** The choice costs nothing: the last button registers instead of going to payment. */
   free: boolean;
@@ -455,7 +459,7 @@ function AccountStep({
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [n, setN] = useState<NewStudent>({ firstName: "", middleName: "", lastName: "", gender: "", email: "", phone: "", dateOfBirth: "", currentSchool: "", guardianName: "", guardianPhone: "", password: "" });
-  const exam = examNumberOf(countryCode.toLowerCase());
+  const exam = examNumberOf(countryCode.toLowerCase(), examName);
   const schools = useVacationSchools(countryCode, n.currentSchoolType ?? null);
   // Before the early returns: hooks run in the same order every time. Signed in, there is nothing to check.
   const emailTaken = useVacationEmailTaken(me ? "" : n.email);

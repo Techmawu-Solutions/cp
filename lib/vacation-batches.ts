@@ -206,7 +206,7 @@ export function setupBatch(input: SetupInput): AcademicSession | null {
       const classes: SchoolClass[] = firstClasses(s.classes).filter((c) => c.sessionId === from).map((c) => {
         const id = uid("cls");
         classMap.set(c.id, id);
-        return { ...c, id, sessionId: session.id, programmeId: programmeMap.get(c.programmeId) ?? c.programmeId, classTeacherId: undefined };
+        return { ...c, id, sessionId: session.id, programmeId: programmeMap.get(c.programmeId) ?? c.programmeId, programmeIds: c.programmeIds?.map((p) => programmeMap.get(p) ?? p), classTeacherId: undefined };
       });
       s.insertMany("classes", classes);
     }

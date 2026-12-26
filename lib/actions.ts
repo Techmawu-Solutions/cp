@@ -154,13 +154,13 @@ export function onboardSchool(input: OnboardInput): School {
 }
 
 /** Saves a school's profile form. New categories bring their year groups with them (spec section 22.4). */
-export function updateSchoolProfile(schoolId: ID, v: Pick<School, "name" | "shortName" | "categories" | "ownership" | "waecCode" | "emisCode" | "regionId" | "districtId" | "address" | "phone" | "email" | "countryId" | "website">, action: string, target = v.name) {
+export function updateSchoolProfile(schoolId: ID, v: Pick<School, "name" | "shortName" | "categories" | "ownership" | "waecCode" | "emisCode" | "regionId" | "districtId" | "address" | "phone" | "email" | "countryId" | "website" | "examNumberName">, action: string, target = v.name) {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
   if (!school) return;
   requireSchoolInCountry(school);
   requireCountry(v.countryId ?? countryIdOf(school));
-  const patch: Partial<School> = { ...v, shortName: v.shortName.toUpperCase(), website: v.website || undefined };
+  const patch: Partial<School> = { ...v, shortName: v.shortName.toUpperCase(), website: v.website || undefined, examNumberName: v.examNumberName?.trim() || undefined };
   if (v.categories.join() !== school.categories.join()) {
     const open = new Set(s.academicSessions.filter((x) => x.schoolId === schoolId && x.status !== "closed").map((x) => x.id));
     const ladder = ladderAfterChange(school, v.categories, [...new Set(s.classes.filter((c) => open.has(c.sessionId)).map((c) => c.level))]);
@@ -168,6 +168,13 @@ export function updateSchoolProfile(schoolId: ID, v: Pick<School, "name" | "shor
   }
   s.update("schools", schoolId, patch);
   s.audit({ schoolId, action, target, category: "school" });
+}
+
+/** What a country's Vacation Classes call the junior high exam number; empty goes back to the usual name (spec section 22.1). */
+export function setExamNumberName(schoolId: ID, name: string) {
+  const s = S();
+  s.update("schools", schoolId, { examNumberName: name.trim() || undefined });
+  s.audit({ schoolId, action: "Exam number name changed", target: name.trim() || "Usual name", category: "school" });
 }
 
 /**
@@ -374,7 +381,7 @@ export function copyStructure(fromSessionId: ID, toSessionId: ID, opts: { carryS
   const classes = s.classes.filter((c) => c.sessionId === fromSessionId).map((c) => {
     const id = uid("cls");
     classMap.set(c.id, id);
-    return { ...c, id, sessionId: toSessionId, programmeId: progMap.get(c.programmeId) ?? c.programmeId };
+    return { ...c, id, sessionId: toSessionId, programmeId: progMap.get(c.programmeId) ?? c.programmeId, programmeIds: c.programmeIds?.map((p) => progMap.get(p) ?? p) };
   });
   const subjMap = new Map<ID, ID>();
   const subjects = s.subjects.filter((x) => x.sessionId === fromSessionId).map((x) => {

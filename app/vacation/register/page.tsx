@@ -292,7 +292,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free, referral, 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const exam = examNumberOf(countryId);
+  const exam = examNumberOf(countryId, db.schools.find((s) => s.kind === "vacation" && countryIdOf(s) === countryId)?.examNumberName);
   const [who, setWho] = useState<"new" | "existing" | null>(null);
   const [confirm, setConfirm] = useState("");
   const [n, setN] = useState<NewStudentForm>({ firstName: "", lastName: "", gender: "", email: "", phone: "", dateOfBirth: "", currentSchool: "", currentSchoolType: undefined, guardianName: "", guardianPhone: "", password: "" });

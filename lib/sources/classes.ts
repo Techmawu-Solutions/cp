@@ -9,7 +9,7 @@ import { usesApi } from "@/lib/api/mode";
 import { refreshSchool, retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
 import { uid } from "@/lib/helpers";
 import { useSchoolData } from "@/lib/queries";
-import { loadState, READY, type LoadState } from "@/lib/sources/load";
+import { loadState, READY, Refused, type LoadState } from "@/lib/sources/load";
 import { teacherName, useScope } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import type { ID, Programme, SchoolClass, Student, Teacher } from "@/lib/types";
@@ -37,6 +37,9 @@ export const useClassesSource: () => ClassesSource = usesApi("school") ? useApiC
 
 const UNASSIGNED = teacherName(null);
 
+/** Vacation Classes: the programmes a year group is offered to, by name; "" when it's every one. */
+const offeredNames = (c: Pick<SchoolClass, "programmeIds">, programmes: { id: ID; name: string }[]) => programmes.filter((p) => c.programmeIds?.includes(p.id)).map((p) => p.name).sort().join(", ");
+
 /** Demo mode: the row a Vacation year group for every programme belongs to, made when first needed (cpback VacationProgrammes::all). */
 function programmeOrAll(schoolId: ID, sessionId: ID, programmeId: ID): ID {
   if (programmeId) return programmeId;
@@ -57,7 +60,7 @@ function useDemoClassesSource(): ClassesSource {
     teachers: d.teachers,
     rows: d.classes.map((c) => ({
       ...c,
-      programmeName: stored.find((p) => p.id === c.programmeId)?.name ?? "",
+      programmeName: offeredNames(c, stored) || (stored.find((p) => p.id === c.programmeId)?.name ?? ""),
       teacherName: teacherName(d.byId.teacher.get(c.classTeacherId ?? "")),
       subjectCount: new Set(d.teachingAssignments.filter((t) => t.classId === c.id).map((t) => t.subjectId)).size,
       studentCount: d.placements.filter((p) => p.classId === c.id).length,
@@ -65,14 +68,14 @@ function useDemoClassesSource(): ClassesSource {
     create: async (v) => {
       const st = useStore.getState();
       const id = uid("cls");
-      st.insert("classes", { id, schoolId: d.schoolId!, sessionId: d.sessionId!, name: v.name.trim(), programmeId: programmeOrAll(d.schoolId!, d.sessionId!, v.programmeId), level: v.level, classTeacherId: v.classTeacherId || undefined, capacity: v.capacity, status: v.status, thumbnailUrl: v.thumbnail || undefined });
+      st.insert("classes", { id, schoolId: d.schoolId!, sessionId: d.sessionId!, name: v.name.trim(), programmeId: programmeOrAll(d.schoolId!, d.sessionId!, v.programmeId), programmeIds: v.programmeIds, level: v.level, classTeacherId: v.classTeacherId || undefined, capacity: v.capacity, status: v.status, thumbnailUrl: v.thumbnail || undefined });
       st.audit({ schoolId: d.schoolId, action: "Class created", target: v.name, category: "academic" });
       return id;
     },
   };
 }
 
-const classBody = (v: ClassValues) => ({ name: v.name.trim(), programme_id: v.programmeId || null, level: v.level, class_teacher_id: v.classTeacherId || null, capacity: v.capacity, status: v.status });
+const classBody = (v: ClassValues) => ({ name: v.name.trim(), programme_id: v.programmeId || null, programme_ids: v.programmeIds, level: v.level, class_teacher_id: v.classTeacherId || null, capacity: v.capacity, status: v.status });
 
 /** Saves the form's picture after the class itself (spec section 18). */
 async function saveClassThumbnail(schoolId: ID, sessionId: ID | null, id: ID, before: string | undefined, after: string) {
@@ -93,7 +96,7 @@ function useApiClassesSource(): ClassesSource {
     state: loadState(!!sessionId, classes),
     programmes: (programmes.data ?? []).map((p) => toProgramme(at, p)),
     teachers: (teachers.data ?? []).map((t) => toTeacher(schoolId!, t)),
-    rows: (classes.data ?? []).map((c) => ({ ...toClass(at, c), programmeName: c.programme.name, teacherName: c.class_teacher?.name ?? UNASSIGNED, subjectCount: c.counts.subjects, studentCount: c.counts.students })),
+    rows: (classes.data ?? []).map((c) => ({ ...toClass(at, c), programmeName: offeredNames({ programmeIds: c.programme_ids }, programmes.data ?? []) || c.programme.name, teacherName: c.class_teacher?.name ?? UNASSIGNED, subjectCount: c.counts.subjects, studentCount: c.counts.students })),
     create: async (v) => {
       const { data } = await unwrap(api.POST("/v1/classes", { headers: scope(schoolId!, sessionId), body: classBody(v) }));
       try {
@@ -158,6 +161,13 @@ function useDemoClassSource(id: ID): ClassSource {
     update: (v) => {
       const st = useStore.getState();
       const { thumbnail, ...rest } = v;
+      const cls = st.classes.find((c) => c.id === id);
+      const first = cls?.overflowOf ?? id;
+      // Every group of a year group is offered to the same programmes.
+      const family = st.classes.filter((c) => c.id === first || c.overflowOf === first);
+      const lost = v.programmeIds.length === 0 ? [] : (cls?.programmeIds?.length ? cls.programmeIds : st.programmes.filter((p) => p.sessionId === d.sessionId && !p.coversAll).map((p) => p.id)).filter((p) => !v.programmeIds.includes(p));
+      if (lost.length > 0 && st.classes.some((c) => family.some((f) => f.id === c.groupOf))) throw new Refused("Some subjects are split by programme. Undo that in Teacher Matching first.");
+      for (const c of family) st.update("classes", c.id, { programmeIds: v.programmeIds });
       st.update("classes", id, { ...rest, name: v.name.trim(), programmeId: programmeOrAll(d.schoolId!, d.sessionId!, v.programmeId), classTeacherId: v.classTeacherId || undefined, thumbnailUrl: thumbnail || undefined });
       st.audit({ schoolId: d.schoolId, action: "Class updated", target: v.name, category: "academic" });
     },

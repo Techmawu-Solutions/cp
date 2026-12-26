@@ -50,6 +50,7 @@ export function toWorkspaceSchool(w: ApiWorkspace): School {
     phone: w.letterhead.phone ?? "",
     email: w.letterhead.email ?? "",
     website: w.letterhead.website ?? undefined,
+    examNumberName: w.exam_number_name ?? undefined,
     logoColor: w.branding.logo_color,
     logoUrl: w.branding.logo_url ?? undefined,
     branding: { primary: w.branding.primary ?? undefined, sidebar: w.branding.sidebar ?? undefined },

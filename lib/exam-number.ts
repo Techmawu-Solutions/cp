@@ -1,8 +1,10 @@
+import type { SchoolType } from "@/lib/types";
+
 /**
  * The number a student has from the national exam at the end of junior high
- * (spec section 22.1; cpback Academic\Support\ExamNumber). Every country has
- * its own name for it, and only Ghana's format is fixed: the 10-digit JHS
- * (BECE) index number. Always optional, and kept in Student.jhsIndexNumber
+ * (spec section 22.1; cpback Academic\Support\ExamNumber). Outside Ghana each
+ * school gives its own name for it, at onboarding or in its settings. Only
+ * Ghana's name and format are fixed: the 10-digit JHS (BECE) index number. Always optional, and kept in Student.jhsIndexNumber
  * whatever it is called.
  */
 export interface ExamNumber {
@@ -13,10 +15,20 @@ export interface ExamNumber {
   column: "jhs_index_number" | "exam_number";
 }
 
-const NAMES: Record<string, string> = { gh: "JHS index number", ng: "BECE examination number", ci: "Numéro matricule" };
+const NAMES: Record<string, string> = { gh: "JHS index number", ci: "Numéro matricule" };
 const MOST = 30;
 
-export const examNumberOf = (countryId: string | undefined): ExamNumber => (countryId === "gh" ? { name: NAMES.gh!, digits: 10, column: "jhs_index_number" } : { name: NAMES[countryId ?? ""] ?? "National exam number", column: "exam_number" });
+/** The longest name a school can give it. */
+export const EXAM_NAME_MAX = 60;
+
+/** `own`: the school's own name for it, used outside Ghana. */
+export const examNumberOf = (countryId: string | undefined, own?: string | null): ExamNumber => (countryId === "gh" ? { name: NAMES.gh!, digits: 10, column: "jhs_index_number" } : { name: own?.trim() || NAMES[countryId ?? ""] || "National exam number", column: "exam_number" });
+
+/** Whether a school is asked what it calls the number: outside Ghana, where it has students who took the exam or will. */
+export const asksExamName = (countryId: string | undefined, categories: SchoolType[]): boolean => countryId !== "gh" && categories.some((c) => c === "JHS" || c === "SHS" || c === "TVET");
+
+/** What is wrong with a name typed for it, or null. */
+export const examNameProblem = (name: string): string | null => (!name.trim() || (/\p{L}/u.test(name) && name.trim().length <= EXAM_NAME_MAX) ? null : `Use words, up to ${EXAM_NAME_MAX} characters`);
 
 /**
  * As stored. Ghana's: digits only, with leading zeros Excel dropped put back,

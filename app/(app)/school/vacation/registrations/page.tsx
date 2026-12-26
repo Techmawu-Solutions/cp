@@ -75,10 +75,11 @@ function Registrations() {
       amount: money(r.amount),
       platform: { name: platform.name, supportEmail: platform.supportEmail },
     });
-  const exam = examNumberOf(d.school ? countryIdOf(d.school) : undefined);
+  const exam = examNumberOf(d.school ? countryIdOf(d.school) : undefined, d.school?.examNumberName);
   const examNumber = (r: VacationRegistration) => d.byId.student.get(r.studentId)?.jhsIndexNumber ?? "";
   const programmeOf = (r: VacationRegistration) => d.programmes.find((p) => p.id === r.programmeId)?.name;
   const [programmeRow, setProgrammeRow] = useState<ProgrammeRow | null>(null);
+  const dialogClass = d.byId.class.get(all.find((r) => r.id === programmeRow?.id)?.classId ?? "");
   const allProgrammes = useStore((s) => s.programmes);
   const schools = useStore((s) => s.schools);
   const asks = (r: VacationRegistration) => {
@@ -90,7 +91,7 @@ function Registrations() {
   return (
     <>
       <PageHeader title="Registrations & Payments" description={`${rows.filter((r) => r.status === "paid").length} paid · ${money(rows.filter((r) => r.status === "paid").reduce((a, r) => a + r.amount, 0))} received.`} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Registrations" }]} />
-      <ProgrammeDialog row={programmeRow} programmes={d.programmes} onClose={() => setProgrammeRow(null)} onSave={setRegistrationProgramme} />
+      <ProgrammeDialog row={programmeRow} programmes={dialogClass ? programmesFor({ programmes: allProgrammes, schools }, dialogClass) : []} onClose={() => setProgrammeRow(null)} onSave={setRegistrationProgramme} />
       <DataTable
         rows={rows}
         search={(r) => `${name(r)} ${examNumber(r)} ${r.homeSchoolName ?? ""} ${r.payment?.reference ?? ""}`}

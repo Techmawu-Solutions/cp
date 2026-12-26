@@ -6358,5 +6358,13 @@
   "You have {0} badges.": "Vous avez {0} badges.",
   "You earned a Bronze badge": "Vous avez gagné un badge de bronze",
   "You earned a Silver badge": "Vous avez gagné un badge d’argent",
-  "You earned a Gold badge": "Vous avez gagné un badge d’or"
+  "You earned a Gold badge": "Vous avez gagné un badge d’or",
+  "Name of the junior high exam number": "Nom du numéro d’examen de fin de collège",
+  "Optional. What you call the number a student gets from the national exam at the end of junior high. Student forms will use this name.": "Facultatif. Le nom que vous donnez au numéro reçu par l’élève à l’examen national de fin de collège. Les formulaires des élèves utiliseront ce nom.",
+  "Use words, up to {0} characters": "Utilisez des mots, {0} caractères au maximum",
+  "Exam number": "Numéro d’examen",
+  "Students can give this number when they register.": "Les élèves peuvent donner ce numéro à l’inscription.",
+  "Tick at least one programme": "Cochez au moins une filière",
+  "Students choose from the ones you tick when they register.": "Les élèves choisissent parmi celles que vous cochez à l’inscription.",
+  "Choose one of the programmes for this year group.": "Choisissez l’une des filières de ce niveau."
 }

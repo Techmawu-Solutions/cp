@@ -41,7 +41,7 @@ const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiti
 /** Coordinator registrations and payments on the server (spec section 49.1.6). */
 export function ServerRegistrations() {
   const { school, schoolId, sessionId } = useScope();
-  const examName = examNumberOf(school ? countryIdOf(school) : undefined).name;
+  const examName = examNumberOf(school ? countryIdOf(school) : undefined, school?.examNumberName).name;
   const editable = useSessionEditable();
   const { query, programme, cancel, cash, refund, joinCode, retryRefund, refundByHand } = useServerVacationRegistrations(schoolId, sessionId);
   // The server checks this permission; the buttons follow it (spec section 49.1.4.3).
@@ -55,6 +55,11 @@ export function ServerRegistrations() {
   const choices = (programmes.data ?? []).filter((p) => p.status === "active");
   const asks = new Set((classes.data ?? []).filter((c) => c.programme.covers_all && !!school && categoryOfLevel(school, c.level) === "SHS").map((c) => c.id));
   const [programmeRow, setProgrammeRow] = useState<ProgrammeRow | null>(null);
+  // Those the student's year group is offered to.
+  const choicesFor = (id: string | undefined) => {
+    const limits = classes.data?.find((c) => c.id === query.data?.find((r) => r.id === id)?.class_id)?.programme_ids ?? [];
+    return limits.length === 0 ? choices : choices.filter((p) => limits.includes(p.id));
+  };
   const groups = useServerVacationBulkOrders(schoolId, sessionId);
   const state = loadState(true, query);
   const rows = useMemo(() => query.data ?? [], [query.data]);
@@ -117,7 +122,7 @@ export function ServerRegistrations() {
           </table>
         </div>
       )}
-      <ProgrammeDialog row={programmeRow} programmes={choices} onClose={() => setProgrammeRow(null)} onSave={(id, programmeId) => programme.mutateAsync({ id, programmeId })} />
+      <ProgrammeDialog row={programmeRow} programmes={choicesFor(programmeRow?.id)} onClose={() => setProgrammeRow(null)} onSave={(id, programmeId) => programme.mutateAsync({ id, programmeId })} />
       <DataTable
         rows={rows}
         search={(r) => `${r.name} ${r.home_school_name ?? ""} ${r.payment?.reference ?? ""} ${r.username ?? ""} ${r.jhs_index_number ?? ""} ${groupName(r.bulk_order_id)}`}

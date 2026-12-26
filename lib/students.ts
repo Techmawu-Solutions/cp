@@ -57,7 +57,7 @@ const RULES: Record<SchoolType, Omit<StudentRules, "exam" | "ownId">> = {
   University: { jhsIndex: "none", indexNumber: false, ownNumber: "required", fullDetails: false },
 };
 
-type RulesSchool = Pick<School, "categories" | "levels"> & Partial<Pick<School, "countryId" | "regionId">>;
+type RulesSchool = Pick<School, "categories" | "levels"> & Partial<Pick<School, "countryId" | "regionId" | "examNumberName">>;
 
 /**
  * The rules for a student in a class of this level. Without a level, or where it
@@ -68,7 +68,7 @@ export function studentRules(school: RulesSchool, level?: string): StudentRules 
   // A basic school with JHS classes on its ladder runs both, whatever its categories say.
   const categories = school.categories.includes("Primary") && !school.categories.includes("JHS") && school.levels?.some((l) => /^jhs/i.test(l)) ? (["JHS", ...school.categories] as SchoolType[]) : school.categories;
   const country = countryIdOf({ countryId: school.countryId, regionId: school.regionId ?? "" });
-  const exam = examNumberOf(country);
+  const exam = examNumberOf(country, school.examNumberName);
   const rulesOf = (c: SchoolType): StudentRules => {
     const own = { exam, ownId: RULES[c].ownNumber === "none" };
     // Only Ghana's number makes the 12-digit index number: elsewhere pupils are told apart by their details.

@@ -158,6 +158,8 @@ CREATE TABLE schools (
   phone                        VARCHAR(20)  NULL,
   email                        VARCHAR(190) NULL,
   website                      VARCHAR(255) NULL,
+  -- What the school calls the junior high exam number, outside Ghana (spec section 22.1); NULL = the usual name.
+  exam_number_name             VARCHAR(60)  NULL,
   logo_color                   CHAR(7) NOT NULL DEFAULT '#2563eb',
   logo_file_id                 BIGINT UNSIGNED NULL,          -- spec section 5.3; its link is added with the report card tables
   brand_primary                CHAR(7) NULL,
@@ -2388,6 +2390,15 @@ CREATE TABLE vacation_referral_codes (
   CONSTRAINT vrc_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
   CONSTRAINT vrc_user    FOREIGN KEY (user_id)    REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT vrc_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The programmes a Vacation Classes year group is offered to (spec section 49.1.4). No rows: every programme.
+CREATE TABLE vacation_class_programmes (
+  class_id     BIGINT UNSIGNED NOT NULL,
+  programme_id BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (class_id, programme_id),
+  CONSTRAINT vcp_class     FOREIGN KEY (class_id)     REFERENCES classes (id) ON DELETE CASCADE,
+  CONSTRAINT vcp_programme FOREIGN KEY (programme_id) REFERENCES programmes (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- A subject of a year group shared between teachers by programme (spec section

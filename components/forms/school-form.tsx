@@ -11,6 +11,8 @@ import { Field } from "@/components/forms/field";
 import { schoolCodeFields, waecNeed, type TakenCodes } from "@/lib/school-codes";
 import { phoneProblem, redial } from "@/lib/phone";
 import { CategoryPicker } from "@/components/forms/category-picker";
+import { ExamNameField, examNameSchema } from "@/components/forms/exam-name-field";
+import { asksExamName } from "@/lib/exam-number";
 import { PhoneInput } from "@/components/forms/phone-input";
 import { COUNTRY_OPTIONS, DEFAULT_COUNTRY, countryById, countryIdOf, districtsOf, regionsOf, labelWord } from "@/lib/data/geography";
 import { OWNERSHIP_LABEL, SCHOOL_CATEGORIES, SCHOOL_OWNERSHIPS, SHORT_NAME_MAX } from "@/lib/school-meta";
@@ -34,6 +36,7 @@ export const schoolSchema = z.object({
   }),
   email: z.string().trim().email("Enter a valid email"),
   website: z.union([z.literal(""), z.string().trim().url("Enter a full URL, e.g. https://school.edu.gh")]),
+  examNumberName: examNameSchema,
 });
 
 export type SchoolValues = z.infer<typeof schoolSchema>;
@@ -77,6 +80,7 @@ export function SchoolForm({
       phone: initial?.phone ?? "",
       email: initial?.email ?? "",
       website: initial?.website ?? "",
+      examNumberName: initial?.examNumberName ?? "",
     },
   });
   const e = form.formState.errors;
@@ -175,6 +179,9 @@ export function SchoolForm({
       <Field label="Website" htmlFor="website" error={e.website?.message} className="sm:col-span-2">
         <Input id="website" placeholder="https://" {...form.register("website")} aria-invalid={!!e.website} />
       </Field>
+      {asksExamName(country?.id, form.watch("categories")) && (
+        <ExamNameField countryId={country?.id} id="examName" error={e.examNumberName?.message} className="sm:col-span-2" {...form.register("examNumberName")} />
+      )}
       <div className="flex justify-end gap-2 sm:col-span-2">
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>

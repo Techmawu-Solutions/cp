@@ -25,8 +25,10 @@ export type VacationCataloguePage = {
   card_checkout?: "form" | "hosted";
   /** Paystack's test Mobile Money number while a test key is set; null with a live key. Older servers leave it out. */
   test_phone?: string | null;
-  /** asks_programme: applicants say which programme they do (spec section 49.1.4). Older servers leave it out. */
-  classes: { id: string; name: string; level: string; capacity: number; asks_programme?: boolean }[];
+  /** What the junior high exam number is called here, outside Ghana; null = the usual name (spec section 22.1). */
+  exam_number_name?: string | null;
+  /** asks_programme: applicants say which programme they do, out of programme_ids (spec section 49.1.4). Older servers leave these out. */
+  classes: { id: string; name: string; level: string; capacity: number; asks_programme?: boolean; programme_ids?: string[] }[];
   programmes?: { id: string; name: string }[];
   /** programme_id: null for core subjects. */
   subjects: { id: string; name: string; code: string; color: string | null; programme_id?: string | null }[];

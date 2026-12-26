@@ -257,6 +257,7 @@ const school: ApiSchool = {
   phone: "+233200000000",
   email: "office@ridgeview.edu.gh",
   website: null,
+  exam_number_name: null,
   codes: { waec: "0010712", ges_emis: "9876543210" },
   logo_color: "#2563eb",
   logo_url: null,

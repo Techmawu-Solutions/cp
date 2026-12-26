@@ -6358,5 +6358,13 @@
   "You have {0} badges.": "Tem {0} distintivos.",
   "You earned a Bronze badge": "Ganhou um distintivo de bronze",
   "You earned a Silver badge": "Ganhou um distintivo de prata",
-  "You earned a Gold badge": "Ganhou um distintivo de ouro"
+  "You earned a Gold badge": "Ganhou um distintivo de ouro",
+  "Name of the junior high exam number": "Nome do número do exame do 1.º ciclo do secundário",
+  "Optional. What you call the number a student gets from the national exam at the end of junior high. Student forms will use this name.": "Opcional. O nome que dá ao número que o aluno recebe no exame nacional no fim do 1.º ciclo do secundário. Os formulários dos alunos usarão este nome.",
+  "Use words, up to {0} characters": "Use palavras, até {0} caracteres",
+  "Exam number": "Número de exame",
+  "Students can give this number when they register.": "Os alunos podem indicar este número ao inscreverem-se.",
+  "Tick at least one programme": "Assinale pelo menos um programa",
+  "Students choose from the ones you tick when they register.": "Os alunos escolhem entre os que assinalar ao inscreverem-se.",
+  "Choose one of the programmes for this year group.": "Escolha um dos programas deste nível."
 }

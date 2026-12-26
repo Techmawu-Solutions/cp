@@ -3,6 +3,8 @@
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -11,6 +13,7 @@ import { Field } from "@/components/forms/field";
 import { ThumbnailPicker } from "@/components/academic/thumbnail";
 import { useScope } from "@/lib/session";
 import { usePlatformInfo } from "@/lib/sources/platform";
+import { categoryOfLevel } from "@/lib/promotion";
 import { isCalendarYearName, suggestYear, yearNameProblem } from "@/lib/academic-year";
 import type { Programme, SchoolClass, SessionType, Subject, Teacher } from "@/lib/types";
 
@@ -157,8 +160,10 @@ export function ProgrammeForm({ initial, takenCodes, onSubmit, onCancel, lockIde
 
 const classSchema = z.object({
   name: z.string().trim().min(2, "Enter a class name"),
-  /** "" in Vacation Classes: every programme. */
+  /** "" in Vacation Classes: every programme, or those in programmeIds. */
   programmeId: z.string(),
+  /** Vacation Classes: the programmes a year group is offered to; empty for every one. */
+  programmeIds: z.array(z.string()),
   level: z.string().min(1, "Select a year group"),
   classTeacherId: z.string(),
   capacity: z.coerce.number().int().min(1, "At least 1"),
@@ -180,7 +185,8 @@ export function useClassCapacityLimit(current?: number) {
 export function ClassForm({ initial, levels, programmes, teachers, takenNames, onSubmit, onCancel }: { initial?: Partial<SchoolClass>; levels: string[]; programmes: Programme[]; teachers: Teacher[]; takenNames: string[]; onSubmit: (v: ClassValues) => unknown; onCancel: () => void }) {
   const maxCapacity = useClassCapacityLimit(initial?.capacity);
   // Vacation Classes: a year group is for every programme unless it is kept for one (spec section 49.1.4).
-  const vacation = useScope().school?.kind === "vacation";
+  const { school } = useScope();
+  const vacation = school?.kind === "vacation";
   const known = programmes.some((p) => p.id === initial?.programmeId);
   // A class keeps a level the school has since dropped until it's moved to another.
   const levelOptions = initial?.level && !levels.includes(initial.level) ? [...levels, initial.level] : levels;
@@ -191,21 +197,46 @@ export function ClassForm({ initial, levels, programmes, teachers, takenNames, o
         .refine((v) => vacation || v.programmeId !== "", { message: "Select a programme", path: ["programmeId"] })
         .refine((v) => v.capacity <= maxCapacity, { message: `At most ${maxCapacity}. The platform administrator can raise this limit in Platform Settings.`, path: ["capacity"] }),
     ),
-    defaultValues: { name: initial?.name ?? "", programmeId: vacation && !known ? "" : (initial?.programmeId ?? ""), level: initial?.level ?? levels[0] ?? "", classTeacherId: initial?.classTeacherId ?? "", capacity: initial?.capacity ?? (vacation ? Math.min(300, maxCapacity) : 45), status: initial?.status ?? "active", thumbnail: initial?.thumbnailUrl ?? "" },
+    defaultValues: { name: initial?.name ?? "", programmeId: vacation && !known ? "" : (initial?.programmeId ?? ""), programmeIds: initial?.programmeIds ?? [], level: initial?.level ?? levels[0] ?? "", classTeacherId: initial?.classTeacherId ?? "", capacity: initial?.capacity ?? (vacation ? Math.min(300, maxCapacity) : 45), status: initial?.status ?? "active", thumbnail: initial?.thumbnailUrl ?? "" },
   });
-  const className = useWatch({ control: form.control, name: "name" });
+  const [className, level, programmeId, limits] = useWatch({ control: form.control, name: ["name", "level", "programmeId", "programmeIds"] });
+  // Which programmes a year group is for is asked for SHS only: Basic and JHS have none.
+  const byProgramme = vacation && !!school && categoryOfLevel(school, level) === "SHS" && programmes.length > 0;
+  const ticked = programmeId ? [programmeId] : limits.length > 0 ? limits : programmes.map((p) => p.id);
+  const [noneTicked, setNoneTicked] = useState(false);
+  const tick = (id: string, on: boolean) => {
+    const next = programmes.map((p) => p.id).filter((p) => (p === id ? on : !noneTicked && ticked.includes(p)));
+    setNoneTicked(next.length === 0);
+    // Every one is "all programmes", so one added later is offered too; a single one makes it that programme's class.
+    form.setValue("programmeId", next.length === 1 && programmes.length > 1 ? next[0]! : "");
+    form.setValue("programmeIds", next.length > 1 && next.length < programmes.length ? next : []);
+  };
   const e = form.formState.errors;
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2" noValidate>
+    <form onSubmit={form.handleSubmit((v) => (byProgramme && noneTicked ? undefined : onSubmit(v)))} className="grid gap-4 sm:grid-cols-2" noValidate>
       <Field label={vacation ? "Name" : "Class name"} htmlFor="cn" error={e.name?.message} required>
         <Input id="cn" placeholder={vacation ? "e.g. SHS 1" : "e.g. SHS 1A"} {...form.register("name")} />
       </Field>
       <Field label="Year group" error={e.level?.message} required>
         <Controller control={form.control} name="level" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={levelOptions.map((l) => ({ value: l, label: l }))} />} />
       </Field>
-      <Field label="Programme" error={e.programmeId?.message} required={!vacation} hint={vacation ? "SHS students say which programme they do when they register." : undefined}>
-        <Controller control={form.control} name="programmeId" render={({ field }) => <AppSelect value={vacation ? field.value || "__all" : field.value} onChange={(v) => field.onChange(v === "__all" ? "" : v)} options={[...(vacation ? [{ value: "__all", label: "All programmes" }] : []), ...programmes.map((p) => ({ value: p.id, label: p.name }))]} placeholder="Select programme" />} />
-      </Field>
+      {!vacation && (
+        <Field label="Programme" error={e.programmeId?.message} required>
+          <Controller control={form.control} name="programmeId" render={({ field }) => <AppSelect value={field.value} onChange={field.onChange} options={programmes.map((p) => ({ value: p.id, label: p.name }))} placeholder="Select programme" />} />
+        </Field>
+      )}
+      {byProgramme && (
+        <Field label="Programmes" required error={noneTicked ? "Tick at least one programme" : undefined} hint="Students choose from the ones you tick when they register." className="sm:col-span-2">
+          <div className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2" role="group" aria-label="Programmes">
+            {programmes.map((p) => (
+              <label key={p.id} className="flex items-center gap-2 text-sm">
+                <Checkbox checked={!noneTicked && ticked.includes(p.id)} onCheckedChange={(on) => tick(p.id, on === true)} />
+                <span data-no-translate>{p.name}</span>
+              </label>
+            ))}
+          </div>
+        </Field>
+      )}
       <Field label="Class (form) teacher">
         <Controller control={form.control} name="classTeacherId" render={({ field }) => <AppSelect value={field.value || "__none"} onChange={(v) => field.onChange(v === "__none" ? "" : v)} options={[{ value: "__none", label: "Not assigned" }, ...teachers.map((t) => ({ value: t.id, label: `${t.title} ${t.firstName} ${t.lastName}` }))]} />} />
       </Field>

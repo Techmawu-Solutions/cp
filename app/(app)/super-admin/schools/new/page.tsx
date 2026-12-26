@@ -20,6 +20,8 @@ import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { CategoryPicker } from "@/components/forms/category-picker";
+import { ExamNameField, examNameSchema } from "@/components/forms/exam-name-field";
+import { asksExamName } from "@/lib/exam-number";
 import { PhoneInput } from "@/components/forms/phone-input";
 import { OWNERSHIP_LABEL, SCHOOL_CATEGORIES, SCHOOL_OWNERSHIPS, SHORT_NAME_MAX, categoriesLabel, parentAccessDefault } from "@/lib/school-meta";
 import { phoneProblem, redial } from "@/lib/phone";
@@ -62,6 +64,7 @@ const fieldsSchema = z.object({
     }),
     email: z.string().trim().email("Enter a valid email"),
     website: z.union([z.literal(""), z.string().url("Enter a full URL")]),
+    examNumberName: examNameSchema,
     adminFirstName: namePartsSchema.firstName,
     adminMiddleName: namePartsSchema.middleName,
     adminLastName: namePartsSchema.lastName,
@@ -102,7 +105,7 @@ const ADMIN_NAME = { first: "adminFirstName", middle: "adminMiddleName", last: "
 
 const STEP_FIELDS: (keyof Values)[][] = [
   ["countryId", "regionId", "districtId", "address"],
-  ["name", "shortName", "categories", "ownership", "phone", "email", "website", "parentAccess"],
+  ["name", "shortName", "categories", "ownership", "phone", "email", "website", "examNumberName", "parentAccess"],
   ["waecCode", "emisCode"],
   ["adminFirstName", "adminMiddleName", "adminLastName", "adminEmail", "adminPhone"],
   ["yearName", "yearStart", "yearEnd", "structure"],
@@ -149,6 +152,7 @@ function Wizard() {
       phone: "",
       email: "",
       website: "",
+      examNumberName: "",
       adminFirstName: "",
       adminMiddleName: "",
       adminLastName: "",
@@ -235,6 +239,7 @@ function Wizard() {
         phone: vals.phone,
         email: vals.email,
         website: vals.website || undefined,
+        examNumberName: asksExamName(vals.countryId, vals.categories) ? vals.examNumberName : undefined,
         waecCode: vals.waecCode,
         emisCode: vals.emisCode,
         admin: { firstName: vals.adminFirstName, middleName: vals.adminMiddleName, lastName: vals.adminLastName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
@@ -259,7 +264,7 @@ function Wizard() {
     (vals) => {
       if (ON_SERVER) return createOnServer(vals);
       const school = onboardSchool({
-        school: { name: vals.name, shortName: vals.shortName.toUpperCase(), categories: vals.categories, ownership: vals.ownership, parentAccess: vals.parentAccess, countryId: vals.countryId, waecCode: vals.waecCode, emisCode: vals.emisCode, regionId: vals.regionId, districtId: vals.districtId, address: vals.address, phone: vals.phone, email: vals.email, website: vals.website || undefined },
+        school: { name: vals.name, shortName: vals.shortName.toUpperCase(), categories: vals.categories, ownership: vals.ownership, parentAccess: vals.parentAccess, countryId: vals.countryId, waecCode: vals.waecCode, emisCode: vals.emisCode, regionId: vals.regionId, districtId: vals.districtId, address: vals.address, phone: vals.phone, email: vals.email, website: vals.website || undefined, examNumberName: (asksExamName(vals.countryId, vals.categories) && vals.examNumberName.trim()) || undefined },
         admin: { firstName: vals.adminFirstName, middleName: vals.adminMiddleName, lastName: vals.adminLastName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
         year: { name: vals.yearName, startDate: vals.yearStart, endDate: vals.yearEnd, structure: vals.structure },
         sessions: vals.sessions,
@@ -341,6 +346,7 @@ function Wizard() {
                     <Field label="Website" htmlFor="website" error={e.website?.message} className="sm:col-span-2">
                       <Input id="website" placeholder="https://" {...form.register("website")} />
                     </Field>
+                    {asksExamName(v.countryId, v.categories) && <ExamNameField countryId={v.countryId} id="examName" error={e.examNumberName?.message} className="sm:col-span-2" {...form.register("examNumberName")} />}
                   </div>
                   <label className="mt-5 flex items-center justify-between gap-4 rounded-lg border p-4">
                     <span>

@@ -97,6 +97,8 @@ export interface School {
   phone: string;
   email: string;
   website?: string;
+  /** What the school calls the junior high exam number, outside Ghana; undefined = the usual name (lib/exam-number.ts). */
+  examNumberName?: string;
   logoColor: string;
   /** Uploaded logo as a data URL (production: a storage URL). Shown in place of the initials badge. */
   logoUrl?: string;
@@ -309,6 +311,8 @@ export interface SchoolClass {
   status: RecordStatus;
   /** Cover picture (spec section 18): a data URL in the demo, a file address from cpback. */
   thumbnailUrl?: string;
+  /** Vacation Classes: the programmes a year group for all programmes is offered to; empty or undefined for every one (spec section 49.1.4). */
+  programmeIds?: ID[];
   /** Vacation Classes: the full class this one was made by itself to continue (spec section 49.1.4.2). */
   overflowOf?: ID;
   /** Vacation Classes: a teaching group of this year group, for subjects split by programme. Never listed as a class (spec section 49.1.5). */

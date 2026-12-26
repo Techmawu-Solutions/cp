@@ -7199,6 +7199,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/exam-number-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT vacation/exam-number-name: what the registration form calls the junior high exam number, outside Ghana. Null or empty goes back to the usual name */
+        put: operations["vacationRegistrationMessage.examNumberName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/batches/{batch}/teacher-pay": {
         parameters: {
             query?: never;
@@ -7711,6 +7728,8 @@ export interface components {
             name: string;
             /** @description Left empty in Vacation Classes: a year group for all programmes (cp spec section 49.1.4). */
             programme_id?: string | null;
+            /** @description Vacation Classes: the programmes a year group for all programmes is offered to; empty for every one. Left out: stays as it is. */
+            programme_ids?: string[];
             level: string;
             class_teacher_id?: string | null;
             capacity: number;
@@ -7728,6 +7747,8 @@ export interface components {
                 name: string;
                 covers_all: boolean;
             };
+            /** @description Vacation Classes: the programmes this year group is offered to; empty for every one */
+            programme_ids: string[];
             class_teacher: {
                 id: string;
                 name: string;
@@ -8343,6 +8364,8 @@ export interface components {
             email: string;
             /** Format: uri */
             website?: string | null;
+            /** @description What the school calls the exam number from the end of junior high, outside Ghana. Left out: stays as it is. */
+            exam_number_name?: string | null;
             /** @description The country's school codes by scheme code (Ghana: waec, ges_emis; Mozambique: ministry). Empty or null for none. */
             codes: {
                 [key: string]: string | null;
@@ -8391,6 +8414,8 @@ export interface components {
             email: string;
             /** Format: uri */
             website?: string | null;
+            /** @description What the school calls the exam number from the end of junior high, outside Ghana. Left out: stays as it is. */
+            exam_number_name?: string | null;
             /** @description The country's school codes by scheme code. Only those the school doesn't have yet are read. */
             codes?: {
                 [key: string]: string | null;
@@ -8763,6 +8788,8 @@ export interface components {
             phone: string | null;
             email: string | null;
             website: string | null;
+            /** @description What the school calls the junior high exam number (cp spec section 22.1); null = the usual name. */
+            exam_number_name: string | null;
             /** @description scheme code (waec, ges_emis, ministry…) => the school's code */
             codes: {
                 [key: string]: string;
@@ -9492,6 +9519,8 @@ export interface components {
             email: string;
             /** Format: uri */
             website?: string | null;
+            /** @description What the school calls the exam number from the end of junior high, outside Ghana. Left out: stays as it is. */
+            exam_number_name?: string | null;
             /** @description The country's school codes by scheme code (Ghana: waec, ges_emis; Mozambique: ministry). Empty or null for none. */
             codes: {
                 [key: string]: string | null;
@@ -9539,6 +9568,8 @@ export interface components {
                 email: string | null;
                 website: string | null;
             };
+            /** @description What the school calls the junior high exam number (cp spec section 22.1); null = the usual name. */
+            exam_number_name: string | null;
             /** @enum {string} */
             session_structure: "semester" | "term" | "vacation";
             /** @enum {string} */
@@ -26730,6 +26761,7 @@ export interface operations {
                                 name: string;
                                 currency: string;
                             };
+                            exam_number_name: string | null;
                             school: {
                                 id: string;
                                 name: string;
@@ -26753,6 +26785,7 @@ export interface operations {
                                 level: string;
                                 capacity: number;
                                 asks_programme: boolean;
+                                programme_ids: string[];
                             }[];
                             programmes: {
                                 id: string;
@@ -27948,6 +27981,36 @@ export interface operations {
                                 start_date: string;
                                 group_links: string;
                             };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationRegistrationMessage.examNumberName": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            name: string | null;
                         };
                     };
                 };

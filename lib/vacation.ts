@@ -176,7 +176,7 @@ export function setVacationCountry(countryId: ID, on: boolean): School | undefin
 export function programmesFor(db: Pick<DB, "programmes" | "schools">, cls: SchoolClass): Programme[] {
   const school = db.schools.find((s) => s.id === cls.schoolId);
   if (!school || !db.programmes.find((p) => p.id === cls.programmeId)?.coversAll || categoryOfLevel(school, cls.level) !== "SHS") return [];
-  return db.programmes.filter((p) => p.sessionId === cls.sessionId && !p.coversAll && p.status === "active").sort((a, b) => a.name.localeCompare(b.name));
+  return db.programmes.filter((p) => p.sessionId === cls.sessionId && !p.coversAll && p.status === "active" && (!cls.programmeIds?.length || cls.programmeIds.includes(p.id))).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** The programme kept on a registration, or an error the student can act on. */
@@ -184,7 +184,8 @@ function chosenProgramme(db: Pick<DB, "programmes" | "schools" | "classes">, cla
   const cls = db.classes.find((c) => c.id === classId);
   const choices = cls ? programmesFor(db, cls) : [];
   if (choices.length === 0) return undefined;
-  if (!choices.some((p) => p.id === programmeId)) throw new Error("Choose your programme.");
+  if (!programmeId) throw new Error("Choose your programme.");
+  if (!choices.some((p) => p.id === programmeId)) throw new Error("Choose one of the programmes for this year group.");
   return programmeId;
 }
 
@@ -355,7 +356,7 @@ function placeInClass(reg: VacationRegistration, schoolId: ID): ID {
   const s = S();
   let classId = s.placements.find((p) => p.studentId === reg.studentId && p.sessionId === reg.sessionId)?.classId;
   if (!classId) {
-    const found = classWithRoom(s, reg.classId, reg.subjectIds);
+    const found = classWithRoom(s, reg.classId, reg.subjectIds, reg.programmeId);
     if ("add" in found) {
       classId = uid("cls");
       s.insert("classes", { ...found.add, id: classId });

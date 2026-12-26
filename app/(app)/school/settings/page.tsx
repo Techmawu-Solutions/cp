@@ -10,6 +10,8 @@ import { LevelsSettings } from "@/components/school/levels-settings";
 import { ServerBrandingSettings } from "@/components/school/server-branding";
 import { ReportCardSettingsCard } from "@/components/report-cards/report-card-settings";
 import { SchoolGradingSettings } from "@/components/assessment/grading-scheme-editor";
+import { ExamNameCard } from "@/components/vacation/exam-name-card";
+import { countryIdOf } from "@/lib/data/geography";
 import { VacationDetails } from "@/components/vacation/vacation-details";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { PageLoading } from "@/components/api/load-state";
@@ -42,6 +44,7 @@ export default function SchoolSettingsPage() {
         {!vacation && <LevelsSettings key={`levels-${school.id}`} school={school} canEdit />}
         {!vacation && <SchoolGradingSettings />}
         {onServer && !vacation && <ReportCardSettingsCard />}
+        {vacation && countryIdOf(school) !== "gh" && <ExamNameCard key={`exam-${school.id}`} school={school} />}
         {vacation ? <VacationDetails school={school} /> : (
         <Card className="max-w-3xl">
           <CardHeader>
