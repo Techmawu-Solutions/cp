@@ -6,8 +6,8 @@ import { displayPhone, joinPhone, phoneProblem, redial, splitPhone, withPlus } f
 import { generatedStaffId, nextStaffSeq } from "@/lib/staff-id";
 import { categoryOfLevel, defaultLadder, defaultOutcome, finalLevelOf, ladderAfterChange, nextLevel, outcomesFor, progressionOf } from "@/lib/promotion";
 import { schoolCodeFields, waecNeed } from "@/lib/school-codes";
-import { parentAccessDefault, parseCategories } from "@/lib/school-meta";
-import { missingProfileFields } from "@/lib/school-profile";
+import { parentAccessDefault, parseCategories, smsNameProblem } from "@/lib/school-meta";
+import { lockedForSchool, missingProfileFields } from "@/lib/school-profile";
 import { checkStudentRows, requiredStudentColumns, studentColumns, type StudentRow } from "@/lib/student-import";
 import { studentRules } from "@/lib/students";
 import type { School } from "@/lib/types";
@@ -163,5 +163,17 @@ describe("generated staff IDs", () => {
     assert.equal(generatedStaffId("EVC GH", 1), "EVCGH-STF-001");
     assert.equal(generatedStaffId("Mozano SHS", 1), "MOZANOSHS-STF-001");
     assert.equal(nextStaffSeq(["KATON/STF/002", "KATON-STF-003"], "KATON"), 4);
+  });
+});
+
+describe("a school's SMS name (spec section 5)", () => {
+  test("is optional, and at most 11 letters, digits or spaces", () => {
+    for (const fine of ["", "  ", "Mozano SHS", "MozanoSHS26"]) assert.equal(smsNameProblem(fine), null, fine);
+    for (const wrong of ["Twelve chars", "Mozano-SHS", "0241234567", "M"]) assert.ok(smsNameProblem(wrong), wrong);
+  });
+
+  test("is only the platform administrator's to set, even while empty", () => {
+    const school = { id: "x", shortName: "X", categories: ["SHS"], countryId: "gh" } as unknown as School;
+    assert.ok(lockedForSchool(school).has("smsName"));
   });
 });

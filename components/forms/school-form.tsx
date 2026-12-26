@@ -15,6 +15,7 @@ import { ExamNameField, examNameSchema } from "@/components/forms/exam-name-fiel
 import { asksExamName } from "@/lib/exam-number";
 import { PhoneInput } from "@/components/forms/phone-input";
 import { COUNTRY_OPTIONS, DEFAULT_COUNTRY, countryById, countryIdOf, districtsOf, regionsOf, labelWord } from "@/lib/data/geography";
+import { SmsNameField, smsNameSchema } from "@/components/forms/sms-name-field";
 import { OWNERSHIP_LABEL, SCHOOL_CATEGORIES, SCHOOL_OWNERSHIPS, SHORT_NAME_MAX } from "@/lib/school-meta";
 import type { School } from "@/lib/types";
 
@@ -37,6 +38,7 @@ export const schoolSchema = z.object({
   email: z.string().trim().email("Enter a valid email"),
   website: z.union([z.literal(""), z.string().trim().url("Enter a full URL, e.g. https://school.edu.gh")]),
   examNumberName: examNameSchema,
+  smsName: smsNameSchema,
 });
 
 export type SchoolValues = z.infer<typeof schoolSchema>;
@@ -81,6 +83,7 @@ export function SchoolForm({
       email: initial?.email ?? "",
       website: initial?.website ?? "",
       examNumberName: initial?.examNumberName ?? "",
+      smsName: initial?.smsName ?? "",
     },
   });
   const e = form.formState.errors;
@@ -156,6 +159,7 @@ export function SchoolForm({
       <Field label="Short name" htmlFor="shortName" error={e.shortName?.message} required hint={isLocked("shortName") ? lockedHint : `Kept exactly as you type it, capital and small letters included. Up to ${SHORT_NAME_MAX} characters.`}>
         <Input id="shortName" maxLength={SHORT_NAME_MAX} readOnly={isLocked("shortName")} className={isLocked("shortName") ? lockedClass : undefined} {...form.register("shortName")} aria-invalid={!!e.shortName} />
       </Field>
+      <SmsNameField id="smsName" error={e.smsName?.message} lockedHint={isLocked("smsName") ? lockedHint : undefined} {...form.register("smsName")} />
       <Field label="School type" error={e.ownership?.message} required hint={isLocked("ownership") ? lockedHint : undefined}>
         <Controller control={form.control} name="ownership" render={({ field }) => <AppSelect value={field.value ?? ""} onChange={field.onChange} options={SCHOOL_OWNERSHIPS.map((t) => ({ value: t, label: OWNERSHIP_LABEL[t] }))} placeholder="Public or private" disabled={isLocked("ownership")} />} />
       </Field>

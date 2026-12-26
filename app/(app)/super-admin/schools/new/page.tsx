@@ -23,6 +23,7 @@ import { CategoryPicker } from "@/components/forms/category-picker";
 import { ExamNameField, examNameSchema } from "@/components/forms/exam-name-field";
 import { asksExamName } from "@/lib/exam-number";
 import { PhoneInput } from "@/components/forms/phone-input";
+import { SmsNameField, smsNameSchema } from "@/components/forms/sms-name-field";
 import { OWNERSHIP_LABEL, SCHOOL_CATEGORIES, SCHOOL_OWNERSHIPS, SHORT_NAME_MAX, categoriesLabel, parentAccessDefault } from "@/lib/school-meta";
 import { phoneProblem, redial } from "@/lib/phone";
 import { useStore } from "@/lib/store";
@@ -65,6 +66,7 @@ const fieldsSchema = z.object({
     email: z.string().trim().email("Enter a valid email"),
     website: z.union([z.literal(""), z.string().url("Enter a full URL")]),
     examNumberName: examNameSchema,
+    smsName: smsNameSchema,
     adminFirstName: namePartsSchema.firstName,
     adminMiddleName: namePartsSchema.middleName,
     adminLastName: namePartsSchema.lastName,
@@ -105,7 +107,7 @@ const ADMIN_NAME = { first: "adminFirstName", middle: "adminMiddleName", last: "
 
 const STEP_FIELDS: (keyof Values)[][] = [
   ["countryId", "regionId", "districtId", "address"],
-  ["name", "shortName", "categories", "ownership", "phone", "email", "website", "examNumberName", "parentAccess"],
+  ["name", "shortName", "smsName", "categories", "ownership", "phone", "email", "website", "examNumberName", "parentAccess"],
   ["waecCode", "emisCode"],
   ["adminFirstName", "adminMiddleName", "adminLastName", "adminEmail", "adminPhone"],
   ["yearName", "yearStart", "yearEnd", "structure"],
@@ -153,6 +155,7 @@ function Wizard() {
       email: "",
       website: "",
       examNumberName: "",
+      smsName: "",
       adminFirstName: "",
       adminMiddleName: "",
       adminLastName: "",
@@ -229,6 +232,7 @@ function Wizard() {
       const school = await onboardOnServer(queries, serverCountries.data, {
         name: vals.name,
         shortName: vals.shortName.trim(),
+        smsName: vals.smsName,
         categories: vals.categories,
         ownership: vals.ownership,
         parentAccess: vals.parentAccess,
@@ -264,7 +268,7 @@ function Wizard() {
     (vals) => {
       if (ON_SERVER) return createOnServer(vals);
       const school = onboardSchool({
-        school: { name: vals.name, shortName: vals.shortName.trim(), categories: vals.categories, ownership: vals.ownership, parentAccess: vals.parentAccess, countryId: vals.countryId, waecCode: vals.waecCode, emisCode: vals.emisCode, regionId: vals.regionId, districtId: vals.districtId, address: vals.address, phone: vals.phone, email: vals.email, website: vals.website || undefined, examNumberName: (asksExamName(vals.countryId, vals.categories) && vals.examNumberName.trim()) || undefined },
+        school: { name: vals.name, shortName: vals.shortName.trim(), smsName: vals.smsName.trim() || undefined, categories: vals.categories, ownership: vals.ownership, parentAccess: vals.parentAccess, countryId: vals.countryId, waecCode: vals.waecCode, emisCode: vals.emisCode, regionId: vals.regionId, districtId: vals.districtId, address: vals.address, phone: vals.phone, email: vals.email, website: vals.website || undefined, examNumberName: (asksExamName(vals.countryId, vals.categories) && vals.examNumberName.trim()) || undefined },
         admin: { firstName: vals.adminFirstName, middleName: vals.adminMiddleName, lastName: vals.adminLastName, email: vals.adminEmail, phone: vals.adminPhone || undefined },
         year: { name: vals.yearName, startDate: vals.yearStart, endDate: vals.yearEnd, structure: vals.structure },
         sessions: vals.sessions,
@@ -331,6 +335,7 @@ function Wizard() {
                     <Field label="Short name" htmlFor="shortName" error={e.shortName?.message} required hint={`Kept exactly as you type it, capital and small letters included. Up to ${SHORT_NAME_MAX} characters.`}>
                       <Input id="shortName" maxLength={SHORT_NAME_MAX} {...form.register("shortName")} />
                     </Field>
+                    <SmsNameField id="smsName" error={e.smsName?.message} {...form.register("smsName")} />
                     <Field label="School type" error={e.ownership?.message} required>
                       <Controller control={form.control} name="ownership" render={({ field }) => <AppSelect value={field.value ?? ""} onChange={field.onChange} options={SCHOOL_OWNERSHIPS.map((t) => ({ value: t, label: OWNERSHIP_LABEL[t] }))} placeholder="Public or private" aria-label="School type" />} />
                     </Field>
@@ -470,6 +475,7 @@ function Wizard() {
                 <StepIntro title="Review & activate" text="Check the details below. An active school can sign in immediately; a pending school waits for activation.">
                   <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                     <Review label="School" value={`${v.name} (${v.shortName.trim()}) · ${categoriesLabel(v.categories)} · ${v.ownership ? OWNERSHIP_LABEL[v.ownership] : ""}`} />
+                    {v.smsName.trim() && <Review label="SMS name" value={v.smsName.trim()} />}
                     {v.waecCode && <Review label="WAEC code" value={v.waecCode} />}
                     <Review label={country.schoolCodeLabel} value={v.emisCode} />
                     <Review label="Location" value={`${districtById(v.districtId)?.name}, ${regionById(v.regionId)?.name}, ${countryById(v.countryId)?.name}`} />

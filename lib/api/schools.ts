@@ -79,6 +79,7 @@ export function toSchool(s: ApiSchool): SchoolRow {
     phone: s.phone ?? "",
     email: s.email ?? "",
     website: s.website ?? undefined,
+    smsName: s.sms_name ?? undefined,
     examNumberName: s.exam_number_name ?? undefined,
     logoColor: s.logo_color,
     logoUrl: s.logo_url ?? undefined,
@@ -101,6 +102,7 @@ const FIELD: Record<string, string> = {
   region_id: "regionId",
   district_id: "districtId",
   short_name: "shortName",
+  sms_name: "smsName",
   exam_number_name: "examNumberName",
   "codes.waec": "waecCode",
   "admin.first_name": "adminFirstName",
@@ -205,6 +207,7 @@ export interface ProfileValues {
   phone: string;
   email: string;
   website?: string;
+  smsName?: string;
   examNumberName?: string;
   waecCode: string;
   emisCode: string;
@@ -224,6 +227,7 @@ function profileBody(countries: ApiCountry[], v: ProfileValues) {
     phone: v.phone,
     email: v.email,
     website: v.website || null,
+    sms_name: v.smsName?.trim() || null,
     exam_number_name: v.examNumberName?.trim() || null,
     codes: apiCodes(country, v.waecCode, v.emisCode),
   };

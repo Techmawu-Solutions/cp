@@ -156,13 +156,13 @@ export function onboardSchool(input: OnboardInput): School {
 }
 
 /** Saves a school's profile form. New categories bring their year groups with them (spec section 22.4). */
-export function updateSchoolProfile(schoolId: ID, v: Pick<School, "name" | "shortName" | "categories" | "ownership" | "waecCode" | "emisCode" | "regionId" | "districtId" | "address" | "phone" | "email" | "countryId" | "website" | "examNumberName">, action: string, target = v.name) {
+export function updateSchoolProfile(schoolId: ID, v: Pick<School, "name" | "shortName" | "categories" | "ownership" | "waecCode" | "emisCode" | "regionId" | "districtId" | "address" | "phone" | "email" | "countryId" | "website" | "examNumberName" | "smsName">, action: string, target = v.name) {
   const s = S();
   const school = s.schools.find((x) => x.id === schoolId);
   if (!school) return;
   requireSchoolInCountry(school);
   requireCountry(v.countryId ?? countryIdOf(school));
-  const patch: Partial<School> = { ...v, shortName: v.shortName.trim(), website: v.website || undefined, examNumberName: v.examNumberName?.trim() || undefined };
+  const patch: Partial<School> = { ...v, shortName: v.shortName.trim(), website: v.website || undefined, smsName: v.smsName?.trim() || undefined, examNumberName: v.examNumberName?.trim() || undefined };
   if (v.categories.join() !== school.categories.join()) {
     const open = new Set(s.academicSessions.filter((x) => x.schoolId === schoolId && x.status !== "closed").map((x) => x.id));
     const ladder = ladderAfterChange(school, v.categories, [...new Set(s.classes.filter((c) => open.has(c.sessionId)).map((c) => c.level))]);

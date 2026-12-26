@@ -219,6 +219,7 @@ District
 Address
 School Name
 Short Name (up to 15 characters)
+SMS Name (optional; up to 11 characters)
 School Categories (one or more)
 School Type (Public / Private)
 Ministry's School Code (GES EMIS Code in Ghana)
@@ -257,7 +258,14 @@ Lists show them together, e.g. "Basic + JHS". Filtering by a category finds ever
 
 Up to **15 characters**. Longer names are cut as they are typed and flagged in imports.
 
-It is **kept exactly as typed**, capital and small letters included ("Mozano SHS" stays "Mozano SHS"), on the Add School page, the school profile and in uploads, because it is meant to serve as the school's SMS sender ID. When an upload leaves it blank, it is made from the first letters of the school's name, in capitals. Staff IDs and Student IDs made from it are always in capitals.
+It is **kept exactly as typed**, capital and small letters included ("Mozano SHS" stays "Mozano SHS"), on the Add School page, the school profile and in uploads, since a name's own spelling matters. When an upload leaves it blank, it is made from the first letters of the school's name, in capitals. Staff IDs and Student IDs made from it are always in capitals.
+
+### SMS Name
+
+Optional, and separate from the short name: the **sender's name phones show on the school's text messages**. Up to **11 letters, digits or spaces** with at least one letter, the most phone networks carry, and kept exactly as typed.
+- A school with an SMS name sends all its texts under it. A school without one, and Vacation Classes, use the sender ID of their country's SMS partner.
+- Only the platform administrators set it, on Add School or the school's page, once the name is registered with the SMS partner. A text under a name the partner doesn't know may be refused; the SMS log gives the reason.
+- The school administrator sees it read-only in School Settings. It isn't a column of the schools upload.
 
 ### Phone Numbers
 
@@ -944,6 +952,7 @@ Student scans the QR code, or opens /activate and types the username and code
 Chooses a password → signed in
 ```
 
+- **On the sign-in page** the button is **First time here, or have a code from your school?**
 - **On the slip:** the student's name, class, username, one-time code, a QR code and the address to open.
 - **The code** is eight letters and numbers, without easily confused ones such as O and 0. It works **once**, for **14 days** (24 hours when it replaces a forgotten password), and locks after **5 wrong tries**.
 - **The platform keeps only a hash of the code.** A lost slip can't be reprinted: issuing a new one cancels the old one. The text message sent to the guardian is logged with the code blanked out.
@@ -5379,3 +5388,4 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **Vacation Classes footer** shows the support email from Platform Settings (info@katon360.com) instead of a fixed address | 49.1.2, 50.3 |
 | 26 Dec 2026 | **School short names keep the letters as typed**, capital and small, when adding, editing or uploading schools; staff IDs made from them stay in capitals | 5.1, 23.1 |
 | 26 Dec 2026 | **Ghana's subjects replaced** with the Ministry of Education's current list (65 subjects); each catalogue subject says which kinds of school teach it, and a school choosing subjects sees its own level's first; schema `catalogue_subjects.school_categories` | 17.1, 58.1 |
+| 26 Dec 2026 | **SMS name**: a school can have its own sender's name for texts, separate from its short name; schema `schools.sms_name`. The sign-in page's code button now reads **First time here, or have a code from your school?** | 5, 10.1, 58.1 |

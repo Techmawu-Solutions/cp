@@ -248,6 +248,7 @@ const school: ApiSchool = {
   kind: "school",
   name: "Ridgeview Senior High School",
   short_name: "RSHS",
+  sms_name: "Ridge SHS",
   ownership: "public",
   categories: ["SHS"],
   country: { id: "Q291bnRyeTox", code: "GH", name: "Ghana" },
@@ -294,6 +295,7 @@ describe("schools in cp's own shape", () => {
   test("a school from the server reads like a demo school", () => {
     const row = toSchool(school);
     assert.equal(row.shortName, "RSHS");
+    assert.equal(row.smsName, "Ridge SHS");
     assert.equal(row.waecCode, "0010712");
     assert.equal(row.emisCode, "9876543210");
     assert.equal(row.regionId, "gar");

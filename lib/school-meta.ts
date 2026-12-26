@@ -25,6 +25,17 @@ export const categoriesShort = (categories: readonly SchoolType[]) => sortCatego
 /** Longest short name: room for names such as "KETASCO TECH". */
 export const SHORT_NAME_MAX = 15;
 
+/** The most letters a phone shows as a text's sender. */
+export const SMS_NAME_MAX = 11;
+/** What is wrong with a school's SMS name (spec section 5). Empty is fine: its texts then carry the country's sender ID. */
+export const smsNameProblem = (raw: string): string | null => {
+  const v = raw.trim();
+  if (!v) return null;
+  if (v.length < 2 || v.length > SMS_NAME_MAX) return `2–${SMS_NAME_MAX} characters`;
+  if (!/^[A-Za-z0-9 ]+$/.test(v)) return "Use only letters, numbers and spaces";
+  return /[A-Za-z]/.test(v) ? null : "Include at least one letter";
+};
+
 export const SCHOOL_OWNERSHIPS = ["public", "private"] as const satisfies readonly SchoolOwnership[];
 export const OWNERSHIP_LABEL: Record<SchoolOwnership, string> = { public: "Public", private: "Private" };
 

@@ -145,6 +145,8 @@ CREATE TABLE schools (
   kind                         ENUM('school','vacation') NOT NULL DEFAULT 'school',
   name                         VARCHAR(190) NOT NULL,
   short_name                   VARCHAR(15)  NOT NULL,
+  -- The sender ID phones show on the school's texts, exactly as typed (spec section 5); NULL = the country's (sms_providers.sender_id).
+  sms_name                     VARCHAR(11)  NULL,
   -- What the school teaches (one or more categories) is in school_categories.
   ownership                    ENUM('public','private') NOT NULL,
   -- Official codes (WAEC, GES EMIS) are in school_identifiers.

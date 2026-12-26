@@ -8527,6 +8527,8 @@ export interface components {
             district_id: string;
             name: string;
             short_name: string;
+            /** @description The sender ID phones show on the school's texts: 11 letters, digits or spaces at most, kept exactly as typed. Empty: the country's. Left out: stays as it is. */
+            sms_name?: string | null;
             /** @enum {string} */
             ownership: "public" | "private";
             categories: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University")[];
@@ -8939,6 +8941,8 @@ export interface components {
             kind: "school" | "vacation";
             name: string;
             short_name: string;
+            /** @description The sender ID of the school's texts (cp spec section 5); null = the country's. */
+            sms_name: string | null;
             /** @enum {string} */
             ownership: "public" | "private";
             categories: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University")[];
@@ -9684,6 +9688,8 @@ export interface components {
             district_id: string;
             name: string;
             short_name: string;
+            /** @description The sender ID phones show on the school's texts: 11 letters, digits or spaces at most, kept exactly as typed. Empty: the country's. Left out: stays as it is. */
+            sms_name?: string | null;
             /** @enum {string} */
             ownership: "public" | "private";
             categories: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University")[];

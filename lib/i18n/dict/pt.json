@@ -6168,7 +6168,7 @@
   "The school will phone your parent or guardian to check it's you, then send them a one-time code. Tell them to expect the call.": "A escola vai ligar ao seu encarregado de educação para confirmar que é você e depois envia-lhe um código de uso único. Avise-o de que vai receber a chamada.",
   "Use a code from your school": "Usar um código da sua escola",
   "Your school gives you a one-time code.": "A sua escola dá-lhe um código de uso único.",
-  "This account isn't set up yet. Use the one-time code on your sign-in slip, under \"Use a code from your school\".": "Esta conta ainda não está ativada. Use o código de uso único da sua ficha, em \"Usar um código da sua escola\".",
+  "This account isn't set up yet. Use the one-time code on your sign-in slip, under \"First time here, or have a code from your school?\".": "Esta conta ainda não está ativada. Use o código de uso único da sua ficha, em \"Primeira vez aqui, ou tem um código da sua escola?\".",
   "{0} ({1}) can't sign in and can't use an emailed link. Phone the guardian number on the student's record to check, then reset the password with a code. You can text the code to the guardian.": "{0} ({1}) não consegue entrar e não pode usar uma ligação enviada por e-mail. Ligue para o número do encarregado que está na ficha do aluno para confirmar e depois reponha a palavra-passe com um código. Pode enviar o código ao encarregado por SMS.",
   "A first sign-in code works for {0} days, a password reset code for {1} hours. Any earlier code stops working.": "Um código de primeiro acesso é válido durante {0} dias e um código de reposição durante {1} horas. Qualquer código anterior deixa de funcionar.",
   "Password help for {0}": "Ajuda com a palavra-passe de {0}",
@@ -6540,5 +6540,9 @@
 "Leave all of them unticked for every kind of school.":"Deixe tudo por assinalar para todos os tipos de escola.",
 "Subjects for your school":"Disciplinas para a sua escola",
 "Taught at other kinds of school":"Lecionadas noutros tipos de escola",
-"Also show subjects taught at other kinds of school":"Mostrar também as disciplinas lecionadas noutros tipos de escola"
+"Also show subjects taught at other kinds of school":"Mostrar também as disciplinas lecionadas noutros tipos de escola",
+"First time here, or have a code from your school?":"Primeira vez aqui, ou tem um código da sua escola?",
+"SMS name":"Nome do SMS",
+"Optional. The sender's name on the school's text messages, exactly as you type it. Up to {0} letters, numbers or spaces. Register it with the SMS partner first, or texts may not be delivered.":"Opcional. O nome do remetente das mensagens da escola, exatamente como o escreve. Até {0} letras, números ou espaços. Registe-o primeiro no parceiro de SMS, ou as mensagens podem não ser entregues.",
+"Use only letters, numbers and spaces":"Use apenas letras, números e espaços"
 }

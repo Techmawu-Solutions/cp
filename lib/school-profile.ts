@@ -17,7 +17,7 @@ export const REQUIRED_PROFILE_FIELDS: { key: keyof School; label: string }[] = [
  * The school's official identity (spec section 5): only the platform administrator
  * changes these once they are filled in. The school keeps its contact details.
  */
-export const PLATFORM_SET_FIELDS = ["countryId", "regionId", "districtId", "name", "shortName", "ownership", "categories", "emisCode", "waecCode"] as const;
+export const PLATFORM_SET_FIELDS = ["countryId", "regionId", "districtId", "name", "shortName", "smsName", "ownership", "categories", "emisCode", "waecCode"] as const;
 export type PlatformSetField = (typeof PLATFORM_SET_FIELDS)[number];
 
 /**
@@ -29,6 +29,8 @@ export function lockedForSchool(school: School): Set<PlatformSetField> {
   return new Set(
     PLATFORM_SET_FIELDS.filter((key) => {
       if (missing.has(key)) return false;
+      // Registered with the SMS partner by the platform, so the school never types its own.
+      if (key === "smsName") return true;
       const v = school[key];
       return Array.isArray(v) ? v.length > 0 : typeof v === "string" && v.trim() !== "";
     }),

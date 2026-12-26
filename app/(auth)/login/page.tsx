@@ -103,8 +103,8 @@ function LoginForm() {
           {busy ? <Loader2 className="animate-spin" /> : null}
           Sign in
         </Button>
-        <LinkButton href="/activate" variant="outline" className="h-10 w-full">
-          Use a code from your school
+        <LinkButton href="/activate" variant="outline" className="h-auto min-h-10 w-full whitespace-normal">
+          First time here, or have a code from your school?
         </LinkButton>
       </form>
 

@@ -6168,7 +6168,7 @@
   "The school will phone your parent or guardian to check it's you, then send them a one-time code. Tell them to expect the call.": "L'école appellera votre parent ou responsable pour vérifier que c'est bien vous, puis lui enverra un code à usage unique. Prévenez-le de cet appel.",
   "Use a code from your school": "Utiliser un code de votre école",
   "Your school gives you a one-time code.": "Votre école vous donne un code à usage unique.",
-  "This account isn't set up yet. Use the one-time code on your sign-in slip, under \"Use a code from your school\".": "Ce compte n'est pas encore activé. Utilisez le code à usage unique de votre fiche, sous « Utiliser un code de votre école ».",
+  "This account isn't set up yet. Use the one-time code on your sign-in slip, under \"First time here, or have a code from your school?\".": "Ce compte n'est pas encore activé. Utilisez le code à usage unique de votre fiche, sous « Première visite, ou un code de votre école ? ».",
   "{0} ({1}) can't sign in and can't use an emailed link. Phone the guardian number on the student's record to check, then reset the password with a code. You can text the code to the guardian.": "{0} ({1}) ne peut pas se connecter et ne peut pas utiliser un lien envoyé par e-mail. Appelez le numéro du responsable indiqué dans le dossier de l'élève pour vérifier, puis réinitialisez le mot de passe avec un code. Vous pouvez envoyer le code au responsable par SMS.",
   "A first sign-in code works for {0} days, a password reset code for {1} hours. Any earlier code stops working.": "Un code de première connexion est valable {0} jours, un code de réinitialisation {1} heures. Tout code précédent cesse de fonctionner.",
   "Password help for {0}": "Aide pour le mot de passe de {0}",
@@ -6540,5 +6540,9 @@
 "Leave all of them unticked for every kind of school.":"Ne cochez rien pour tous les types d’établissement.",
 "Subjects for your school":"Matières pour votre établissement",
 "Taught at other kinds of school":"Enseignées dans d’autres types d’établissement",
-"Also show subjects taught at other kinds of school":"Afficher aussi les matières enseignées dans d’autres types d’établissement"
+"Also show subjects taught at other kinds of school":"Afficher aussi les matières enseignées dans d’autres types d’établissement",
+"First time here, or have a code from your school?":"Première visite, ou un code de votre école ?",
+"SMS name":"Nom SMS",
+"Optional. The sender's name on the school's text messages, exactly as you type it. Up to {0} letters, numbers or spaces. Register it with the SMS partner first, or texts may not be delivered.":"Facultatif. Le nom de l’expéditeur des SMS de l’établissement, exactement comme vous le tapez. {0} lettres, chiffres ou espaces au maximum. Enregistrez-le d’abord auprès du partenaire SMS, sinon les messages risquent de ne pas arriver.",
+"Use only letters, numbers and spaces":"Utilisez uniquement des lettres, des chiffres et des espaces"
 }

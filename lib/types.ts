@@ -97,6 +97,8 @@ export interface School {
   phone: string;
   email: string;
   website?: string;
+  /** The sender ID of the school's texts, exactly as typed; undefined = the country's (spec section 5). */
+  smsName?: string;
   /** What the school calls the junior high exam number, outside Ghana; undefined = the usual name (lib/exam-number.ts). */
   examNumberName?: string;
   logoColor: string;

@@ -127,8 +127,8 @@ export function ApiSignInForm() {
           Sign in
         </Button>
         {usesApi("school") && (
-          <LinkButton href="/activate" variant="outline" className="h-10 w-full">
-            Use a code from your school
+          <LinkButton href="/activate" variant="outline" className="h-auto min-h-10 w-full whitespace-normal">
+            First time here, or have a code from your school?
           </LinkButton>
         )}
       </form>
