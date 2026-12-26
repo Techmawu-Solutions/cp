@@ -12,6 +12,8 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { useCountryFromLink } from "@/components/vacation/country-picker";
 import { useVacationCountry } from "@/lib/vacation";
 import { API_MODE } from "@/lib/api/mode";
+import { LEGAL_EMAIL } from "@/lib/legal";
+import { useSupportEmail } from "@/lib/sources/platform";
 import { useServerCountryFromLink, useServerVacationCountry } from "@/components/vacation/server-country";
 import { registrationEnded } from "@/lib/vacation-registration";
 import { useVacationCatalogue } from "@/lib/api/vacation-public";
@@ -102,9 +104,15 @@ function VacationHeader({ countryName, signedInHome, join, ended }: { countryNam
 }
 
 function VacationFooter() {
+  const email = useSupportEmail() || LEGAL_EMAIL;
   return (
     <div className="mt-16 border-t pt-8 pb-3 text-center text-sm text-muted-foreground">
-      <p className="px-4">Katon360 Classroom Vacation Classes · Live online classes with experienced teachers · vacation@katon360classroom.com</p>
+      <p className="px-4">Katon360 Classroom Vacation Classes · Live online classes with experienced teachers</p>
+      <p className="mt-1 px-4">
+        <a className="underline" href={`mailto:${email}`} data-no-translate>
+          {email}
+        </a>
+      </p>
       <SiteFooter />
     </div>
   );
