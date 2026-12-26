@@ -3909,6 +3909,13 @@ The SMS log shows the text that was actually sent. Brand names (Katon360 Classro
 
 **Production:** move to message catalogues (ICU MessageFormat, for example `next-intl`), keeping the same keys and plural rules. Translators review the catalogues, and school-specific wording (such as "Semester" or "Term") comes from the school's settings.
 
+# 50.3 Privacy Policy, Terms of Service and Footer
+
+- **Two public pages**, `/privacy` and `/terms`, open without signing in, in all four languages. Each shows the date it was last updated and the platform's support email (Platform Settings, section 4), or support@katon360.com where that isn't known.
+- **What they say must stay true.** The text is in `lib/legal.ts`. When the platform starts to keep something new about people, or to share it with another company, change the text and its date in the same piece of work.
+- **Footer:** Privacy Policy · Terms of Service · "Powered by Katon360", which opens www.katon360.com in a new tab. It is on the sign-in pages, every page inside the portals, the public Vacation Classes site, the page that checks a document, and the two pages themselves. The live classroom and the lesson player have none, and it is never printed.
+- **Registering for Vacation Classes:** a note under the button says that registering accepts both pages, with links that open in a new tab, and that a parent or guardian must agree first for anyone under 18.
+
 # 51. Main Navigation — Super Admin
 
 The main items keep this order in every language. Pages inside each one are A–Z (section 50.1).
@@ -5298,3 +5305,4 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **Badges**: students earn Bronze (50%), Silver (70%) or Gold (85%) for each quiz, test or examination they pass, worked out from their marks, on a new Badges page with a count on Grades | 38.6 |
 | 26 Dec 2026 | **Schools name their own exam number**: outside Ghana, a school says what it calls the junior high exam number when it is added, on its first sign-in or in its settings, and student forms use that name; Vacation Classes coordinators set theirs in Settings | 4, 22.1 |
 | 26 Dec 2026 | **Programmes ticked for each Vacation Classes year group**: applicants choose only from the programmes the coordinator ticks for that year group | 49.1.4 |
+| 26 Dec 2026 | **Privacy Policy and Terms of Service**: two public pages in four languages, linked from a footer with "Powered by Katon360", and accepted when registering for Vacation Classes | 50.3 |

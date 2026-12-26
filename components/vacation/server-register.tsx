@@ -8,6 +8,7 @@ import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
 import { registrationReceipt } from "@/lib/vacation-receipt";
 import { toast } from "sonner";
 import { errorText } from "@/lib/errors";
+import { LegalNotice } from "@/components/legal/legal-notice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -479,6 +480,7 @@ function AccountStep({
           <Button className="mt-3 w-full" disabled={busy || referralValid === false} onClick={() => (setBusy(true), onReady().finally(() => setBusy(false)))}>
             {free ? "Register" : "Continue to payment"} <ArrowRight />
           </Button>
+          <LegalNotice />
           <button
             className="w-full text-center text-xs text-muted-foreground underline"
             onClick={() => {
@@ -666,6 +668,7 @@ function AccountStep({
             >
               {free ? "Register" : "Continue to payment"} <ArrowRight />
             </Button>
+            <LegalNotice />
           </CardContent>
         </Card>
       )}

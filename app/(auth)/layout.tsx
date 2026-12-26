@@ -1,6 +1,7 @@
 import { CheckCircle2 } from "lucide-react";
 import { Logo } from "@/components/common/logo";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
+import { SiteFooter } from "@/components/layout/site-footer";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -28,12 +29,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <p className="mt-10 text-sm text-white/70">Built for schools in any country, each with its own regions, school codes and school year.</p>
         </div>
       </div>
-      <div className="relative flex items-center justify-center p-6 sm:p-10">
+      <div className="relative flex flex-col p-6 pb-0 sm:p-10 sm:pb-0">
         <LanguageSwitcher className="absolute top-4 right-4" />
-        <div className="w-full min-w-0 max-w-md">
-          <Logo className="mb-8 w-64 lg:hidden" />
-          {children}
+        <div className="flex flex-1 items-center justify-center">
+          <div className="w-full min-w-0 max-w-md">
+            <Logo className="mb-8 w-64 lg:hidden" />
+            {children}
+          </div>
         </div>
+        <SiteFooter className="mt-6" />
       </div>
     </div>
   );

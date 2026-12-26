@@ -8,6 +8,7 @@ import { demoReceipt } from "@/lib/vacation-receipt";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { toast } from "sonner";
 import { errorText } from "@/lib/errors";
+import { LegalNotice } from "@/components/legal/legal-notice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -315,6 +316,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free, referral, 
           <Button className="mt-3 w-full" disabled={referralValid === false} onClick={() => onReady({ existingUserId: me.user.id })}>
             {free ? "Register" : "Continue to payment"} <ArrowRight />
           </Button>
+          <LegalNotice />
           <button className="w-full text-center text-xs text-muted-foreground underline" onClick={() => useStore.getState().logout()}>
             Not you? Sign out
           </button>
@@ -477,6 +479,7 @@ function AccountStep({ onReady, isStaff, schoolName, countryId, free, referral, 
             >
               {free ? "Register" : "Continue to payment"} <ArrowRight />
             </Button>
+            <LegalNotice />
           </CardContent>
         </Card>
       )}

@@ -8,6 +8,7 @@ import { useHydrated } from "@/lib/store";
 import { PORTAL_HOME, useCurrentUser } from "@/lib/session";
 import { FullPageLoader } from "@/components/common/full-page-loader";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { useCountryFromLink } from "@/components/vacation/country-picker";
 import { useVacationCountry } from "@/lib/vacation";
 import { API_MODE } from "@/lib/api/mode";
@@ -102,8 +103,9 @@ function VacationHeader({ countryName, signedInHome, join, ended }: { countryNam
 
 function VacationFooter() {
   return (
-    <footer className="mt-16 border-t py-8 text-center text-sm text-muted-foreground">
-      <p>Katon360 Classroom Vacation Classes · Live online classes with experienced teachers · vacation@katon360classroom.com</p>
-    </footer>
+    <div className="mt-16 border-t pt-8 pb-3 text-center text-sm text-muted-foreground">
+      <p className="px-4">Katon360 Classroom Vacation Classes · Live online classes with experienced teachers · vacation@katon360classroom.com</p>
+      <SiteFooter />
+    </div>
   );
 }

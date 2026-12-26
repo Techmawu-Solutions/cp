@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteFooter } from "@/components/layout/site-footer";
 import { useLiveAutoEnd } from "@/lib/live";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
@@ -215,6 +216,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
           {notOnServer && !mustCompleteProfile ? <NotOnServer name={me.user.name} home={pageOnServer(PORTAL_HOME[me.portal]) ? PORTAL_HOME[me.portal] : undefined} /> : denied ? <AccessDenied home={PORTAL_HOME[me.portal]} superAdminOnSchool={me.portal === "super-admin" && pathPortal === "school" && !me.countryScope} /> : lacksPermission ? <AccessDenied home={PORTAL_HOME[me.portal]} message={NO_PERMISSION} /> : otherCountry ? <AccessDenied home={PORTAL_HOME[me.portal]} message={OUTSIDE_COUNTRY} /> : mustCompleteProfile && school ? <ProfileGate /> : children}
         </main>
+        <SiteFooter />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/common/logo";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
+import { SiteFooter } from "@/components/layout/site-footer";
 
 /** The public check page (spec section 38.5): anyone may open it, without signing in. */
 export default function CheckLayout({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,7 @@ export default function CheckLayout({ children }: { children: React.ReactNode })
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>
+      <SiteFooter />
     </div>
   );
 }
