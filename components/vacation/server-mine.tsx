@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +16,7 @@ import { requestVacationRefund, useMyVacationRegistrations, type VacationRegistr
 import { GroupLinkButtons } from "@/components/vacation/group-links";
 import { ReferralShare } from "@/components/vacation/referral";
 import { ReceiptActions } from "@/components/vacation/receipt";
+import { AddedSubjects, AddSubjectsDialog } from "@/components/vacation/add-subjects";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { registrationReceipt } from "@/lib/vacation-receipt";
 import { useMyIncentives } from "@/lib/api/vacation-incentives";
@@ -34,6 +36,7 @@ export function ServerVacationMine() {
   const state = loadState(true, query);
   const [reason, setReason] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [adding, setAdding] = useState<VacationRegistrationRow | null>(null);
 
   if (!me)
     return (
@@ -54,6 +57,7 @@ export function ServerVacationMine() {
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-8">
       <h1 className="text-2xl font-bold">My Vacation Classes</h1>
+      <AddSubjectsDialog reg={adding} onClose={() => setAdding(null)} />
       {rows.length === 0 && <p className="text-muted-foreground">You haven&apos;t registered for a vacation batch yet.</p>}
       <ReferralShare referral={rows.find((r) => r.my_referral)?.my_referral} />
       {(incentives.data ?? []).length > 0 && (
@@ -94,6 +98,14 @@ export function ServerVacationMine() {
                   <p className="text-muted-foreground">{PAYMENT_LABEL[r.payment.method as PaymentMethod]} · {r.payment.reference}</p>
                   <MyReceipt reg={r} />
                 </div>
+              )}
+              <AddedSubjects
+                rows={(r.additions ?? []).map((a) => ({ id: a.id, names: a.subject_names, amount: fmtMoney(a.amount_minor / 100, a.currency), status: a.status, at: a.added_at ?? a.created_at, method: a.payment?.method, reference: a.payment?.reference, failed: a.latest_payment?.status === "failed" }))}
+              />
+              {r.status === "paid" && !r.refund_requested_at && !r.join_code_waiting && (
+                <Button size="sm" onClick={() => setAdding(r)}>
+                  <Plus /> Add subjects
+                </Button>
               )}
               {r.status === "awaiting_payment" && !r.bulk_order_id && (
                 <div className="space-y-2">

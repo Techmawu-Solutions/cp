@@ -6032,6 +6032,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/registrations/{registration}/addable-by-staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/registrations/{registration}/addable-by-staff: the same, for the coordinator's page */
+        get: operations["vacationAddition.forStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}/additions/cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/registrations/{registration}/additions/cash: the coordinator adds subjects the student paid for in cash */
+        post: operations["vacationAddition.cash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}/addable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET vacation/registrations/{registration}/addable: the subjects the student can still add, with their fees */
+        get: operations["vacationAddition.mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/registrations/{registration}/additions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST vacation/registrations/{registration}/additions: add subjects and pay for them. Read the registration again to follow the payment */
+        post: operations["vacationAddition.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/batches": {
         parameters: {
             query?: never;
@@ -7434,6 +7502,20 @@ export interface components {
             start_date: string;
             end_date: string;
             sessions: components["schemas"]["AcademicSessionResource"][];
+        };
+        /**
+         * AddSubjectsRequest
+         * @description POST vacation/registrations/{registration}/additions, and /cash (which sends subjects only)
+         */
+        AddSubjectsRequest: {
+            subject_ids: string[];
+            /**
+             * @description Not needed when the subjects cost nothing.
+             * @enum {string|null}
+             */
+            method?: "momo_mtn" | "momo_telecel" | "momo_airteltigo" | "mpesa" | "emola" | "mkesh" | "card" | null;
+            phone?: string | null;
+            card_last4?: string | null;
         };
         /**
          * AdmitTransferRequest
@@ -24700,6 +24782,195 @@ export interface operations {
             };
         };
     };
+    "vacationAddition.forStaff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            open: boolean;
+                            reason: string | null;
+                            until: string;
+                            recordings: boolean;
+                            payment: {
+                                country: string;
+                                methods: string[];
+                                driver: string;
+                                /** @enum {string} */
+                                card_checkout: "form" | "hosted";
+                                test_phone: string | null;
+                            };
+                            subjects: {
+                                id: string;
+                                name: string;
+                                color: string | null;
+                                fee_minor: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationAddition.cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSubjectsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            status: string;
+                            subject_ids: string[];
+                            amount_minor: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationAddition.mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            open: boolean;
+                            reason: string | null;
+                            until: string;
+                            recordings: boolean;
+                            payment: {
+                                country: string;
+                                methods: string[];
+                                driver: string;
+                                /** @enum {string} */
+                                card_checkout: "form" | "hosted";
+                                test_phone: string | null;
+                            };
+                            subjects: {
+                                id: string;
+                                name: string;
+                                color: string | null;
+                                fee_minor: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "vacationAddition.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSubjectsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            status: string;
+                            subject_ids: string[];
+                            amount_minor: number;
+                            payment_status: string;
+                            checkout_url: string | null;
+                            payment_display: string | null;
+                            additions: {
+                                id: string;
+                                status: string;
+                                subject_ids: string[];
+                                subject_names: string[];
+                                amount_minor: number;
+                                currency: string;
+                                created_at: string;
+                                added_at: string | null;
+                                payment: {
+                                    method: string;
+                                    reference: string;
+                                    status: string;
+                                    phone: string | null;
+                                    last4: string | null;
+                                    paid_at: string | null;
+                                } | null;
+                                latest_payment: {
+                                    method: string;
+                                    reference: string;
+                                    status: string;
+                                    created_at: string;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "vacationBatch.index": {
         parameters: {
             query?: never;
@@ -26302,6 +26573,7 @@ export interface operations {
                                 id: string;
                                 reference: string;
                                 for: string;
+                                added_subjects: boolean;
                                 registration_id: string | null;
                                 bulk_order_id: string | null;
                                 payer_name: string | null;

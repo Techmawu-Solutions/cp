@@ -32,6 +32,14 @@ describe("vacation registration rules (spec section 49.1.3, same as cpback Vacat
     assert.equal(has.total, 270);
   });
 
+  test("subjects picked beside a bundle are added at their own fee, once", () => {
+    const s = selection({ prices, classId: "shs1", bundleSubjectIds: ["maths", "english"], picked: ["physics", "maths"] });
+    assert.deepEqual(s.subjectIds, ["maths", "english", "physics"]);
+    assert.deepEqual(s.extraIds, ["physics"]);
+    assert.equal(s.bundleTotal, 270);
+    assert.equal(s.total, 370);
+  });
+
   test("the minimum counts compulsory subjects", () => {
     assert.equal(selection({ prices, classId: "shs1", picked: ["maths"], minSubjects: 3 }).short, 1);
     assert.equal(selection({ prices, classId: "shs1", picked: ["maths", "physics"], minSubjects: 3 }).short, 0);

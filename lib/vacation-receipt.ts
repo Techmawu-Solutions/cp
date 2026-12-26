@@ -1,6 +1,6 @@
 import type { VacationBulkOrderRow } from "@/lib/api/vacation-bulk";
 import type { VacationRegistrationRow } from "@/lib/api/vacation-public";
-import { fmtDateTime } from "@/lib/helpers";
+import { fmtDate, fmtDateTime } from "@/lib/helpers";
 import { translateText } from "@/lib/i18n/dom-translator";
 import { imagesToPdf } from "@/lib/pdf-images";
 import type { PaymentMethod } from "@/lib/types";
@@ -52,18 +52,28 @@ const lines = (rows: [string | undefined, string | null | undefined][]) => rows.
 /** What the student studies, as the receipt describes it. */
 const selection = (bundle: string | null | undefined, subjects: string[]) => (bundle ? (subjects.length ? `${bundle}: ${subjects.join(", ")}` : bundle) : subjects.join(", "));
 
+/** Subjects added after the place was paid for, a line each with its own payment (spec section 49.1.4.8). */
+const addedItem = (names: string[], amount: string, paid: { method?: string; reference?: string; at: string }) => ({
+  title: "Added subjects",
+  detail: [names.join(", "), fmtDate(paid.at), paid.method ? PAYMENT_LABEL[paid.method as PaymentMethod] : null, paid.reference].filter(Boolean).join(" · "),
+  amount,
+});
+
 /** One student's registration, from the server (`money` formats minor units). */
 export function registrationReceipt(reg: VacationRegistrationRow, money: (minor: number) => string, platform: ReceiptData["platform"]): ReceiptData {
   const refunds = (reg.refunds ?? []).filter((r) => r.reason === "granted" && r.status === "completed");
   // Free subjects only: registered with nothing to pay, so no payment, but still a receipt.
-  const free = reg.status === "paid" && reg.amount_minor === 0 && !reg.payment;
+  const first = reg.first_amount_minor ?? reg.amount_minor;
+  const free = reg.status === "paid" && first === 0 && !reg.payment;
+  const additions = (reg.additions ?? []).filter((a) => a.status !== "awaiting_payment");
+  const added = new Set(additions.flatMap((a) => a.subject_ids));
   const what = [reg.batch_name, reg.class_name, reg.programme_name].filter(Boolean).join(" — ");
   return {
     number: reg.receipt_number ?? reg.payment?.reference ?? "—",
     status: statusOf(reg.status, !!reg.payment),
     billedTo: { name: reg.name, lines: lines([["Username:", reg.username], [undefined, reg.email], [undefined, reg.home_school_name]]) },
     payment: free ? [["Payment", "Nothing to pay"], ["Registered", fmtDateTime(reg.created_at)]] : paymentRows(reg.payment && { method: reg.payment.method, phone: reg.payment.phone, last4: reg.payment.last4, paidAt: reg.payment.paid_at }),
-    items: [{ title: what || "Vacation Classes", detail: selection(reg.bundle_name, reg.subject_names), amount: money(reg.amount_minor) }],
+    items: [{ title: what || "Vacation Classes", detail: selection(reg.bundle_name, reg.subject_names.filter((_, i) => !added.has(reg.subject_ids[i]!))), amount: money(first) }, ...additions.map((a) => addedItem(a.subject_names, money(a.amount_minor), { method: a.payment?.method, reference: a.payment?.reference, at: a.added_at ?? a.created_at }))],
     total: money(reg.amount_minor),
     refunds: refunds.map((r) => ({ label: "Refunded", amount: `− ${money(r.amount_minor)}` })),
     notes: reg.join_code ? [`Your personal join code is ${reg.join_code}. Only you can use it, and only for this batch.`] : [],
@@ -99,7 +109,10 @@ export function demoReceipt(r: {
   programme?: string;
   bundle?: string;
   subjects: string[];
+  /** What the place itself cost. */
   amount: string;
+  additions: { subjects: string[]; amount: string; addedAt: string; payment?: { method: PaymentMethod; reference: string } }[];
+  total: string;
   platform: ReceiptData["platform"];
 }): ReceiptData {
   return {
@@ -107,8 +120,8 @@ export function demoReceipt(r: {
     status: r.status,
     billedTo: { name: r.name, lines: lines([["Username:", r.username], [undefined, r.homeSchool]]) },
     payment: paymentRows(r.payment),
-    items: [{ title: ["Vacation Classes", r.className, r.programme].filter(Boolean).join(" — "), detail: selection(r.bundle, r.subjects), amount: r.amount }],
-    total: r.amount,
+    items: [{ title: ["Vacation Classes", r.className, r.programme].filter(Boolean).join(" — "), detail: selection(r.bundle, r.subjects), amount: r.amount }, ...r.additions.map((a) => addedItem(a.subjects, a.amount, { method: a.payment?.method, reference: a.payment?.reference, at: a.addedAt }))],
+    total: r.total,
     refunds: [],
     notes: [],
     platform: r.platform,

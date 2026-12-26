@@ -1,5 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AddedSubjects, DemoAddSubjects } from "@/components/vacation/add-subjects";
+import type { VacationRegistration } from "@/lib/types";
 import { ServerVacationMine } from "@/components/vacation/server-mine";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
 import { ReferralShare } from "@/components/vacation/referral";
@@ -33,6 +38,8 @@ function DemoMine() {
   const codes = useStore((s) => s.vacationReferralCodes);
   const schools = useStore((s) => s.schools);
   const sessions = useStore((s) => s.academicSessions);
+  const subjects = useStore((s) => s.subjects);
+  const [adding, setAdding] = useState<VacationRegistration | null>(null);
   if (!me)
     return (
       <main className="mx-auto max-w-lg px-4 py-12">
@@ -47,11 +54,13 @@ function DemoMine() {
       </main>
     );
   const rows = registrations.filter((r) => r.userId === me.user.id);
+  const subjectNames = (ids: string[]) => ids.flatMap((id) => subjects.find((x) => x.id === id)?.name ?? []);
   const referral = rows.map((r) => myReferral({ vacationReferralCodes: codes, vacationRegistrations: registrations, schools, academicSessions: sessions }, r)).find(Boolean);
   const mine = awards.filter((a) => rows.some((r) => r.id === a.registrationId));
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-8">
       <h1 className="text-2xl font-bold">My Vacation Classes</h1>
+      <DemoAddSubjects reg={adding} onClose={() => setAdding(null)} />
       <ReferralShare referral={referral} />
       {rows.length === 0 && <EmptyState title="You haven't registered for a vacation batch yet." />}
       {mine.length > 0 && (
@@ -88,11 +97,18 @@ function DemoMine() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
+              <p>{subjectNames(r.subjectIds).join(", ")}</p>
               {r.status === "paid" && <GroupLinkButtons links={groupLinksFor(sessions.find((x) => x.id === r.sessionId)?.batch?.groupLinks ?? [], r.classId, r.programmeId ?? classes.find((c) => c.id === r.classId)?.programmeId)} />}
               {r.payment && (
                 <p className="text-muted-foreground">
                   {PAYMENT_LABEL[r.payment.method]} · {r.payment.reference}
                 </p>
+              )}
+              <AddedSubjects rows={(r.additions ?? []).map((a) => ({ id: a.id, names: subjectNames(a.subjectIds), amount: fmtMoney(a.amount), status: "paid", at: a.addedAt, method: a.payment?.method, reference: a.payment?.reference }))} />
+              {r.status === "paid" && (
+                <Button size="sm" onClick={() => setAdding(r)}>
+                  <Plus /> Add subjects
+                </Button>
               )}
             </CardContent>
           </Card>

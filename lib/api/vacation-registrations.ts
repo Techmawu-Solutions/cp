@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
 import { refreshSchool, retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
-import type { VacationRefundRow, VacationRegistrationRow } from "@/lib/api/vacation-public";
+import type { VacationAddable, VacationRefundRow, VacationRegistrationRow } from "@/lib/api/vacation-public";
 import type { ID } from "@/lib/types";
 
 /** Coordinator registrations and payments on the server (spec section 49.1.6). */
@@ -54,5 +54,11 @@ export function useServerVacationRegistrations(schoolId: ID | null, sessionId: I
       (await unwrap(api.POST("/v1/vacation/refunds/{refund}/paid-by-hand", { params: { path: { refund: id } }, headers: scope(schoolId!, sessionId), body: { reference: reference || null, note: note || null } }))).data as VacationRefundRow,
     onSuccess: refresh,
   });
-  return { query, programme, cancel, cash, refund, joinCode, retryRefund, refundByHand };
+  const addable = async (id: string) => (await unwrap(api.GET("/v1/vacation/registrations/{registration}/addable-by-staff", { params: { path: { registration: id } }, headers: scope(schoolId!, sessionId) }))).data as VacationAddable;
+  const addSubjects = useMutation({
+    mutationFn: async ({ id, subjectIds }: { id: string; subjectIds: string[] }) =>
+      (await unwrap(api.POST("/v1/vacation/registrations/{registration}/additions/cash", { params: { path: { registration: id } }, headers: scope(schoolId!, sessionId), body: { subject_ids: subjectIds } }))).data,
+    onSuccess: refresh,
+  });
+  return { addable, addSubjects, query, programme, cancel, cash, refund, joinCode, retryRefund, refundByHand };
 }

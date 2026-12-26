@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, CreditCard, Loader2, LogIn, Smartphone, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, LogIn, Plus, UserPlus } from "lucide-react";
 import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
 import { registrationReceipt } from "@/lib/vacation-receipt";
 import { toast } from "sonner";
@@ -35,13 +35,13 @@ import { useCurrentUser } from "@/lib/session";
 import { signIn, signOut, useRememberMe } from "@/lib/api/identity";
 import { ApiError } from "@/lib/api/client";
 import { changeVacationChoice, getVacationRegistration, payVacationRegistration, startVacationRegistration, useMyVacationRegistrations, useVacationEmailTaken, useRefreshMe, useVacationCatalogue, useVacationSchools, type VacationCataloguePage, type VacationRegistrationRow } from "@/lib/api/vacation-public";
-import { PAYMENT_LABEL, fmtMoney, isMobileMoney, momoNumberOk } from "@/lib/vacation";
+import { fmtMoney } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
 import { usePlatformInfo, useSupportEmail } from "@/lib/sources/platform";
 import { cn } from "@/lib/utils";
-import type { Country, PaymentMethod, SchoolType } from "@/lib/types";
-import { TestPhoneNote } from "@/components/vacation/test-phone-note";
-import { SubjectList, YearGroupStep } from "@/components/vacation/registration-choices";
+import type { Country, SchoolType } from "@/lib/types";
+import { PayForm, payNote, type PayInput } from "@/components/vacation/pay-form";
+import { MoreSubjects, SubjectList, YearGroupStep } from "@/components/vacation/registration-choices";
 import { BundleCard } from "@/components/vacation/bundle-card";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
 import { ReferralFields, ReferralShare } from "@/components/vacation/referral";
@@ -94,6 +94,8 @@ function Register() {
   const [mode, setMode] = useState<"bundle" | "subjects">(params.get("mode") === "subjects" ? "subjects" : "bundle");
   const [bundleId, setBundleId] = useState(presetBundle?.id ?? "");
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  // Subjects beside the bundle, each at its own fee.
+  const [extras, setExtras] = useState<Set<string>>(new Set());
   const [reg, setReg] = useState<VacationRegistrationRow | null>(null);
   const [saving, setSaving] = useState(false);
   // Kept here so it stays while the student signs in or changes their choice. A shared link brings the code.
@@ -116,11 +118,11 @@ function Register() {
           <CardHeader>
             <CardTitle>{`You're already registered for ${page.session.name}`}</CardTitle>
             <CardDescription>
-              {existing.status === "paid" && existing.amount_minor === 0 && !ended ? "You're registered, with nothing to pay. You can still add subjects; you pay only for those with a fee." : existing.status === "paid" ? "Your registration is paid. To change your subjects, ask the coordinator." : existing.status === "refunded" ? "Your registration for this batch was refunded." : "You were registered in a group. The person who registered the group pays for it."}
+              {existing.status === "paid" && existing.amount_minor === 0 && !ended ? "You're registered, with nothing to pay. You can still add subjects; you pay only for those with a fee." : existing.status === "paid" ? "Your registration is paid. You can still add subjects from My Vacation Classes, at the full fee of each." : existing.status === "refunded" ? "Your registration for this batch was refunded." : "You were registered in a group. The person who registered the group pays for it."}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <LinkButton href="/vacation/mine">My Vacation Classes</LinkButton>
+            <LinkButton href="/vacation/mine">{existing.status === "paid" ? <><Plus /> Add subjects</> : "My Vacation Classes"}</LinkButton>
             {/* Placed for free: they can still add subjects, and pay for what they add. */}
             {existing.status === "paid" && existing.amount_minor === 0 && !existing.bulk_order_id && !ended && (
               <Button
@@ -132,6 +134,7 @@ function Register() {
                   setBundleId(existing.bundle_id ?? "");
                   setProgrammeId(existing.programme_id ?? "");
                   setPicked(new Set(existing.bundle_id ? [] : existing.subject_ids));
+                  setExtras(besideBundle(page, existing));
                   setReg(existing);
                   setStep(1);
                 }}
@@ -162,6 +165,7 @@ function Register() {
             setBundleId(resuming.bundle_id ?? "");
             setProgrammeId(resuming.programme_id ?? "");
             setPicked(new Set(resuming.bundle_id ? [] : resuming.subject_ids));
+            setExtras(besideBundle(page, resuming));
             setReg(resuming);
             setStep(1);
           }}
@@ -193,7 +197,7 @@ function Register() {
   const subjects = classId ? page.subjects.filter((s) => page.prices.some((p) => p.subject_id === s.id && (p.class_ids.length === 0 || p.class_ids.includes(classId)))) : [];
   // Compulsory subjects are always in, and the batch may need a minimum number (spec section 49.1.3; cpback VacationQuote).
   const bundle = mode === "bundle" ? bundles.find((b) => b.id === bundleId) : undefined;
-  const quote = selection({ prices: rulesOf(page), classId, bundleSubjectIds: bundle ? bundle.subject_ids : null, picked: mode === "subjects" ? [...picked] : [], minSubjects: page.min_subjects ?? 1 });
+  const quote = selection({ prices: rulesOf(page), classId, bundleSubjectIds: bundle ? bundle.subject_ids : null, picked: mode === "subjects" ? [...picked] : bundle ? [...extras] : [], minSubjects: page.min_subjects ?? 1 });
   const compulsory = new Set(quote.compulsoryIds);
   const hasPick = mode === "bundle" ? !!bundle : picked.size > 0 || compulsory.size > 0;
   const chosenIds = hasPick ? quote.subjectIds : [];
@@ -207,7 +211,7 @@ function Register() {
         class_id: classId,
         programme_id: programme?.id ?? null,
         bundle_id: mode === "bundle" ? bundleId : null,
-        subject_ids: mode === "subjects" ? [...picked].filter((id) => !alreadyPaid.has(id)) : undefined,
+        subject_ids: [...(mode === "subjects" ? picked : extras)].filter((id) => !alreadyPaid.has(id)),
       });
       setReg(changed);
       setStep(changed.status === "paid" ? 4 : 3);
@@ -242,7 +246,7 @@ function Register() {
             <YearGroupStep
               groups={page.classes.map((c) => ({ id: c.id, name: c.name, subjects: subjectsFor(page, c.id).length, bundles: page.bundles.filter((b) => b.class_ids.length === 0 || b.class_ids.includes(c.id)).length }))}
               value={classId}
-              onChange={(id) => (setClassId(id), setBundleId(""), setPicked(new Set()))}
+              onChange={(id) => (setClassId(id), setBundleId(""), setPicked(new Set()), setExtras(new Set()))}
               programmes={programmes}
               programmeId={programmeId}
               onProgramme={setProgrammeId}
@@ -271,10 +275,11 @@ function Register() {
                       overlap={overlap}
                       selected={bundleId === b.id}
                       disabled={overlap === b.subject_ids.length}
-                      onSelect={() => setBundleId(b.id)}
+                      onSelect={() => (setBundleId(b.id), setExtras(new Set()))}
                     />
                   );
                 })}
+                {bundle && <MoreSubjects subjects={subjects.filter((x) => !bundle.subject_ids.includes(x.id) && !compulsory.has(x.id) && !alreadyPaid.has(x.id)).map((x) => ({ id: x.id, name: x.name, color: x.color, programmeId: x.programme_id, fee: money(page.prices.find((p) => p.subject_id === x.id)?.fee_minor ?? 0) }))} programmeId={programme?.id ?? ""} picked={extras} onPicked={setExtras} />}
               </TabsContent>
               <TabsContent value="subjects">
                 <SubjectList subjects={subjects.map((s) => ({ ...s, programmeId: s.programme_id }))} programmeId={programme?.id ?? ""}>
@@ -316,7 +321,7 @@ function Register() {
                     class_id: classId,
                     programme_id: programme?.id ?? null,
                     bundle_id: mode === "bundle" ? bundleId : null,
-                    subject_ids: mode === "subjects" ? [...picked].filter((id) => !alreadyPaid.has(id)) : undefined,
+                    subject_ids: [...(mode === "subjects" ? picked : extras)].filter((id) => !alreadyPaid.has(id)),
                     referral_code: referral.code.trim() || null,
                     heard_from: referral.heardFrom || null,
                     heard_from_other: referral.heardFrom === "other" ? referral.other.trim() || null : null,
@@ -404,6 +409,12 @@ function Register() {
 
 function subjectsFor(page: VacationCataloguePage, classId: string) {
   return page.subjects.filter((s) => page.prices.some((p) => p.subject_id === s.id && (p.class_ids.length === 0 || p.class_ids.includes(classId))));
+}
+
+/** The subjects a registration has beside its bundle. */
+function besideBundle(page: VacationCataloguePage, reg: VacationRegistrationRow): Set<string> {
+  const bundle = page.bundles.find((b) => b.id === reg.bundle_id);
+  return new Set(bundle ? reg.subject_ids.filter((id) => !bundle.subject_ids.includes(id)) : []);
 }
 
 /** The catalogue's fees as the shared registration rules read them (lib/vacation-rules.ts). */
@@ -699,56 +710,36 @@ function PathCard({ selected, onSelect, tone, icon: Icon, title, text }: { selec
   );
 }
 
-const MOMO_EXAMPLE: Record<string, string> = { gh: "024 123 4567", mz: "84 123 4567" };
-const MOMO_COLOUR: Partial<Record<PaymentMethod, string>> = { momo_mtn: "text-yellow-500", momo_telecel: "text-red-500", momo_airteltigo: "text-blue-500", mpesa: "text-red-600", emola: "text-orange-500", mkesh: "text-sky-600" };
-
 function PaymentStep({ page, country, reg, onPaid }: { page: VacationCataloguePage; country: Country; reg: VacationRegistrationRow; onPaid: (r: VacationRegistrationRow) => void }) {
   const money = (minor: number) => fmtMoney(minor / 100, page.currency);
-  const methods = page.payment_methods;
-  const [method, setMethod] = useState<PaymentMethod>(methods[0]!);
-  const [typed, setPhone] = useState("");
-  // With Paystack test keys only Paystack's test number works, so it is filled in and locked (spec section 49.1.4).
-  const testPhone = page.test_phone ?? null;
-  const phone = testPhone ?? typed;
-  const [card, setCard] = useState({ number: "", expiry: "", cvc: "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const momo = isMobileMoney(method);
-  const hostedCard = page.card_checkout === "hosted";
-  const example = MOMO_EXAMPLE[country.id] ?? `${country.dialCode} …`;
   const refreshMe = useRefreshMe();
 
-  const pay = async () => {
-    if (momo && !momoNumberOk(country, phone)) return setErr(`Enter your ${PAYMENT_LABEL[method]} number, e.g. ${example}`);
-    if (!momo && !hostedCard && (card.number.replace(/\s/g, "").length < 15 || !/^\d{2}\/\d{2}$/.test(card.expiry) || card.cvc.length < 3)) return setErr("Check your card details");
-    setErr(null);
-    setBusy(true);
+  /** Answers with a problem to show, or null once paid. */
+  const pay = async (input: PayInput): Promise<string | null> => {
     try {
-      let paid = await payVacationRegistration(reg.id, { method: method as Exclude<PaymentMethod, "cash">, phone: momo ? phone : undefined, card_last4: momo || hostedCard ? undefined : card.number.replace(/\s/g, "").slice(-4) });
+      let paid = await payVacationRegistration(reg.id, input);
       await refreshMe();
       if (paid.checkout_url) {
         window.location.assign(paid.checkout_url);
-        return;
+        // The page is on its way to the card form: keep the button busy.
+        return await new Promise<null>(() => {});
       }
       if (paid.payment_status && paid.payment_status !== "succeeded") {
         for (let i = 0; i < 40 && paid.status !== "paid" && paid.latest_payment?.status !== "failed"; i++) {
           await new Promise((r) => setTimeout(r, 3000));
           paid = await getVacationRegistration(reg.id);
         }
-        if (paid.status !== "paid") {
-          setErr(
-            paid.latest_payment?.status === "failed"
-              ? "The payment wasn't approved. Check the number and try again, or choose another way to pay."
-              : paid.payment_display || "Payment is waiting to be confirmed. Keep this page open, or come back after you approve it on your phone. You can also finish it later from My Vacation Classes.",
-          );
-          return;
-        }
+        if (paid.status !== "paid")
+          return paid.latest_payment?.status === "failed"
+            ? "The payment wasn't approved. Check the number and try again, or choose another way to pay."
+            : paid.payment_display || "Payment is waiting to be confirmed. Keep this page open, or come back after you approve it on your phone. You can also finish it later from My Vacation Classes.";
       }
       onPaid(paid);
+      return null;
     } catch (e) {
-      setErr(e instanceof ApiError ? e.message : "The payment couldn't be taken.");
-    } finally {
-      setBusy(false);
+      return errorText(e, "The payment couldn't be taken.");
     }
   };
 
@@ -792,46 +783,8 @@ function PaymentStep({ page, country, reg, onPaid }: { page: VacationCataloguePa
         <CardTitle>Pay {money(reg.amount_minor)}</CardTitle>
         <CardDescription>Your registration is saved. You&apos;re placed in your class as soon as payment is confirmed, if a place is free.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-2 sm:grid-cols-2">
-          {methods.map((m) => (
-            <button key={m} onClick={() => setMethod(m)} className={cn("flex items-center gap-3 rounded-lg border p-3 text-left text-sm", method === m && "border-primary bg-primary/5 ring-2 ring-primary/30")}>
-              {m === "card" ? <CreditCard className="size-5" /> : <Smartphone className={cn("size-5", MOMO_COLOUR[m])} />}
-              {PAYMENT_LABEL[m]}
-            </button>
-          ))}
-        </div>
-        {momo ? (
-          <Field label={`${PAYMENT_LABEL[method]} number`} htmlFor="pay-phone">
-            <Input id="pay-phone" type="tel" value={phone} readOnly={!!testPhone} onChange={(e) => setPhone(e.target.value)} placeholder={example} data-no-translate />
-            {testPhone && <TestPhoneNote method={method} />}
-          </Field>
-        ) : hostedCard ? (
-          <p className="text-sm text-muted-foreground">You will continue to the payment partner&apos;s card page. Card numbers are not typed here.</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_100px_80px]">
-            <Field label="Card number">
-              <Input inputMode="numeric" maxLength={19} value={card.number} onChange={(e) => setCard({ ...card, number: e.target.value })} placeholder="4111111111111111" />
-            </Field>
-            <Field label="Expiry">
-              <Input value={card.expiry} maxLength={5} onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 4); setCard({ ...card, expiry: d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d }); }} placeholder="MM/YY" />
-            </Field>
-            <Field label="CVC">
-              <Input inputMode="numeric" maxLength={4} value={card.cvc} onChange={(e) => setCard({ ...card, cvc: e.target.value })} placeholder="123" />
-            </Field>
-          </div>
-        )}
-        {err && <p className="text-sm text-destructive">{err}</p>}
-        {busy && momo && (
-          <Alert>
-            <Loader2 className="animate-spin" />
-            <AlertDescription>A payment prompt was sent to {phone}. Approve it with your PIN…</AlertDescription>
-          </Alert>
-        )}
-        <Button size="lg" className="h-11 w-full bg-primary text-base text-primary-foreground hover:bg-primary/90" disabled={busy} onClick={() => void pay()}>
-          {busy ? <Loader2 className="animate-spin" /> : null} Pay {money(reg.amount_minor)}
-        </Button>
-        <p className="text-center text-xs text-muted-foreground">{page.payment_driver === "paystack" ? "Payment is taken by Paystack. Approve Mobile Money on your phone, or continue to the card page." : page.payment_driver === "saopay" ? "Payment is taken by Sao Pay. Approve Mobile Money on your phone, or continue to the card page." : "On this server, a test payment is confirmed at once. No real money is taken until a payment partner is connected."}</p>
+      <CardContent>
+        <PayForm country={country} methods={page.payment_methods} testPhone={page.test_phone} hostedCard={page.card_checkout === "hosted"} amount={money(reg.amount_minor)} note={payNote(page.payment_driver)} onPay={pay} />
       </CardContent>
     </Card>
   );

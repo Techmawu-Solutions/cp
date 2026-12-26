@@ -1365,6 +1365,8 @@ export interface VacationRegistration {
   homeSchoolType?: SchoolType;
   createdAt: string;
   payment?: { method: PaymentMethod; reference: string; paidAt: string; phone?: string; last4?: string };
+  /** Subjects added after paying, each lot with its own payment (spec section 49.1.4.8). They are in subjectIds and amount too. */
+  additions?: { id: ID; subjectIds: ID[]; amount: number; addedAt: string; payment?: { method: PaymentMethod; reference: string; paidAt: string; phone?: string; last4?: string } }[];
   /** Who referred them, and how they heard about us (spec section 49.1.4.6). */
   referralCodeId?: ID;
   heardFrom?: string;

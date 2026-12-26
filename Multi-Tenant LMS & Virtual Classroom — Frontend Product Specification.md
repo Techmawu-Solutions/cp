@@ -3499,7 +3499,7 @@ Existing students **must still pay**; their details are reused so they don't fil
 
 **One registration per batch, and payments that can't go wrong:**
 
-- A student has **one registration per batch**. Coming back to Register with an unpaid one goes straight to payment ("Finish paying"); with a paid, refunded or group registration, the page says they are already registered and links to My Vacation Classes.
+- A student has **one registration per batch**. Coming back to Register with an unpaid one goes straight to payment ("Finish paying"); with a paid, refunded or group registration, the page says they are already registered and links to My Vacation Classes. A paid one can still take more subjects there (section 49.1.4.8).
 - **Changing an unpaid choice.** On the payment step and on Finish paying, **Change my choice** takes the student back to the subjects with their choice kept. **Save and pay** replaces the registration's class, bundle or subjects and works out the price again. It is refused while a payment is still going through (about five minutes), and after registration closes. A payment started before the change no longer matches and is refunded if it arrives.
 - **Account checks.** The new-account form says at once when an email already has an account (with **Sign in with it instead**); an email belongs to one account on the whole platform. The password needs at least 8 characters, a letter and a number, and must not contain the student's name or email; a strength meter and checklist show this as they type, and the server checks it too The confirm box says **The passwords match** once both are the same, and *The passwords don't match* otherwise.
 - **Nothing to pay.** A choice that costs nothing (free subjects only) shows **Nothing to pay** with **Finish registering** instead of payment, and places the student at once; no payment partner is asked. A student placed this way can still use **Change my choice** to add subjects: if the new choice costs money the registration goes back to *Awaiting payment* and they pay only for the subjects with a fee.
@@ -3664,6 +3664,22 @@ A coordinator with the registrations permission writes what a student is told on
 - If names and links make a text longer than 480 characters, the standard text goes out, so that a link is never cut.
 - A student who waited for a place and joins with a code gets the standard text, and only when the class has a link they weren't sent.
 - Changing the message affects new registrations only. Saving is written to the audit log.
+
+## 49.1.4.8 Adding subjects after registration
+
+A student whose registration is paid can add more subjects from **My Vacation Classes → Add subjects**, without registering again.
+
+- **What it costs.** Each added subject costs its **full fee**, whenever the student adds it: the recordings of the classes already held come with it, so nothing is taken off for joining late. The page says so when the batch has recordings.
+- **What is offered.** The subjects of the student's year group that they don't have yet, whether they paid for them or the coordinator gave them.
+- **What stays.** The year group, class, bundle, first payment and subjects they have don't change. The added subjects open as soon as their payment is confirmed; a split subject goes to the teacher of the student's programme (section 49.1.5).
+- **Until when.** A student can add until the **last day of the batch**, also after registration has ended. A coordinator can add for a student until the batch is closed. Nothing can be added while a refund is asked for, or to an unpaid registration.
+- **Coordinators** use **Add subjects** on a paid registration when the student paid in cash. The list shows what was added later, and the payments list marks those payments **Added subjects**.
+- **Each lot has its own payment and reference.** The student gets an email receipt for the added subjects alone; the receipt on My Vacation Classes lists the first payment and each lot with its date, method and reference. Free subjects are added at once.
+- **Payments follow section 49.1.4:** one at a time, applied once. A payment that arrives after the student chose other subjects, or after the batch closed, is sent back.
+- **A granted refund** returns every payment, each the way it was paid.
+- **At registration**, a student who chooses a bundle can also tick subjects beside it, each at its own fee.
+
+Schema: `vacation_additions`, `vacation_addition_subjects`, `payments.addition_id`.
 
 ## 49.1.5 Vacation teachers and matching
 
@@ -5324,3 +5340,4 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **Privacy Policy and Terms of Service**: two public pages in four languages, linked from a footer with "Powered by Katon360", and accepted when registering for Vacation Classes | 50.3 |
 | 26 Dec 2026 | **Support email on public pages**: info@katon360.com, changed in Platform Settings; the legal pages name KATON Technologies LLC | 4, 50.3 |
 | 26 Dec 2026 | **Ghana's index numbers and stricter files**: 10 digits plus the admission year make 12, and 14 is accepted in special cases; Vacation Classes registration asks for the admission year; every uploaded list is previewed before it is saved, each column takes only its own kind of data, and every mistake names its cell | 22.1, 23.1, 23.2, 49.1.4, 49.1.4.1 |
+| 26 Dec 2026 | **Adding subjects after registration**: a paid student adds subjects at their full fee until the batch's last day, recordings included; the coordinator can add them for cash; each lot has its own payment and receipt; subjects can also be picked beside a bundle; schema `vacation_additions`, `vacation_addition_subjects`, `payments.addition_id` | 49.1.4, 49.1.4.8 (new) |

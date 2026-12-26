@@ -66,6 +66,9 @@ export type VacationRegistrationRow = {
   subject_ids: string[];
   subject_names: string[];
   amount_minor: number;
+  /** What the place itself cost, without subjects added since. Older servers leave it and the additions out. */
+  first_amount_minor?: number;
+  additions?: VacationAdditionRow[];
   currency: string;
   status: string;
   source: string;
@@ -110,6 +113,30 @@ export type VacationRefundRow = {
   note: string | null;
   created_at: string;
   settled_at: string | null;
+};
+
+/** Subjects added to a paid registration, with their own payment (spec section 49.1.4.8). */
+export type VacationAdditionRow = {
+  id: string;
+  status: "awaiting_payment" | "paid" | "refunded";
+  subject_ids: string[];
+  subject_names: string[];
+  amount_minor: number;
+  currency: string;
+  created_at: string;
+  added_at: string | null;
+  payment: VacationRegistrationRow["payment"];
+  latest_payment: VacationRegistrationRow["latest_payment"];
+};
+/** What can still be added to a registration, or why nothing can. */
+export type VacationAddable = {
+  open: boolean;
+  reason: string | null;
+  until: string;
+  /** Some classes of the batch were recorded already. */
+  recordings: boolean;
+  payment: { country: string; methods: string[]; driver: string; card_checkout: "form" | "hosted"; test_phone: string | null };
+  subjects: { id: string; name: string; color: string | null; fee_minor: number }[];
 };
 
 const COUNTRY_KEY = "vacation-country";
@@ -232,6 +259,15 @@ export async function payVacationRegistration(id: string, body: { method: Exclud
 /** The student goes back from payment and changes their class, bundle or subjects (cpback ChangeRegistrationChoice). */
 export async function changeVacationChoice(id: string, body: { class_id: string; programme_id?: string | null; bundle_id?: string | null; subject_ids?: string[] }): Promise<VacationRegistrationRow> {
   return (await unwrap(api.PUT("/v1/vacation/registrations/{registration}/choice", { params: { path: { registration: id } }, body }))).data as VacationRegistrationRow;
+}
+
+export async function getAddableSubjects(id: string): Promise<VacationAddable> {
+  return (await unwrap(api.GET("/v1/vacation/registrations/{registration}/addable", { params: { path: { registration: id } } }))).data as VacationAddable;
+}
+
+/** Adds subjects to a paid registration and pays for them; read the registration again to follow the payment. */
+export async function addVacationSubjects(id: string, body: { subject_ids: string[]; method?: Exclude<PaymentMethod, "cash">; phone?: string; card_last4?: string }): Promise<VacationRegistrationRow> {
+  return (await unwrap(api.POST("/v1/vacation/registrations/{registration}/additions", { params: { path: { registration: id } }, headers: idempotency(), body }))).data as unknown as VacationRegistrationRow;
 }
 
 export async function getVacationRegistration(id: string): Promise<VacationRegistrationRow> {

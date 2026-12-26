@@ -103,6 +103,7 @@ export function PaymentsList({
             {[r.payer_phone, r.payer_email].filter(Boolean).join(" · ")}
           </p>
           {r.for === "group" && <Badge variant="secondary">Group</Badge>}
+          {r.added_subjects && <Badge variant="secondary">Added subjects</Badge>}
         </div>
       ),
     },

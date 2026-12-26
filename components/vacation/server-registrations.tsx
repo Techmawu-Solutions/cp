@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Banknote, HandCoins, KeyRound, Receipt, RotateCcw, XCircle } from "lucide-react";
+import { Banknote, HandCoins, KeyRound, Plus, Receipt, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { fmtDateTime } from "@/lib/helpers";
 import type { PaymentMethod } from "@/lib/types";
 import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
+import { AddSubjectsForStudent } from "@/components/vacation/add-subjects";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { registrationReceipt } from "@/lib/vacation-receipt";
 import { HEARD_FROM, heardFromLabel } from "@/lib/referrals";
@@ -43,7 +44,7 @@ export function ServerRegistrations() {
   const { school, schoolId, sessionId } = useScope();
   const examName = examNumberOf(school ? countryIdOf(school) : undefined, school?.examNumberName).name;
   const editable = useSessionEditable();
-  const { query, programme, cancel, cash, refund, joinCode, retryRefund, refundByHand } = useServerVacationRegistrations(schoolId, sessionId);
+  const { addable, addSubjects, query, programme, cancel, cash, refund, joinCode, retryRefund, refundByHand } = useServerVacationRegistrations(schoolId, sessionId);
   // The server checks this permission; the buttons follow it (spec section 49.1.4.3).
   const canRefund = !!useCurrentUser()?.can("vacation.refunds");
   const [byHand, setByHand] = useState<{ refund: VacationRefundRow; name: string } | null>(null);
@@ -66,6 +67,7 @@ export function ServerRegistrations() {
   const groupRows = useMemo(() => groups.query.data ?? [], [groups.query.data]);
   const groupName = (id: string | null | undefined) => groupRows.find((g) => g.id === id)?.payer_name ?? (id ? "Group" : "—");
   const [receipt, setReceipt] = useState<VacationRegistrationRow | null>(null);
+  const [addRow, setAddRow] = useState<VacationRegistrationRow | null>(null);
   const [cashRow, setCashRow] = useState<VacationRegistrationRow | null>(null);
   const [cancelRow, setCancelRow] = useState<VacationRegistrationRow | null>(null);
   const [group, setGroup] = useState<VacationBulkOrderRow | null>(null);
@@ -123,9 +125,10 @@ export function ServerRegistrations() {
         </div>
       )}
       <ProgrammeDialog row={programmeRow} programmes={choicesFor(programmeRow?.id)} onClose={() => setProgrammeRow(null)} onSave={(id, programmeId) => programme.mutateAsync({ id, programmeId })} />
+      <AddSubjectsForStudent reg={addRow} load={addable} onAdd={addSubjects.mutateAsync} onClose={() => setAddRow(null)} />
       <DataTable
         rows={rows}
-        search={(r) => `${r.name} ${r.home_school_name ?? ""} ${r.payment?.reference ?? ""} ${r.username ?? ""} ${r.jhs_index_number ?? ""} ${groupName(r.bulk_order_id)}`}
+        search={(r) => `${r.name} ${r.home_school_name ?? ""} ${r.payment?.reference ?? ""} ${(r.additions ?? []).map((a) => a.payment?.reference ?? "").join(" ")} ${r.username ?? ""} ${r.jhs_index_number ?? ""} ${groupName(r.bulk_order_id)}`}
         searchPlaceholder="Search student, school, group or receipt no.…"
         initialSort={{ key: "date", dir: "desc" }}
         filters={[
@@ -135,7 +138,7 @@ export function ServerRegistrations() {
           { key: "heard", label: "How they heard", options: Object.entries(HEARD_FROM).map(([k, label]) => ({ value: k, label })), predicate: (r, v) => r.heard_from === v },
           { key: "group", label: "Groups", options: [{ value: "none", label: "Not in a group" }, ...groupRows.map((g) => ({ value: g.id, label: g.payer_name }))], predicate: (r, v) => (v === "none" ? !r.bulk_order_id : r.bulk_order_id === v) },
         ]}
-        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Username", "Email", "Year group", "Programme", "Selection", `Amount (${currency})`, "Status", "Group", "Method", "Reference", "Home school", examName, "Referral code", "Referred by", "Heard from", "Registered"]} rows={() => rows.map((r) => [r.name, r.username, r.email, r.class_name, r.programme_name ?? "", r.bundle_name ?? r.subject_names.join(", "), r.amount_minor / 100, STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status, r.bulk_order_id ? groupName(r.bulk_order_id) : "", r.payment ? PAYMENT_LABEL[r.payment.method as PaymentMethod] : "", r.payment?.reference ?? "", r.home_school_name ?? "", r.jhs_index_number ?? "", r.referral_code ?? "", r.referred_by ?? "", r.heard_from_other || heardFromLabel(r.heard_from), r.created_at])} />}
+        toolbar={<ExportButton filename="vacation-registrations" header={["Student", "Username", "Email", "Year group", "Programme", "Selection", `Amount (${currency})`, "Status", "Group", "Method", "Reference", "Home school", examName, "Referral code", "Referred by", "Heard from", "Registered"]} rows={() => rows.map((r) => [r.name, r.username, r.email, r.class_name, r.programme_name ?? "", r.bundle_name ?? r.subject_names.join(", "), r.amount_minor / 100, STATUS[r.status as keyof typeof STATUS]?.[1] ?? r.status, r.bulk_order_id ? groupName(r.bulk_order_id) : "", r.payment ? PAYMENT_LABEL[r.payment.method as PaymentMethod] : "", [r.payment?.reference, ...(r.additions ?? []).map((a) => a.payment?.reference)].filter(Boolean).join(", "), r.home_school_name ?? "", r.jhs_index_number ?? "", r.referral_code ?? "", r.referred_by ?? "", r.heard_from_other || heardFromLabel(r.heard_from), r.created_at])} />}
         columns={[
           {
             key: "student",
@@ -157,7 +160,7 @@ export function ServerRegistrations() {
           },
           { key: "class", header: "Year group", sort: (r) => r.class_name ?? "", cell: (r) => (r.join_code_waiting && !r.class_name ? "Join code issued" : <YearGroupCell name={r.class_name ?? undefined} programme={r.programme_name ?? undefined} onEdit={editable && choices.length > 0 && !!r.class_id && asks.has(r.class_id) && (r.status === "paid" || r.status === "awaiting_payment") ? () => setProgrammeRow({ id: r.id, student: r.name, programmeId: r.programme_id ?? "" }) : undefined} />) },
           { key: "group", header: "Group", cell: (r) => (r.bulk_order_id ? <button type="button" className="text-left text-sm underline-offset-4 hover:underline" data-no-translate onClick={() => setGroup(groupRows.find((g) => g.id === r.bulk_order_id) ?? null)}>{groupName(r.bulk_order_id)}</button> : "—") },
-          { key: "pick", header: "Selection", cell: (r) => (<div><p>{r.bundle_name ?? `${r.subject_ids.length} subjects`}</p><p className="max-w-56 truncate text-xs text-muted-foreground">{r.subject_names.join(", ")}</p></div>) },
+          { key: "pick", header: "Selection", cell: (r) => (<div><p>{r.bundle_name ?? `${r.subject_ids.length} subjects`}</p><p className="max-w-56 truncate text-xs text-muted-foreground">{r.subject_names.join(", ")}</p>{(r.additions ?? []).filter((a) => a.status !== "awaiting_payment").map((a) => (<p key={a.id} className="max-w-56 truncate text-xs text-muted-foreground"><span>Added later</span>: {a.subject_names.join(", ")} · {money(a.amount_minor)}</p>))}</div>) },
           { key: "amount", header: "Amount", sort: (r) => r.amount_minor, cell: (r) => <span className="font-medium tabular-nums">{money(r.amount_minor)}</span> },
           {
             key: "status",
@@ -184,6 +187,11 @@ export function ServerRegistrations() {
                 {r.status === "paid" && (
                   <Button size="sm" variant="ghost" onClick={() => setReceipt(r)}>
                     <Receipt /> Receipt
+                  </Button>
+                )}
+                {editable && r.status === "paid" && !r.refund_requested_at && !!r.class_id && (
+                  <Button size="sm" variant="ghost" onClick={() => setAddRow(r)}>
+                    <Plus /> Add subjects
                   </Button>
                 )}
                 {editable && r.status === "awaiting_payment" && !r.bulk_order_id && (

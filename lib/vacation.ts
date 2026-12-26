@@ -438,6 +438,63 @@ export function changeRegistrationChoice(regId: ID, input: { classId: ID; progra
   return placeFree(regId) ?? S().vacationRegistrations.find((r) => r.id === regId)!;
 }
 
+/** What a paid registration can still add, or why nothing can (cpback AddSubjects::offer). A coordinator has until the batch is closed. */
+export function addableSubjects(db: Pick<DB, "academicSessions" | "classes" | "vacationPrices" | "enrollments" | "subjects" | "recordings">, reg: VacationRegistration, staff = false) {
+  const session = db.academicSessions.find((x) => x.id === reg.sessionId);
+  const cls = db.classes.find((c) => c.id === reg.classId);
+  const until = session?.endDate ?? "";
+  const reason =
+    session?.status !== "active"
+      ? "This batch has closed, so subjects can't be added."
+      : !staff && new Date().toISOString().slice(0, 10) > until
+        ? "This batch has ended, so subjects can't be added."
+        : reg.status !== "paid"
+          ? "Subjects can be added once the registration is paid."
+          : null;
+  const has = new Set([...reg.subjectIds, ...db.enrollments.filter((e) => e.sessionId === reg.sessionId && e.studentId === reg.studentId).map((e) => e.subjectId)]);
+  const offered = cls?.overflowOf ?? reg.classId;
+  return {
+    reason,
+    until,
+    recordings: db.recordings.some((r) => r.sessionId === reg.sessionId && r.status === "ready"),
+    subjects: reason
+      ? []
+      : db.vacationPrices
+          .filter((p) => p.sessionId === reg.sessionId && !has.has(p.subjectId) && (p.classIds.length === 0 || p.classIds.includes(offered)))
+          .flatMap((p) => {
+            const subject = db.subjects.find((x) => x.id === p.subjectId);
+            return subject ? [{ id: subject.id, name: subject.name, color: subject.color, fee: p.fee }] : [];
+          })
+          .sort((a, b) => a.name.localeCompare(b.name)),
+  };
+}
+
+/** Adds subjects to a paid registration at their full fee (spec section 49.1.4.8). The place, the first payment and the subjects they have stay. */
+export function addSubjects(regId: ID, subjectIds: ID[], payment?: { method: PaymentMethod; phone?: string; last4?: string }, staff = false) {
+  const s = S();
+  const reg = s.vacationRegistrations.find((r) => r.id === regId);
+  if (!reg) throw new Error("This registration can't be changed.");
+  const offer = addableSubjects(s, reg, staff);
+  if (offer.reason) throw new Error(offer.reason);
+  const chosen = offer.subjects.filter((x) => subjectIds.includes(x.id));
+  if (chosen.length === 0 || chosen.length !== subjectIds.length) throw new Error("One of those subjects can't be added: it isn't offered to this year group, or the student already has it.");
+  const school = vacationSchoolOfSession(s, reg.sessionId)!;
+  const amount = chosen.reduce((sum, x) => sum + x.fee, 0);
+  const now = new Date().toISOString();
+  const paid = amount > 0 && payment ? { ...payment, reference: `EVC${Date.now().toString(36).toUpperCase().slice(-7)}`, paidAt: now } : undefined;
+  s.update("vacationRegistrations", regId, { subjectIds: [...reg.subjectIds, ...subjectIds], amount: reg.amount + amount, additions: [...(reg.additions ?? []), { id: uid("vadd"), subjectIds, amount, addedAt: now, payment: paid }] });
+  enroll(school.id, reg.sessionId, reg.classId, [reg.studentId], subjectIds, true);
+  const names = chosen.map((x) => x.name).join(", ");
+  S().notify({ userId: reg.userId, schoolId: null, kind: "system", title: "Vacation Classes: subjects added", body: `${names} added to your Vacation Classes.`, href: "/student/dashboard" });
+  S().audit({ schoolId: school.id, action: "Vacation subjects added", target: `${s.users.find((u) => u.id === reg.userId)?.name ?? regId} · ${names}`, category: "user" });
+}
+
+/** What the place itself cost, and which subjects came with it, without those added since. */
+export function firstChoice(reg: VacationRegistration) {
+  const added = new Set((reg.additions ?? []).flatMap((a) => a.subjectIds));
+  return { amount: reg.amount - (reg.additions ?? []).reduce((sum, a) => sum + a.amount, 0), subjectIds: reg.subjectIds.filter((id) => !added.has(id)) };
+}
+
 /** After payment, every active incentive of the batch is owed to that student. */
 export function oweVacationIncentives(sessionId: ID, registrationId: ID, studentId: ID, schoolId: ID) {
   const s = S();

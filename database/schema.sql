@@ -2499,6 +2499,32 @@ CREATE TABLE vacation_registration_subjects (
   CONSTRAINT vrs_subject      FOREIGN KEY (subject_id)      REFERENCES subjects (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Subjects added to a registration that is already paid, with a payment of their own
+-- (spec section 49.1.4.8). Once paid, they are also in vacation_registration_subjects
+-- and their fee is in vacation_registrations.amount_minor.
+CREATE TABLE vacation_additions (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  registration_id BIGINT UNSIGNED NOT NULL,
+  amount_minor    BIGINT UNSIGNED NOT NULL,   -- each subject's full fee, whenever it is added
+  currency        CHAR(3) NOT NULL,
+  status          ENUM('awaiting_payment','paid','cancelled','refunded') NOT NULL DEFAULT 'awaiting_payment',
+  added_by        BIGINT UNSIGNED NULL,       -- the coordinator, when they added them
+  added_at        DATETIME NULL,              -- when the subjects were opened to the student
+  created_at      DATETIME NOT NULL,
+  updated_at      DATETIME NULL,
+  KEY vacation_additions_registration_idx (registration_id, status),
+  CONSTRAINT va_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id) ON DELETE CASCADE,
+  CONSTRAINT va_adder        FOREIGN KEY (added_by)        REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE vacation_addition_subjects (
+  addition_id BIGINT UNSIGNED NOT NULL,
+  subject_id  BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (addition_id, subject_id),
+  CONSTRAINT vas_addition FOREIGN KEY (addition_id) REFERENCES vacation_additions (id) ON DELETE CASCADE,
+  CONSTRAINT vas_subject  FOREIGN KEY (subject_id)  REFERENCES subjects (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- An incentive for a vacation batch, such as free internet data (spec section 49.1.6).
 CREATE TABLE vacation_incentives (
   id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -2590,6 +2616,7 @@ CREATE TABLE payments (
   id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   registration_id BIGINT UNSIGNED NULL,
   bulk_order_id   BIGINT UNSIGNED NULL,
+  addition_id     BIGINT UNSIGNED NULL,      -- set with registration_id, for subjects added to a paid registration
   -- Mobile money by country (spec section 49.1.0): MTN, Telecel, AirtelTigo in Ghana; M-Pesa, e-Mola, mKesh in Mozambique.
   method          ENUM('momo_mtn','momo_telecel','momo_airteltigo','mpesa','emola','mkesh','card','cash') NOT NULL,
   amount_minor    BIGINT UNSIGNED NOT NULL,   -- in minor units of currency
@@ -2619,6 +2646,8 @@ CREATE TABLE payments (
   provider_checked_at DATETIME NULL,
   KEY payments_registration_idx (registration_id),
   KEY payments_bulk_order_idx (bulk_order_id),
+  KEY payments_addition_idx (addition_id),
+  CONSTRAINT payments_addition FOREIGN KEY (addition_id) REFERENCES vacation_additions (id),
   KEY payments_recorder_idx (recorded_by),
   CONSTRAINT payments_registration FOREIGN KEY (registration_id) REFERENCES vacation_registrations (id),
   CONSTRAINT payments_bulk_order   FOREIGN KEY (bulk_order_id)   REFERENCES vacation_bulk_orders (id),

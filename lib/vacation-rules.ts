@@ -2,8 +2,8 @@
  * Vacation Classes registration rules (spec section 49.1.3), the same in demo
  * mode and on the server (cpback VacationQuote):
  * - a compulsory subject is in every registration for the classes it is offered to;
- * - a bundle costs the sum of its subjects' fees, and compulsory subjects it
- *   doesn't have are added at their own fee;
+ * - a bundle costs the sum of its subjects' fees; subjects picked beside it, and
+ *   compulsory subjects it doesn't have, are added at their own fee;
  * - a registration needs at least the batch's minimum number of subjects,
  *   compulsory ones included, before it can be paid for.
  * Fees are in whatever unit the caller uses (GHS in demo mode, minor units from the API).
@@ -36,7 +36,7 @@ export interface Selection {
   subjectIds: string[];
   /** Compulsory subjects for the class (always included). */
   compulsoryIds: string[];
-  /** Compulsory subjects added on top of a bundle that doesn't have them. */
+  /** Subjects on top of a bundle: picked beside it, or compulsory and not in it. */
   extraIds: string[];
   /** The bundle's own price, when a bundle is chosen. */
   bundleTotal: number | null;
@@ -48,8 +48,9 @@ export interface Selection {
 export function selection(input: { prices: FeeRule[]; classId: string; bundleSubjectIds?: string[] | null; picked?: string[]; minSubjects?: number; skip?: Set<string> }): Selection {
   const skip = input.skip ?? new Set<string>();
   const compulsory = input.classId ? compulsoryIds(input.prices, input.classId).filter((id) => !skip.has(id)) : [];
-  const base = (input.bundleSubjectIds ?? input.picked ?? []).filter((id) => !skip.has(id));
-  const extraIds = compulsory.filter((id) => !base.includes(id));
+  const picked = (input.picked ?? []).filter((id) => !skip.has(id));
+  const base = input.bundleSubjectIds ? input.bundleSubjectIds.filter((id) => !skip.has(id)) : picked;
+  const extraIds = [...new Set([...(input.bundleSubjectIds ? picked : []), ...compulsory])].filter((id) => !base.includes(id));
   const subjectIds = [...base, ...extraIds];
   const bundleTotal = input.bundleSubjectIds ? feesOf(input.prices, input.bundleSubjectIds) : null;
   const total = bundleTotal !== null ? bundleTotal + feesOf(input.prices, extraIds) : feesOf(input.prices, subjectIds);
