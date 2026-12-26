@@ -189,7 +189,7 @@ describe("which pages run on the server", () => {
 
   test("certificates run on the server with the school's area, and the demo has no menu items for them (spec section 38.4)", () => {
     const school = parseDataSource("api:school");
-    for (const path of ["/school/certificates", "/teacher/certificates", "/student/certificates", "/certificates/Q2VydGlmaWNhdGU6MQ"]) assert.ok(pageOnServer(path, school), path);
+    for (const path of ["/school/certificates", "/teacher/certificates", "/student/certificates", "/student/badges", "/certificates/Q2VydGlmaWNhdGU6MQ"]) assert.ok(pageOnServer(path, school), path);
     assert.ok(!pageOnServer("/certificates/a/b", school));
     assert.ok(!pageOnServer("/student/certificates", parseDataSource("api:identity")));
     const hrefs = (items: NavItem[]): string[] => items.flatMap((i) => [i.href, ...hrefs(i.children ?? [])]);

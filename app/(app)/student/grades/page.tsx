@@ -9,6 +9,7 @@ import { GradePill, PerformanceBars, PerformanceBreakdown } from "@/components/a
 import { useStudentData } from "@/lib/student";
 import { countsInWindow, studentPerformance } from "@/lib/queries";
 import { useGrading } from "@/lib/sources/grading";
+import { useMyBadges } from "@/lib/sources/badges";
 import { teacherName, useScope } from "@/lib/session";
 import { fmtDate } from "@/lib/helpers";
 import { usesApi } from "@/lib/api/mode";
@@ -73,6 +74,7 @@ function ServerGrades() {
       <PageHeader title="Grades" />
       <SessionBanner />
       <MyReportCards />
+      <MyBadgesCount />
       <MyCertificatesCount />
       {overall != null && <OverallCard overall={overall} />}
       {rows.length === 0 && <EmptyState title="No subjects this session" />}
@@ -160,6 +162,22 @@ function MyCertificatesCount() {
   );
 }
 
+/** How many badges the student has, with the way to them (spec section 38.6). */
+function MyBadgesCount() {
+  const n = useMyBadges().badges.length;
+  if (n === 0) return null;
+  return (
+    <Card className="mb-4">
+      <CardContent className="flex flex-wrap items-center gap-3">
+        <p className="flex-1 text-sm">{n === 1 ? "You have 1 badge." : `You have ${n} badges.`}</p>
+        <LinkButton href="/student/badges" size="sm" variant="outline">
+          Badges
+        </LinkButton>
+      </CardContent>
+    </Card>
+  );
+}
+
 function DemoGrades() {
   const s = useStudentData();
   const { d } = s;
@@ -175,6 +193,7 @@ function DemoGrades() {
     <>
       <PageHeader title="Grades" />
       <SessionBanner />
+      <MyBadgesCount />
       {overall != null && <OverallCard overall={overall} />}
       {rows.length === 0 && <EmptyState title="No subjects this session" />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

@@ -2080,6 +2080,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET me/badges: the badges the signed-in student has earned for quizzes, tests and examinations, in every session, newest first */
+        get: operations["gradebook.badges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/countries/{country}/grading": {
         parameters: {
             query?: never;
@@ -14974,6 +14991,38 @@ export interface operations {
                                 /** @enum {string} */
                                 status: "submitted" | "graded" | "late";
                             }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "gradebook.badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            assessment_id: string;
+                            title: string;
+                            /** @enum {string} */
+                            type: "quiz" | "test" | "examination";
+                            subject_name: string;
+                            subject_color: string;
+                            /** @enum {string} */
+                            level: "bronze" | "silver" | "gold";
+                            percent: number;
+                            earned_on: string;
                         }[];
                     };
                 };

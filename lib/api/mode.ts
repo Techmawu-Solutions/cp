@@ -58,7 +58,7 @@ const SCHOOL_PAGES = /^\/school\/(dashboard|analytics|live-classes|audit-logs|ac
 /** A teacher's pages that have: their courses, what's in them, and their assessments. */
 const TEACHER_PAGES = /^\/teacher\/(dashboard|analytics|live|subjects|content|class-materials|grades|report-cards|certificates|classes|students|academic-sessions|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
 /** A student's subjects, their assignments and quizzes, and the learning area (students learn there; staff preview it). */
-const LEARN_PAGES = /^\/(student\/(dashboard|live|subjects|learning|class-materials|assignments|quizzes|grades|certificates|tutor|explore|classes|academic-sessions|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
+const LEARN_PAGES = /^\/(student\/(dashboard|live|subjects|learning|class-materials|assignments|quizzes|grades|badges|certificates|tutor|explore|classes|academic-sessions|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
 
 /**
  * The pages that already run on the server. In API mode every other page

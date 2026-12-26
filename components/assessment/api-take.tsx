@@ -26,6 +26,7 @@ import { uploadFile } from "@/lib/api/courses";
 import { paperQuestions, useApiStudentPaper, useStartPaper, useSubmitPaper, workAssessment, type ApiStudentPaper } from "@/lib/api/student-work";
 import { loadState } from "@/lib/sources/load";
 import { useScope } from "@/lib/session";
+import { BADGE_EARNED, badgeFor } from "@/lib/badges";
 import { correctText, isAnswered } from "@/lib/questions";
 import { fmtAgo, fmtDateTime } from "@/lib/helpers";
 import type { Assessment, Question, Submission } from "@/lib/types";
@@ -125,6 +126,8 @@ function Take({ p, a }: { p: ApiStudentPaper; a: Assessment }) {
       const done = await send({ answers: given, text: text.trim() || null, file_id: fileId });
       const score = done.submission?.score;
       toast.success(auto ? "Time's up — your answers were submitted" : "Submitted", { description: score != null ? `You scored ${score}/${a.totalMarks}.` : "Your teacher will grade it soon." });
+      const badge = badgeFor(a, score);
+      if (badge) toast.success(BADGE_EARNED[badge]);
     } catch (e) {
       submitted.current = false;
       toast.error(e instanceof ApiError ? e.message : "Your work couldn't be handed in. Try again.");

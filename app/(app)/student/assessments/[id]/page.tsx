@@ -24,6 +24,7 @@ import { usesApi } from "@/lib/api/mode";
 import { correctText, isAnswered, markQuestion, shuffled } from "@/lib/questions";
 import { useStudentData } from "@/lib/student";
 import { submitAssessment } from "@/lib/actions";
+import { BADGE_EARNED, badgeFor } from "@/lib/badges";
 import { fmtAgo, fmtDateTime } from "@/lib/helpers";
 import type { Assessment, Question } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -102,6 +103,8 @@ function Take({ a }: { a: Assessment }) {
     const result = submitAssessment(a, s.student.id, answers, { fileName: file?.name, text: text.trim() || undefined });
     if (file) storeSubmissionFile(submissionFileKey(result.id), file);
     toast.success(auto ? "Time's up — your answers were submitted" : "Submitted", { description: result.score != null ? `You scored ${result.score}/${a.totalMarks}.` : "Your teacher will grade it soon." });
+    const badge = badgeFor(a, result.score);
+    if (badge) toast.success(BADGE_EARNED[badge]);
   };
 
   const start = () => {

@@ -2891,6 +2891,15 @@ Every report card and certificate carries a **QR code** and a **check code** suc
 - The check page is limited to 30 checks a minute from one address, so codes can't be guessed in bulk.
 - On the server: `GET check/{code}` (no sign-in; the code may be typed in lower case or without dashes). Pages `/check` and `/check/{code}`, outside the signed-in area.
 
+## 38.6 Badges
+
+A student earns a badge for each **quiz, test or examination** they pass: **Bronze** from 50%, **Silver** from 70% and **Gold** from 85% of the marks. Assignments and projects don't earn one.
+
+- **Worked out from the marks.** Nobody gives a badge out and nothing is stored, so work marked before badges existed counts too, and correcting a mark raises, lowers or removes the badge. Only work the student may see counts (section 37), so never a draft, and never work due before they joined the class or after they left it (section 22.5).
+- **Where they show.** The student's **Badges** page (`/student/badges`) has a count of each kind and every badge from all their sessions, newest first, with the subject, the kind of work, the percentage and the date it was marked. Their Grades page says how many they have. When a quiz marks itself, the student is told straight away which badge they earned.
+- **Not a certificate.** A badge has no check code and isn't printed; certificates are in section 38.4.
+- **On the server.** `GET me/badges`. The same rule is in `lib/badges.ts` for the demo.
+
 ---
 
 # 39. Student Performance
@@ -5286,3 +5295,4 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **Vacation Classes by year group and programme**: the class is the year group, SHS students choose their programme when they register, and its subjects come first in the list. The programme is on the receipt, the registrations list, the student's page and the group template, and the coordinator can set it. A full year group continues as "SHS 1 – Group 2" with the same teachers | 49.1.4, 49.1.4.1, 49.1.4.2 |
 | 26 Dec 2026 | **A Vacation Classes subject can be split between teachers by programme** in Teacher Matching: chosen programmes get their own teacher, course and live classes for that subject, while the students stay in their year group. It can be undone, and earlier work stays with the student | 49.1.5 |
 | 26 Dec 2026 | **Year group and class shown separately in schools**: the students list filters and exports by year group, the student's page lists both, and report cards add the year group when the class's name doesn't say it | 22 |
+| 26 Dec 2026 | **Badges**: students earn Bronze (50%), Silver (70%) or Gold (85%) for each quiz, test or examination they pass, worked out from their marks, on a new Badges page with a count on Grades | 38.6 |

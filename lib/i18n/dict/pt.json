@@ -6345,5 +6345,18 @@
   "Choose programmes that don’t have their own teacher for this subject yet.": "Escolha programas que ainda não tenham professor próprio nesta disciplina.",
   "Only a year group for all programmes can be split by programme.": "Só um nível para todos os programas pode ser dividido por programa.",
   "Some subjects are split by programme. Undo that in Teacher Matching first.": "Algumas disciplinas estão divididas por programa. Anule isso primeiro em Correspondência de Professores.",
-  "Edit year group": "Editar nível"
+  "Edit year group": "Editar nível",
+  "Badges": "Distintivos",
+  "You earn a badge for each quiz, test or examination you pass.": "Ganha um distintivo por cada questionário, teste ou exame em que passar.",
+  "Gold": "Ouro",
+  "Silver": "Prata",
+  "Bronze": "Bronze",
+  "{0}% or more": "{0}% ou mais",
+  "No badges yet": "Ainda não tem distintivos",
+  "Score 50% or more in a quiz, test or examination to earn your first one.": "Obtenha 50% ou mais num questionário, teste ou exame para ganhar o primeiro.",
+  "You have 1 badge.": "Tem 1 distintivo.",
+  "You have {0} badges.": "Tem {0} distintivos.",
+  "You earned a Bronze badge": "Ganhou um distintivo de bronze",
+  "You earned a Silver badge": "Ganhou um distintivo de prata",
+  "You earned a Gold badge": "Ganhou um distintivo de ouro"
 }

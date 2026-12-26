@@ -38,6 +38,7 @@ const ROUTES: [prefix: string, perms: string[]][] = [
   ["/student/quizzes", ["assessments.view"]],
   ["/student/assessments", ["assessments.view"]],
   ["/student/grades", ["assessments.view"]],
+  ["/student/badges", ["assessments.view"]],
   ["/student/academic-sessions", ["academic_sessions.view"]],
   // Vacation Classes coordinator tools (spec section 49.1.6)
   // SMS, WhatsApp and email to many people (spec section 41.5)
