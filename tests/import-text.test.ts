@@ -30,6 +30,7 @@ describe("cells of an uploaded file", () => {
   test("what was typed in the wrong column isn't a name", () => {
     const bad = (first_name: string) => badNames({ first_name }, { first_name: "first name" }).map((i) => i.message);
     for (const name of ["MENSAH-OWUSU", "N'GORAN", "MR. & MRS. MENSAH (JNR)", ""]) assert.deepEqual(bad(name), [], name);
-    for (const name of ["0245550110", "ama@example.test", '=HYPERLINK("x")', "---"]) assert.deepEqual(bad(name), ["Invalid first name"], name);
+    for (const name of ["0245550110", "KOFI 2"]) assert.deepEqual(bad(name), ["First name must be letters only"], name);
+    for (const name of ["ama@example.test", '=HYPERLINK("x")', "---"]) assert.deepEqual(bad(name), ["Invalid first name"], name);
   });
 });

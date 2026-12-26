@@ -2,9 +2,9 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import type { ActivationCode, School, SchoolType, Student, User } from "@/lib/types";
 import { ACTIVATION_TRIES, checkActivationCode, hashActivationCode, makeActivationCode, needsActivation, newPasswordProblem } from "@/lib/activation";
-import { cleanExamNumber, examNumberOf, examNumberProblem } from "@/lib/exam-number";
+import { cleanExamNumber, examNumberOf, examNumberProblem, fullExamNumber } from "@/lib/exam-number";
 import { checkStudentRows, parseBirthDate, requiredStudentColumns, studentAliases, studentColumns, studentHeadings, type StudentRow } from "@/lib/student-import";
-import { pupilKey, studentByNumber, studentRules } from "@/lib/students";
+import { examAnswers, pupilKey, studentByNumber, studentRules } from "@/lib/students";
 
 const schools = [
   { id: "basic", shortName: "Adabraka Basic", categories: ["Primary"] },
@@ -141,7 +141,7 @@ describe("sign-in slip codes", () => {
 describe("the school's own IDs and exam numbers", () => {
   test("a school ID is used once in the school and once in the file", () => {
     const mine = student({ schoolId: "shs", schoolSystemId: "SIS-9" });
-    const ids = (...list: string[]) => check("shs", list.map((id, i) => row({ class: "", first_name: `Ama${i}`, school_system_id: id })), [mine]).map(messages);
+    const ids = (...list: string[]) => check("shs", list.map((id, i) => row({ class: "", first_name: `Ama${"abcd"[i]}`, school_system_id: id })), [mine]).map(messages);
     assert.deepEqual(ids("sis-9", "X7", "x7", "S1"), [["School ID already used at this school"], ["Same school ID twice in this file"], ["Same school ID twice in this file"], []]);
     // Another school's IDs are its own.
     assert.deepEqual(check("jhs", [row({ first_name: "Kojo", school_system_id: "SIS-9" })], [mine]), [[]]);
@@ -160,7 +160,18 @@ describe("the school's own IDs and exam numbers", () => {
     const [gh, ci] = [examNumberOf("gh"), examNumberOf("ci")];
     assert.equal(cleanExamNumber(gh, "12345678"), "0012345678");
     assert.equal(cleanExamNumber(gh, "001234567826", "2026"), "0012345678");
-    assert.ok(examNumberProblem(gh, "12345"));
+    assert.equal(cleanExamNumber(gh, "1020304050 26", "2026"), "1020304050");
+    assert.equal(fullExamNumber("1020304050", "2026"), "102030405026");
+    // 14 digits are complete: no year is added.
+    assert.equal(examNumberProblem(gh, "10203040506070"), null);
+    assert.equal(fullExamNumber("10203040506070", 2026), "10203040506070");
+    assert.equal(examNumberProblem(gh, "12345"), "JHS index number must be 10 digits, or 14 in special cases");
+    assert.equal(examNumberProblem(gh, "102030405025"), "JHS index number doesn't end with the admission year");
+    // Letters are refused, never dropped.
+    assert.equal(examNumberProblem(gh, cleanExamNumber(gh, "A1020304050")), "JHS index number must be numbers only");
+    assert.deepEqual(examAnswers(gh, "SHS", "1020304050", "2026"), { number: "1020304050", admissionYear: 2026 });
+    assert.deepEqual(examAnswers(gh, "SHS", "1020304050", ""), { problem: "Enter the year you were admitted to senior high" });
+    assert.deepEqual(examAnswers(gh, "JHS", "1020304050"), { number: "1020304050", admissionYear: undefined });
     assert.equal(cleanExamNumber(ci, " 12345678  a "), "12345678 A");
     assert.equal(examNumberProblem(ci, "12345678 A"), null);
     assert.ok(examNumberProblem(ci, "??"));

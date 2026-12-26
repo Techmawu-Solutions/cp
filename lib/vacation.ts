@@ -1,6 +1,6 @@
 "use client";
 
-import { cleanExamNumber, examNumberOf } from "@/lib/exam-number";
+import { examNumberOf } from "@/lib/exam-number";
 import { useMemo } from "react";
 import { useStore } from "@/lib/store";
 import { useUi } from "@/lib/ui-store";
@@ -12,7 +12,7 @@ import { nameFields } from "@/lib/names";
 import { AVATAR_COLORS } from "@/lib/helpers";
 import { groupName } from "@/lib/teaching-groups";
 import { assignTeacher, enroll, requirePlatformWide, settleGroups } from "@/lib/actions";
-import { nextStudentNumbers } from "@/lib/students";
+import { examAnswers, nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
 import { categoryOfLevel } from "@/lib/promotion";
 import { classWithRoom, firstClasses } from "@/lib/vacation-overflow";
@@ -264,6 +264,8 @@ export interface NewStudentInput {
   currentSchoolId?: ID;
   /** The junior high exam number, if they have it (lib/exam-number.ts). */
   jhsIndexNumber?: string;
+  /** The year they were admitted to senior high in Ghana, which finishes the index number (as typed). */
+  admissionYear?: string;
   /** Level of the student's current school: Basic (Primary 1–6), JHS or SHS. */
   currentSchoolType?: SchoolType;
   guardianName: string;
@@ -325,6 +327,7 @@ export function startRegistration(input: { sessionId: ID; classId: ID; programme
   if (!student) {
     const home = homeProfile(S(), userId!);
     const n = input.newStudent;
+    const examTyped = n ? examAnswers(examNumberOf(country), n.currentSchoolType, n.jhsIndexNumber, n.admissionYear) : {};
     student = {
       id: uid("stu"),
       userId: userId!,
@@ -337,7 +340,9 @@ export function startRegistration(input: { sessionId: ID; classId: ID; programme
       dateOfBirth: n?.dateOfBirth ?? home.student?.dateOfBirth ?? "",
       guardianName: n?.guardianName ?? home.student?.guardianName ?? "",
       guardianPhone: n?.guardianPhone ?? home.student?.guardianPhone ?? "",
-      jhsIndexNumber: n ? (n.currentSchoolType !== "Primary" && cleanExamNumber(examNumberOf(country), n.jhsIndexNumber)) || undefined : home.student?.jhsIndexNumber,
+      jhsIndexNumber: n ? examTyped.number : home.student?.jhsIndexNumber,
+      // Kept only where it finishes the index number: a JHS admission year would make a wrong one.
+      admissionYear: n ? examTyped.admissionYear : home.student?.indexNumber ? home.student.admissionYear : undefined,
       status: "active",
       createdAt: new Date().toISOString(),
     };

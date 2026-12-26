@@ -84,6 +84,29 @@ function ours(found: string[], kind: ImportFile) {
   if (problem) throw new Error(problem);
 }
 
+/** Where the rows and columns of a file are, as Excel shows them, so a mistake can name its cell. */
+export interface FilePlaces {
+  /** The row number of each row read. */
+  lines: number[];
+  /** The letter of each heading. */
+  columns: Record<string, string>;
+}
+
+const PLACES = new WeakMap<object, FilePlaces>();
+
+/** The places of rows parseFile gave back. */
+export const placesOf = (rows: Record<string, string>[]): FilePlaces => PLACES.get(rows) ?? { lines: rows.map((_, i) => i + 2), columns: {} };
+
+/** 0 → A, 25 → Z, 26 → AA. */
+const letterOf = (i: number): string => (i < 26 ? "" : letterOf(Math.floor(i / 26) - 1)) + String.fromCharCode(65 + (i % 26));
+
+function placed(all: { line: number; row: Record<string, string> }[], keys: string[]): Record<string, string>[] {
+  const kept = all.map(({ line, row }) => ({ line, row: withoutMark(row) })).filter(({ row }) => Object.values(row).some(Boolean));
+  const rows = kept.map((k) => k.row);
+  PLACES.set(rows, { lines: kept.map((k) => k.line), columns: Object.fromEntries(keys.map((k, i) => [k, letterOf(i)])) });
+  return rows;
+}
+
 /** Reads the first sheet of an .xlsx, or one of the first .csv templates, into rows keyed by snake_case headers. Only our template for `kind` is read. */
 export async function parseFile(file: File, kind: ImportFile): Promise<Record<string, string>[]> {
   if (/\.xlsx$/i.test(file.name)) {
@@ -93,18 +116,19 @@ export async function parseFile(file: File, kind: ImportFile): Promise<Record<st
     const [header = [], ...body] = sheets.find((s) => s.sheet !== MARK_SHEET)?.data ?? [];
     const keys = header.map((h) => normalizeHeader(String(h ?? "")));
     ours([...keys, String(mark ?? "")], kind);
-    return body
-      .filter((r) => r.some((c) => c != null && String(c).trim() !== ""))
-      .map((r) => Object.fromEntries(keys.map((k, i) => [k, r[i] == null ? "" : r[i] instanceof Date ? (r[i] as Date).toISOString().slice(0, 10) : String(r[i]).trim()])))
-      .map(withoutMark)
-      .filter((r) => Object.values(r).some(Boolean));
+    // Counted before empty rows are left out, so row 9 here is row 9 in Excel.
+    return placed(
+      body.map((r, n) => ({ line: n + 2, row: Object.fromEntries(keys.map((k, i) => [k, r[i] == null ? "" : r[i] instanceof Date ? (r[i] as Date).toISOString().slice(0, 10) : String(r[i]).trim()])) })),
+      keys,
+    );
   }
   const text = await file.text();
   const parsed = Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: true, transformHeader: normalizeHeader });
   const headers = parsed.meta.fields ?? [];
   if (!headers.some((h) => h.startsWith(MARK))) throw new Error("CSV files can't be uploaded. Download the Excel template on this page, copy your rows into it and upload that file.");
   ours(headers, kind);
-  return parsed.data
-    .map((r) => withoutMark(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v ?? "").trim()]))))
-    .filter((r) => Object.values(r).some(Boolean));
+  return placed(
+    parsed.data.map((r, n) => ({ line: n + 2, row: Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v ?? "").trim()])) })),
+    headers,
+  );
 }

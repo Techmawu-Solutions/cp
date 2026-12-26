@@ -137,7 +137,7 @@ The public Vacation Classes landing page is at `/vacation`. Coordinators sign in
 
 **Marking on the document** (spec section 37.2): as the teacher, open **Assessments → Assignment 2 — Computer Hardware Report** (ICT, SHS 1A), the **Submissions** tab, then John Mensah: **Mark on the document**. Click to comment on a spot, drag across an area, or put a tick or cross. As the student John, open the same assignment and choose **See the marks**.
 
-**Student imports by level** (spec sections 22.1 and 23.2): exam numbers (the JHS index number in Ghana) and the school's own IDs are optional. Create a Basic School, open **Students → Import**, and the template asks for gender, date of birth, guardian phone and (once the school has classes) class, and flags possible duplicates.
+**Student imports by level** (spec sections 22.1 and 23.2): exam numbers (the JHS index number in Ghana) and the school's own IDs are optional. Create a Basic School, open **Students → Import**, and the template asks for gender, date of birth, guardian phone and (once the school has classes) class, and flags possible duplicates. To see a refused file, type a letter in an index number or a digit in a name: the page names the cell to correct.
 
 **A forgotten password without an email** (spec section 10.1): on **Forgot password?** choose **I'm a student without an email** and type a student's username, JHS index number or School ID (with the school's name). Then, as that school's administrator, open the alert under the bell and choose **Reset password with a code**.
 

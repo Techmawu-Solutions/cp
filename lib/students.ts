@@ -1,5 +1,5 @@
 import { countryIdOf } from "@/lib/data/geography";
-import { cleanExamNumber, examNumberOf, type ExamNumber } from "@/lib/exam-number";
+import { COMPLETE_DIGITS, cleanExamNumber, examNumberOf, examNumberProblem, type ExamNumber } from "@/lib/exam-number";
 import { categoryOfLevel } from "@/lib/promotion";
 import type { School, SchoolType, Student } from "@/lib/types";
 
@@ -13,7 +13,8 @@ import type { School, SchoolType, Student } from "@/lib/types";
  * - Index number: the JHS index with the two-digit admission year appended —
  *   12 digits, e.g. 0012345678 admitted in 2026 → 001234567826. It is unique
  *   across the platform, so it finds a student anywhere and matches imported
- *   records to existing ones.
+ *   records to existing ones. Some have 14 digits: those are complete, and no
+ *   year is added.
  *
  * - School ID: the ID the school's own system already gave the student, if it
  *   uses one. Optional, and unique within the school.
@@ -21,12 +22,8 @@ import type { School, SchoolType, Student } from "@/lib/types";
  * The index numbers are Ghana's; other countries have their own (lib/exam-number.ts). Which of these a student needs depends on the school's
  * country and level: see studentRules.
  */
-export const JHS_INDEX_DIGITS = 10;
-
-export const isJhsIndex = (v: string | undefined) => !!v && /^\d{10}$/.test(v);
-
 export function indexNumberOf(jhsIndex: string, admissionYear: number | string): string {
-  return `${jhsIndex}${String(admissionYear).slice(-2)}`;
+  return jhsIndex.length === COMPLETE_DIGITS ? jhsIndex : `${jhsIndex}${String(admissionYear).slice(-2)}`;
 }
 
 /** What a school records about its students, by country and level (spec section 22.1). */
@@ -190,4 +187,18 @@ export function studentByNumber(typed: string, schoolName: string, students: Stu
   const there = [...everywhere, ...local].filter((s) => isCalled(real.get(s.schoolId)!, schoolName));
   // Someone who misspells their school is still found by an exam number.
   return there.length ? one(there) : one(everywhere);
+}
+
+/** Whether a new Vacation Classes student is asked for an admission year: in Ghana, at senior high, where it finishes the index number. */
+export const asksAdmissionYear = (exam: ExamNumber, level: string | undefined): boolean => !!exam.digits && level === "SHS";
+
+/** The exam number and admission year a new Vacation Classes student typed, or what is wrong with them (spec section 49.1.4). */
+export function examAnswers(exam: ExamNumber, level: string | undefined, typed: string | undefined, year = ""): { number?: string; admissionYear?: number; problem?: string } {
+  if (level === "Primary" || !typed?.trim()) return {};
+  const asksYear = asksAdmissionYear(exam, level);
+  const number = cleanExamNumber(exam, typed, asksYear ? year : "");
+  const complete = number.length === COMPLETE_DIGITS;
+  const yearProblem = asksYear && (year.trim() || !complete) ? admissionYearProblem(year.trim()) : null;
+  const problem = examNumberProblem(exam, number) ?? (yearProblem && (year.trim() ? yearProblem : "Enter the year you were admitted to senior high"));
+  return problem ? { problem } : { number, admissionYear: asksYear && year.trim() ? Number(year) : undefined };
 }

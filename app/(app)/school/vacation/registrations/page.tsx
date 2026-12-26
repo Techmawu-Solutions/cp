@@ -14,7 +14,7 @@ import { DataTable } from "@/components/tables/data-table";
 import { ExportButton } from "@/components/tables/export-button";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
 import { countryIdOf } from "@/lib/data/geography";
-import { examNumberOf } from "@/lib/exam-number";
+import { examNumberOf, fullExamNumber } from "@/lib/exam-number";
 import { useSchoolData } from "@/lib/queries";
 import { CATEGORY_LABEL, CATEGORY_SHORT } from "@/lib/school-meta";
 import { useStore } from "@/lib/store";
@@ -76,7 +76,10 @@ function Registrations() {
       platform: { name: platform.name, supportEmail: platform.supportEmail },
     });
   const exam = examNumberOf(d.school ? countryIdOf(d.school) : undefined, d.school?.examNumberName);
-  const examNumber = (r: VacationRegistration) => d.byId.student.get(r.studentId)?.jhsIndexNumber ?? "";
+  const examNumber = (r: VacationRegistration) => {
+    const st = d.byId.student.get(r.studentId);
+    return fullExamNumber(st?.jhsIndexNumber, st?.admissionYear) ?? "";
+  };
   const programmeOf = (r: VacationRegistration) => d.programmes.find((p) => p.id === r.programmeId)?.name;
   const [programmeRow, setProgrammeRow] = useState<ProgrammeRow | null>(null);
   const dialogClass = d.byId.class.get(all.find((r) => r.id === programmeRow?.id)?.classId ?? "");

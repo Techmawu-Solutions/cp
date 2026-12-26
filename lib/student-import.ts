@@ -1,8 +1,8 @@
 import type { ImportIssue } from "@/components/tables/import-wizard";
 import { admissionYearProblem, indexNumberOf, knownPupils, pupilKey, takenIndexNumbers, type StudentRules } from "@/lib/students";
 import { DEFAULT_COUNTRY } from "@/lib/data/geography";
-import { cleanExamNumber, examNumberProblem } from "@/lib/exam-number";
-import { badNames, capitals, importPhone, phoneFits } from "@/lib/import-text";
+import { COMPLETE_DIGITS, cleanExamNumber, examNumberProblem } from "@/lib/exam-number";
+import { badNames, capitals, importPhone, phoneProblem } from "@/lib/import-text";
 import type { ID, School, Student } from "@/lib/types";
 
 /**
@@ -81,11 +81,11 @@ export const jhsOf = (r: Pick<StudentRow, "jhs_index_number" | "admission_year">
 /** The institution's own student number, or the school system's ID, from a row. */
 export const ownNumberOf = (r: StudentRow, column: "student_number" | "school_system_id"): string => typedNumber(r[column]);
 
-/** The 12-digit index number a row makes, or "" when it doesn't have one. */
+/** The index number a row makes, or "" when it doesn't have one. */
 export function rowIndex(r: StudentRow, rules: StudentRules): string {
   const jhs = jhsOf(r, rules);
   const year = (r.admission_year ?? "").trim();
-  return rules.indexNumber && /^\d{10}$/.test(jhs) && !admissionYearProblem(year) ? indexNumberOf(jhs, year) : "";
+  return rules.indexNumber && !examNumberProblem(rules.exam, jhs) && (jhs.length === COMPLETE_DIGITS || !admissionYearProblem(year)) ? indexNumberOf(jhs, year) : "";
 }
 
 /** A spreadsheet date as YYYY-MM-DD. Slashed dates are read day first (12/04/2015 is 12 April). Null when it isn't a date. */
@@ -135,11 +135,11 @@ export function checkStudentRows(
     // So does a senior high row, where the school's own ID does as well.
     const fullDetails = rules.fullDetails || (!jhs && ((!!rules.mixed && !ctx.hasClasses) || (rules.indexNumber && rules.ownNumber === "none" && !system(r))));
     const year = (r.admission_year ?? "").trim();
-    const needsYear = rules.indexNumber && !!jhs;
+    const needsYear = rules.indexNumber && !!jhs && jhs.length !== COMPLETE_DIGITS;
 
-    if (!r.first_name || !r.last_name) issues.push({ field: "first_name", message: "Missing name" });
+    if (!r.first_name || !r.last_name) issues.push({ field: r.first_name ? "last_name" : "first_name", message: "Missing name" });
     issues.push(...badNames(r, { first_name: "first name", middle_name: "middle name", last_name: "last name", guardian_name: "guardian name" }));
-    if (year ? admissionYearProblem(year) : needsYear) issues.push({ field: "admission_year", message: year ? "Invalid admission year" : "Missing admission year" });
+    if (year ? admissionYearProblem(year) : needsYear) issues.push({ field: "admission_year", message: !year ? "Missing admission year" : /^\d+$/.test(year) ? "Invalid admission year" : "Admission year must be numbers only" });
 
     if (rules.ownNumber !== "none") {
       const n = own(r);
@@ -155,7 +155,8 @@ export function checkStudentRows(
     // Judged by what was typed: "abc" isn't the same as leaving it empty.
     if (rules.jhsIndex !== "none" && typedNumber(r.jhs_index_number)) {
       const idx = rowIndex(r, rules);
-      if (examNumberProblem(rules.exam, jhs)) issues.push({ field: "jhs_index_number", message: rules.exam.digits ? "JHS index must be 10 digits" : "Invalid exam number" });
+      const problem = examNumberProblem(rules.exam, jhs);
+      if (problem) issues.push({ field: "jhs_index_number", message: rules.exam.digits ? problem : "Invalid exam number" });
       else {
         if (rules.exam.digits && (r.jhs_index_number ?? "").replace(/\D/g, "").length < 10) issues.push({ field: "jhs_index_number", message: "Leading zeros restored", kind: "warning" });
         if (rules.indexNumber) {
@@ -170,7 +171,8 @@ export function checkStudentRows(
     else if (r.gender && !/^(m|f|male|female)$/i.test(r.gender)) issues.push({ field: "gender", message: "Invalid gender" });
     if (fullDetails && !r.date_of_birth) issues.push({ field: "date_of_birth", message: "Missing date of birth" });
     else if (r.date_of_birth && !parseBirthDate(r.date_of_birth)) issues.push({ field: "date_of_birth", message: "Invalid date of birth" });
-    if (r.guardian_phone ? !phoneFits(r.guardian_phone) : fullDetails) issues.push({ field: "guardian_phone", message: r.guardian_phone ? "Invalid guardian phone" : "Missing guardian phone" });
+    const phone = r.guardian_phone ? phoneProblem(r.guardian_phone, "Guardian phone", "Invalid guardian phone") : fullDetails ? "Missing guardian phone" : null;
+    if (phone) issues.push({ field: "guardian_phone", message: phone });
 
     if (!ctx.hasClasses) {
       if (r.class) issues.push({ field: "class", message: "Place in a class later", kind: "warning" });

@@ -632,14 +632,15 @@ CREATE TABLE students (
   guardian_name     VARCHAR(190) NULL,
   guardian_phone    VARCHAR(20)  NULL,
   -- The number from the national exam at the end of junior high, under the country's
-  -- own name (spec section 22.1). Ghana: the 10-digit JHS (BECE) index number,
+  -- own name (spec section 22.1). Ghana: the JHS (BECE) index number, 10 digits or 14,
   -- recorded at JHS, SHS and TVET. Elsewhere letters and digits. Always optional;
   -- NULL for basic school pupils. Also typed to ask for password help (section 10.1).
   jhs_index_number  VARCHAR(30) NULL,
   admission_year    SMALLINT UNSIGNED NULL,
-  -- JHS index + two-digit admission year (12 digits), unique platform-wide. SHS and
+  -- JHS index + two-digit admission year (12 digits), or 14 digits in special
+  -- cases, unique platform-wide. SHS and
   -- TVET in Ghana only; a JHS admission year would make a different number.
-  index_number      CHAR(12) NULL UNIQUE,
+  index_number      VARCHAR(14) NULL UNIQUE,
   -- 'transferred': moved to another school (spec section 22.6). The row stays,
   -- read-only; the receiving school has its own row for the same user. The
   -- transfer itself is in student_transfers (from_student_id / to_student_id).

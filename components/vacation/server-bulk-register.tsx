@@ -13,6 +13,7 @@ import { PageLoading } from "@/components/api/load-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
 import { exportCsv } from "@/components/tables/export-button";
+import { FileRows, MistakeTable, downloadMistakes, headingName, type Mistake } from "@/components/tables/mistakes";
 import { RegistrationEnded } from "@/components/vacation/registration-ended";
 import { registrationEnded } from "@/lib/vacation-registration";
 import { useServerVacationCountry } from "@/components/vacation/server-country";
@@ -24,7 +25,7 @@ import { cancelVacationBulk, createVacationBulk, getVacationBulkOrder, payVacati
 import { PAYMENT_LABEL, fmtMoney, isMobileMoney, momoNumberOk } from "@/lib/vacation";
 import { downloadBlob } from "@/lib/helpers";
 import { errorText } from "@/lib/errors";
-import { parseFile, templateFile } from "@/lib/import-files";
+import { parseFile, placesOf, templateFile, type FilePlaces } from "@/lib/import-files";
 import { capitals, importPhone } from "@/lib/import-text";
 import { loadState } from "@/lib/sources/load";
 import { cn } from "@/lib/utils";
@@ -74,6 +75,8 @@ function BulkRegister({ school }: { school: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<BulkRow[]>([]);
+  /** The rows as they were typed, and where they are in the file. */
+  const [file, setFile] = useState<{ typed: BulkRow[]; places: FilePlaces }>({ typed: [], places: { lines: [], columns: {} } });
   const [preview, setPreview] = useState<BulkPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [payer, setPayer] = useState({ name: me?.user.name ?? "", phone: me?.user.phone ?? "", email: me?.user.email ?? "", organisation: "" });
@@ -87,16 +90,27 @@ function BulkRegister({ school }: { school: boolean }) {
   // One mistake refuses the whole list: nothing is saved or paid for until it is corrected.
   const refused = !!preview && preview.problems.length > 0;
   const wrongRows = new Set(preview?.problems.map((p) => p.line)).size;
+  // The server counts rows from 2 without the empty ones; the file may have some.
+  const lineOf = (line: number) => file.places.lines[line - 2] ?? line;
+  const mistakes: Mistake[] = (preview?.problems ?? []).map((p) => {
+    // The year group's column was once called class.
+    const key = p.column === "year_group" && !("year_group" in file.places.columns) ? "class" : (p.column ?? "");
+    const row = lineOf(p.line);
+    return { cell: file.places.columns[key] ? `${file.places.columns[key]}${row}` : "", row, column: key ? headingName(key) : "", typed: file.typed[p.line - 2]?.[key] ?? "", problem: p.reason };
+  });
+  const wrongCells = new Set((preview?.problems ?? []).map((p) => `${lineOf(p.line)}|${p.column === "year_group" && !("year_group" in file.places.columns) ? "class" : p.column}`));
 
-  const loadFile = async (file: File) => {
-    if (!/\.(csv|xlsx)$/i.test(file.name)) return toast.error("Upload an Excel file (.xlsx).");
+  const loadFile = async (chosen: File) => {
+    if (!/\.(csv|xlsx)$/i.test(chosen.name)) return toast.error("Upload an Excel file (.xlsx).");
     setBusy(true);
     try {
-      const parsed = (await parseFile(file, templateOf(school))).map((r) => tidyRow(r, page.country.code.toLowerCase()));
+      const typed = await parseFile(chosen, templateOf(school));
+      const parsed = typed.map((r) => tidyRow(r, page.country.code.toLowerCase()));
       if (parsed.length === 0) return toast.error("That file has no student rows.");
       if (parsed.length > 500) return toast.error("A group can have at most 500 students.");
       const next = await previewVacationBulk(page.country.code, parsed, school);
-      setFileName(file.name);
+      setFileName(chosen.name);
+      setFile({ typed, places: placesOf(typed) });
       setRows(parsed);
       setPreview(next);
     } catch (e) {
@@ -138,7 +152,7 @@ function BulkRegister({ school }: { school: boolean }) {
       )}
       <Card>
         <CardHeader>
-          <CardTitle>1. Download the template and upload the list</CardTitle>
+          <CardTitle>1. Download the template and choose your file</CardTitle>
           <CardDescription>
             {school ? "Each row is one of this school's students, by username, with the year group, their programme (SHS) and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."} The referral code and how they heard about us can be left empty. Only the template downloaded from this page can be uploaded. Keep its headings as they are. Phone numbers are digits only, with the country code. If any row has a mistake, the whole list is refused and the mistakes are listed.
           </CardDescription>
@@ -148,7 +162,7 @@ function BulkRegister({ school }: { school: boolean }) {
             <Download /> Download template
           </Button>
           <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? <Loader2 className="animate-spin" /> : <UploadCloud />} Upload list
+            {busy ? <Loader2 className="animate-spin" /> : <UploadCloud />} Choose file
           </Button>
           <input ref={input} type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => (e.target.files?.[0] && void loadFile(e.target.files[0]), (e.target.value = ""))} />
           {fileName && <p className="self-center text-sm text-muted-foreground" data-no-translate>{fileName}</p>}
@@ -159,7 +173,7 @@ function BulkRegister({ school }: { school: boolean }) {
         <>
           <Card>
             <CardHeader>
-              <CardTitle>2. Review</CardTitle>
+              <CardTitle>2. Preview</CardTitle>
               <CardDescription>
                 {refused ? "Nobody has been registered yet." : <>{preview.student_count} {preview.student_count === 1 ? "student" : "students"} · {money(preview.amount_minor)}</>}
               </CardDescription>
@@ -205,15 +219,12 @@ function BulkRegister({ school }: { school: boolean }) {
                     <Button size="sm" disabled={busy} onClick={() => input.current?.click()}>
                       <UploadCloud /> Upload the corrected file
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => exportCsv("mistakes-to-correct", ["Row", "Problem"], preview.problems.map((p) => [p.line, p.reason]))}>
+                    <Button size="sm" variant="outline" onClick={() => downloadMistakes(mistakes)}>
                       <FileSpreadsheet /> Download the mistakes
                     </Button>
                   </div>
-                  <ul className="space-y-1 text-sm text-muted-foreground">
-                    {preview.problems.map((p) => (
-                      <li key={`${p.line} ${p.reason}`}>Row {p.line}: <span>{p.reason}</span></li>
-                    ))}
-                  </ul>
+                  <MistakeTable mistakes={mistakes} />
+                  <FileRows rows={file.typed} lines={file.places.lines} wrong={wrongCells} />
                 </div>
               )}
             </CardContent>
@@ -470,7 +481,9 @@ async function downloadTemplate(page: VacationCataloguePage, school: boolean) {
     ...page.subjects.map((s) => ["Subject", s.code]),
     ...Object.values(HEARD_FROM).map((label) => ["Heard from", label]),
   ];
-  const blob = await templateFile(templateOf(school), school ? SCHOOL_COLUMNS : [...PUBLIC_COLUMNS, examNumberOf(page.country.code.toLowerCase()).column], [], [{ sheet: "Codes", rows: codes }]);
+  // In Ghana the admission year finishes a senior high student's index number (spec section 22.1).
+  const exam = examNumberOf(page.country.code.toLowerCase());
+  const blob = await templateFile(templateOf(school), school ? SCHOOL_COLUMNS : [...PUBLIC_COLUMNS, ...(exam.digits ? ["admission_year"] : []), exam.column], [], [{ sheet: "Codes", rows: codes }]);
   downloadBlob(blob, school ? "vacation-school-group.xlsx" : "vacation-group.xlsx");
 }
 

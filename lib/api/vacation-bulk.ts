@@ -17,7 +17,8 @@ export type BulkPreview = {
   student_count: number;
   amount_minor: number;
   ready: { line: number; username: string | null; name: string; class_name: string; programme_name?: string | null; bundle_name: string | null; subject_codes: string[]; amount_minor: number; source: string; referral_code?: string | null; heard_from?: string | null; heard_from_other?: string | null }[];
-  problems: { line: number; reason: string }[];
+  /** column: the heading to correct. Older servers leave it out. */
+  problems: { line: number; column?: string; reason: string }[];
 };
 export type BulkSlip = { name: string; username: string; code: string; class: string };
 export type VacationBulkOrderRow = {

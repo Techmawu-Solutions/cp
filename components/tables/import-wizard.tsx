@@ -8,11 +8,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { exportCsv } from "@/components/tables/export-button";
+import { MistakeTable, downloadMistakes, headingName, type Mistake } from "@/components/tables/mistakes";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
 import { errorText } from "@/lib/errors";
-import { parseFile, type ImportFile } from "@/lib/import-files";
+import { parseFile, placesOf, type ImportFile } from "@/lib/import-files";
 
 export interface ImportIssue {
   field: string;
@@ -27,11 +27,11 @@ const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "neares
 /** Rows shown on screen. Past this, those needing attention come first. */
 const SHOWN = 200;
 
-const STEPS = ["Upload file", "Validate & preview", "Confirm import"];
+const STEPS = ["Choose file", "Preview", "Import"];
 
 /**
- * Bulk import flow (spec section 23): Upload → Validate → Preview → Identify errors →
- * Confirm → Create. A file with a mistake in any row is refused whole: the
+ * Bulk import flow (spec section 23): Choose → Check → Preview → Correct →
+ * Import. Nothing is saved before Import is pressed. A file with a mistake in any row is refused whole: the
  * mistakes are listed, and nothing is written until they are corrected.
  */
 export function ImportWizard<T extends Record<string, string>>({
@@ -76,6 +76,9 @@ export function ImportWizard<T extends Record<string, string>>({
   const [step, setStep] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<T[]>([]);
+  /** Where each row came from, by row: its number in the file and what was typed in it. */
+  const [source, setSource] = useState<Map<T, { line: number; typed: Record<string, string> }>>(new Map());
+  const [letters, setLetters] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -100,13 +103,20 @@ export function ImportWizard<T extends Record<string, string>>({
   const invalidCount = rows.filter((_, i) => stopped(i)).length;
   const warningCount = issues.filter((l) => !blocking(l) && l.length > 0).length;
   const refused = invalidCount > 0;
-  const column = (field: string) => previewColumns.find((c) => c.key === field)?.label ?? field.replaceAll("_", " ");
-  const downloadMistakes = () =>
-    exportCsv(
-      "mistakes-to-correct",
-      ["Row", "Column", "Typed", "Problem"],
-      rows.flatMap((r, i) => (stopped(i) ? issues[i]!.filter((x) => x.kind !== "warning").map((x) => [i + 2, column(x.field), r[x.field] ?? "", x.message]) : [])),
-    );
+  // Every column with something in it or something wrong with it, so what is saved is what was seen.
+  const shown = [
+    ...previewColumns,
+    ...Object.keys(letters)
+      .filter((k) => !previewColumns.some((c) => c.key === k) && rows.some((r, i) => r[k] || issues[i]!.some((x) => x.field === k)))
+      .map((key) => ({ key, label: headingName(key) })),
+  ];
+  const column = (field: string) => shown.find((c) => c.key === field)?.label ?? headingName(field);
+  const lineOf = (r: T, i: number) => source.get(r)?.line ?? i + 2;
+  const mistakes: Mistake[] = rows.flatMap((r, i) =>
+    stopped(i)
+      ? issues[i]!.filter((x) => x.kind !== "warning").map((x) => ({ cell: letters[x.field] ? `${letters[x.field]}${lineOf(r, i)}` : "", row: lineOf(r, i), column: column(x.field), typed: source.get(r)?.typed[x.field] ?? r[x.field] ?? "", problem: x.message }))
+      : [],
+  );
   const summary = useMemo(() => {
     // "Already registered: Ama Mensah" counts with the others already registered; a reason found once keeps its details.
     const kinds = new Map<string, { n: number; text: string }>();
@@ -127,16 +137,18 @@ export function ImportWizard<T extends Record<string, string>>({
       const raw = await parseFile(f, kind);
       if (raw.length === 0) throw new Error("The file has no data rows.");
       const rename = new Map(Object.entries(aliases ?? {}).flatMap(([col, alts]) => alts.map((a) => [a, col] as const)));
-      const parsed = raw.map((r) => {
-        const row = Object.fromEntries(Object.entries(r).map(([k, v]) => [rename.has(k) && !(rename.get(k)! in r) ? rename.get(k)! : k, v])) as T;
-        return prepare ? prepare(row) : row;
-      });
+      const named = <V,>(r: Record<string, V>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [rename.has(k) && !(rename.get(k)! in r) ? rename.get(k)! : k, v])) as Record<string, V>;
+      const places = placesOf(raw);
+      const typed = raw.map((r) => named(r));
+      const parsed = typed.map((r) => (prepare ? prepare(r as T) : ({ ...r } as T)));
       const headers = Object.keys(parsed[0]!);
       const missing = requiredColumns.filter((c) => !headers.includes(c));
       if (missing.length) throw new Error(`Missing required column${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}. Download the template to see the expected format.`);
       await ask(parsed as T[]);
       setFile(f);
       setRows(parsed as T[]);
+      setSource(new Map(parsed.map((r, i) => [r, { line: places.lines[i]!, typed: typed[i]! }])));
+      setLetters(named(places.columns));
       setApproved(new Set());
       setStep(1);
     } catch (e) {
@@ -213,7 +225,7 @@ export function ImportWizard<T extends Record<string, string>>({
               </Button>
               <input ref={input} type="file" accept=".csv,.xlsx" className="hidden" onChange={(e) => (e.target.files?.[0] && void handleFile(e.target.files[0]), (e.target.value = ""))} />
               <p className="mt-4 text-sm text-muted-foreground">Only the template downloaded from this page can be uploaded. Keep its headings as they are.</p>
-              <p className="mt-1 text-sm text-muted-foreground">Every row is checked first. If any row has a mistake, the whole file is refused and the mistakes are listed.</p>
+              <p className="mt-1 text-sm text-muted-foreground">You see every row before anything is saved. If a column has the wrong kind of data, the whole file is refused and the cells to correct are listed.</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Columns: {columns.join(", ")} · required: {requiredColumns.join(", ")}
               </p>
@@ -253,7 +265,10 @@ export function ImportWizard<T extends Record<string, string>>({
                         </li>
                       ))}
                     </ul>
-                    <Button size="sm" variant="outline" className="mt-2 text-foreground" onClick={downloadMistakes}>
+                    <div className="mt-3 w-full">
+                      <MistakeTable mistakes={mistakes} />
+                    </div>
+                    <Button size="sm" variant="outline" className="mt-2 text-foreground" onClick={() => downloadMistakes(mistakes)}>
                       <Download /> Download the mistakes
                     </Button>
                   </AlertDescription>
@@ -269,8 +284,8 @@ export function ImportWizard<T extends Record<string, string>>({
                 <Table>
                   <TableHeader className="sticky top-0 bg-card">
                     <TableRow>
-                      <TableHead className="w-12">#</TableHead>
-                      {previewColumns.map((c) => (
+                      <TableHead className="w-12">Row</TableHead>
+                      {shown.map((c) => (
                         <TableHead key={c.key}>{c.label}</TableHead>
                       ))}
                       <TableHead>Status</TableHead>
@@ -283,9 +298,9 @@ export function ImportWizard<T extends Record<string, string>>({
                       const rowIssues = issues[i]!;
                       return (
                         <TableRow key={i} className={cn(stopped(i) && "bg-red-500/5")}>
-                          <TableCell className="text-muted-foreground tabular-nums">{i + 2}</TableCell>
-                          {previewColumns.map((c) => (
-                            <TableCell key={c.key} className={cn(rowIssues.some((x) => x.field === c.key && x.kind !== "warning") && "font-medium text-red-600 dark:text-red-400")}>
+                          <TableCell className="text-muted-foreground tabular-nums">{lineOf(r, i)}</TableCell>
+                          {shown.map((c) => (
+                            <TableCell key={c.key} className={cn(rowIssues.some((x) => x.field === c.key && x.kind !== "warning") && "bg-red-500/10 font-medium text-red-600 dark:text-red-400")}>
                               {r[c.key] || <span className="text-muted-foreground italic">empty</span>}
                             </TableCell>
                           ))}

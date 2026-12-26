@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { strFromU8, unzipSync } from "fflate";
 import writeXlsxFile from "write-excel-file/node";
 import { toCsv } from "@/lib/helpers";
-import { IMPORT_FILES, parseFile, templateFile, templateMark, type ImportFile } from "@/lib/import-files";
+import { IMPORT_FILES, parseFile, placesOf, templateFile, templateMark, type ImportFile } from "@/lib/import-files";
 
 const csv = (rows: string[][], name = "list.csv") => new File([toCsv(rows)], name, { type: "text/csv" });
 const xlsx = async (rows: string[][]) => {
@@ -40,6 +40,11 @@ describe("only files downloaded from here can be uploaded", () => {
       await assert.rejects(parseFile(csv(rows), "teachers"), /CSV files can't be uploaded/);
     }
   });
+});
+
+test("every row and column knows its cell in Excel, with empty rows counted", async () => {
+  const read = await parseFile(await template("teachers", columns, [["Abena", "Owusu"], ["", ""], ["Kofi", "Asante"]]), "teachers");
+  assert.deepEqual(placesOf(read), { lines: [2, 4], columns: { first_name: "A", last_name: "B" } });
 });
 
 describe("the first templates, marked with a last heading, still work", () => {

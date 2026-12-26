@@ -45,9 +45,12 @@ export function phoneFits(cleaned: string): boolean {
   return /^\d+$/.test(rest) && rest.length >= c.least && rest.length <= c.most;
 }
 
-/** Whether this can be a person's name: it has letters, and no email, phone number or formula ended up in it. */
-export const nameFits = (name: string): boolean => /\p{L}/u.test(name) && !/\d{5}/.test(name) && /^[\p{L}\p{M}\d '’`.,()&/-]+$/u.test(name);
+/** What is wrong with a cleaned phone number: letters in it, or not a number anyone has. Null when it is one. */
+export const phoneProblem = (cleaned: string, label: string, invalid: string): string | null => (phoneFits(cleaned) ? null : /\p{L}/u.test(cleaned) ? `${label} must be numbers only` : invalid);
+
+/** Whether this can be a person's name: it has letters, and no digits, email or formula ended up in it. */
+export const nameFits = (name: string): boolean => /\p{L}/u.test(name) && /^[\p{L}\p{M} '’`.,()&/-]+$/u.test(name);
 
 /** Names that can't be one, among the columns that have something in them. */
 export const badNames = (row: Record<string, string | undefined>, columns: Record<string, string>): ImportIssue[] =>
-  Object.entries(columns).flatMap(([field, label]) => (row[field] && !nameFits(row[field]) ? [{ field, message: `Invalid ${label}` }] : []));
+  Object.entries(columns).flatMap(([field, label]) => (row[field] && !nameFits(row[field]) ? [{ field, message: /\d/.test(row[field]) ? `${label.charAt(0).toUpperCase()}${label.slice(1)} must be letters only` : `Invalid ${label}` }] : []));

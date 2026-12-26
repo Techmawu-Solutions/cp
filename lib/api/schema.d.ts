@@ -8982,6 +8982,8 @@ export interface components {
                 guardian_phone?: string;
                 /** @description The junior high exam number (the JHS index number in Ghana), for JHS and SHS students who have it. */
                 jhs_index_number?: string | null;
+                /** @description With the JHS index number of a senior high student in Ghana it makes the index number. */
+                admission_year?: number | null;
                 /** @description The same rule as a password reset: at least 8 characters with a letter and a number. */
                 password?: string;
             } | null;
@@ -9202,7 +9204,7 @@ export interface components {
             student_number?: string | null;
             /** @description The ID the school's own system gave the student, if it uses one. Unique within the school. */
             school_system_id?: string | null;
-            /** @description The junior high exam number, by the country's own rules (ExamNumber): 10 digits in Ghana. */
+            /** @description The junior high exam number, by the country's own rules (ExamNumber): 10 digits in Ghana, or 14 in special cases. */
             jhs_index_number?: string | null;
             guardian_name: string;
             guardian_phone: string;
@@ -25168,6 +25170,7 @@ export interface operations {
                             }[];
                             problems: {
                                 line: number;
+                                column: string;
                                 reason: string;
                             }[];
                         };
@@ -25334,6 +25337,7 @@ export interface operations {
                             }[];
                             problems: {
                                 line: number;
+                                column: string;
                                 reason: string;
                             }[];
                         };

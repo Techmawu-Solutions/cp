@@ -83,7 +83,7 @@ export function studentImportHelp(rules: StudentRules): string {
   if (rules.mixed) return "Include every student's class: the school runs more than one category, and the class decides what each student needs. Add exam numbers and school IDs for the students who have them.";
   if (rules.fullDetails) return "Include each pupil's class, gender, date of birth and guardian phone, which tell pupils apart. Exam numbers and your own school IDs are optional. Student IDs are generated automatically.";
   if (rules.ownNumber === "required") return "Include each student's own student number from your institution. No exam index number is needed.";
-  if (rules.ownNumber === "none") return "Add the 10-digit JHS index number with the admission year, or your own school ID, for students who have one. For anyone without either, include gender, date of birth and guardian phone, which tell students apart. Student IDs are generated automatically.";
+  if (rules.ownNumber === "none") return "Add the JHS index number (10 digits, or 14 in special cases) with the admission year, or your own school ID, for students who have one. For anyone without either, include gender, date of birth and guardian phone, which tell students apart. Student IDs are generated automatically.";
   return "Add the BECE index number and admission year for students who have them. Use your own student numbers, or leave them blank to have Student IDs generated.";
 }
 
@@ -146,7 +146,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
         { key: "middle_name", label: "Middle name" },
         { key: "last_name", label: "Last name" },
         ...(rules.jhsIndex !== "none" ? [{ key: "jhs_index_number", label: rules.exam.name }] : []),
-        ...(rules.indexNumber || (rules.mixed && rules.jhsIndex !== "none") ? [{ key: "admission_year", label: "Admitted" }, { key: "index_number", label: "Index number" }] : []),
+        ...(rules.indexNumber || (rules.mixed && rules.jhsIndex !== "none") ? [{ key: "admission_year", label: "Admission year" }, { key: "index_number", label: "Index number" }] : []),
         ...(rules.fullDetails || rules.mixed ? [{ key: "date_of_birth", label: "Date of birth" }] : []),
         { key: "gender", label: "Gender" },
         { key: "class", label: "Class" },

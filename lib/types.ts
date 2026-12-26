@@ -431,11 +431,11 @@ export interface Student {
   guardianPhone: string;
   /** The ID the school's own management system gave the student, if it uses one; unique within the school (spec section 22.1). */
   schoolSystemId?: string;
-  /** The junior high exam number: 10 digits in Ghana (the JHS index number), other formats elsewhere. Optional (lib/exam-number.ts). */
+  /** The junior high exam number: 10 digits in Ghana (the JHS index number), or 14 in special cases, other formats elsewhere. Optional (lib/exam-number.ts). */
   jhsIndexNumber?: string;
   /** Year the student was admitted, e.g. 2026. */
   admissionYear?: number;
-  /** JHS index + two-digit admission year (12 digits); unique platform-wide (lib/students.ts). */
+  /** JHS index + two-digit admission year (12 digits), or 14 digits already complete; unique platform-wide (lib/students.ts). */
   indexNumber?: string;
   /** `transferred`: moved to another school (spec section 22.6). The record stays here, read-only. */
   status: "active" | "withdrawn" | "graduated" | "transferred";
