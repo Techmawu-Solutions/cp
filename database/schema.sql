@@ -566,6 +566,8 @@ CREATE TABLE classes (
   status           ENUM('active','inactive') NOT NULL DEFAULT 'active',
   -- A cover picture (files.purpose 'thumbnail'); a session copy shares it.
   thumbnail_file_id BIGINT UNSIGNED NULL,
+  -- Vacation Classes: the full class this one was made by itself to continue (spec section 49.1.4.2).
+  overflow_of_id   BIGINT UNSIGNED NULL,
   created_at       DATETIME NULL,
   updated_at       DATETIME NULL,
   UNIQUE KEY classes_session_name (session_id, name),
@@ -573,7 +575,8 @@ CREATE TABLE classes (
   CONSTRAINT classes_school    FOREIGN KEY (school_id)        REFERENCES schools (id),
   CONSTRAINT classes_session   FOREIGN KEY (session_id)       REFERENCES academic_sessions (id),
   CONSTRAINT classes_programme FOREIGN KEY (programme_id)     REFERENCES programmes (id),
-  CONSTRAINT classes_teacher   FOREIGN KEY (class_teacher_id) REFERENCES teachers (id) ON DELETE SET NULL
+  CONSTRAINT classes_teacher   FOREIGN KEY (class_teacher_id) REFERENCES teachers (id) ON DELETE SET NULL,
+  CONSTRAINT classes_overflow  FOREIGN KEY (overflow_of_id)   REFERENCES classes (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE subjects (

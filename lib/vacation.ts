@@ -14,6 +14,7 @@ import { assignTeacher, enroll, requirePlatformWide } from "@/lib/actions";
 import { nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
 import { categoryOfLevel } from "@/lib/promotion";
+import { classWithRoom, firstClasses } from "@/lib/vacation-overflow";
 import { selection, shortText } from "@/lib/vacation-rules";
 import { chooseCountry, countryOfTimeZone, visitorTimeZone } from "@/lib/visitor-country";
 import { cleanCode, randomCode, type ReferralAnswers } from "@/lib/referrals";
@@ -177,7 +178,7 @@ export function useVacationCatalogue(countryId: ID | undefined, preferSessionId?
     const school = countryId && vacationRunsIn(db.settings, countryId) ? vacationSchool(db, countryId) : undefined;
     const sessions = db.academicSessions.filter((s) => s.schoolId === school?.id && s.status !== "closed").sort((a, b) => a.startDate.localeCompare(b.startDate));
     const session = sessions.find((s) => s.id === preferSessionId) ?? sessions.find((s) => db.vacationBundles.some((b) => b.sessionId === s.id)) ?? sessions[0];
-    const classes = db.classes.filter((c) => c.sessionId === session?.id).sort((a, b) => a.name.localeCompare(b.name));
+    const classes = firstClasses(db.classes).filter((c) => c.sessionId === session?.id).sort((a, b) => a.name.localeCompare(b.name));
     const subjects = db.subjects.filter((x) => x.sessionId === session?.id);
     const prices = db.vacationPrices.filter((p) => p.sessionId === session?.id);
     const bundles = db.vacationBundles.filter((b) => b.sessionId === session?.id && b.active);
@@ -321,6 +322,27 @@ export function startRegistration(input: { sessionId: ID; classId: ID; bundleId?
   return reg;
 }
 
+/** The student's class: the one they are in already, else the chosen one, else the next for the same level and programme (spec section 49.1.4.2). */
+function placeInClass(reg: VacationRegistration, schoolId: ID): ID {
+  const s = S();
+  let classId = s.placements.find((p) => p.studentId === reg.studentId && p.sessionId === reg.sessionId)?.classId;
+  if (!classId) {
+    const found = classWithRoom(s, reg.classId, reg.subjectIds);
+    if ("add" in found) {
+      classId = uid("cls");
+      s.insert("classes", { ...found.add, id: classId });
+      const full = s.classes.find((c) => c.id === reg.classId)?.name;
+      s.audit({ schoolId, action: "Class created: another was full", target: `${found.add.name} (after ${full})`, category: "academic" });
+      for (const u of s.users.filter((u) => u.schoolId === schoolId && u.roleId === "role_vacation_coordinator")) {
+        s.notify({ userId: u.id, schoolId, kind: "system", title: "Vacation Classes: new class added", body: `${full} is full, so ${found.add.name} was added. It has no teachers yet: match them or choose Auto-match.`, href: "/school/vacation/matching" });
+      }
+    } else classId = found.classId;
+    s.insert("placements", { id: uid("plc"), schoolId, sessionId: reg.sessionId, studentId: reg.studentId, classId });
+  }
+  if (classId !== reg.classId) s.update("vacationRegistrations", reg.id, { classId });
+  return classId;
+}
+
 /** Payment confirmed: place the student, enrol them in their subjects, notify. */
 export function confirmPayment(regId: ID, payment: { method: PaymentMethod; phone?: string; last4?: string }) {
   const s = S();
@@ -331,11 +353,7 @@ export function confirmPayment(regId: ID, payment: { method: PaymentMethod; phon
   const paidAt = new Date().toISOString();
   const reference = `EVC${Date.now().toString(36).toUpperCase().slice(-7)}`;
   s.update("vacationRegistrations", regId, { status: "paid", payment: { ...payment, reference, paidAt } });
-  // Placement: keep an existing placement in this session, otherwise place in the chosen class.
-  if (!s.placements.some((p) => p.studentId === reg.studentId && p.sessionId === reg.sessionId)) {
-    s.insert("placements", { id: uid("plc"), schoolId: school.id, sessionId: reg.sessionId, studentId: reg.studentId, classId: reg.classId });
-  }
-  enroll(school.id, reg.sessionId, reg.classId, [reg.studentId], reg.subjectIds, true);
+  enroll(school.id, reg.sessionId, placeInClass(reg, school.id), [reg.studentId], reg.subjectIds, true);
   const user = S().users.find((u) => u.id === reg.userId);
   S().notify({ userId: reg.userId, schoolId: null, kind: "system", title: "Vacation Classes: payment received", body: `${money(reg.amount)} received (ref ${reference}). You're enrolled in ${reg.subjectIds.length} subjects.`, href: "/student/dashboard" });
   for (const admin of S().users.filter((u) => u.schoolId === school.id && u.roleId === "role_vacation_coordinator")) {
@@ -354,10 +372,7 @@ export function placeFree(regId: ID) {
   if (!reg || reg.status !== "awaiting_payment" || reg.amount !== 0) return reg;
   const school = vacationSchoolOfSession(s, reg.sessionId)!;
   s.update("vacationRegistrations", regId, { status: "paid" });
-  if (!s.placements.some((p) => p.studentId === reg.studentId && p.sessionId === reg.sessionId)) {
-    s.insert("placements", { id: uid("plc"), schoolId: school.id, sessionId: reg.sessionId, studentId: reg.studentId, classId: reg.classId });
-  }
-  enroll(school.id, reg.sessionId, reg.classId, [reg.studentId], reg.subjectIds, true);
+  enroll(school.id, reg.sessionId, placeInClass(reg, school.id), [reg.studentId], reg.subjectIds, true);
   const user = S().users.find((u) => u.id === reg.userId);
   S().notify({ userId: reg.userId, schoolId: null, kind: "system", title: "Vacation Classes: you're registered", body: `Nothing to pay. You're enrolled in ${reg.subjectIds.length} subjects.`, href: "/student/dashboard" });
   S().audit({ schoolId: school.id, action: "Vacation registration placed: nothing to pay", target: user?.name ?? regId, category: "user" });

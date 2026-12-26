@@ -20,7 +20,7 @@ import type { PaymentMethod } from "@/lib/types";
 const faq = (payWith: string) => [
   ["Who can join?", "Any student — whether or not your school uses Katon360 Classroom. If you already have an account from your school, sign in and your details are picked up; you only pay the vacation fee."],
   ["How are classes delivered?", "Live online classes with experienced teachers, plus recordings, notes, quizzes and assignments you can access any time during the vacation."],
-  ["How do I pay?", `${payWith}. You're enrolled as soon as your payment is confirmed. If the class you chose is full, you get a personal join code.`],
+  ["How do I pay?", `${payWith}. You're enrolled as soon as your payment is confirmed. If the class you chose is full, you're placed in the next one for the same level.`],
   ["Can I choose only some subjects?", "Yes. Pick a bundle for the best value, or choose individual subjects and pay for just those."],
   ["What if I miss a live class?", "Every live class is recorded and added to your course so you can watch it later — including in picture-in-picture while you take notes."],
 ];
@@ -113,7 +113,7 @@ export function ServerVacationLanding() {
           {[
             { icon: GraduationCap, title: "Choose your level", text: country.bece ? "JHS 3 BECE prep through SHS 3 WASSCE prep." : "Pick the class you are in or going into." },
             { icon: Star, title: "Pick a bundle or subjects", text: "Bundles save you money; or pay only for the subjects you need." },
-            { icon: CreditCard, title: "Pay securely", text: page.payment_methods.length > 1 ? "Mobile money or card. Placed in your class when a place is free." : "By card. Placed in your class when a place is free." },
+            { icon: CreditCard, title: "Pay securely", text: page.payment_methods.length > 1 ? "Mobile money or card. You're in class as soon as the payment is confirmed." : "By card. You're in class as soon as the payment is confirmed." },
             { icon: MonitorPlay, title: "Start learning", text: "Live classes, recordings, notes, quizzes and a class forum." },
           ].map((s, i) => (
             <Card key={s.title}>

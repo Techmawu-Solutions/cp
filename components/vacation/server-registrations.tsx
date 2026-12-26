@@ -295,7 +295,7 @@ export function ServerRegistrations() {
         open={!!cashGroup}
         onOpenChange={(o) => !o && setCashGroup(null)}
         title={`Record ${cashGroup ? money(cashGroup.amount_minor) : ""} cash payment for this group?`}
-        description="Every student in the group will be placed in their class if a place is free, or given a personal join code."
+        description="Every student in the group will be placed in their class, or in the next one if it is full."
         confirmLabel="Record payment"
         onConfirm={async () => {
           if (!cashGroup) return;
@@ -389,7 +389,7 @@ export function ServerRegistrations() {
         open={!!cashRow}
         onOpenChange={(o) => !o && setCashRow(null)}
         title={`Record ${cashRow ? money(cashRow.amount_minor) : ""} cash payment?`}
-        description={cashRow ? `${cashRow.name} will be placed in a class if a place is free, or given a personal join code.` : undefined}
+        description={cashRow ? `${cashRow.name} will be placed in their class, or in the next one if it is full.` : undefined}
         confirmLabel="Record payment"
         onConfirm={async () => {
           if (!cashRow) return;

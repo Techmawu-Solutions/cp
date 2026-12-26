@@ -122,7 +122,7 @@ function Register() {
                 variant="outline"
                 title="Add or change subjects. You pay only for subjects with a fee."
                 onClick={() => {
-                  setClassId(existing.class_id ?? "");
+                  setClassId(existing.choice_class_id ?? existing.class_id ?? "");
                   setMode(existing.bundle_id ? "bundle" : "subjects");
                   setBundleId(existing.bundle_id ?? "");
                   setPicked(new Set(existing.bundle_id ? [] : existing.subject_ids));
@@ -151,7 +151,7 @@ function Register() {
           className="mt-3 mb-6"
           title="Go back to the subjects and change what you chose. You pay for the new choice."
           onClick={() => {
-            setClassId(resuming.class_id ?? "");
+            setClassId(resuming.choice_class_id ?? resuming.class_id ?? "");
             setMode(resuming.bundle_id ? "bundle" : "subjects");
             setBundleId(resuming.bundle_id ?? "");
             setPicked(new Set(resuming.bundle_id ? [] : resuming.subject_ids));

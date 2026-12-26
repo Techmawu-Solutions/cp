@@ -307,6 +307,8 @@ export interface SchoolClass {
   status: RecordStatus;
   /** Cover picture (spec section 18): a data URL in the demo, a file address from cpback. */
   thumbnailUrl?: string;
+  /** Vacation Classes: the full class this one was made by itself to continue (spec section 49.1.4.2). */
+  overflowOf?: ID;
 }
 
 export interface Subject {

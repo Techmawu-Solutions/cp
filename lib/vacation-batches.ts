@@ -1,5 +1,6 @@
 "use client";
 
+import { firstClasses } from "@/lib/vacation-overflow";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/helpers";
 import { attended } from "@/lib/live-reports";
@@ -201,7 +202,7 @@ export function setupBatch(input: SetupInput): AcademicSession | null {
       s.insert("programmes", { ...programme, id: programmeId, sessionId: session.id });
     }
     if (input.copy.classes) {
-      const classes: SchoolClass[] = s.classes.filter((c) => c.sessionId === from).map((c) => {
+      const classes: SchoolClass[] = firstClasses(s.classes).filter((c) => c.sessionId === from).map((c) => {
         const id = uid("cls");
         classMap.set(c.id, id);
         return { ...c, id, sessionId: session.id, programmeId: programmeId || c.programmeId, classTeacherId: undefined };

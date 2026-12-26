@@ -1,5 +1,6 @@
 "use client";
 
+import { firstClasses } from "@/lib/vacation-overflow";
 import { useState } from "react";
 import { Pencil, Plus, Search, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -35,6 +36,7 @@ export default function VacationPricingPage() {
 function Pricing() {
   const money = useVacationMoney();
   const d = useSchoolData();
+  const classes = firstClasses(d.classes);
   const prices = useStore((s) => s.vacationPrices).filter((p) => p.sessionId === d.sessionId);
   const bundles = useStore((s) => s.vacationBundles).filter((b) => b.sessionId === d.sessionId);
   const db = useStore();
@@ -46,7 +48,7 @@ function Pricing() {
     const st = useStore.getState();
     const p = prices.find((x) => x.subjectId === subjectId);
     if (p) st.update("vacationPrices", p.id, { fee });
-    else st.insert("vacationPrices", { id: uid("vp"), sessionId: d.sessionId!, subjectId, fee, classIds: d.classes.map((c) => c.id) });
+    else st.insert("vacationPrices", { id: uid("vp"), sessionId: d.sessionId!, subjectId, fee, classIds: classes.map((c) => c.id) });
     reprice(subjectId);
   };
   const session = db.academicSessions.find((x) => x.id === d.sessionId);
@@ -105,7 +107,7 @@ function Pricing() {
                 <th className="px-4 py-2 text-left font-medium">Subject</th>
                 <th className="px-4 py-2 text-left font-medium">{`Fee (${money.currency})`}</th>
                 <th className="px-2 py-2 text-center font-medium">Compulsory</th>
-                {d.classes.map((c) => (
+                {classes.map((c) => (
                   <th key={c.id} className="px-2 py-2 text-center font-medium">
                     {c.level}
                   </th>
@@ -115,7 +117,7 @@ function Pricing() {
             <tbody>
               {shownSubjects.length === 0 && (
                 <tr>
-                  <td colSpan={d.classes.length + 3} className="px-4 py-6 text-center text-muted-foreground">
+                  <td colSpan={classes.length + 3} className="px-4 py-6 text-center text-muted-foreground">
                     {d.subjects.length ? "No subject matches your search." : "No subjects yet. Add them on the Subjects page."}
                   </td>
                 </tr>
@@ -131,7 +133,7 @@ function Pricing() {
                     <td className="px-2 py-2 text-center">
                       <Switch disabled={!p} checked={!!p?.compulsory} onCheckedChange={(on) => setCompulsory(s.id, s.name, on)} aria-label={`${s.name} is compulsory`} />
                     </td>
-                    {d.classes.map((c) => (
+                    {classes.map((c) => (
                       <td key={c.id} className="px-2 py-2 text-center">
                         <Checkbox disabled={!p} checked={!!p?.classIds.includes(c.id)} onCheckedChange={(on) => toggleClass(s.id, c.id, !!on)} aria-label={`${s.name} for ${c.name}`} />
                       </td>
@@ -214,7 +216,7 @@ function BundleDialog({ value, onClose }: { value: VacationBundle | "new" | null
           </Field>
           <Field label="Levels" hint="None ticked = available to every level">
             <div className="grid grid-cols-2 gap-1.5">
-              {d.classes.map((c) => (
+              {firstClasses(d.classes).map((c) => (
                 <label key={c.id} className="flex items-center gap-2 text-sm">
                   <Checkbox checked={draft.classIds.includes(c.id)} onCheckedChange={(on) => toggle("classIds", c.id, !!on)} /> {c.name}
                 </label>

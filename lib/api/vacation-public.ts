@@ -46,6 +46,8 @@ export type VacationRegistrationRow = {
   email: string | null;
   class_id: string | null;
   class_name: string | null;
+  /** The class as chosen: the first of classes made because it was full (spec section 49.1.4.2). Older servers leave it out. */
+  choice_class_id?: string | null;
   /** The Vacation Classes as named in Settings, and the batch (for the receipt). */
   vacation_name?: string | null;
   batch_name?: string | null;
