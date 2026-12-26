@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createTeachers } from "@/lib/actions";
 import { api, unwrap } from "@/lib/api/client";
+import { IMPORT_QUEUE_WAIT_MS, inTurn, waitsForOthers } from "@/lib/api/import-wait";
 import { usesApi } from "@/lib/api/mode";
 import { badNames, capitals, importPhone, phoneFits } from "@/lib/import-text";
 import { followTask, refreshSchool, scope, useApiWorkspace } from "@/lib/api/workspace";
@@ -25,7 +26,7 @@ export interface TeacherImportSource {
   validate?: (rows: TeacherRow[]) => ImportIssue[][];
   check?: (rows: TeacherRow[]) => Promise<ImportIssue[][]>;
   /** `skipped`: those added by someone else in the meantime. */
-  start: (rows: TeacherRow[], onProgress: (done: number, total: number) => void) => Promise<{ created: number; skipped: number }>;
+  start: (rows: TeacherRow[], onProgress: (done: number, total: number, waiting?: boolean) => void) => Promise<{ created: number; skipped: number }>;
 }
 
 export const useTeacherImport: (schoolId: ID) => TeacherImportSource = usesApi("school") ? useApiSource : useDemoSource;
@@ -89,11 +90,11 @@ function useApiSource(schoolId: ID): TeacherImportSource {
   const workspace = useApiWorkspace(schoolId).data;
   return {
     countryId: workspace?.country.code.toLowerCase(),
-    check: async (rows) => issuesByRow((await unwrap(api.POST("/v1/teachers/import/check", { headers, body: { rows: cells(rows) } }))).data.issues, rows.length),
+    check: async (rows) => issuesByRow((await inTurn(() => unwrap(api.POST("/v1/teachers/import/check", { headers, body: { rows: cells(rows) } })))).data.issues, rows.length),
     start: async (rows, onProgress) => {
       onProgress(0, rows.length);
-      const { data } = await unwrap(api.POST("/v1/teachers/import", { headers, body: { rows: cells(rows) } }));
-      const done = await followTask(schoolId, data.task_id, (t) => onProgress(t.done, t.total));
+      const { data } = await inTurn(() => unwrap(api.POST("/v1/teachers/import", { headers, body: { rows: cells(rows) } })));
+      const done = await followTask(schoolId, data.task_id, (t, waited) => onProgress(t.done, t.total, waitsForOthers(t.status, waited)), IMPORT_QUEUE_WAIT_MS);
       await refreshSchool(client, schoolId);
       return { created: done.created ?? 0, skipped: done.skipped ?? 0 };
     },

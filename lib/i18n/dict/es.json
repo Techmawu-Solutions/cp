@@ -6308,5 +6308,7 @@
   "No new students can register for this batch. If you registered but haven't paid yet, sign in to finish paying.": "Ningún estudiante nuevo puede inscribirse en esta tanda. Si ya te inscribiste pero aún no has pagado, inicia sesión para terminar el pago.",
   "No new students can register for this batch. You can still see its classes, subjects and prices here.": "Ningún estudiante nuevo puede inscribirse en esta tanda. Aquí puedes seguir viendo sus clases, asignaturas y precios.",
   "See the classes and prices": "Ver las clases y los precios",
-  "Registration has ended, so your choice can't be changed. You can still pay for it.": "Las inscripciones han terminado, así que ya no puedes cambiar tu elección. Todavía puedes pagarla."
+  "Registration has ended, so your choice can't be changed. You can still pay for it.": "Las inscripciones han terminado, así que ya no puedes cambiar tu elección. Todavía puedes pagarla.",
+  "Waiting for other imports to finish. Yours starts by itself, so there is no need to upload the file again.": "Esperando a que terminen otras importaciones. La suya empieza sola, así que no hace falta volver a subir el archivo.",
+  "Many schools are uploading files right now. Wait a minute and try again.": "Muchas escuelas están subiendo archivos en este momento. Espere un minuto e inténtelo de nuevo."
 }

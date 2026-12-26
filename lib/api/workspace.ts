@@ -3,6 +3,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { components } from "@/lib/api/schema";
 import { api, ApiError, unwrap } from "@/lib/api/client";
+import { passingProblem } from "@/lib/api/import-wait";
 import { usesApi } from "@/lib/api/mode";
 import { COUNTRIES } from "@/lib/data/geography";
 import type { AcademicSession, AcademicYear, ID, School, SchoolType } from "@/lib/types";
@@ -122,15 +123,35 @@ export interface TaskState {
 const TASK_WAIT_MS = 15 * 60_000;
 const QUEUE_WAIT_MS = 60_000;
 
-/** Waits for background work (an import, a copied structure) and answers with its result. `onProgress` hears how far it is. */
-export async function followTask(schoolId: ID, taskId: string, onProgress?: (t: TaskState) => void): Promise<Record<string, number>> {
-  const began = Date.now();
-  for (let wait = 500; ; wait = Math.min(wait * 1.5, 3000)) {
-    const task: TaskState = (await unwrap(api.GET("/v1/background-tasks/{task}", { params: { path: { task: taskId } }, headers: scope(schoolId) }))).data;
-    onProgress?.(task);
-    if (task.status === "done") return task.result;
-    if (task.status === "failed") throw new ApiError(409, "TASK_FAILED", task.error ?? "Something went wrong. Try again.");
-    if (Date.now() - began > (task.status === "queued" ? QUEUE_WAIT_MS : TASK_WAIT_MS)) throw new ApiError(408, "TASK_SLOW", "This is taking longer than usual. It carries on in the background; look again in a few minutes.");
+/** How many times in a row the server may fail to answer before we stop watching. */
+const MISSES = 5;
+
+/**
+ * Waits for background work (an import, a copied structure) and answers with
+ * its result. `onProgress` hears how far it is and how long it has waited.
+ * The time allowed for the work itself starts when it leaves the queue.
+ */
+export async function followTask(schoolId: ID, taskId: string, onProgress?: (t: TaskState, waitedMs: number) => void, queueWaitMs = QUEUE_WAIT_MS): Promise<Record<string, number>> {
+  const asked = Date.now();
+  let began: number | null = null;
+  let missed = 0;
+  for (let wait = 500; ; ) {
+    let task: TaskState | null = null;
+    try {
+      task = (await unwrap(api.GET("/v1/background-tasks/{task}", { params: { path: { task: taskId } }, headers: scope(schoolId) }))).data;
+      missed = 0;
+    } catch (e) {
+      if (!passingProblem(e) || ++missed >= MISSES) throw e;
+    }
+    if (task) {
+      onProgress?.(task, Date.now() - asked);
+      if (task.status === "done") return task.result;
+      if (task.status === "failed") throw new ApiError(409, "TASK_FAILED", task.error ?? "Something went wrong. Try again.");
+      if (task.status === "running") began ??= Date.now();
+    }
+    if (began === null ? Date.now() - asked > queueWaitMs : Date.now() - began > TASK_WAIT_MS) throw new ApiError(408, "TASK_SLOW", "This is taking longer than usual. It carries on in the background; look again in a few minutes.");
+    // A long queue is asked about less often: many schools may be waiting in it.
+    wait = Math.min(wait * 1.5, began === null && Date.now() - asked > 30_000 ? 8000 : 3000);
     await new Promise((r) => setTimeout(r, wait));
   }
 }

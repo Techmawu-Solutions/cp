@@ -60,8 +60,8 @@ export function ImportWizard<T extends Record<string, string>>({
   check?: (rows: T[]) => Promise<ImportIssue[][]>;
   /** The choices outside the file that the server's checks depend on; a change asks again. */
   recheck?: string;
-  /** How many records have been written, while the server imports them. */
-  progress?: { done: number; total: number } | null;
+  /** How many records have been written, while the server imports them; `waiting` while other imports go first. */
+  progress?: { done: number; total: number; waiting?: boolean } | null;
   previewColumns: { key: string; label: string }[];
   /** `approved`: the rows someone said are a different person. */
   onConfirm: (rows: T[], approved: ReadonlySet<T>) => unknown;
@@ -331,7 +331,7 @@ export function ImportWizard<T extends Record<string, string>>({
           </Card>
           {progress && (
             <div ref={intoView} className="space-y-1.5 rounded-lg border p-3" role="status">
-              <p className="text-sm">{progress.done > 0 ? `${progress.done} of ${progress.total} records imported` : "Waiting to start…"}</p>
+              <p className="text-sm">{progress.done > 0 ? `${progress.done} of ${progress.total} records imported` : progress.waiting ? "Waiting for other imports to finish. Yours starts by itself, so there is no need to upload the file again." : "Waiting to start…"}</p>
               <Progress value={progress.total ? (progress.done / progress.total) * 100 : 0} />
               <p className="text-xs text-muted-foreground">You can leave this page. The import carries on.</p>
             </div>

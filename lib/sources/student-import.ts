@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createStudents } from "@/lib/actions";
 import { api, unwrap } from "@/lib/api/client";
+import { IMPORT_QUEUE_WAIT_MS, inTurn, waitsForOthers } from "@/lib/api/import-wait";
 import { usesApi } from "@/lib/api/mode";
 import { followTask, refreshSchool, scope, toWorkspaceSchool, useApiWorkspace } from "@/lib/api/workspace";
 import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
@@ -33,7 +34,7 @@ export interface StudentImportSource {
   rulesFor: (className: string) => StudentRules;
   validate?: (rows: StudentRow[]) => ImportIssue[][];
   check?: (rows: StudentRow[]) => Promise<ImportIssue[][]>;
-  start: (rows: StudentRow[], opts: { approved: ReadonlySet<StudentRow>; registerSubjects: boolean; onProgress: (done: number, total: number) => void }) => Promise<StudentImportResult>;
+  start: (rows: StudentRow[], opts: { approved: ReadonlySet<StudentRow>; registerSubjects: boolean; onProgress: (done: number, total: number, waiting?: boolean) => void }) => Promise<StudentImportResult>;
 }
 
 export const useStudentImport: (schoolId: ID, sessionId: ID | null, classes: SchoolClass[]) => StudentImportSource = usesApi("school") ? useApiSource : useDemoSource;
@@ -113,13 +114,13 @@ function useApiSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[]
     countryId: school!.countryId,
     rulesFor,
     check: async (rows) => {
-      const { data } = await unwrap(api.POST("/v1/students/import/check", { headers, body: { rows: importRows(rows) } }));
+      const { data } = await inTurn(() => unwrap(api.POST("/v1/students/import/check", { headers, body: { rows: importRows(rows) } })));
       return issuesByRow(data.issues, rows.length);
     },
     start: async (rows, { approved, registerSubjects, onProgress }) => {
       onProgress(0, rows.length);
-      const { data } = await unwrap(api.POST("/v1/students/import", { headers, body: { rows: importRows(rows, approved), register_subjects: registerSubjects } }));
-      const done = await followTask(schoolId, data.task_id, (t) => onProgress(t.done, t.total));
+      const { data } = await inTurn(() => unwrap(api.POST("/v1/students/import", { headers, body: { rows: importRows(rows, approved), register_subjects: registerSubjects } })));
+      const done = await followTask(schoolId, data.task_id, (t, waited) => onProgress(t.done, t.total, waitsForOthers(t.status, waited)), IMPORT_QUEUE_WAIT_MS);
       await refreshSchool(client, schoolId);
       const waiting = done.no_email ?? 0;
       return { created: done.created ?? 0, skipped: done.skipped ?? 0, invited: done.invited ?? 0, waiting, slips: { taskId: data.task_id, count: waiting } };

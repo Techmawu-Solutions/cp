@@ -91,7 +91,7 @@ export function studentImportHelp(rules: StudentRules): string {
 export function StudentImport({ schoolId, sessionId, classes, viewHref }: { schoolId: ID; sessionId: ID | null; classes: SchoolClass[]; viewHref?: string }) {
   const [autoEnroll, setAutoEnroll] = useState(true);
   const [done, setDone] = useState<StudentImportResult | null>(null);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number; waiting?: boolean } | null>(null);
   const [slips, setSlips] = useState(false);
   const me = useCurrentUser();
   const [, run] = useRun();
@@ -160,7 +160,7 @@ export function StudentImport({ schoolId, sessionId, classes, viewHref }: { scho
       }
       onConfirm={async (rows, approved) => {
         const ok = await run(async () => {
-          const result = await start(rows, { approved, registerSubjects: autoEnroll, onProgress: (n, total) => setProgress({ done: n, total }) });
+          const result = await start(rows, { approved, registerSubjects: autoEnroll, onProgress: (n, total, waiting) => setProgress({ done: n, total, waiting }) });
           toast.success(`${result.created} students imported`);
           setDone(result);
         });
@@ -180,7 +180,7 @@ export function teacherTemplate() {
 /** Teachers for one school. They're invited by email; subjects and classes are assigned afterwards (spec section 20). */
 export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?: string }) {
   const [done, setDone] = useState<number | null>(null);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number; waiting?: boolean } | null>(null);
   const [, run] = useRun();
   const { countryId, validate, check, start } = useTeacherImport(schoolId);
 
@@ -209,7 +209,7 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
       renderStatus={status}
       onConfirm={async (rows) => {
         const ok = await run(async () => {
-          const { created } = await start(rows, (n, total) => setProgress({ done: n, total }));
+          const { created } = await start(rows, (n, total, waiting) => setProgress({ done: n, total, waiting }));
           toast.success(`${created} teachers imported`);
           setDone(created);
         });
