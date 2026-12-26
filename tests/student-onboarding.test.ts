@@ -190,26 +190,18 @@ describe("a student who only knows a number", () => {
     student({ id: "3", userId: "u3", schoolId: "b", schoolSystemId: "S-3", status: "withdrawn" }),
     student({ id: "4", userId: "u1", schoolId: "v", studentNumber: "V-1", jhsIndexNumber: "0012345678" }),
   ];
-  const find = (typed: string, school = "") => studentByNumber(typed, school, people, two)?.id;
+  const find = (typed: string, school: string) => studentByNumber(typed, school, people, two)?.id;
 
-  test("is found by exam number, index number or Student ID", () => {
-    for (const typed of ["0012345678", "0012 345 678", "001234567826"]) assert.equal(find(typed), "1", typed);
-    assert.equal(find("0010002-0001-26"), "2");
-    assert.equal(find("0012345678", "misspelt"), "1");
+  test("is found by exam number, index number or either ID in the school they chose", () => {
+    for (const typed of ["0012345678", "0012 345 678", "001234567826", "s-1"]) assert.equal(find(typed, "a"), "1", typed);
+    for (const typed of ["0010002-0001-26", "S-1"]) assert.equal(find(typed, "b"), "2", typed);
   });
 
-  test("needs the school's name when two schools use the same ID", () => {
-    assert.equal(find("S-1"), undefined);
-    assert.equal(find("S-1", "St Marys SHS"), "1");
-    assert.equal(find("S-1", "0010001"), "1");
-    assert.equal(find("s-1", "lakeside"), "2");
-    assert.equal(find("S-1", "Senior High School"), undefined);
-    assert.equal(find("S-1", "Somewhere else"), undefined);
-  });
-
-  test("isn't found once they have left, or by something nobody has", () => {
-    assert.equal(find("S-3", "Lakeside"), undefined);
-    assert.equal(find("V-1"), undefined);
-    assert.equal(find(" "), undefined);
+  test("isn't found without a school, at another one, or once they have left", () => {
+    assert.equal(find("0012345678", ""), undefined);
+    assert.equal(find("0012345678", "b"), undefined);
+    assert.equal(find("S-3", "b"), undefined);
+    assert.equal(find("V-1", "v"), undefined);
+    assert.equal(find(" ", "a"), undefined);
   });
 });

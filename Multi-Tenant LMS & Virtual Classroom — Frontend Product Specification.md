@@ -907,7 +907,7 @@ Accounts that reach many schools also need a 6-digit code from an **authenticato
 - **A student without an email, or with one they can't open, gets a one-time code from their school.** Only the school's administrators can give it out; teachers can't. The student never needs an email:
 
 ```text
-Forgot password? → I'm a student without an email → types their username or a number they know
+Forgot password? → I'm a student without an email → chooses their school → types their username or a number they know
         ↓
 Every administrator of the school gets an alert in the app and by email
         ↓
@@ -919,7 +919,7 @@ Student opens /activate, types the username and code → chooses a new password
 ```
 
   - **It works in the holidays too**, because the student asks from the sign-in page and the code can go to the guardian's phone. A school should keep guardians' numbers up to date: a wrong number has to be corrected on the student's record before the code is texted.
-  - **A student who has forgotten the username can type a number instead**: the JHS index number (or their country's exam number), the 12-digit index number, the Student ID, or the School ID from their school's own system (section 22.1). Two schools may use the same School ID, so the page also asks for the school's name; its short name or official code works too. If a number could still mean more than one student, nobody is alerted. The page therefore tells the student to phone the school if nobody calls within two days.
+  - **A student who has forgotten the username can type a number instead**: the JHS index number (or their country's exam number), the 12-digit index number, the Student ID, or the School ID from their school's own system (section 22.1). **The school is chosen first**, from a searchable list of the active schools in the student's country, and a number is only looked up in that school, so it is never searched for across schools. If a number could still mean more than one student there, nobody is alerted. The page therefore tells the student to phone the school if nobody calls within two days.
   - **Asking never sends a code.** Anyone can type a classmate's username or number, so an administrator always checks first. The page gives the same answer whatever is typed, and passes on one request a day for each student (another is allowed once a code has been given out).
   - **A reset code works for 24 hours**, not 14 days. The old password keeps working until the code is used.
   - **After the reset** the student gets a notification naming the administrator who gave out the code, and is told to report it if it wasn't them.
@@ -963,6 +963,31 @@ Chooses a password → signed in
 Every signed-in person has a **Profile** page from the account menu. They can upload a photo (PNG, JPEG or WebP), replace it, or remove it, and keep their name and phone up to date. The photo shows on their avatar. Each person also has a dedicated profile page (`/profile/{id}`) with their photo, name, username, role and school. People at the same school can open one another's pages. Contact details stay on the person's own Profile page.
 - Teachers list (staff ID, platform username and phone with the country code and no plus sign, search and export)
 - Super Admin Users directory (platform username, search and export)
+
+---
+
+### 10.1.1 One student, one account
+
+A student may register for Vacation Classes before their school joins the platform. When the school adds them later, they must not end up with two lives on the platform. **What identifies the person is their account** (its platform username never changes); the school and Vacation Classes each keep their own student record on it.
+
+**When the school adds a student** (one at a time or from a file), the platform looks for a Vacation Classes account that belongs to no school yet:
+
+| What agrees | What happens |
+| --- | --- |
+| The whole index number (12 or 14 digits), the name and the date of birth | The school's record is added to that account. The email, password, Vacation Classes, recordings, receipts and badges stay, no slip or invitation is needed, and the student is told by notification and email |
+| The index number only, or the name, date of birth and guardian's phone | A new account is made, with a note that the student may have another one |
+| Only the email | A new account is made without the email, with a note |
+
+Notes never stop a file from being imported. The rule is strict because a school can give its students new passwords: a wrong match would hand it someone else's account. Email or phone alone never decides, since families share them. Outside Ghana there is no platform-wide index number, so there the student always joins the accounts themselves.
+
+**The student joins the two accounts themselves** when the school couldn't. Neither the username nor the index number is needed:
+
+- At their first sign-in with the school's account they are asked once: "Have you used Katon360 Classroom before?" They can say no, or do it later from **Profile**.
+- They enter the email (or username) and password of the Vacation Classes account. Being signed in to one and knowing the other's password proves both are theirs. A forgotten one is reset by email first.
+- Everything moves to the school's account, which keeps its username and password. The other account's email is taken over where the school gave none, its old username still signs in, and its password stops working.
+- Refused: staff accounts, accounts that belong to another school (that is a transfer, section 22.6), and a school account that already has Vacation Classes.
+
+**A student who forgets their index number** can copy it from their Profile, if they or their school gave it.
 
 ---
 
@@ -5341,3 +5366,4 @@ The prototype and this specification are updated together; each change to the pr
 | 26 Dec 2026 | **Support email on public pages**: info@katon360.com, changed in Platform Settings; the legal pages name KATON Technologies LLC | 4, 50.3 |
 | 26 Dec 2026 | **Ghana's index numbers and stricter files**: 10 digits plus the admission year make 12, and 14 is accepted in special cases; Vacation Classes registration asks for the admission year; every uploaded list is previewed before it is saved, each column takes only its own kind of data, and every mistake names its cell | 22.1, 23.1, 23.2, 49.1.4, 49.1.4.1 |
 | 26 Dec 2026 | **Adding subjects after registration**: a paid student adds subjects at their full fee until the batch's last day, recordings included; the coordinator can add them for cash; each lot has its own payment and receipt; subjects can also be picked beside a bundle; schema `vacation_additions`, `vacation_addition_subjects`, `payments.addition_id` | 49.1.4, 49.1.4.8 (new) |
+| 26 Dec 2026 | **One student, one account**: a school that adds a student who already joined Vacation Classes puts its record on the account they have, when index number, name and date of birth agree; otherwise the student joins the two accounts by signing in to both; the index number is on the student's profile; password help asks for the school first and looks a number up only there; schema `former_usernames`, `users.vacation_link_asked_at` | 10.1, 10.1.1 (new) |

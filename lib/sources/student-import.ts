@@ -9,10 +9,11 @@ import { usesApi } from "@/lib/api/mode";
 import { followTask, refreshSchool, scope, toWorkspaceSchool, useApiWorkspace } from "@/lib/api/workspace";
 import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import type { SlipTarget } from "@/lib/sources/slips";
+import { needsActivation } from "@/lib/activation";
 import { useStore } from "@/lib/store";
 import { checkStudentRows, jhsOf, ownNumberOf, parseBirthDate, type StudentColumn, type StudentRow } from "@/lib/student-import";
 import { studentRules, type StudentRules } from "@/lib/students";
-import type { ID, SchoolClass } from "@/lib/types";
+import type { ID, SchoolClass, Student } from "@/lib/types";
 import type { ImportIssue } from "@/components/tables/import-wizard";
 
 export interface StudentImportResult {
@@ -57,6 +58,7 @@ function useDemoSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[
         schoolId,
         students: allStudents,
         schools,
+        users,
         emails: new Set(users.flatMap((u) => (u.email ? [u.email.toLowerCase()] : []))),
         isClass: (name) => classByName.has(key(name)),
         hasClasses: classes.length > 0,
@@ -89,8 +91,11 @@ function useDemoSource(schoolId: ID, sessionId: ID | null, classes: SchoolClass[
         })),
         { autoEnroll: registerSubjects, source: "import" },
       );
-      const noEmail = created.filter((_, i) => !rows[i]!.email?.trim()).map((s) => s.id);
-      return { created: created.length, skipped: 0, invited: created.length - noEmail.length, waiting: noEmail.length, slips: { ids: noEmail } };
+      // Someone who came with their Vacation Classes account has a password already.
+      const now = useStore.getState();
+      const account = (s: Student) => now.users.find((u) => u.id === s.userId);
+      const noEmail = created.filter((s) => needsActivation(account(s), now.passwords)).map((s) => s.id);
+      return { created: created.length, skipped: 0, invited: created.filter((s) => account(s)?.email && account(s)?.status === "invited").length, waiting: noEmail.length, slips: { ids: noEmail } };
     },
   };
 }

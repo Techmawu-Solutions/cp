@@ -673,6 +673,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/schools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET auth/schools: the active schools of a country, for a student who
+         *     can't sign in to choose theirs. Without a country, the one the visitor's
+         *     connection is in
+         */
+        get: operations["auth.schools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/activation/check": {
         parameters: {
             query?: never;
@@ -2955,6 +2976,45 @@ export interface paths {
          */
         put: operations["me.contacts"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/vacation-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST me/vacation-account: a student joins the Vacation Classes account
+         *     they made themselves with this one, by giving its email or username and
+         *     its password. Everything in it moves here and it stops being an account
+         *     of its own; this account's username and password stay
+         */
+        post: operations["me.linkVacationAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/vacation-account/not-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST me/vacation-account/not-now: don't ask at sign-in again. It can still be done from the profile */
+        post: operations["me.vacationAccountNotNow"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8431,6 +8491,16 @@ export interface components {
                 guardian_phone: boolean;
                 country: string;
             } | null;
+            /**
+             * @description Whether a student may have a Vacation Classes account of their own to join with this one (cp spec section 10.1.1): "ask" once, then "available".
+             * @enum {string|null}
+             */
+            vacation_link: "ask" | "available" | null;
+            /** @description A student's index number, or their country's exam number, to copy and give to a school. */
+            exam_number: {
+                name: string;
+                value: string;
+            } | null;
             /** @description Platform Settings every page needs (cp spec section 4): the name, support address, upload limit and the maintenance banner. */
             platform: {
                 name: string;
@@ -8535,8 +8605,8 @@ export interface components {
         PasswordHelpRequest: {
             /** @description Their username, or a number they know: exam number, Student ID or their school's own ID. */
             username: string;
-            /** @description Tells apart two schools that use the same ID. */
-            school?: string | null;
+            /** @description Their school, from GET auth/schools. A number is only looked up in this school. */
+            school_id?: string | null;
         };
         /**
          * PayRegistrationRequest
@@ -11050,6 +11120,53 @@ export interface operations {
                         data: {
                             /** @constant */
                             message: "Your password is set. Sign in with it now.";
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "auth.schools": {
+        parameters: {
+            query?: {
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            place: string;
+                        }[];
+                        meta: {
+                            country: string | null;
+                            countries: {
+                                code: string;
+                                name: string;
+                            }[];
                         };
                     };
                 };
@@ -17312,6 +17429,70 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "me.linkVacationAccount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    identifier: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "me.vacationAccountNotNow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `MeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MeResource"];
+                    };
+                };
+            };
         };
     };
     "me.putPhoto": {

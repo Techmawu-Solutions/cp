@@ -13,6 +13,7 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { Field } from "@/components/forms/field";
 import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
 import { nameFields, namePartsOf, type NameParts } from "@/lib/names";
+import { StudentAccountCards } from "@/components/student/link-vacation";
 import { SignInNames } from "@/components/common/sign-in-names";
 import { useStore } from "@/lib/store";
 import { useCurrentUser, useTenant } from "@/lib/session";
@@ -150,6 +151,7 @@ export default function ProfilePage() {
         </Card>
         <div className="space-y-4">
           <SignInNames userId={u.id} title="Your sign-in names" person={API_MODE ? { username: u.username ?? "", email: u.email } : undefined} />
+          {me.portal === "student" && <StudentAccountCards />}
           <Card>
             <CardHeader>
               <CardTitle>Personal details</CardTitle>

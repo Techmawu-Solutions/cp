@@ -348,6 +348,9 @@ CREATE TABLE users (
   -- Profile photo (spec Profile). The link to files is added after files exists.
   avatar_file_id      BIGINT UNSIGNED NULL,
   last_active_at      DATETIME NULL,
+  -- When a student was asked whether they have a Vacation Classes account of
+  -- their own to join with this one (spec section 10.1.1). NULL: not asked yet.
+  vacation_link_asked_at DATETIME NULL,
   remember_token      VARCHAR(100) NULL,
   -- Two-step sign-in (spec section 10.1): the authenticator secret and the
   -- recovery codes (hashed), both encrypted by the application. Required for
@@ -381,6 +384,17 @@ CREATE TABLE user_activation_codes (
   created_at DATETIME NOT NULL,
   CONSTRAINT uac_user   FOREIGN KEY (user_id)   REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT uac_issuer FOREIGN KEY (issued_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Usernames of accounts joined with another one (spec section 10.1.1): a
+-- student's own Vacation Classes account becomes part of the one their school
+-- gave them, and its old username still signs them in. Never given out again.
+CREATE TABLE former_usernames (
+  username   VARCHAR(40) NOT NULL PRIMARY KEY,
+  user_id    BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL,
+  KEY former_usernames_user_idx (user_id),
+  CONSTRAINT former_usernames_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE password_reset_tokens (
@@ -657,7 +671,8 @@ CREATE TABLE students (
   UNIQUE KEY students_user_school (user_id, school_id),
   UNIQUE KEY students_school_number (school_id, student_number),
   UNIQUE KEY students_school_system (school_id, school_system_id),
-  -- A student who can't sign in is found by either number, before any school is known.
+  -- A student who can't sign in is found by either number, in the school they chose (spec section 10.1);
+  -- a new student's index number also finds the Vacation Classes account they may have (section 10.1.1).
   KEY students_system_idx (school_system_id),
   KEY students_jhs_idx (jhs_index_number),
   -- Finds a pupil who may already be registered, at any school (spec section 22.1).

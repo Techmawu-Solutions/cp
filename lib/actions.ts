@@ -8,6 +8,8 @@ import { autoMark } from "@/lib/queries";
 import { isAutoMarked } from "@/lib/questions";
 import { generatedStaffId, nextStaffSeq } from "@/lib/staff-id";
 import { indexNumberOf, nextStudentNumbers, studentByNumber, studentRules } from "@/lib/students";
+import { couldLinkVacation, findVacationAccounts, joinedAccounts, unclaimedVacationRecords } from "@/lib/vacation-link";
+import { DEMO_PASSWORD } from "@/lib/data/seed";
 import { ACTIVATION_DAYS, RESET_HOURS, activationCodeOf, checkActivationCode, hashActivationCode, makeActivationCode, newPasswordProblem, type ActivationCheck } from "@/lib/activation";
 import { pageHasContent } from "@/lib/board";
 import type {
@@ -806,18 +808,30 @@ export function createStudents(schoolId: ID, sessionId: ID | null, rows: Student
   const thisYear = new Date().getFullYear();
   const generated = school ? nextStudentNumbers(school, s.students.filter((x) => x.schoolId === schoolId), rows.map((r) => r.admissionYear ?? thisYear)) : [];
   const levelOfClass = new Map(s.classes.filter((c) => c.schoolId === schoolId).map((c) => [c.id, c.level]));
+  const indexOf = (r: StudentInput) => {
+    const rules = school && studentRules(school, levelOfClass.get(r.classId ?? ""));
+    return rules?.indexNumber && r.jhsIndexNumber && r.admissionYear ? indexNumberOf(r.jhsIndexNumber, r.admissionYear) : "";
+  };
+  // Someone who already joined Vacation Classes keeps that account (spec section 10.1.1).
+  const vacation = findVacationAccounts(rows.map((r) => ({ ...r, index: indexOf(r), email: r.email ?? "" })), schoolId, s);
   rows.forEach((r, i) => {
     // At a school with several categories, the class decides what applies.
     const rules = school && studentRules(school, levelOfClass.get(r.classId ?? ""));
-    const userId = uid("usr");
+    const account = vacation[i]!;
+    const userId = account.userId ?? uid("usr");
     const studentId = uid("stu");
     const studentNumber = r.studentNumber?.trim() || generated[i] || uid("STU");
     const indexNumber = rules?.indexNumber && r.jhsIndexNumber && r.admissionYear ? indexNumberOf(r.jhsIndexNumber, r.admissionYear) : undefined;
-    users.push({ id: userId, ...nameFields(r), email: r.email?.trim().toLowerCase() || undefined, roleId: "role_student", schoolId, status: "invited", avatarColor: color() });
+    if (!account.userId) users.push({ id: userId, ...nameFields(r), email: (!account.email && r.email?.trim().toLowerCase()) || undefined, roleId: "role_student", schoolId, status: "invited", avatarColor: color() });
     students.push({ id: studentId, userId, schoolId, studentNumber, firstName: r.firstName, middleName: r.middleName?.trim() || undefined, lastName: r.lastName, gender: r.gender, dateOfBirth: r.dateOfBirth, guardianName: r.guardianName, guardianPhone: r.guardianPhone, jhsIndexNumber: r.jhsIndexNumber, schoolSystemId: r.schoolSystemId?.trim() || undefined, admissionYear: r.admissionYear, indexNumber, status: "active", createdAt: new Date().toISOString() });
   });
   s.insertMany("users", users);
   s.insertMany("students", students);
+  for (const { userId } of vacation) {
+    if (!userId || !school) continue;
+    s.update("users", userId, { schoolId, vacationLinkAsked: true });
+    s.notify({ userId, schoolId, kind: "system", title: `${school.name} added you`, body: `Your school added you to its classes, on the account you use for Vacation Classes. Your email or username and your password are the same. If this isn't your school, tell ${school.name} at once.`, href: "/student/dashboard" });
+  }
   if (sessionId) {
     rows.forEach((r, i) => {
       if (r.classId) placeStudents(schoolId, sessionId, [students[i]!.id], r.classId, { autoEnroll: opts.autoEnroll, silent: true });
@@ -892,16 +906,17 @@ const ACTIVATION_ERROR: Record<Exclude<ActivationCheck, "ok">, string> = {
 
 /**
  * A student who can't use an emailed link asks their school for a new password.
- * They give their username or a number they know: exam number, Student ID or
- * their school's own ID, with the school's name in case two schools share it.
+ * They choose their school first, then give their username or a number they
+ * know: exam number, Student ID or the school's own ID. A number is only looked
+ * up in the school chosen.
  * It only tells the school's administrators, once until they have read it.
  * Anyone can type a classmate's number, so nothing is sent from here.
  */
-export function askForPasswordHelp(username: string, schoolName = "") {
+export function askForPasswordHelp(username: string, schoolId: ID) {
   const s = S();
   const match = resolveSignIn(username, s);
   const signsIn = match.ok && match.userIds.length === 1 ? s.users.find((u) => u.id === match.userIds[0]) : undefined;
-  const student = (signsIn && s.students.find((x) => x.userId === signsIn.id && x.schoolId === signsIn.schoolId && x.status === "active")) ?? studentByNumber(username, schoolName, s.students, s.schools);
+  const student = (signsIn && s.students.find((x) => x.userId === signsIn.id && x.schoolId === signsIn.schoolId && x.status === "active")) ?? studentByNumber(username, schoolId, s.students, s.schools);
   const user = student && s.users.find((u) => u.id === student.userId);
   if (!user || !student || user.roleId !== "role_student" || user.status === "disabled") return;
   const href = `/school/students/${student.id}`;
@@ -911,6 +926,27 @@ export function askForPasswordHelp(username: string, schoolName = "") {
     if (s.notifications.some((n) => n.userId === admin.id && n.href === href && n.title === title && !n.readBy.includes(admin.id))) continue;
     s.notify({ userId: admin.id, schoolId: student.schoolId, kind: "system", title, body: `${name} (${student.schoolUsername ?? user.username ?? ""}) can't sign in and can't use an emailed link. Phone the guardian number on the student's record to check, then reset the password with a code. You can text the code to the guardian.`, href });
   }
+}
+
+/**
+ * A student joins the Vacation Classes account they made themselves with the
+ * one from their school (spec section 10.1.1). Being signed in to one and
+ * giving the other's password proves both are theirs. Answers with the problem
+ * to show, or null once joined.
+ */
+export function joinVacationAccount(userId: ID, identifier: string, password: string): { field?: "identifier" | "password"; message: string } | null {
+  const s = S();
+  const user = s.users.find((u) => u.id === userId);
+  if (!user || !couldLinkVacation(user, s.students, s.schools)) return { message: "This account can't be joined with another one. It may be joined already." };
+  const match = resolveSignIn(identifier, s);
+  const other = match.ok && match.userIds.length === 1 ? s.users.find((u) => u.id === match.userIds[0]) : undefined;
+  if (!other || (s.passwords[other.id] ?? DEMO_PASSWORD) !== password) return { field: "password", message: "That email or username and password don't match a Vacation Classes account." };
+  if (other.id === userId) return { field: "identifier", message: "That is the account you are using now. Enter the one you made for Vacation Classes." };
+  if (!unclaimedVacationRecords(s.students, s.users, s.schools).some((x) => x.user.id === other.id)) return { field: "identifier", message: "That isn't a Vacation Classes account. If you moved from another school, ask your new school to admit your transfer." };
+  // Records of closed sessions move too, so this doesn't go through the store's closed-session check.
+  useStore.setState(joinedAccounts(s, userId, other.id));
+  S().audit({ schoolId: user.schoolId, action: "Vacation Classes account joined", target: `${user.name} (${other.username ?? ""} into ${user.username ?? ""})`, category: "user" });
+  return null;
 }
 
 /** Checks the username and code on a sign-in slip. A wrong code counts towards locking it. */

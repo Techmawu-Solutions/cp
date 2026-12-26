@@ -375,6 +375,10 @@ export interface User {
    * store on insert.
    */
   username?: string;
+  /** Those of Vacation Classes accounts joined with this one; they still sign in (spec section 10.1.1). */
+  formerUsernames?: string[];
+  /** The student has said whether they have a Vacation Classes account of their own to join with this one. */
+  vacationLinkAsked?: boolean;
   phone?: string;
   /** Every user has exactly one role (spec section 9). */
   roleId: ID;

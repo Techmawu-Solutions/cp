@@ -139,7 +139,9 @@ The public Vacation Classes landing page is at `/vacation`. Coordinators sign in
 
 **Student imports by level** (spec sections 22.1 and 23.2): exam numbers (the JHS index number in Ghana) and the school's own IDs are optional. Create a Basic School, open **Students → Import**, and the template asks for gender, date of birth, guardian phone and (once the school has classes) class, and flags possible duplicates. To see a refused file, type a letter in an index number or a digit in a name: the page names the cell to correct.
 
-**A forgotten password without an email** (spec section 10.1): on **Forgot password?** choose **I'm a student without an email** and type a student's username, JHS index number or School ID (with the school's name). Then, as that school's administrator, open the alert under the bell and choose **Reset password with a code**.
+**A forgotten password without an email** (spec section 10.1): on **Forgot password?** choose **I'm a student without an email**, choose the school, then type a student's username, JHS index number or School ID. Then, as that school's administrator, open the alert under the bell and choose **Reset password with a code**.
+
+**Joining a Vacation Classes account** (spec section 10.1.1): register a new student at `/vacation/register`, then sign in as a school's student who isn't in Vacation Classes. Answer the question at sign-in, or open **Profile**, and enter the first account's email and password. To see the automatic match, add a student at a school with the same index number, admission year, name and date of birth.
 
 **Students without an email** (spec section 10.1): add or import a student with no email, then choose **Create sign-in slips** on the Students page. Print the slips, or text the guardians (simulated). Open `/activate` in another tab, or scan the QR code, enter the username and one-time code, and choose a password.
 

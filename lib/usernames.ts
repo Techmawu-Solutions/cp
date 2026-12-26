@@ -181,6 +181,8 @@ export function resolveSignIn(identifier: string, state: { users: User[]; studen
   if (byEmail) return adminGuard(byEmail) ?? { ok: true, userIds: [byEmail.id], via: "email" };
   const byPlatform = state.users.find((u) => u.username?.toLowerCase() === id);
   if (byPlatform) return adminGuard(byPlatform) ?? { ok: true, userIds: [byPlatform.id], via: "platform" };
+  const former = state.users.find((u) => u.formerUsernames?.some((n) => n.toLowerCase() === id));
+  if (former) return { ok: true, userIds: [former.id], via: "platform" };
   const student = state.students.find((x) => x.schoolUsername?.toLowerCase() === id);
   if (student) return { ok: true, userIds: [student.userId], via: "school" };
   // Staff IDs are issued by each school, so the same ID can exist at two schools.

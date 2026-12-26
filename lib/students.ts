@@ -103,10 +103,12 @@ export function pupilKey(p: { firstName: string; lastName: string; dateOfBirth: 
 }
 
 /** Pupil keys already registered → "Name (School)": this school's students, and current students elsewhere. */
-export function knownPupils(students: Student[], schools: Pick<School, "id" | "shortName">[], schoolId: string, exceptStudentId?: string): Map<string, string> {
+export function knownPupils(students: Student[], schools: (Pick<School, "id" | "shortName"> & Partial<Pick<School, "kind">>)[], schoolId: string, exceptStudentId?: string): Map<string, string> {
   const m = new Map<string, string>();
+  // Those in Vacation Classes aren't a school's students yet (lib/vacation-link.ts).
+  const vacation = new Set(schools.filter((x) => x.kind === "vacation").map((x) => x.id));
   for (const s of students) {
-    if (s.id === exceptStudentId || (s.schoolId !== schoolId && s.status !== "active")) continue;
+    if (s.id === exceptStudentId || (s.schoolId !== schoolId && (s.status !== "active" || vacation.has(s.schoolId)))) continue;
     const k = pupilKey(s);
     if (k) m.set(k, `${s.firstName} ${s.lastName} (${schools.find((x) => x.id === s.schoolId)?.shortName ?? "another school"})`);
   }
@@ -153,40 +155,23 @@ export function takenIndexNumbers(students: Student[], schools: Pick<School, "id
   return m;
 }
 
-/** Said of many schools, so they don't tell one from another. */
-const COMMON = new Set(["senior", "high", "junior", "school", "shs", "jhs", "basic", "primary", "technical", "the", "of", "and"]);
-const words = (name: string) => name.toLowerCase().replace(/['’.]/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-/** Whether this could be what someone calls the school: its short name, its code, or the words of its name. */
-function isCalled(school: School, typed: string): boolean {
-  const key = words(typed).join("");
-  if (key && [school.shortName, school.name, school.waecCode, school.emisCode].some((n) => n && words(n).join("") === key)) return true;
-  const telling = words(typed).filter((w) => !COMMON.has(w));
-  const known = new Set(words(`${school.name} ${school.shortName}`));
-  return telling.length > 0 && telling.every((w) => known.has(w));
-}
-
 /**
- * The one current student someone means by a number they know (spec section
- * 10.1; cpback StudentByNumber): exam number, 12-digit index number, Student ID
- * or their school's own ID. Undefined when nobody has it, or it could be more
- * than one person. The answer must never be shown to whoever typed it.
+ * The one current student of a school someone means by a number they know (spec
+ * section 10.1; cpback StudentByNumber): exam number, 12-digit index number,
+ * Student ID or the school's own ID. The school is chosen first, so a number is
+ * never looked up across schools. Undefined when nobody there has it, or it
+ * could be more than one person. The answer must never be shown to whoever
+ * typed it.
  */
-export function studentByNumber(typed: string, schoolName: string, students: Student[], schools: School[]): Student | undefined {
+export function studentByNumber(typed: string, schoolId: string, students: Student[], schools: School[]): Student | undefined {
   const id = typed.trim().toLowerCase();
-  if (!id) return undefined;
+  if (!id || !schools.some((s) => s.id === schoolId && s.kind !== "vacation")) return undefined;
   const digits = id.replace(/\D/g, "");
   const exam = new Set([cleanExamNumber(examNumberOf("gh"), typed), cleanExamNumber(examNumberOf(undefined), typed)].filter(Boolean));
-  const real = new Map(schools.filter((s) => s.kind !== "vacation").map((s) => [s.id, s]));
-  const current = students.filter((s) => s.status === "active" && real.has(s.schoolId));
-  const everywhere = current.filter((s) => (s.jhsIndexNumber && exam.has(s.jhsIndexNumber)) || (s.indexNumber && s.indexNumber === digits));
-  // These are each school's own, so the school's name has to agree when it is given.
-  const local = current.filter((s) => s.studentNumber.toLowerCase() === id || s.schoolSystemId?.toLowerCase() === id);
-  const one = (list: Student[]) => (new Set(list.map((s) => s.userId)).size === 1 ? list[0] : undefined);
-  if (!schoolName.trim()) return one([...everywhere, ...local]);
-  const there = [...everywhere, ...local].filter((s) => isCalled(real.get(s.schoolId)!, schoolName));
-  // Someone who misspells their school is still found by an exam number.
-  return there.length ? one(there) : one(everywhere);
+  const found = students.filter(
+    (s) => s.schoolId === schoolId && s.status === "active" && ((s.jhsIndexNumber && exam.has(s.jhsIndexNumber)) || (s.indexNumber && s.indexNumber === digits) || s.studentNumber.toLowerCase() === id || s.schoolSystemId?.toLowerCase() === id),
+  );
+  return found.length === 1 ? found[0] : undefined;
 }
 
 /** Whether a new Vacation Classes student is asked for an admission year: in Ghana, at senior high, where it finishes the index number. */

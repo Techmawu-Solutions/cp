@@ -3,7 +3,8 @@ import { admissionYearProblem, indexNumberOf, knownPupils, pupilKey, takenIndexN
 import { DEFAULT_COUNTRY } from "@/lib/data/geography";
 import { COMPLETE_DIGITS, cleanExamNumber, examNumberProblem } from "@/lib/exam-number";
 import { badNames, capitals, importPhone, phoneProblem } from "@/lib/import-text";
-import type { ID, School, Student } from "@/lib/types";
+import { findVacationAccounts } from "@/lib/vacation-link";
+import type { ID, School, Student, User } from "@/lib/types";
 
 /**
  * Bulk student import rules (spec section 23.2). The columns and checks follow
@@ -110,7 +111,7 @@ const rowPupil = (r: StudentRow) => pupilKey({ firstName: r.first_name ?? "", la
 
 export function checkStudentRows(
   typed: StudentRow[],
-  ctx: { rules: StudentRules; /** The rules for a class by name, at a school whose categories differ. */ rulesFor?: (className: string) => StudentRules; schoolId: string; students: Student[]; schools: (Pick<School, "id" | "shortName"> & Partial<Pick<School, "countryId">>)[]; emails: Set<string>; isClass: (name: string) => boolean; hasClasses: boolean },
+  ctx: { rules: StudentRules; /** The rules for a class by name, at a school whose categories differ. */ rulesFor?: (className: string) => StudentRules; schoolId: string; students: Student[]; schools: (Pick<School, "id" | "shortName"> & Partial<Pick<School, "countryId" | "regionId" | "kind">>)[]; /** To find those who already have a Vacation Classes account. */ users?: Pick<User, "id" | "schoolId" | "status" | "email">[]; emails: Set<string>; isClass: (name: string) => boolean; hasClasses: boolean },
 ): ImportIssue[][] {
   const { schoolId, students, schools } = ctx;
   const country = schools.find((s) => s.id === schoolId)?.countryId ?? DEFAULT_COUNTRY;
@@ -127,8 +128,15 @@ export function checkStudentRows(
   const mail = (r: StudentRow) => (r.email ?? "").trim().toLowerCase();
   const inFile = { index: tally(rows.map((r) => rowIndex(r, rulesOf(r)))), jhs: tally(rows.map((r) => jhsOf(r, ctx.rules))), own: tally(rows.map(own)), system: tally(rows.map(system)), email: tally(rows.map(mail)), pupil: tally(rows.map(rowPupil)) };
 
-  return rows.map((r) => {
+  const vacation = findVacationAccounts(
+    rows.map((r) => ({ index: rowIndex(r, rulesOf(r)), firstName: r.first_name ?? "", lastName: r.last_name ?? "", dateOfBirth: parseBirthDate(r.date_of_birth) ?? "", guardianPhone: r.guardian_phone ?? "", email: mail(r) })),
+    schoolId,
+    { students, users: ctx.users ?? [], schools },
+  );
+
+  return rows.map((r, i) => {
     const issues: ImportIssue[] = [];
+    const account = vacation[i]!;
     const rules = rulesOf(r);
     const jhs = jhsOf(r, rules);
     // Before there are classes, a row at a mixed school needs either an index number or enough to tell pupils apart.
@@ -180,7 +188,8 @@ export function checkStudentRows(
 
     const email = mail(r);
     if (email && !EMAIL.test(email)) issues.push({ field: "email", message: "Invalid email" });
-    else if (email && ctx.emails.has(email)) issues.push({ field: "email", message: "A user with this email already exists", kind: "duplicate" });
+    else if (email && account.email) issues.push({ field: "email", message: "Email left out: a Vacation Classes account uses it. The student can join the two accounts after signing in", kind: "warning" });
+    else if (email && !account.userId && ctx.emails.has(email)) issues.push({ field: "email", message: "A user with this email already exists", kind: "duplicate" });
     else if (email && inFile.email.get(email)! > 1) issues.push({ field: "email", message: "Same email twice in this file", kind: "duplicate" });
 
     // The index number settles who a student is. Without one, the same name, birthday and guardian phone needs a person to decide.
@@ -189,6 +198,8 @@ export function checkStudentRows(
       if (k && pupils.has(k)) issues.push({ field: "first_name", message: `Possibly already registered: ${pupils.get(k)}`, kind: "review" });
       else if (k && inFile.pupil.get(k)! > 1) issues.push({ field: "first_name", message: "Same pupil twice in this file?", kind: "review" });
     }
+    if (account.userId) issues.push({ field: "first_name", message: "Has a Vacation Classes account: your school will be added to it", kind: "warning" });
+    else if (account.maybe && !account.email) issues.push({ field: "first_name", message: "May have a Vacation Classes account: the student can join the two after signing in", kind: "warning" });
     return issues;
   });
 }

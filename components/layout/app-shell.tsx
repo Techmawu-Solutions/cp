@@ -22,6 +22,7 @@ import { SchoolLogo } from "@/components/common/user-avatar";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { AccountLanguage } from "@/components/layout/account-language";
 import { ContactPrompt } from "@/components/student/contact-prompt";
+import { LinkVacationPrompt } from "@/components/student/link-vacation";
 import { FullPageLoader } from "@/components/common/full-page-loader";
 import { LinkButton } from "@/components/common/link-button";
 import { LiveClassAlerts } from "@/components/classroom/live-class-alerts";
@@ -115,7 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen">
       {!API_MODE && <LiveClassAlerts />}
       {API_MODE && <AccountLanguage />}
-      {API_MODE && me.portal === "student" && <ContactPrompt />}
+      {me.portal === "student" && <LinkVacationPrompt otherwise={API_MODE ? <ContactPrompt /> : null} />}
       {(!API_MODE || usesApi("school")) && <SchoolTheme />}
       <aside className={cn("app-sidebar sticky top-0 hidden h-screen shrink-0 border-r bg-sidebar transition-[width] duration-200 lg:block print:hidden", collapsed ? "w-16" : "w-64")}>
         <Suspense>

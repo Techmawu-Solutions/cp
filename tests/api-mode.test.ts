@@ -406,7 +406,7 @@ describe("the signed-in account", () => {
     phone: null,
     email_notifications: false,
     web_push_key: null,
-    missing_contacts: null,
+    missing_contacts: null, vacation_link: null, exam_number: null,
     locale: "en",
     timezone: null,
     avatar_color: "#0ea5e9",

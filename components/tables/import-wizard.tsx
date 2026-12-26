@@ -277,7 +277,7 @@ export function ImportWizard<T extends Record<string, string>>({
                 <Alert className="border-emerald-500/40 bg-emerald-500/5">
                   <CheckCircle2 className="text-emerald-600" />
                   <AlertTitle>All {rows.length} records passed validation</AlertTitle>
-                  {warningCount > 0 && <AlertDescription>{warningCount} records have missing details that will be collected later.</AlertDescription>}
+                  {warningCount > 0 && <AlertDescription>{warningCount} records have a note beside them. They will be imported.</AlertDescription>}
                 </Alert>
               )}
               <div className="max-h-[420px] overflow-auto rounded-lg border">
