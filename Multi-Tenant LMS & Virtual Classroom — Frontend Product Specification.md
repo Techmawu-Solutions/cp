@@ -5413,3 +5413,4 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Start now** in the Schedule live class window, for a teacher who is late or has not scheduled | 33.1 |
 | 27 Dec 2026 | **The loading bar stops when the page is ready**: it no longer waits for the Katon360 Classroom Open suggestions, or for a request that has already failed | 49.2 |
 | 27 Dec 2026 | **One pair of fonts everywhere**: IDs, usernames, codes, letterheads, receipts, the whiteboard and the crash page now use the same two typefaces as the rest | 2.1 |
+| 27 Dec 2026 | **Katon AI Tutor's note under the message box is true**: a reminder that the AI can make mistakes when a model is connected; otherwise only that answers come from the lessons | 30.3 |

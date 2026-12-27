@@ -24753,6 +24753,8 @@ export interface operations {
                             subject: string;
                             level: string;
                             closed: boolean;
+                            /** @description Whether an AI model answers; without one the stand-in does. */
+                            ai_connected: boolean;
                             profile: {
                                 style: string;
                                 goal: string;
@@ -24845,6 +24847,8 @@ export interface operations {
                             subject: string;
                             level: string;
                             closed: boolean;
+                            /** @description Whether an AI model answers; without one the stand-in does. */
+                            ai_connected: boolean;
                             profile: {
                                 style: string;
                                 goal: string;
@@ -24923,6 +24927,8 @@ export interface operations {
                                 subject: string;
                                 level: string;
                                 closed: boolean;
+                                /** @description Whether an AI model answers; without one the stand-in does. */
+                                ai_connected: boolean;
                                 profile: {
                                     style: string;
                                     goal: string;

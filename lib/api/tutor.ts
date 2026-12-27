@@ -29,6 +29,8 @@ export interface ApiTutorChat {
     missed: { workId: string; workTitle: string; number: number; prompt: string }[];
     dueSoon: { workId: string; title: string; dueDate: string; submitted: boolean }[];
   };
+  /** Whether an AI model answers; without one, simple answers come from the lessons. */
+  ai_connected?: boolean;
   messages: { id: ID; role: "student" | "tutor"; text: string; kind: string | null; refs: { kind: "lesson" | "work"; id: ID; title: string; href: string }[]; engine: string | null; created_at: string | null }[];
 }
 

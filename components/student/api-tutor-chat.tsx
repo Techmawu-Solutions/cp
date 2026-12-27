@@ -229,7 +229,7 @@ function ApiConversation({ courseId, subject }: { courseId: string; subject: str
         ) : (
           <p className="text-sm text-muted-foreground">This session is closed. Its tutor chats can be read but not continued.</p>
         )}
-        <p className="mt-2 text-[11px] text-muted-foreground">The tutor answers from your lessons. No AI model is connected yet.</p>
+        <p className="mt-2 text-[11px] text-muted-foreground">{data.ai_connected ? "Katon AI Tutor can make mistakes. Check important points with your teacher." : "The tutor answers from your lessons."}</p>
       </div>
 
       <ConfirmDialog
