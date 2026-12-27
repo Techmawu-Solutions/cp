@@ -105,7 +105,8 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
   const { listen, publish, limitTo } = room;
   const transport = useMemo(() => (connected ? liveKitStageTransport({ listen, publish }) : null), [connected, listen, publish]);
   useEffect(() => () => transport?.close(), [transport]);
-  const stage = useStageSync({ liveId: live.id, selfId: me, isHost: host, transport });
+  const hostId = room.people.find((p) => p.role === "host")?.identity;
+  const stage = useStageSync({ liveId: live.id, selfId: me, isHost: host, transport, hostId });
   const polls = useLivePolls(room, host);
   const actions = useLiveActions();
   const savedCharts = useFlipCharts(host);
@@ -118,7 +119,6 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
   const boardPage = host ? stage.state.pages[stage.state.page] : stage.state.pages.find((p) => p.id === shownPageId);
   const iCanDraw = host || canDraw(stage.state.drawers, me);
   const students = room.people.filter((p) => p.role === "member");
-  const hostId = room.people.find((p) => p.role === "host")?.identity;
 
   // Students hear what the teacher opens, and whether they may draw.
   const mode = stage.state.mode;
@@ -348,7 +348,7 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
   };
 
   const board = activeRoom && bo ? (
-    <Whiteboard label={`${activeRoom.name}'s whiteboard — everyone in the room can draw`} strokes={bo.boards[activeRoom.id] ?? []} selfId={me} canDraw onStroke={(st) => stage.drawStroke(st, activeRoom.id)} onUndo={() => stage.undo(activeRoom.id)} onRemove={(id) => stage.removeItem(id, activeRoom.id)} />
+    <Whiteboard label={`${activeRoom.name}'s whiteboard — everyone in the room can draw`} strokes={bo.boards[activeRoom.id] ?? []} selfId={me} canDraw onStroke={(st, growing) => stage.drawStroke(st, growing, activeRoom.id)} onUndo={() => stage.undo(activeRoom.id)} onRemove={(id) => stage.removeItem(id, activeRoom.id)} />
   ) : whiteboard ? (
     <Whiteboard
       label={boardLabel}

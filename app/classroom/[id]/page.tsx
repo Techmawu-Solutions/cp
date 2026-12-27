@@ -784,7 +784,7 @@ function Room({ liveId }: { liveId: string }) {
             media={!activeRoom && media ? <SharedVideoStage key={media.url} video={media} isHost={isHost} onChange={isHost ? stage.updateMedia : undefined} onStop={isHost ? stopVideo : undefined} /> : undefined}
             whiteboard={
               activeRoom && bo ? (
-                <Whiteboard label={`${activeRoom.name}'s whiteboard — everyone in the room can draw`} strokes={bo.boards[activeRoom.id] ?? []} selfId={me.user.id} canDraw onStroke={(st) => stage.drawStroke(st, activeRoom.id)} onUndo={() => stage.undo(activeRoom.id)} onRemove={(itemId) => stage.removeItem(itemId, activeRoom.id)} />
+                <Whiteboard label={`${activeRoom.name}'s whiteboard — everyone in the room can draw`} strokes={bo.boards[activeRoom.id] ?? []} selfId={me.user.id} canDraw onStroke={(st, growing) => stage.drawStroke(st, growing, activeRoom.id)} onUndo={() => stage.undo(activeRoom.id)} onRemove={(itemId) => stage.removeItem(itemId, activeRoom.id)} />
               ) : whiteboard ? (
                 <Whiteboard
                   label={answeringLabel}

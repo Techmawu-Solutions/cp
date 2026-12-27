@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { uid } from "@/lib/helpers";
 import type { BoardPage, Stroke } from "@/lib/types";
 import type { SharedVideo } from "@/lib/shared-video";
+import { addInk } from "@/lib/live/ink";
 import type { StageTransport } from "@/lib/live/stage-transport";
 import type { Sender } from "@/lib/live/use-livekit-room";
 
@@ -125,6 +126,8 @@ type Msg =
   | { k: "hello"; from: string }
   | { k: "state"; state: StageState }
   | { k: "stroke"; pageId?: string; stroke: Stroke; room?: string }
+  /** More points for a stroke being drawn, from position `from` in its points. */
+  | { k: "ink"; pageId?: string; id: string; from: number; pts: number[]; room?: string }
   | { k: "undo"; pageId?: string; id: string; room?: string }
   | { k: "bo"; from: string; req: BreakoutRequest }
   | { k: "frame"; data: string }
@@ -141,6 +144,8 @@ export const canDraw = (drawers: Drawers, userId: string) => drawers === "all" |
 /** The breakout room a user is in, if any. */
 export const roomOf = (b: Breakout | null | undefined, userId: string) => b?.rooms.find((r) => r.members.includes(userId));
 
+const strokesOn = (s: StageState, pageId: string | undefined, room?: string): Stroke[] => (room ? s.breakout?.boards[room] : s.pages.find((p) => p.id === pageId)?.strokes) ?? [];
+
 const upsert = (strokes: Stroke[], s: Stroke) => {
   const i = strokes.findIndex((x) => x.id === s.id);
   if (i === -1) return [...strokes, s];
@@ -154,8 +159,9 @@ const isMsg = (v: unknown): v is Msg => typeof v === "object" && v !== null && t
 /**
  * `transport` carries the stage on the platform's video service (cpback Phase
  * 6d); null while it connects. Left out, the prototype's tab relay is used.
+ * `hostId` is the teacher in that room now, if they are there.
  */
-export function useStageSync({ liveId, selfId, isHost, lesson, transport }: { liveId: string; selfId: string; isHost: boolean; lesson?: { title: string; body: string } | null; transport?: StageTransport | null }) {
+export function useStageSync({ liveId, selfId, isHost, lesson, transport, hostId }: { liveId: string; selfId: string; isHost: boolean; lesson?: { title: string; body: string } | null; transport?: StageTransport | null; hostId?: string }) {
   const storeKey = `classroom-stage:${liveId}`;
   const [state, setState] = useState<StageState>(() => {
     if (!isHost) return EMPTY;
@@ -224,6 +230,13 @@ export function useStageSync({ liveId, selfId, isHost, lesson, transport }: { li
       } else if (m.k === "stroke") {
         if (from && !fromHost && (m.stroke.by !== from.identity || !(m.room ? roomOf(st.breakout, from.identity)?.id === m.room : canDraw(st.drawers, from.identity)))) return;
         setState((s) => applyStroke(s, m.pageId, m.stroke, m.room));
+      } else if (m.k === "ink") {
+        if (from && !fromHost && !(m.room ? roomOf(st.breakout, from.identity)?.id === m.room : canDraw(st.drawers, from.identity))) return;
+        setState((s) => {
+          const now = strokesOn(s, m.pageId, m.room).find((x) => x.id === m.id && (!from || fromHost || x.by === from.identity));
+          const pts = now && addInk(now.pts, m.from, m.pts);
+          return pts ? applyStroke(s, m.pageId, { ...now, pts }, m.room) : s;
+        });
       } else if (m.k === "undo") {
         if (from && !fromHost) {
           const list = m.room ? (st.breakout?.boards[m.room] ?? []) : (st.pages.find((p) => p.id === m.pageId)?.strokes ?? []);
@@ -280,6 +293,17 @@ export function useStageSync({ liveId, selfId, isHost, lesson, transport }: { li
       sendRef.current = null;
     };
   }, [liveId, isHost, selfId, transport]);
+
+  // The teacher sends the stage when they join. A student it didn't reach asks for it, with the
+  // whole class spread over a second so a class that all missed it doesn't ask at once.
+  useEffect(() => {
+    if (isHost || !transport || !hostId) return;
+    const timers = [1500, 4000, 10_000].map((ms) => setTimeout(() => !heardHost.current && sendRef.current?.({ k: "hello", from: selfId }, [hostId]), ms + Math.random() * 1000));
+    return () => {
+      timers.forEach(clearTimeout);
+      heardHost.current = false;
+    };
+  }, [isHost, transport, hostId, selfId]);
 
   // ------------------------------------------------------------ teacher actions (broadcast the whole stage)
   const commit = useCallback(
@@ -403,11 +427,18 @@ export function useStageSync({ liveId, selfId, isHost, lesson, transport }: { li
   // the teacher is preparing privately aren't sent — students get the page when it's shown.
   const myPageId = useCallback(() => (isHost ? stateRef.current.pages[stateRef.current.page]?.id : visiblePageId(stateRef.current)), [isHost]);
   const sendable = useCallback((pageId: string | undefined, room?: string) => !!room || !isHost || pageId === visiblePageId(stateRef.current), [isHost]);
+  // The stroke being drawn, and how many of its numbers the class already has.
+  const inking = useRef<{ id: string; sent: number } | null>(null);
+  /** `growing`: a pen stroke still being drawn, which only gains points. */
   const drawStroke = useCallback(
-    (stroke: Stroke, room?: string) => {
+    (stroke: Stroke, growing = false, room?: string) => {
       const pageId = room ? undefined : myPageId();
       setState((s) => applyStroke(s, pageId, stroke, room));
-      if (sendable(pageId, room)) post({ k: "stroke", pageId, stroke, room });
+      if (!sendable(pageId, room)) return;
+      const from = growing && inking.current?.id === stroke.id ? inking.current.sent : 0;
+      if (from) post({ k: "ink", pageId, id: stroke.id, from, pts: stroke.pts.slice(from), room });
+      else post({ k: "stroke", pageId, stroke, room });
+      inking.current = growing ? { id: stroke.id, sent: stroke.pts.length } : null;
     },
     [post, myPageId, sendable],
   );

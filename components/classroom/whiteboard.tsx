@@ -15,6 +15,7 @@ import { BOARD_BG, boardImage, measureItem, paintStroke, paintStrokes, prepareBa
 import { imageBackground } from "@/components/classroom/pdf-import";
 import { clampMove, isBoxed, itemAt, itemBox, moveItem, placePicture, resizeBoxed } from "@/lib/board-items";
 import { uid } from "@/lib/helpers";
+import { Pacer, roundPoint } from "@/lib/live/ink";
 import { cn } from "@/lib/utils";
 import type { BoardPage, Drawers, Stroke, StrokeKind } from "@/components/classroom/stage-sync";
 import type { PageBackground } from "@/lib/types";
@@ -98,7 +99,8 @@ export function Whiteboard({
   strokes: Stroke[];
   selfId: string;
   canDraw: boolean;
-  onStroke: (s: Stroke) => void;
+  /** `growing`: a pen stroke still being drawn, which only gains points. */
+  onStroke: (s: Stroke, growing?: boolean) => void;
   onUndo: () => void;
   /** Removes one item (the Select tool's Delete). */
   onRemove?: (id: string) => void;
@@ -139,7 +141,8 @@ export function Whiteboard({
   const [addingPicture, setAddingPicture] = useState(false);
   const pictureInput = useRef<HTMLInputElement>(null);
   const current = useRef<Stroke | null>(null);
-  const lastSent = useRef(0);
+  const [pacer] = useState(() => new Pacer());
+  useEffect(() => () => pacer.stop(), [pacer]);
   const strokesRef = useRef(strokes);
   const backgroundRef = useRef(background);
   const hiddenRef = useRef<string | undefined>(undefined);
@@ -183,13 +186,13 @@ export function Whiteboard({
 
   const point = (e: React.PointerEvent) => {
     const rect = canvas.current!.getBoundingClientRect();
-    return [Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)), Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height))] as const;
+    return [roundPoint(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))), roundPoint(Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)))] as const;
   };
-  const send = (s: Stroke, force = false) => {
-    if (force || performance.now() - lastSent.current > 40) {
-      onStroke({ ...s, pts: [...s.pts] });
-      lastSent.current = performance.now();
-    }
+  // Sent to the class at most 25 times a second; what falls in between goes a moment later, even if
+  // the pen rests. A long line being moved changes every point, so it is sent less often.
+  const send = (s: Stroke, how: "live" | "start" | "done" = "live") => {
+    const pen = s === current.current && (s.kind ?? "pen") === "pen";
+    pacer.run(!pen && s.pts.length > 100 ? 150 : 40, how !== "live", () => onStroke({ ...s, pts: pen ? [...s.pts] : s.pts.map(roundPoint) }, pen && how !== "done"));
   };
 
   const commitText = () => {
@@ -353,7 +356,7 @@ export function Whiteboard({
       highlight: tool === "highlighter" || undefined,
       pts: kind === "pen" ? [x, y] : [x, y, x, y],
     };
-    send(current.current, true);
+    send(current.current, "start");
   };
   const move = (e: React.PointerEvent) => {
     if (panFrom.current && viewport.current) {
@@ -399,10 +402,10 @@ export function Whiteboard({
     panFrom.current = null;
     if (drag) {
       // A tap without moving just selects; a real move is sent once more so everyone ends on the same spot.
-      if (drag.now !== drag.orig) send(drag.now, true);
+      if (drag.now !== drag.orig) send(drag.now, "done");
       setDrag(null);
     }
-    if (current.current) send(current.current, true);
+    if (current.current) send(current.current, "done");
     current.current = null;
     // A finger lifted from the board puts the laser away.
     if (tool === "laser" && e && e.pointerType !== "mouse") hideLaser();
