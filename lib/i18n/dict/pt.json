@@ -6550,5 +6550,9 @@
 "Your import is in line and starts by itself. There is no need to upload the file again.":"A sua importação está na fila e começa sozinha. Não é preciso carregar o ficheiro outra vez.",
 "Talking":"A falar",
 "Hide panel":"Ocultar painel",
-"Show class controls":"Mostrar controlos da aula"
+"Show class controls":"Mostrar controlos da aula",
+"Start now":"Começar agora",
+"Schedule for later":"Agendar para mais tarde",
+"The class opens straight away for its full length, and students are told it has started.":"A aula abre de imediato com a duração completa, e os alunos são avisados de que começou.",
+"That time is in the past. To begin straight away, choose Start now.":"Essa hora já passou. Para começar de imediato, escolha Começar agora."
 }

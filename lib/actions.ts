@@ -1243,10 +1243,15 @@ export function setScore(assessment: Assessment, studentId: ID, score: number | 
 
 // ------------------------------------------------------------------ live classroom (spec section 33)
 
-export function scheduleLive(course: Course, input: { title: string; description?: string; scheduledAt: string; durationMinutes: number; waitingRoom: boolean }): LiveSession {
+export function scheduleLive(course: Course, input: { title: string; description?: string; scheduledAt: string; durationMinutes: number; waitingRoom: boolean }, startNow = false): LiveSession {
   const s = S();
   const live: LiveSession = { id: uid("live"), schoolId: course.schoolId, sessionId: course.sessionId, courseId: course.id, subjectId: course.subjectId, classId: course.classId, teacherId: course.teacherId, status: "scheduled", ...input };
   s.insert("liveSessions", live);
+  // Started at once: students hear only that it has started.
+  if (startNow) {
+    startLive(live.id);
+    return live;
+  }
   notifyCourseStudents(course, { kind: "live_upcoming", title: "Upcoming live class", body: `${course.title}: ${input.title} — ${new Date(input.scheduledAt).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}.`, href: "/student/live" });
   s.audit({ schoolId: course.schoolId, action: "Live class scheduled", target: `${input.title} (${course.title})`, category: "live" });
   return live;

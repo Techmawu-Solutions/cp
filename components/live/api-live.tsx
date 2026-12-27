@@ -258,6 +258,11 @@ const fmtLength = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h
 /** Schedule a class, or change one that hasn't started (`live`). Students are told. */
 export function ScheduleDialog({ courses, courseId, live, onClose }: { courses: { id: string; title: string }[]; courseId?: string; live?: LiveRow; onClose: () => void }) {
   const actions = useLiveActions();
+  const router = useRouter();
+  const me = useCurrentUser();
+  // Only a course's own teacher hosts it, so only they can start it at once.
+  const canStart = !live && me?.portal === "teacher" && me.can("live_classes.start");
+  const [startNow, setStartNow] = useState(false);
   const [initial] = useState(() => {
     if (live && Date.parse(live.scheduled_at) > Date.now()) return new Date(live.scheduled_at);
     const d = new Date(Date.now() + 60 * 60_000);
@@ -278,13 +283,20 @@ export function ScheduleDialog({ courses, courseId, live, onClose }: { courses: 
     if (!live && !course) return setErr("Choose a course");
     if (title.trim().length < 3) return setErr("Enter a topic");
     const at = new Date(`${date}T${time}`);
-    if (!date || !time || Number.isNaN(at.getTime())) return setErr("Pick a date and start time");
+    if (!startNow && (!date || !time || Number.isNaN(at.getTime()))) return setErr("Pick a date and start time");
     if (length < 10) return setErr("A live class must be at least 10 minutes");
     if (length > 360) return setErr("A live class can be at most 6 hours");
-    if (at.getTime() < Date.now() - 60_000) return setErr("That time is in the past");
-    const input: LiveInput = { title: title.trim(), description: description.trim() || null, scheduled_at: at.toISOString(), duration_minutes: length, waiting_room: waitingRoom };
+    if (!startNow && at.getTime() < Date.now() - 60_000) return setErr(canStart ? "That time is in the past. To begin straight away, choose Start now." : "That time is in the past");
+    const details = { title: title.trim(), description: description.trim() || null, duration_minutes: length, waiting_room: waitingRoom };
     setBusy(true);
     try {
+      if (startNow) {
+        const id = await actions.startNow(course, details);
+        toast.success("Class started — students have been notified");
+        onClose();
+        return router.push(`/classroom/${id}/lobby`);
+      }
+      const input: LiveInput = { ...details, scheduled_at: at.toISOString() };
       if (live) {
         await actions.change(live.id, input);
         const moved = Date.parse(live.scheduled_at) !== at.getTime() || live.duration_minutes !== length;
@@ -307,9 +319,19 @@ export function ScheduleDialog({ courses, courseId, live, onClose }: { courses: 
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{live ? "Change live class" : "Schedule live class"}</DialogTitle>
-          <DialogDescription>{live ? "Change the topic, time or length before the class starts. If the time changes, students are told the new time." : "Students in the class are notified immediately and again when the class starts."}</DialogDescription>
+          <DialogDescription>{live ? "Change the topic, time or length before the class starts. If the time changes, students are told the new time." : startNow ? "The class opens straight away for its full length, and students are told it has started." : "Students in the class are notified immediately and again when the class starts."}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-6">
+          {canStart && (
+            <div className="flex flex-wrap gap-2 sm:col-span-6" role="group" aria-label="When">
+              <Button type="button" size="sm" variant={startNow ? "outline" : "secondary"} aria-pressed={!startNow} onClick={() => (setStartNow(false), setErr(null))}>
+                <CalendarClock /> Schedule for later
+              </Button>
+              <Button type="button" size="sm" variant={startNow ? "secondary" : "outline"} aria-pressed={startNow} onClick={() => (setStartNow(true), setErr(null))}>
+                <Radio /> Start now
+              </Button>
+            </div>
+          )}
           {!live && !courseId && (
             <Field label="Course" className="sm:col-span-6" required>
               <AppSelect value={course} onChange={(v) => (setCourse(v), setErr(null))} options={courses.map((c) => ({ value: c.id, label: c.title }))} placeholder="Select course" />
@@ -321,12 +343,16 @@ export function ScheduleDialog({ courses, courseId, live, onClose }: { courses: 
           <Field label="Description" htmlFor="ald" className="sm:col-span-6" hint="What the class covers and anything students should prepare. Shown to students before they join.">
             <Textarea id="ald" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
           </Field>
+          {!startNow && (
+          <>
           <Field label="Date" htmlFor="aldate" className="sm:col-span-3" required>
             <Input id="aldate" type="date" value={date} onChange={(e) => (setDate(e.target.value), setErr(null))} />
           </Field>
           <Field label="Start time" htmlFor="alstart" className="sm:col-span-3" required>
             <Input id="alstart" type="time" step={300} value={time} onChange={(e) => (setTime(e.target.value), setErr(null))} />
           </Field>
+          </>
+          )}
           <div className="flex flex-wrap items-center gap-1.5 sm:col-span-6">
             <span className="mr-1 text-xs text-muted-foreground">Length:</span>
             {QUICK_LENGTHS.map((m) => (
@@ -351,7 +377,7 @@ export function ScheduleDialog({ courses, courseId, live, onClose }: { courses: 
             Cancel
           </Button>
           <Button onClick={() => void submit()} disabled={busy}>
-            {live ? "Save changes" : "Schedule"}
+            {live ? "Save changes" : startNow ? "Start class" : "Schedule"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -2567,6 +2567,8 @@ The **Schedule live class** window (a wide dialog) collects:
 
 A class must be at least 10 minutes and at most 6 hours, and cannot start in the past.
 
+**Start now.** The course's own teacher, with the "Start live classes" permission, can choose **Start now** instead of **Schedule for later**. The date and times go away, the length stays, and the class starts at once for that full length. Students get only the "has started" message, and the teacher goes to the lobby to check their camera and enter.
+
 The course's **Schedule live class** button is in the page actions only; the Live Classes tab doesn't repeat it.
 
 ### Changing a scheduled class
@@ -5408,3 +5410,5 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Side panel of the live class can be hidden** and opened again; the buttons that open it count the students waiting | 32.2 |
 | 27 Dec 2026 | **The live class chat looks like Messages**: bubbles, own messages on the right, initials and names on the left | 32.2 |
 | 27 Dec 2026 | **Live class attendance always records who joined**: the server also asks the video service who is in the room, and the open register updates by itself | 32.2, 40 |
+| 27 Dec 2026 | **Start now** in the Schedule live class window, for a teacher who is late or has not scheduled | 33.1 |
+| 27 Dec 2026 | **The loading bar stops when the page is ready**: it no longer waits for the Katon360 Classroom Open suggestions, or for a request that has already failed | 49.2 |

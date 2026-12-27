@@ -2536,7 +2536,10 @@ export interface paths {
         /** GET live-classes: the classes the reader sees in the session, by time. `course_id` narrows it to one course */
         get: operations["liveClass.index"];
         put?: never;
-        /** POST live-classes: schedules a class for a course. Its students are told */
+        /**
+         * POST live-classes: schedules a class for a course. Its students are told. With `start_now` it starts
+         *     at once instead, by the course's teacher, and `scheduled_at` is left out
+         */
         post: operations["liveClass.store"];
         delete?: never;
         options?: never;
@@ -16446,9 +16449,10 @@ export interface operations {
                     title: string;
                     description?: string | null;
                     /** Format: date-time */
-                    scheduled_at: string;
+                    scheduled_at?: string;
                     duration_minutes: number;
                     waiting_room?: boolean;
+                    start_now?: boolean;
                 };
             };
         };

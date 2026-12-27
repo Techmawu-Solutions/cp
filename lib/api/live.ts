@@ -98,6 +98,8 @@ export function useLiveActions() {
   return {
     refresh,
     schedule: (courseId: ID, input: LiveInput) => done(unwrap(api.POST("/v1/live-classes", { headers: headers(), body: { course_id: courseId, ...input } }))),
+    /** Starts a class at once (its teacher only); answers with its id. */
+    startNow: async (courseId: ID, input: Omit<LiveInput, "scheduled_at">) => (await done(unwrap(api.POST("/v1/live-classes", { headers: headers(), body: { course_id: courseId, start_now: true, ...input } })))).data.id,
     change: (id: ID, input: LiveInput) => done(unwrap(api.PATCH("/v1/live-classes/{live}", { headers: headers(), ...path(id), body: input }))),
     cancel: (id: ID) => done(unwrap(api.POST("/v1/live-classes/{live}/cancel", { headers: headers(), ...path(id) }))),
     start: (id: ID) => done(unwrap(api.POST("/v1/live-classes/{live}/start", { headers: headers(), ...path(id) }))),

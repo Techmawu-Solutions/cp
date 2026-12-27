@@ -6550,5 +6550,9 @@
 "Your import is in line and starts by itself. There is no need to upload the file again.":"Votre importation est dans la file d’attente et démarre d’elle-même. Il est inutile de téléverser à nouveau le fichier.",
 "Talking":"Parle",
 "Hide panel":"Masquer le panneau",
-"Show class controls":"Afficher les commandes du cours"
+"Show class controls":"Afficher les commandes du cours",
+"Start now":"Commencer maintenant",
+"Schedule for later":"Programmer pour plus tard",
+"The class opens straight away for its full length, and students are told it has started.":"Le cours s’ouvre tout de suite pour toute sa durée, et les élèves sont avertis qu’il a commencé.",
+"That time is in the past. To begin straight away, choose Start now.":"Cette heure est passée. Pour commencer tout de suite, choisissez Commencer maintenant."
 }
