@@ -21463,7 +21463,9 @@ export interface operations {
                             subjects: unknown[];
                             interests: unknown[];
                             hidden: unknown[];
-                            items: unknown[];
+                            items: {
+                                [key: string]: unknown;
+                            }[];
                         };
                     };
                 };
@@ -21498,7 +21500,9 @@ export interface operations {
                             subjects: unknown[];
                             interests: unknown[];
                             hidden: unknown[];
-                            items: unknown[];
+                            items: {
+                                [key: string]: unknown;
+                            }[];
                         };
                     };
                 };
