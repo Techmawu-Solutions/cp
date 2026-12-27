@@ -7,7 +7,8 @@ import { useIsFetching } from "@tanstack/react-query";
 /**
  * A thin bar across the top of the window while the next page opens, or
  * while a page fetches its data for the first time (refreshes and polling
- * don't count). It waits a moment before showing, so quick loads stay quiet.
+ * don't count, nor does a request that already failed or one marked `quiet`
+ * because the page is ready without it). It waits a moment before showing, so quick loads stay quiet.
  */
 const noop = () => () => {};
 
@@ -24,7 +25,7 @@ export function RouteProgress() {
     setSeen(here);
     setNavigating(false);
   }
-  const firstLoads = useIsFetching({ predicate: (q) => q.state.data === undefined });
+  const firstLoads = useIsFetching({ predicate: (q) => q.state.data === undefined && q.state.errorUpdateCount === 0 && !q.meta?.quiet });
 
   useEffect(() => {
     let giveUp: ReturnType<typeof setTimeout> | undefined;

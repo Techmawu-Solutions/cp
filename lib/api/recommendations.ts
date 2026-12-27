@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
-import { retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
+import { schoolKey, scope } from "@/lib/api/workspace";
 import type { MoocCourse, MoocRecommendation, MoocReasonCode } from "@/lib/mooc";
 import type { ID } from "@/lib/types";
 
@@ -56,7 +56,9 @@ export function useApiRecommendations(schoolId: ID | null, sessionId: ID | null)
     queryKey: recKey(schoolId, sessionId),
     queryFn: async () => (await unwrap(api.GET("/v1/me/recommendations", { headers: scope(schoolId!, sessionId) }))).data as ApiRecommendations,
     enabled: usesApi("school") && !!schoolId && !!sessionId,
-    retry: retryUnlessRefused,
+    // An extra on the page: the page is ready without it.
+    meta: { quiet: true },
+    retry: false,
   });
 }
 
