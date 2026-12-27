@@ -9,8 +9,12 @@ export { mathAt, splitMath } from "@/lib/math-syntax";
 
 export const hasMath = (text: string | undefined) => !!text && splitMath(text).some((s) => s.kind !== "text");
 
+// KaTeX sets matrix rows too close for fractions: one row's denominator lands on the next row.
+const TALL_ROWS = /\\begin\{(?:[bBpvV]?matrix|array|cases)\}[\s\S]*?\\[dt]?frac/;
+
 function render(tex: string, display: boolean) {
-  return katex.renderToString(tex, { displayMode: display, throwOnError: false, strict: "ignore", trust: false, output: "htmlAndMathml" });
+  const macros = TALL_ROWS.test(tex) ? { "\\arraystretch": "1.6" } : undefined;
+  return katex.renderToString(tex, { macros, displayMode: display, throwOnError: false, strict: "ignore", trust: false, output: "htmlAndMathml" });
 }
 
 /**

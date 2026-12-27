@@ -4375,6 +4375,23 @@ export interface paths {
         patch: operations["platformSettings.update"];
         trace?: never;
     };
+    "/v1/platform/ai-tutor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether Katon AI Tutor has a model, which one, and what wrote its latest replies (cp spec section 30.3) */
+        get: operations["platformSettings.aiTutor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/users": {
         parameters: {
             query?: never;
@@ -20749,6 +20766,7 @@ export interface operations {
                             max_vacation_class_capacity: number;
                             recording_retention_days: number;
                             mooc_recommendations: boolean;
+                            tutor_general_knowledge: boolean;
                             updated_at: string | null;
                         };
                     };
@@ -20776,6 +20794,7 @@ export interface operations {
                     max_vacation_class_capacity?: number;
                     recording_retention_days?: number;
                     mooc_recommendations?: boolean;
+                    tutor_general_knowledge?: boolean;
                 };
             };
         };
@@ -20796,12 +20815,47 @@ export interface operations {
                             max_vacation_class_capacity: number;
                             recording_retention_days: number;
                             mooc_recommendations: boolean;
+                            tutor_general_knowledge: boolean;
                             updated_at: string | null;
                         };
                     };
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformSettings.aiTutor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            connected: boolean;
+                            model: string | null;
+                            backup_models: string[];
+                            last_reply: {
+                                model: string | null;
+                                at: string | null;
+                            } | null;
+                            recent: {
+                                replies: number;
+                                by_ai: number;
+                            };
+                            general_knowledge: boolean;
+                        };
+                    };
+                };
+            };
         };
     };
     "platformUser.index": {

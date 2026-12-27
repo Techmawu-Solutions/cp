@@ -12,6 +12,9 @@ function splitSteps(line: string): string[] {
   return lead ? [lead, ...parts] : parts;
 }
 
+/** An equation written over several lines goes on one, which LaTeX reads the same, because RichText draws line by line. */
+const joinEquations = (text: string) => text.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/g, (eq) => eq.replace(/\s*\n\s*/g, " "));
+
 /**
  * Tidies a tutor's reply into the Markdown RichText draws: each step on its
  * own line, and an empty line where a list or heading starts or ends. AI
@@ -20,7 +23,7 @@ function splitSteps(line: string): string[] {
 export function tidyReply(text: string): string {
   const out: string[] = [];
   let last: "text" | "bullet" | "number" | "none" = "none";
-  for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
+  for (const raw of joinEquations(text.replace(/\r\n?/g, "\n")).split("\n")) {
     for (const line of splitSteps(raw.trimEnd())) {
       if (!line.trim()) {
         out.push("");

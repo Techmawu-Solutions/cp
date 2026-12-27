@@ -240,7 +240,7 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
           <p className="text-sm text-muted-foreground">This session is closed. Its tutor chats can be read but not continued.</p>
         )}
         <p className="mt-2 text-[11px] text-muted-foreground">
-          {TUTOR_CONNECTED ? "Katon AI Tutor can make mistakes. Check important points with your teacher." : "Prototype: the tutor answers on this device from your lessons. No AI model is connected yet."}
+          {TUTOR_CONNECTED ? "Katon AI Tutor can make mistakes. Check important points with your teacher." : "Prototype: the tutor answers on this device from your lessons."}
         </p>
       </div>
 

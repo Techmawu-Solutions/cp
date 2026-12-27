@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Field } from "@/components/forms/field";
 import { PageLoading } from "@/components/api/load-state";
+import { KatonAiStatus } from "@/components/api/katon-ai-status";
 import { SmsPartners } from "@/components/api/sms-partners";
 import { RequirePermission } from "@/components/layout/app-shell";
 import { ApiError } from "@/lib/api/client";
@@ -52,7 +53,8 @@ function ServerSettings() {
           )
         }
       />
-      <div className="mt-4 max-w-3xl">
+      <div className="mt-4 max-w-3xl space-y-4">
+        <KatonAiStatus />
         <SmsPartners />
       </div>
     </>

@@ -2219,12 +2219,16 @@ It never sees teachers' learning outcomes and indicators (section 25.2), other s
 - **Explain a topic:** the tutor answers from the matching lesson, quotes it, links it, and ends with a question to check understanding.
 - **Help with my work:** name the work and the question number, or paste the question.
 - **Quiz me:** practice questions from closed or marked work (the tutor checks the answer, including A/B/C/D), or from the lessons' headings when there are none (the tutor shows what the lesson says, to compare).
-- Anything outside the subject gets a polite "I can only help with your ICT lessons", with links to lessons to ask about.
+- A question from another subject isn't answered: the tutor names the subject it belongs to ("That is a Biology question") and goes back to the current one with a next step. The simple answers used without AI say "I can only help with your ICT lessons", with links to lessons to ask about.
 - **Start over** deletes the subject's messages; what the student told the tutor (section 30.3.1) is kept.
 
 Replies point to lessons and work as links. Chats are private to the student; teachers and administrators don't read them. A chat belongs to its session: in a closed session it can be read but not continued (section 6.5).
 
-**Engine.** The tutor is built so the engine can change without changing the page. In the prototype a **stand-in** answers on the device from the student's lessons, by matching words, and no AI model is connected; the page says so. In production the page sends only the subject, the message and the chat so far to the Laravel API. The API checks the student is registered for the subject, builds the tutor's knowledge itself from the database with the same rules (it never trusts what the browser sends), and asks the model. The model replies in the student's language; the stand-in replies in English.
+**Engine.** The tutor is built so the engine can change without changing the page. In the prototype a **stand-in** answers on the device from the student's lessons, by matching words, and no AI model is connected. In production the page sends only the subject, the message and the chat so far to the Laravel API. The API checks the student is registered for the subject, builds the tutor's knowledge itself from the database with the same rules (it never trusts what the browser sends), and asks the model. The model replies in the student's language; the stand-in replies in English.
+
+**Which model answers.** Students see only "Katon AI Tutor". The platform administrator sees the model in Platform Settings → Katon AI: connected or not, the main model, the backups, what wrote the latest reply, and how many of the last 50 replies an AI model wrote. When the model fails, simple answers from the lessons are used instead, and the card says so. The API key and the chats are never shown.
+
+**General subject knowledge.** A switch on the Katon AI card, on at first, for every school. On: when no lesson covers a question about the subject, the tutor explains it from general knowledge of the subject, and is told to say that it isn't from the student's lessons. Off: it says the lessons don't cover it and points to the closest one. Either way it stays within the subject and gives hints only on open work. The simple answers used without AI always come from the lessons.
 
 #### 30.3.1 Getting to know the student first
 
@@ -5415,3 +5419,6 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **One pair of fonts everywhere**: IDs, usernames, codes, letterheads, receipts, the whiteboard and the crash page now use the same two typefaces as the rest | 2.1 |
 | 27 Dec 2026 | **Katon AI Tutor's note under the message box is true**: a reminder that the AI can make mistakes when a model is connected; otherwise only that answers come from the lessons | 30.3 |
 | 27 Dec 2026 | **Katon AI Tutor's replies are laid out properly**: numbered and bulleted lists, headings, bold, maths and code samples; steps the AI writes on one line are split into a list, in saved chats too | 30.3 |
+| 27 Dec 2026 | **Katon AI in Platform Settings**: the platform administrator sees whether the tutor's AI is connected, its model and backups, and what wrote the latest replies | 4, 30.3 |
+| 27 Dec 2026 | **Katon AI Tutor can explain what the lessons don't cover**, from general subject knowledge, with a switch in Platform Settings; the line saying which kind of answers the tutor gives without AI is gone from the student's page | 4, 30.3 |
+| 27 Dec 2026 | **Maths and chemistry in Katon AI Tutor's replies** are written in LaTeX and drawn as equations, also when one is written over several lines; a question from another subject is named and turned down | 30.3 |

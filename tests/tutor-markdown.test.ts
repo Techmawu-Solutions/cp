@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { replyParts, tidyReply } from "@/lib/tutor/markdown";
+import { modelName } from "@/lib/tutor/model-name";
 
 // How Katon AI Tutor's replies are laid out (spec section 30.3).
 
@@ -33,4 +34,15 @@ test("code samples keep their layout, even when never closed", () => {
     { code: false, text: "Done." },
   ]);
   assert.deepEqual(replyParts("```\na\n  b"), [{ code: true, text: "a\n  b" }]);
+});
+
+test("an equation over several lines stays one equation", () => {
+  assert.equal(tidyReply("So:\n\n$$\n\\begin{aligned}\n2x &= 8 \\\\\n x &= 4\n\\end{aligned}\n$$\n\nDone."), "So:\n\n$$ \\begin{aligned} 2x &= 8 \\\\ x &= 4 \\end{aligned} $$\n\nDone.");
+  assert.equal(tidyReply("\\[\nx^2\n\\]"), "\\[ x^2 \\]");
+});
+
+test("a model's id is shown as people say it", () => {
+  assert.equal(modelName("anthropic/claude-haiku-5.5"), "Claude Haiku 5.5 (Anthropic)");
+  assert.equal(modelName("openai/gpt-6-luna"), "GPT 6 Luna (OpenAI)");
+  assert.equal(modelName("someone/new-model"), "New Model (someone)");
 });

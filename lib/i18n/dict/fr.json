@@ -6555,5 +6555,19 @@
 "Schedule for later":"Programmer pour plus tard",
 "The class opens straight away for its full length, and students are told it has started.":"Le cours s’ouvre tout de suite pour toute sa durée, et les élèves sont avertis qu’il a commencé.",
 "That time is in the past. To begin straight away, choose Start now.":"Cette heure est passée. Pour commencer tout de suite, choisissez Commencer maintenant.",
-"The tutor answers from your lessons.":"Le tuteur répond à partir de vos leçons."
+"The tutor answers from your lessons.":"Le tuteur répond à partir de vos leçons.",
+"Backup models":"Modèles de secours",
+"Connected":"Connecté",
+"Not connected":"Non connecté",
+"Latest reply":"Dernière réponse",
+"Main model":"Modèle principal",
+"Recent replies":"Réponses récentes",
+"Simple answer, no AI":"Réponse simple, sans IA",
+"No API key is set on the server, so the tutor gives simple answers from the lessons.":"Aucune clé API n'est définie sur le serveur ; le tuteur donne donc des réponses simples tirées des leçons.",
+"The AI model behind Katon AI Tutor. Students only see the name Katon AI Tutor.":"Le modèle d'IA derrière le Tuteur Katon AI. Les élèves ne voient que le nom Tuteur Katon AI.",
+"The other replies were simple answers from the lessons, used when the AI isn't connected or fails. If that keeps happening, check the credit and the key on OpenRouter.":"Les autres réponses étaient des réponses simples tirées des leçons, utilisées quand l'IA n'est pas connectée ou échoue. Si cela continue, vérifiez le crédit et la clé sur OpenRouter.",
+"{0} of the last {1} were written by AI":"{0} des {1} dernières ont été rédigées par l'IA",
+"Use general subject knowledge":"Utiliser les connaissances générales de la matière",
+"When no lesson covers a question in the subject, the tutor explains it anyway. Off: it explains only what the lessons cover. Other subjects are never answered, and open work gets hints only.":"Quand aucune leçon ne traite une question de la matière, le tuteur l'explique quand même. Désactivé : il explique uniquement ce que les leçons traitent. Il ne répond jamais sur les autres matières et ne donne que des indices pour les travaux en cours.",
+"Prototype: the tutor answers on this device from your lessons.":"Prototype : le tuteur répond sur cet appareil à partir de vos leçons."
 }

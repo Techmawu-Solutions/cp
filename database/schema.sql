@@ -46,6 +46,8 @@ CREATE TABLE platform_settings (
   recording_retention_days  INT UNSIGNED NOT NULL DEFAULT 365,
   -- Students see subject-matched courses from Katon360 Classroom Open (spec section 49.2).
   mooc_recommendations      BOOLEAN NOT NULL DEFAULT TRUE,
+  -- Katon AI Tutor may explain from general subject knowledge when no lesson covers the question (spec section 30.3).
+  tutor_general_knowledge   BOOLEAN NOT NULL DEFAULT TRUE,
   updated_at                DATETIME NULL,
   CONSTRAINT platform_settings_single_row CHECK (id = 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

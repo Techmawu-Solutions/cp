@@ -6555,5 +6555,19 @@
 "Schedule for later":"Agendar para mais tarde",
 "The class opens straight away for its full length, and students are told it has started.":"A aula abre de imediato com a duração completa, e os alunos são avisados de que começou.",
 "That time is in the past. To begin straight away, choose Start now.":"Essa hora já passou. Para começar de imediato, escolha Começar agora.",
-"The tutor answers from your lessons.":"O tutor responde com base nas suas lições."
+"The tutor answers from your lessons.":"O tutor responde com base nas suas lições.",
+"Backup models":"Modelos de reserva",
+"Connected":"Ligado",
+"Not connected":"Não ligado",
+"Latest reply":"Última resposta",
+"Main model":"Modelo principal",
+"Recent replies":"Respostas recentes",
+"Simple answer, no AI":"Resposta simples, sem IA",
+"No API key is set on the server, so the tutor gives simple answers from the lessons.":"Não há nenhuma chave de API definida no servidor, por isso o tutor dá respostas simples a partir das lições.",
+"The AI model behind Katon AI Tutor. Students only see the name Katon AI Tutor.":"O modelo de IA por trás do Tutor Katon AI. Os alunos só veem o nome Tutor Katon AI.",
+"The other replies were simple answers from the lessons, used when the AI isn't connected or fails. If that keeps happening, check the credit and the key on OpenRouter.":"As outras respostas foram respostas simples a partir das lições, usadas quando a IA não está ligada ou falha. Se continuar a acontecer, verifique o crédito e a chave no OpenRouter.",
+"{0} of the last {1} were written by AI":"{0} das últimas {1} foram escritas por IA",
+"Use general subject knowledge":"Usar conhecimentos gerais da disciplina",
+"When no lesson covers a question in the subject, the tutor explains it anyway. Off: it explains only what the lessons cover. Other subjects are never answered, and open work gets hints only.":"Quando nenhuma lição trata de uma pergunta da disciplina, o tutor explica-a na mesma. Desligado: explica apenas o que as lições tratam. Nunca responde sobre outras disciplinas e dá apenas pistas para os trabalhos em aberto.",
+"Prototype: the tutor answers on this device from your lessons.":"Protótipo: o tutor responde neste dispositivo com base nas suas lições."
 }
