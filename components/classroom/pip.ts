@@ -1,7 +1,7 @@
 "use client";
 
 import { canvasSans } from "@/lib/canvas-font";
-import { initials } from "@/lib/helpers";
+import { personInitials } from "@/lib/helpers";
 import { pipSupported } from "@/components/media/video-player";
 
 /**
@@ -45,7 +45,7 @@ export async function openClassroomPip(opts: { videoEl: HTMLVideoElement | null;
     ctx.font = `600 52px ${canvasSans()}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(initials(s.name), 320, 162);
+    ctx.fillText(personInitials(s.name), 320, 162);
     ctx.font = `600 22px ${canvasSans()}`;
     ctx.fillText(s.name, 320, 268);
     ctx.font = `16px ${canvasSans()}`;

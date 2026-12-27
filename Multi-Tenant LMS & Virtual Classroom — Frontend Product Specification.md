@@ -3174,7 +3174,7 @@ Messages are powered by **Katon Chat**, and the Messages page looks and works li
 
 - **Chats** on the left, newest first:
   - the heading **Messages** ("Powered by Katon Chat") with **New message** on its own row under it, then a search box and a **Filter** (All chats, Unread, Muted, Hidden);
-  - each chat shows the person's initials with their presence dot (green **Online**, amber **Away** after 5 minutes, grey **Offline** after an hour), the time or day of the last message, a one-line preview and the unread count.
+  - each chat shows the person's initials (**first name and last name**, never the middle name or a title, here and everywhere a person has no photo) with their presence dot (green **Online**, amber **Away** after 5 minutes, grey **Offline** after an hour), the time or day of the last message, a one-line preview and the unread count.
 - **The conversation** in the middle:
   - across the top: the person, their presence and role, then **Audio** (staff only), **Meetings**, **Katon AI · Catch me up**, the translation choice ("Original (no translation)" or a language), the mute bell and **Details (i)**. Where there is no room, labels fold into icons and translation and mute move under **More**;
   - messages are bubbles, as in WhatsApp: **your own on the right** (light blue), **the other person's on the left** (white, with their initials on the first of a run). Each bubble ends with its time, and yours with double ticks that turn blue once read. In a group chat the first bubble of a run also names the sender. Each day starts with a date marker such as "Thursday, 10 December";
@@ -5524,3 +5524,4 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Announcements can be sent to chosen people**: a school picks administrators, teachers, students or parents, by year group, programme or class; the Super Administrator and Country Administrators can announce to many schools by country, region, district, kind of school or name. Both see how many people get it first, can send later, and can search and filter the list | 41.4, 41.4.1 |
 | 27 Dec 2026 | **The teacher's Content menu is gone**: lessons are built in the course page's Content tab, opened from My Subjects, and the old address goes to My Subjects. Class Materials stays a page of its own | 29, menu |
 | 27 Dec 2026 | **Whiteboard PDFs carry the platform's name**: each page has a footer with the logo and platform name, the school's country, the subject and the page number | 32 |
+| 27 Dec 2026 | **Initials are the first name and last name** wherever a person has no photo: a middle name or a title is left out | 41.2 |

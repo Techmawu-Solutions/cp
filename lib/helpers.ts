@@ -75,9 +75,19 @@ export function fmtBytes(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 }
 
-export function initials(name: string): string {
+/** A person's initials: first name and last name, never the middle name or a title ("Mr. Eric Kwame Dzontoh" is ED). */
+export function personInitials(name: string): string {
+  const words = name
+    .replace(/^((Mr|Mrs|Ms|Miss|Dr|Rev|Prof)\.?\s+)+/i, "")
+    .split(/\s+/)
+    .filter((w) => /^\p{L}/u.test(w));
+  const picked = words.length > 1 ? [words[0]!, words.at(-1)!] : words;
+  return picked.map((w) => [...w][0]!.toUpperCase()).join("") || name.trim().charAt(0).toUpperCase();
+}
+
+/** A school's initials: its first two words. */
+export function schoolInitials(name: string): string {
   return name
-    .replace(/^(Mr|Mrs|Ms|Dr|Rev)\.?\s+/i, "")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)

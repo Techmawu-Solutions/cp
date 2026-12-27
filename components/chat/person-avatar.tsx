@@ -1,4 +1,4 @@
-import { initials } from "@/lib/helpers";
+import { personInitials } from "@/lib/helpers";
 import type { Presence } from "@/lib/chat";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +10,7 @@ const SIZE = { sm: "size-8 text-[11px]", md: "size-9 text-xs", xl: "size-24 text
 export function PersonAvatar({ name, presence, size = "md" }: { name: string; presence?: Presence; size?: "sm" | "md" | "xl" }) {
   return (
     <span className={cn("relative inline-flex shrink-0 items-center justify-center rounded-full bg-primary/12 font-sans font-semibold text-primary select-none", SIZE[size])} aria-hidden>
-      {initials(name)}
+      {personInitials(name)}
       {presence && <span className={cn("absolute rounded-full ring-background", DOT[presence], size === "xl" ? "right-1 bottom-1 size-5 ring-4" : "-right-0.5 -bottom-0.5 size-3 ring-2")} />}
     </span>
   );

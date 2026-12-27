@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { initials } from "@/lib/helpers";
+import { personInitials, schoolInitials } from "@/lib/helpers";
 
 export function UserAvatar({ name, color = "#2563eb", src, size = "md", className }: { name: string; color?: string; src?: string; size?: "xs" | "sm" | "md" | "lg" | "xl"; className?: string }) {
   const sizes = { xs: "size-6 text-[10px]", sm: "size-8 text-xs", md: "size-9 text-sm", lg: "size-12 text-base", xl: "size-20 text-2xl" };
@@ -18,7 +18,7 @@ export function UserAvatar({ name, color = "#2563eb", src, size = "md", classNam
       style={{ backgroundColor: color }}
       aria-hidden
     >
-      {initials(name)}
+      {personInitials(name)}
     </span>
   );
 }
@@ -34,7 +34,7 @@ export function SchoolLogo({ name, color, src, size = "md", className }: { name:
     );
   return (
     <span className={cn("inline-flex shrink-0 items-center justify-center rounded-lg font-sans font-bold text-white", sizes[size], className)} style={{ backgroundColor: color }} aria-hidden>
-      {initials(name.replace(/Senior High( Technical)? School|Secondary School|Community SHS/g, "").trim() || name)}
+      {schoolInitials(name.replace(/Senior High( Technical)? School|Secondary School|Community SHS/g, "").trim() || name)}
     </span>
   );
 }
