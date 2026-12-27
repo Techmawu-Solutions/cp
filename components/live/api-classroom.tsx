@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarClock, Check, ClipboardList, Coffee, Hourglass, Loader2, LogOut, Mic, MicOff, Play, Radio, ShieldAlert, UserCheck, UserX, Users, Video, VideoOff, X } from "lucide-react";
+import { ArrowLeft, CalendarClock, Check, ClipboardList, Coffee, Hourglass, Loader2, LogOut, Mic, MicOff, Play, Radio, ShieldAlert, UserCheck, UserX, Users, Video, VideoOff, Wallpaper, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -17,7 +17,8 @@ import { scope } from "@/lib/api/workspace";
 import { livePageFor, useLiveActions, useLiveClass, useLobby, type JoinAnswer, type LiveRow } from "@/lib/api/live";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { useLiveKitRoom, type RoomChoice } from "@/lib/live/use-livekit-room";
-import { savedBackground } from "@/lib/virtual-background";
+import { NO_BACKGROUND, saveBackground, savedBackground, useBackgroundStream, type BackgroundChoice } from "@/lib/virtual-background";
+import { BackgroundPicker } from "@/components/classroom/background-picker";
 import { RoomGone, VideoRoom } from "@/components/live/live-room";
 import { BoardSaveContext, type BoardSave } from "@/components/live/api-stage";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -172,11 +173,19 @@ export function ApiLobby({ id }: { id: string }) {
   );
 }
 
-/** The camera before joining, and whether to come in with the microphone and camera on. */
+/**
+ * The camera before joining, and whether to come in with the microphone and camera on.
+ * The teacher can also set their camera background (spec section 32); the room starts with it.
+ */
 function DevicePreview({ id, host }: { id: string; host: boolean }) {
   const [choice, setChoice] = useState<RoomChoice>(() => savedChoice(id, host));
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [denied, setDenied] = useState(false);
+  const userId = useCurrentUser()?.user.id ?? "";
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<BackgroundChoice | null>(null);
+  const background = picked ?? (host && userId ? savedBackground(userId) : NO_BACKGROUND);
+  const shown = useBackgroundStream(stream, background);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     sessionStorage.setItem(`classroom:${id}`, JSON.stringify(choice));
@@ -200,8 +209,8 @@ function DevicePreview({ id, host }: { id: string; host: boolean }) {
     };
   }, [choice.camera]);
   useEffect(() => {
-    if (video.current) video.current.srcObject = stream;
-  }, [stream]);
+    if (video.current) video.current.srcObject = shown.stream;
+  }, [shown.stream]);
   return (
     <div className="space-y-3">
       <div className="relative mx-auto aspect-video w-full max-w-md overflow-hidden rounded-2xl bg-slate-800 ring-1 ring-white/10">
@@ -211,14 +220,35 @@ function DevicePreview({ id, host }: { id: string; host: boolean }) {
           <p className="flex size-full items-center justify-center p-4 text-center text-sm text-slate-400">{denied ? "Camera unavailable — you can still join and follow along." : "Camera is off"}</p>
         )}
       </div>
-      <div className="flex justify-center gap-3">
+      <div className="flex flex-wrap justify-center gap-3">
         <Button variant={choice.mic ? "secondary" : "destructive"} size="sm" onClick={() => setChoice((c) => ({ ...c, mic: !c.mic }))}>
           {choice.mic ? <Mic /> : <MicOff />} {choice.mic ? "Microphone on" : "Microphone off"}
         </Button>
         <Button variant={choice.camera ? "secondary" : "outline"} size="sm" onClick={() => (setDenied(false), setChoice((c) => ({ ...c, camera: !c.camera })))}>
           {choice.camera ? <Video /> : <VideoOff />} {choice.camera ? "Camera on" : "Camera off"}
         </Button>
+        {host && (
+          <Button variant="secondary" size="sm" onClick={() => setPicking(true)} title="Blur or change your background">
+            <Wallpaper /> Background
+          </Button>
+        )}
       </div>
+      {shown.error && <p className="text-center text-xs text-amber-300">{shown.error}</p>}
+      {host && (
+        <BackgroundPicker
+          open={picking}
+          onOpenChange={setPicking}
+          value={background}
+          onChange={(c) => {
+            setPicked(c);
+            if (userId) saveBackground(userId, c);
+          }}
+          preview={shown.stream}
+          loading={shown.loading}
+          error={shown.error}
+          cameraOn={choice.camera && !!stream}
+        />
+      )}
     </div>
   );
 }

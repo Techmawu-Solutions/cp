@@ -297,6 +297,18 @@
     opacity: 1;
   }
 }
+@keyframes katon-talking {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@utility animate-talking {
+  animation: katon-talking 0.7s ease-in-out infinite;
+}
 @utility animate-indeterminate {
   animation: katon-indeterminate 1.1s ease-in-out infinite;
 }
@@ -304,6 +316,9 @@
   animation: katon-appear 0.2s ease-out 0.15s both;
 }
 @media (prefers-reduced-motion: reduce) {
+  .animate-talking {
+    animation: none;
+  }
   .animate-indeterminate {
     animation-duration: 2.6s;
   }

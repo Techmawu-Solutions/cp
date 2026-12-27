@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AppSelect } from "@/components/common/app-select";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { StatusBadge } from "@/components/common/status-badge";
+import { CodeInput } from "@/components/forms/code-input";
 import { Field } from "@/components/forms/field";
 import { fmtDate, plural } from "@/lib/helpers";
 import { countryIdOf, districtById } from "@/lib/data/geography";
@@ -623,7 +624,7 @@ function AdmitTransfer({ onClose }: { onClose: () => void }) {
           }}
         >
           <Field label="Transfer code" required>
-            <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABCD-2345" className="font-mono tracking-wider uppercase" autoComplete="off" />
+            <CodeInput value={code} onChange={setCode} autoComplete="off" />
           </Field>
           <Field label="Date of birth" required error={error}>
             <Input type="date" value={dob} max={today()} onChange={(e) => setDob(e.target.value)} />

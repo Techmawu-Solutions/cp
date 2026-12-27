@@ -6547,5 +6547,8 @@
 "Add Student":"Adicionar aluno",
 "Add one student":"Adicionar um só aluno",
 "Phone numbers can be typed with or without the country code or the first 0. The country code is added for you.":"Os números de telefone podem ser escritos com ou sem o código do país ou o primeiro 0. O código do país é acrescentado por si.",
-"Your import is in line and starts by itself. There is no need to upload the file again.":"A sua importação está na fila e começa sozinha. Não é preciso carregar o ficheiro outra vez."
+"Your import is in line and starts by itself. There is no need to upload the file again.":"A sua importação está na fila e começa sozinha. Não é preciso carregar o ficheiro outra vez.",
+"Talking":"A falar",
+"Hide panel":"Ocultar painel",
+"Show class controls":"Mostrar controlos da aula"
 }

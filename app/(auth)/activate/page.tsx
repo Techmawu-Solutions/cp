@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LinkButton } from "@/components/common/link-button";
-import { newPasswordProblem } from "@/lib/activation";
+import { CodeInput } from "@/components/forms/code-input";
+import { newPasswordProblem, typedCode } from "@/lib/activation";
 import { useActivationSource } from "@/lib/sources/activation";
 import { useHydrated } from "@/lib/store";
 
@@ -34,7 +35,7 @@ export default function ActivatePage() {
     if (!p.get("u") || !p.get("c")) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the fragment is only known in the browser
     setUsername(p.get("u")!);
-    setCode(p.get("c")!);
+    setCode(typedCode(p.get("c")!));
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
@@ -102,7 +103,7 @@ export default function ActivatePage() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="slip-code">One-time code</Label>
-          <Input id="slip-code" autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-2345" className="h-10 font-mono tracking-wider uppercase placeholder:normal-case" value={code} onChange={(e) => (setCode(e.target.value), setError(null))} />
+          <CodeInput id="slip-code" autoComplete="one-time-code" className="h-10" value={code} onChange={(v) => (setCode(v), setError(null))} />
         </div>
       </div>
       <Button type="submit" size="lg" className="mt-6 h-10 w-full" disabled={!hydrated || busy}>

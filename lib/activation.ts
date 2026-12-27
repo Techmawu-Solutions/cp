@@ -28,6 +28,17 @@ export function makeActivationCode(): string {
 /** As typed by a child: any case, with or without the dash or spaces. */
 export const normaliseCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
+/**
+ * The code field while it is typed: capitals, with the dash added after the
+ * fourth character. `before` is what the field showed, so that deleting back
+ * over the dash doesn't bring it straight back.
+ */
+export function typedCode(value: string, before = ""): string {
+  const code = normaliseCode(value).slice(0, 8);
+  if (code.length > 4) return `${code.slice(0, 4)}-${code.slice(4)}`;
+  return code.length === 4 && value.length > before.length ? `${code}-` : code;
+}
+
 /** Stands in for the server's password hash. The prototype has no server to keep a secret from. */
 export const hashActivationCode = (userId: ID, code: string) => hashString(`${userId}:${normaliseCode(code)}`).toString(36);
 

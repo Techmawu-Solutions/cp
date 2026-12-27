@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Megaphone, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ClassChatLines } from "@/components/classroom/chat-lines";
 import type { ClassroomApi } from "@/components/classroom/use-classroom";
-import { fmtTime } from "@/lib/helpers";
-import { cn } from "@/lib/utils";
 
 /** Live chat (spec section 32 communication); hosts can post announcements. */
 export function ChatPanel({ room, selfId, isHost }: { room: ClassroomApi; selfId: string; isHost: boolean }) {
@@ -24,28 +23,8 @@ export function ChatPanel({ room, selfId, isHost }: { room: ClassroomApi; selfId
   };
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
-        {room.chat.map((m) =>
-          m.system ? (
-            <p key={m.id} className="text-center text-[11px] text-slate-400">
-              {m.text}
-            </p>
-          ) : m.announcement ? (
-            <div key={m.id} className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-2 text-sm text-amber-100">
-              <p className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold text-amber-300">
-                <Megaphone className="size-3" /> Announcement · {m.name}
-              </p>
-              {m.text}
-            </div>
-          ) : (
-            <div key={m.id} className={cn("flex flex-col", m.authorId === selfId && "items-end")}>
-              <span className="text-[11px] text-slate-400">
-                {m.authorId === selfId ? "You" : m.name} · {fmtTime(m.at)}
-              </span>
-              <span className={cn("max-w-[85%] rounded-2xl px-3 py-1.5 text-sm", m.authorId === selfId ? "rounded-br-sm bg-blue-600 text-white" : "rounded-bl-sm bg-slate-700 text-slate-100")}>{m.text}</span>
-            </div>
-          ),
-        )}
+      <div className="flex-1 overflow-y-auto p-3">
+        <ClassChatLines lines={room.chat.map((m) => ({ ...m, from: m.authorId, at: new Date(m.at).getTime() }))} meId={selfId} />
         <div ref={bottom} />
       </div>
       <form

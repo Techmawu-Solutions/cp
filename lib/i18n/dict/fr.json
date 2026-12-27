@@ -6547,5 +6547,8 @@
 "Add Student":"Ajouter un élève",
 "Add one student":"Ajouter un seul élève",
 "Phone numbers can be typed with or without the country code or the first 0. The country code is added for you.":"Les numéros de téléphone peuvent être saisis avec ou sans l’indicatif du pays ou le premier 0. L’indicatif du pays est ajouté pour vous.",
-"Your import is in line and starts by itself. There is no need to upload the file again.":"Votre importation est dans la file d’attente et démarre d’elle-même. Il est inutile de téléverser à nouveau le fichier."
+"Your import is in line and starts by itself. There is no need to upload the file again.":"Votre importation est dans la file d’attente et démarre d’elle-même. Il est inutile de téléverser à nouveau le fichier.",
+"Talking":"Parle",
+"Hide panel":"Masquer le panneau",
+"Show class controls":"Afficher les commandes du cours"
 }

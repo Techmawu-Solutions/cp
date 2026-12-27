@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BarChart3, BookOpenText, Boxes, Clapperboard, Hand, LayoutGrid, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, Paperclip, PictureInPicture2, Pin, PinOff, Presentation, Send, Smile, UserX, Users, Video, VideoOff, Volume2, Wallpaper, X } from "lucide-react";
+import { BarChart3, BookOpenText, Boxes, Clapperboard, Hand, LayoutGrid, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, PanelRightClose, PanelRightOpen, Paperclip, PictureInPicture2, Pin, PinOff, Presentation, Send, Smile, UserX, Users, Video, VideoOff, Volume2, Wallpaper, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,9 +12,11 @@ import { refused } from "@/components/live/api-live";
 import { BoardSaveContext, HostStageDialogs, useApiStage } from "@/components/live/api-stage";
 import { FilesPanel, useLiveFiles } from "@/components/live/api-files";
 import { RoomBackground } from "@/components/live/api-background";
-import { useLiveActions, type LiveRow } from "@/lib/api/live";
+import { ClassChatLines } from "@/components/classroom/chat-lines";
+import { Talking } from "@/components/classroom/talking";
+import { mainOf } from "@/lib/live/main-view";
+import { useLiveActions, useLobby, type LiveRow } from "@/lib/api/live";
 import { attachTrack, type LiveKitRoom, type Person } from "@/lib/live/use-livekit-room";
-import { fmtTime } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 
 /**
@@ -54,8 +56,9 @@ function AudioTrack({ track }: { track: Parameters<typeof attachTrack>[0] }) {
 }
 
 function Tile({ p, large, pinned, onPin, actions }: { p: Person; large?: boolean; pinned?: boolean; onPin?: () => void; actions?: React.ReactNode }) {
+  const talking = p.speaking && p.mic;
   return (
-    <div className={cn("group relative overflow-hidden rounded-xl bg-slate-800 ring-1 ring-white/10", p.speaking && "ring-2 ring-emerald-400", large ? "size-full" : "aspect-video")}>
+    <div className={cn("group relative overflow-hidden rounded-xl bg-slate-800 ring-1 ring-white/10", talking && "ring-2 ring-emerald-400", large ? "size-full" : "aspect-video")}>
       {p.camera ? (
         <TrackVideo person={p} />
       ) : (
@@ -64,7 +67,7 @@ function Tile({ p, large, pinned, onPin, actions }: { p: Person; large?: boolean
         </div>
       )}
       <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-black/50 px-2 py-1 text-xs">
-        {p.mic ? <Mic className="size-3.5 text-emerald-300" /> : <MicOff className="size-3.5 text-red-300" />}
+        {talking ? <Talking /> : p.mic ? <Mic className="size-3.5 text-emerald-300" /> : <MicOff className="size-3.5 text-red-300" />}
         <span className="min-w-0 flex-1 truncate" data-no-translate>
           {p.name}
         </span>
@@ -88,18 +91,6 @@ function Tile({ p, large, pinned, onPin, actions }: { p: Person; large?: boolean
   );
 }
 
-/** What fills the main view: a shared screen, the pinned person, whoever is speaking, else the teacher. */
-function mainOf(people: Person[], pinned: string | null): { person: Person; screen: boolean } | null {
-  const sharing = people.find((p) => p.screen);
-  if (sharing && !pinned) return { person: sharing, screen: true };
-  const pin = pinned ? people.find((p) => p.identity === pinned) : undefined;
-  if (pin) return { person: pin, screen: false };
-  const speaker = people.find((p) => p.speaking && !p.isLocal);
-  const host = people.find((p) => p.role === "host");
-  const pick = speaker ?? host ?? people.find((p) => !p.isLocal) ?? people[0];
-  return pick ? { person: pick, screen: false } : null;
-}
-
 export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRoom; side?: React.ReactNode }) {
   const actions = useLiveActions();
   const host = live.my_role === "host";
@@ -118,6 +109,8 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
   const files = useLiveFiles(live, room);
   const [seenFiles, setSeenFiles] = useState(0);
   const newFiles = panel === "files" ? 0 : Math.max(0, files.files.length - seenFiles);
+  // Counted here too, so the teacher sees who is waiting while the panel is hidden.
+  const waiting = useLobby(live.id, host).waiting.length;
   const stage = useRef<HTMLDivElement>(null);
   const mainVideo = useRef<HTMLVideoElement>(null);
   const visible = room.people.filter((p) => p.role !== "observer" && (!s.only || s.only.has(p.identity)));
@@ -199,7 +192,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
             </>
           ) : view === "speaker" && main ? (
             <>
-              <div className="relative min-h-64 flex-1 overflow-hidden rounded-2xl bg-black">
+              <div className={cn("relative min-h-64 flex-1 overflow-hidden rounded-2xl bg-black", !main.screen && main.person.speaking && main.person.mic && "ring-2 ring-emerald-400")}>
                 {main.screen || main.person.camera ? (
                   <TrackVideo person={main.person} screen={main.screen} videoRef={mainVideo} />
                 ) : (
@@ -207,10 +200,18 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
                     <UserAvatar name={main.person.name} size="xl" />
                   </div>
                 )}
-                <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-xs" data-no-translate>
-                  {main.person.name}
-                  {main.screen ? " · screen" : ""}
+                <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded bg-black/60 px-2 py-0.5 text-xs">
+                  {main.person.speaking && main.person.mic && <Talking />}
+                  <span data-no-translate>
+                    {main.person.name}
+                    {main.screen ? " · screen" : ""}
+                  </span>
                 </span>
+                {pinned === main.person.identity && (
+                  <Button variant="secondary" size="sm" className="absolute top-2 right-2" onClick={() => setPinned(null)}>
+                    <PinOff /> Unpin
+                  </Button>
+                )}
               </div>
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {visible
@@ -249,6 +250,9 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
             <Button variant="outline" size="sm" className="mb-2 self-start lg:hidden" onClick={() => setPanel(null)}>
               Back to class
             </Button>
+            <Button variant="ghost" size="sm" className="mb-2 hidden self-end text-slate-300 lg:inline-flex" onClick={() => setPanel(null)}>
+              <PanelRightClose /> Hide panel
+            </Button>
             {panel === "host" && side}
             {panel === "people" && <PeoplePanel room={room} visible={visible} hostMenu={hostMenu} host={host} raised={raised} />}
             {panel === "chat" && <ChatPanel room={room} host={host} />}
@@ -256,6 +260,12 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
             {panel === "polls" && <section className="dark flex min-h-0 flex-1 flex-col rounded-2xl bg-slate-900 ring-1 ring-white/10">{s.pollPanel}</section>}
             {panel === "breakout" && host && <section className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-2xl bg-white text-slate-900 ring-1 ring-white/10">{s.breakoutSetup(() => setPanel(null))}</section>}
           </aside>
+        )}
+        {!panel && host && (
+          <Button variant="outline" size="icon" className="relative hidden lg:inline-flex" onClick={() => setPanel("host")} aria-label="Show class controls" title="Show class controls">
+            <PanelRightOpen />
+            {waiting > 0 && <span className="absolute -top-1.5 -right-1.5 rounded-full bg-amber-400 px-1.5 text-[10px] text-slate-900">{waiting}</span>}
+          </Button>
         )}
       </div>
       <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 px-3 py-2">
@@ -342,6 +352,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
         {host && (
           <Button variant={panel === "host" ? "secondary" : "outline"} size="sm" onClick={() => openPanel("host")}>
             Class
+            {waiting > 0 && panel !== "host" && <span className="rounded-full bg-amber-400 px-1.5 text-[10px] text-slate-900">{waiting}</span>}
           </Button>
         )}
       </footer>
@@ -397,7 +408,7 @@ function PeoplePanel({ room, visible, hostMenu, host, raised }: { room: LiveKitR
             {p.isLocal && <span className="text-xs text-slate-400">(you)</span>}
             {p.role === "host" && <span className="text-xs text-slate-400">Teacher</span>}
             {p.hand && <Hand className="size-4 text-amber-300" />}
-            {p.mic ? <Mic className="size-4 text-slate-300" /> : <MicOff className="size-4 text-slate-500" />}
+            {p.speaking && p.mic ? <Talking /> : p.mic ? <Mic className="size-4 text-slate-300" /> : <MicOff className="size-4 text-slate-500" />}
             {p.camera ? <Video className="size-4 text-slate-300" /> : <VideoOff className="size-4 text-slate-500" />}
             {hostMenu(p)}
           </li>
@@ -421,27 +432,9 @@ function ChatPanel({ room, host }: { room: LiveKitRoom; host: boolean }) {
   };
   return (
     <section className="flex min-h-0 flex-1 flex-col rounded-2xl bg-slate-900 ring-1 ring-white/10">
-      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3">
+      <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {room.chat.length === 0 && <p className="text-center text-xs text-slate-400">Messages here are seen by everyone in the class, and aren&apos;t kept after it ends.</p>}
-        {room.chat.map((m) =>
-          m.announcement ? (
-            <div key={m.id} className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-2 text-sm text-amber-100">
-              <p className="mb-0.5 text-[11px] font-semibold text-amber-300">
-                Announcement · <span data-no-translate>{m.name}</span>
-              </p>
-              <span data-no-translate>{m.text}</span>
-            </div>
-          ) : (
-            <div key={m.id} className="text-sm">
-              <p className="text-[11px] text-slate-400">
-                <span data-no-translate>{m.name}</span> · {fmtTime(new Date(m.at).toISOString())}
-              </p>
-              <p className="break-words whitespace-pre-line" data-no-translate>
-                {m.text}
-              </p>
-            </div>
-          ),
-        )}
+        <ClassChatLines lines={room.chat} meId={room.me?.identity ?? ""} />
         <div ref={bottom} />
       </div>
       <div className="space-y-2 border-t border-white/10 p-2">

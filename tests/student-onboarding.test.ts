@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import type { ActivationCode, School, SchoolType, Student, User } from "@/lib/types";
-import { ACTIVATION_TRIES, checkActivationCode, hashActivationCode, makeActivationCode, needsActivation, newPasswordProblem } from "@/lib/activation";
+import { ACTIVATION_TRIES, checkActivationCode, hashActivationCode, makeActivationCode, needsActivation, newPasswordProblem, typedCode } from "@/lib/activation";
 import { cleanExamNumber, examNumberOf, examNumberProblem, fullExamNumber } from "@/lib/exam-number";
 import { checkStudentRows, parseBirthDate, requiredStudentColumns, studentAliases, studentColumns, studentHeadings, type StudentRow } from "@/lib/student-import";
 import { examAnswers, pupilKey, studentByNumber, studentRules } from "@/lib/students";
@@ -96,6 +96,17 @@ test("a pupil key needs every detail", () => {
 });
 
 describe("sign-in slip codes", () => {
+  test("the dash appears after the fourth character, and can be deleted", () => {
+    let shown = "";
+    const seen = [..."abcd2345"].map((c) => (shown = typedCode(shown + c, shown)));
+    assert.deepEqual(seen, ["A", "AB", "ABC", "ABCD-", "ABCD-2", "ABCD-23", "ABCD-234", "ABCD-2345"]);
+    assert.equal(typedCode("ABCD--", "ABCD-"), "ABCD-", "a dash typed as well is not doubled");
+    assert.equal(typedCode("ABCD", "ABCD-"), "ABCD", "deleting the dash doesn't bring it back");
+    assert.equal(typedCode("ABCD2", "ABCD"), "ABCD-2");
+    assert.equal(typedCode("abcd 2345"), "ABCD-2345", "pasted with a space");
+    assert.equal(typedCode("ABCD-23456", "ABCD-2345"), "ABCD-2345", "no ninth character");
+  });
+
   const now = Date.parse("2026-12-14T09:00:00Z");
   const code = makeActivationCode();
   const record: ActivationCode = { id: "a", userId: "u1", codeHash: hashActivationCode("u1", code), createdAt: "2026-12-14T08:00:00Z", expiresAt: "2026-12-28T08:00:00Z", issuedBy: null, attempts: 0 };

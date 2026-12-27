@@ -5,6 +5,7 @@ import { Hand, MicOff, Monitor, Pin, VideoOff, Volume2, VolumeX } from "lucide-r
 import { UserAvatar } from "@/components/common/user-avatar";
 import { RichText } from "@/components/common/rich-text";
 import type { Participant, Reaction } from "@/components/classroom/use-classroom";
+import { Talking } from "@/components/classroom/talking";
 import { cn } from "@/lib/utils";
 
 export function StreamVideo({ stream, muted = true, mirror, className, videoRef }: { stream: MediaStream | null; muted?: boolean; mirror?: boolean; className?: string; videoRef?: React.RefObject<HTMLVideoElement | null> }) {
@@ -41,6 +42,7 @@ export function ParticipantTile({ p, stream, large, videoRef, pinned, onPin }: {
         </div>
       )}
       <div className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/70 to-transparent px-2 py-1.5 text-xs text-white">
+        {p.speaking && p.micOn && <Talking />}
         {!p.micOn && <MicOff className="size-3.5 text-red-400" />}
         {!p.camOn && <VideoOff className="size-3.5 text-slate-300" />}
         <span className="truncate">

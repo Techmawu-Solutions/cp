@@ -77,6 +77,8 @@ export function useLiveAttendance(id: ID, enabled: boolean) {
     queryKey: [...key(schoolId), "attendance", id],
     queryFn: async () => unwrap(api.GET("/v1/live-classes/{live}/attendance", { headers: scope(schoolId!), ...path(id) })),
     enabled: usesApi("school") && !!schoolId && enabled,
+    // While the class runs, the open register keeps up with who comes and goes.
+    refetchInterval: (q) => (q.state.data?.meta.final === false ? 10_000 : false),
     retry: retryUnlessRefused,
   });
   return { query, rows: query.data?.data ?? [], meta: query.data?.meta };
