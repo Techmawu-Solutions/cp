@@ -12,7 +12,6 @@ import { useLiveNow } from "@/lib/live";
 import { LiveBadge } from "@/components/classroom/live-badge";
 import { cn } from "@/lib/utils";
 import { Cover } from "@/components/academic/thumbnail";
-import { CENTRED_CARD, CENTRED_CARDS } from "@/components/course/student-course-grid";
 
 /** Teacher: My Subjects — each subject/class pair is a course workspace (spec section 29). */
 export default function TeacherSubjectsPage() {
@@ -31,19 +30,19 @@ export default function TeacherSubjectsPage() {
           const subject = courses[0]!;
           return (
             <section key={subjectId}>
-              <h2 className="mb-2 flex flex-wrap items-center justify-center gap-2 font-semibold">
+              <h2 className="mb-2 flex flex-wrap items-center gap-2 font-semibold">
                 {subject.subjectName}
                 <span className="text-sm font-normal text-muted-foreground">· {courses.length === 1 ? `${courses.length} class` : `${courses.length} classes`}</span>
                 {courses.some((c) => byCourse.has(c.id)) && <LiveBadge />}
               </h2>
-              <div className={CENTRED_CARDS}>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {courses.map((c) => (
-                  <Link key={c.id} href={`/teacher/courses/${c.id}`} className={CENTRED_CARD}>
-                    <Card className={cn("h-full transition-shadow hover:shadow-md hover:ring-primary/30", { "ring-2 ring-red-500/60": byCourse.has(c.id) })}>
-                      <CardContent className="space-y-3">
-                        <div className="flex items-center gap-3">
-                          <Cover size="tile" url={c.subjectThumbnail} color={c.subjectColor} name={c.subjectName} />
-                          <div className="min-w-0 flex-1">
+                  <Link key={c.id} href={`/teacher/courses/${c.id}`}>
+                    <Card className={cn("h-full py-0 transition-shadow hover:shadow-md hover:ring-primary/30", { "ring-2 ring-red-500/60": byCourse.has(c.id) })}>
+                      <CardContent className="flex flex-1 gap-4 p-2.5">
+                        <Cover size="tile" url={c.subjectThumbnail} color={c.subjectColor} name={c.subjectName} />
+                        <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 py-1 pr-1.5">
+                          <div>
                             <p className="flex items-start justify-between gap-2 font-semibold">
                               {c.subjectName} — {c.className}
                               {byCourse.has(c.id) && <LiveBadge label="Live now" />}
@@ -52,15 +51,15 @@ export default function TeacherSubjectsPage() {
                               {c.assessments === null ? `${c.students} Students · ${c.sections} modules` : `${c.students} Students · ${c.sections} modules · ${c.assessments} assessments`}
                             </p>
                           </div>
-                        </div>
-                        <div>
-                          <div className="mb-1 flex justify-between text-xs text-muted-foreground">
-                            <span>Published content</span>
-                            <span>
-                              {c.publishedItems}/{c.items}
-                            </span>
+                          <div>
+                            <div className="mb-1 flex justify-between text-xs text-muted-foreground">
+                              <span>Published content</span>
+                              <span>
+                                {c.publishedItems}/{c.items}
+                              </span>
+                            </div>
+                            <Progress value={c.items ? (c.publishedItems / c.items) * 100 : 0} />
                           </div>
-                          <Progress value={c.items ? (c.publishedItems / c.items) * 100 : 0} />
                         </div>
                       </CardContent>
                     </Card>
