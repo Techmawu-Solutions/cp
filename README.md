@@ -68,7 +68,7 @@ Nothing is built on the server.
 | Value | Data |
 |---|---|
 | not set, empty or `mock` | the in-browser demo data, demo accounts and every page. Vercel always builds this way |
-| `api` | every part that runs on the server so far (today: signing in, dashboards, the Super Administrator's schools, catalogue, imports and Live Classroom, the School Administrator's academic pages including the Setup Guide, enrolments, attendance, promotion, graduation and transfers between schools, teachers, students, parents and settings, courses, assessments and grades, the live classroom, messages, forums, announcements, Vacation Classes, the parent portal, analytics, Katon AI Tutor, Open recommendations, and the teacher's and student's class pages) |
+| `api` | every part that runs on the server so far (today: signing in, dashboards, the Super Administrator's schools, catalogue, imports, announcements to many schools and Live Classroom, the School Administrator's academic pages including the Setup Guide, enrolments, attendance, promotion, graduation and transfers between schools, teachers, students, parents and settings, courses, assessments and grades, the live classroom, messages, forums, announcements, Vacation Classes, the parent portal, analytics, Katon AI Tutor, Open recommendations, and the teacher's and student's class pages) |
 | `api:schools` | only the parts named, comma-separated (`identity`, `schools`, `school`). Signing in always comes with any of them |
 
 `NEXT_PUBLIC_API_URL` names the server (default `https://classapi.techmawu.com`). Set both only in cp-classroom's `VPS_BUILD_ENV`, for example:
