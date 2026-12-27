@@ -9,6 +9,7 @@ import { cpPlace, useApiCountries, type ApiCountry } from "@/lib/api/schools";
 import { retryUnlessRefused } from "@/lib/api/workspace";
 import { COUNTRIES, countryIdOf, inCatalogueOf, DEFAULT_COUNTRY } from "@/lib/data/geography";
 import { uid } from "@/lib/helpers";
+import { catalogueCode, withCodes } from "@/lib/catalogue-code";
 import { filledCells, issuesByRow } from "@/lib/sources/import-rows";
 import { loadState, READY, type LoadState } from "@/lib/sources/load";
 import type { CatalogueItem, CatalogueKind } from "@/lib/sources/catalogue";
@@ -40,6 +41,10 @@ export interface CatalogueEntry extends CatalogueItem {
   schools: number;
 }
 
+/** Every code of a country's catalogue. A made code is none of them. */
+export const codesInUse = (programmes: { code: string }[], subjects: { code: string }[]) => [...programmes, ...subjects].map((x) => x.code);
+
+/** An empty code is made from the name (spec section 17.1). */
 export type EntryDraft = { name: string; code: string; description: string; active: boolean; category: "core" | "elective"; programmeCodes: string[]; schoolCategories: SchoolType[] };
 
 export interface PlatformCatalogue {
@@ -68,6 +73,7 @@ function useDemoCatalogue(countryId: ID | null): PlatformCatalogue {
       subjects: allSubjects.filter(mine).map((s) => ({ ...s, schools: schools(s.id) })),
       save: (kind, id, { category, programmeCodes, schoolCategories, ...base }) => {
         const st = useStore.getState();
+        base = { ...base, code: base.code || catalogueCode(base.name, codesInUse(allProgrammes.filter(mine), allSubjects.filter(mine))) };
         if (kind === "programme") {
           if (id) st.update("catalogueProgrammes", id, base);
           else st.insert("catalogueProgrammes", { id: uid("cat_p"), countryId: countryId ?? DEFAULT_COUNTRY, ...base });
@@ -96,7 +102,7 @@ function useApiCatalogue(countryId: ID | null): PlatformCatalogue {
     programmes: (programmes.data ?? []).map((p) => ({ id: p.id, name: p.name, code: p.code, description: p.description ?? "", active: p.active, programmeCodes: [], schools: p.schools_count ?? 0 })),
     subjects: (subjects.data ?? []).map((s) => ({ id: s.id, name: s.name, code: s.code, description: s.description ?? "", active: s.active, category: s.category, programmeCodes: s.programmes.map((p) => p.code), schoolCategories: s.school_categories, schools: s.schools_count ?? 0 })),
     save: async (kind, id, d) => {
-      const base = { name: d.name, code: d.code, description: d.description || null, active: d.active };
+      const base = { name: d.name, code: d.code || null, description: d.description || null, active: d.active };
       if (kind === "programme") {
         if (id) await unwrap(api.PATCH("/v1/platform/catalogue/programmes/{catalogueProgramme}", { params: { path: { catalogueProgramme: id } }, body: base }));
         else await unwrap(api.POST("/v1/platform/catalogue/programmes", { body: { ...base, country_id: country! } }));
@@ -229,34 +235,40 @@ const key = (s: string | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9
 const codesOf = (r: SubjectRow) => (r.programme_codes ?? "").split(/[;,|]/).map((c) => c.trim().toUpperCase()).filter(Boolean);
 
 /** Flags rows whose code or name repeats in the file, or is already in the catalogue. */
-function catalogueIssues<R extends { code: string; name: string }>(rows: R[], existing: { code: string; name: string }[], what: string): ImportIssue[][] {
+function catalogueIssues<R extends { code: string; name: string }>(rows: R[], existing: { code: string; name: string }[], inUse: string[], what: string): ImportIssue[][] {
   const seen = new Map<string, number>();
-  rows.forEach((r) => seen.set(key(r.code || r.name), (seen.get(key(r.code || r.name)) ?? 0) + 1));
-  return rows.map((r) => {
+  const typed = rows;
+  rows = withCodes(rows, inUse);
+  // Codes and names each count on their own, as on the server.
+  const names = new Map<string, number>();
+  rows.forEach((r) => (seen.set(key(r.code), (seen.get(key(r.code)) ?? 0) + 1), names.set(key(r.name), (names.get(key(r.name)) ?? 0) + 1)));
+  return rows.map((r, i) => {
     const issues: ImportIssue[] = [];
     if (!r.name) issues.push({ field: "name", message: "Missing name" });
-    if (!r.code) issues.push({ field: "code", message: "Missing code" });
+    else if (!typed[i]!.code) issues.push({ field: "code", message: `Code made from the name: ${r.code}`, kind: "warning" });
     const hit = existing.find((c) => key(c.code) === key(r.code)) ?? existing.find((c) => key(c.name) === key(r.name));
     if (hit) issues.push({ field: "code", message: `Already in the catalogue as ${hit.name}`, kind: "duplicate" });
-    else if ((seen.get(key(r.code || r.name)) ?? 0) > 1) issues.push({ field: "code", message: `Same ${what} twice in this file`, kind: "duplicate" });
+    else if ((r.code && seen.get(key(r.code))! > 1) || (r.name && names.get(key(r.name))! > 1)) issues.push({ field: "code", message: `Same ${what} twice in this file`, kind: "duplicate" });
     return issues;
   });
 }
 
 function useDemoProgrammeImport(countryId: ID): CatalogueImportSource<ProgrammeRow> {
-  const { programmes } = useDemoCatalogue(countryId);
+  const { programmes, subjects } = useDemoCatalogue(countryId);
+  const inUse = codesInUse(programmes, subjects);
   return {
-    validate: (rows) => catalogueIssues(rows, programmes, "programme"),
-    run: async (rows) => importCatalogueProgrammes(countryId, rows.map((r) => ({ code: r.code.trim().toUpperCase(), name: r.name.trim(), description: r.description ?? "" }))).length,
+    validate: (rows) => catalogueIssues(rows, programmes, inUse, "programme"),
+    run: async (rows) => importCatalogueProgrammes(countryId, withCodes(rows, inUse).map((r) => ({ code: r.code.trim().toUpperCase(), name: r.name.trim(), description: r.description ?? "" }))).length,
   };
 }
 
 function useDemoSubjectImport(countryId: ID): CatalogueImportSource<SubjectRow> {
   const { programmes, subjects } = useDemoCatalogue(countryId);
+  const inUse = codesInUse(programmes, subjects);
   return {
     validate: (rows) => {
       const known = new Set(programmes.map((p) => p.code.toUpperCase()));
-      return catalogueIssues(rows, subjects, "subject").map((issues, i) => {
+      return catalogueIssues(rows, subjects, inUse, "subject").map((issues, i) => {
         const r = rows[i]!;
         if (r.category && !/^(core|elective)$/i.test(r.category)) issues.push({ field: "category", message: "Category must be core or elective" });
         const unknown = codesOf(r).filter((c) => !known.has(c));
@@ -264,7 +276,7 @@ function useDemoSubjectImport(countryId: ID): CatalogueImportSource<SubjectRow> 
         return issues;
       });
     },
-    run: async (rows) => importCatalogueSubjects(countryId, rows.map((r) => ({ code: r.code.trim().toUpperCase(), name: r.name.trim(), description: r.description ?? "", category: /^elective$/i.test(r.category ?? "") || codesOf(r).length ? "elective" : "core", programmeCodes: codesOf(r) }))).length,
+    run: async (rows) => importCatalogueSubjects(countryId, withCodes(rows, inUse).map((r) => ({ code: r.code.trim().toUpperCase(), name: r.name.trim(), description: r.description ?? "", category: /^elective$/i.test(r.category ?? "") || codesOf(r).length ? "elective" : "core", programmeCodes: codesOf(r) }))).length,
   };
 }
 

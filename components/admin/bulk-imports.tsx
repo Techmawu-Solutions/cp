@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { ImportWizard, type ImportIssue } from "@/components/tables/import-wizard";
 import { downloadTemplate } from "@/lib/import-files";
 import { capitals } from "@/lib/import-text";
+import { CLASS_COLUMNS, useClassImport, type ClassImportRow, type SessionSetup } from "@/lib/sources/class-import";
 import { SignInSlipsDialog } from "@/components/school/sign-in-slips";
 import { useCurrentUser } from "@/lib/session";
 import { useStudentImport, type StudentImportResult } from "@/lib/sources/student-import";
@@ -75,7 +76,7 @@ export function studentTemplate(rules: StudentRules, classes: SchoolClass[]) {
   const columns = studentColumns(rules);
   const shared: Partial<StudentRow> = { admission_year: String(year), class: classes[0]?.name ?? "", jhs_index_number: rules.indexNumber && rules.ownNumber === "none" ? "0012345678" : "" };
   // The second student has no index number, to show it can be left empty.
-  void downloadTemplate("students-import-template", "students", studentHeadings(rules), pupils.map((p, i) => columns.map((c) => ({ ...p, ...shared, ...(i ? { jhs_index_number: "" } : {}) })[c] ?? "")));
+  void downloadTemplate("students-import-template", "students", studentHeadings(rules), pupils.map((p, i) => columns.map((c) => ({ ...p, ...shared, ...(i ? { jhs_index_number: "" } : {}) })[c] ?? "")), [], { class: classes.map((c) => c.name) });
 }
 
 /** Phone numbers in the students and teachers files (lib/import-text.ts, importPhone). */
@@ -223,19 +224,69 @@ export function TeacherImport({ schoolId, viewHref }: { schoolId: ID; viewHref?:
   );
 }
 
+// ------------------------------------------------------------------ classes
+
+/** The year group, programme and class teacher are chosen from lists of what the school has. */
+export function classTemplate({ levels, programmes, teachers }: SessionSetup) {
+  const level = levels[0] ?? "";
+  void downloadTemplate(
+    "classes-import-template",
+    "classes",
+    CLASS_COLUMNS,
+    ["A", "B"].map((letter, i) => [`${level} ${letter}`.trim(), level, (programmes[i] ?? programmes[0])?.name ?? "", "45", ""]),
+    teachers.length ? [{ sheet: "Teachers", rows: [["Staff ID", "Name"], ...teachers.map((t) => [t.staffNumber, t.name])] }] : [],
+    { year_group: levels, programme: programmes.map((p) => p.name), class_teacher: teachers.map((t) => t.staffNumber) },
+  );
+}
+
+/** Classes for one session of a school (spec section 23.3). */
+export function ClassImport({ schoolId, sessionId, viewHref }: { schoolId: ID; sessionId: ID; viewHref?: string }) {
+  const [done, setDone] = useState<number | null>(null);
+  const [, run] = useRun();
+  const source = useClassImport(schoolId, sessionId);
+
+  if (done !== null) return <Done count={done} label="classes created" note="Give each class its subjects and teachers from the class's own page. Students can be imported into them now." viewHref={viewHref} viewLabel="View classes" onAgain={() => setDone(null)} />;
+  return (
+    <ImportWizard<ClassImportRow>
+      kind="classes"
+      columns={[...CLASS_COLUMNS]}
+      requiredColumns={["class", "year_group", "programme", "capacity"]}
+      aliases={{ class: ["class_name", "name"], year_group: ["level", "year", "form", "grade"], programme: ["program", "programme_name", "programme_code"], capacity: ["size", "class_size"], class_teacher: ["form_teacher", "teacher", "staff_id", "class_teacher_staff_id"] }}
+      validate={source.validate}
+      check={source.check}
+      entityLabel="classes"
+      previewColumns={[
+        { key: "class", label: "Class" },
+        { key: "year_group", label: "Year group" },
+        { key: "programme", label: "Programme" },
+        { key: "capacity", label: "Capacity" },
+        { key: "class_teacher", label: "Class teacher" },
+      ]}
+      renderStatus={status}
+      onConfirm={(rows) =>
+        run(async () => {
+          const n = await source.run(rows);
+          toast.success(`${n} classes imported`);
+          setDone(n);
+        })
+      }
+    />
+  );
+}
+
 // ------------------------------------------------------------------ catalogue programmes & subjects
 
 /*
  * Programmes and subjects are imported into one country's catalogue only (spec section 17.1).
  * That country's schools then choose from it; nothing is added to a school directly. A code or
- * name already in that country's catalogue is a duplicate and skipped.
+ * name already in that country's catalogue is a duplicate. A code left out is made from the name.
  */
 
 export function programmeTemplate() {
-  void downloadTemplate("programmes-import-template", "programmes", PROGRAMME_COLUMNS, [["HOSP", "Hospitality and Tourism", "Catering, front office and tourism with work placements."], ["CREART", "Creative Arts and Design", "Music, drama, dance and digital design."]]);
+  void downloadTemplate("programmes-import-template", "programmes", PROGRAMME_COLUMNS, [["HOSP", "Hospitality and Tourism", "Catering, front office and tourism with work placements."], ["", "Creative Arts and Design", "Music, drama, dance and digital design."]]);
 }
 export function subjectTemplate() {
-  void downloadTemplate("subjects-import-template", "subjects", SUBJECT_COLUMNS, [["ROBO", "Robotics", "elective", "STEM; GSCI", "Building and programming simple robots."], ["ENTR", "Entrepreneurship", "elective", "BUS", "Starting and running a small business."]]);
+  void downloadTemplate("subjects-import-template", "subjects", SUBJECT_COLUMNS, [["ROBO", "Robotics", "elective", "STEM; GSCI", "Building and programming simple robots."], ["", "Entrepreneurship", "elective", "BUS", "Starting and running a small business."]]);
 }
 
 export function ProgrammeImport({ countryId, viewHref }: { countryId: ID; viewHref?: string }) {
@@ -248,7 +299,7 @@ export function ProgrammeImport({ countryId, viewHref }: { countryId: ID; viewHr
     <ImportWizard<ProgrammeRow>
       kind="programmes"
       columns={[...PROGRAMME_COLUMNS]}
-      requiredColumns={["code", "name"]}
+      requiredColumns={["name"]}
       aliases={{ name: ["programme", "programme_name", "program", "title"], code: ["programme_code", "short_code"] }}
       prepare={(r) => capitals(r, ["code"])}
       validate={source.validate}
@@ -282,7 +333,7 @@ export function SubjectImport({ countryId, viewHref }: { countryId: ID; viewHref
     <ImportWizard<SubjectRow>
       kind="subjects"
       columns={[...SUBJECT_COLUMNS]}
-      requiredColumns={["code", "name"]}
+      requiredColumns={["name"]}
       aliases={{ name: ["subject", "subject_name", "title"], code: ["subject_code", "short_code"], category: ["type", "core_elective"], programme_codes: ["programmes", "programme", "programme_code"] }}
       prepare={(r) => capitals(r, ["code", "programme_codes"])}
       validate={source.validate}

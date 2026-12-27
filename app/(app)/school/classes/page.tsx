@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { LinkButton } from "@/components/common/link-button";
 import { PageHeader } from "@/components/common/page-header";
 import { DataTable } from "@/components/tables/data-table";
 import { StatusBadge } from "@/components/common/status-badge";
@@ -49,9 +50,16 @@ function Classes() {
         actions={
           editable &&
           me?.can("classes.create") && (
-            <Button onClick={() => setCreating(true)} disabled={!vacation && programmes.length === 0} title={!vacation && programmes.length === 0 ? "Create a programme first" : undefined}>
-              <Plus /> {vacation ? "Add year group" : "Add class"}
-            </Button>
+            <>
+              {!vacation && (
+                <LinkButton href="/school/classes/import" variant="outline">
+                  <Upload /> Import
+                </LinkButton>
+              )}
+              <Button onClick={() => setCreating(true)} disabled={!vacation && programmes.length === 0} title={!vacation && programmes.length === 0 ? "Create a programme first" : undefined}>
+                <Plus /> {vacation ? "Add year group" : "Add class"}
+              </Button>
+            </>
           )
         }
       />

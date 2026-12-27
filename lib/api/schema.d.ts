@@ -1176,6 +1176,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/classes/import/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST classes/import/check: what is wrong with each row of a file, before anything is written (cp spec section 23.3) */
+        post: operations["class.checkImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/classes/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST classes/import: creates every class in the file, or none. Each row is text by column */
+        post: operations["class.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/classes/{class}": {
         parameters: {
             query?: never;
@@ -7769,7 +7803,8 @@ export interface components {
          */
         CatalogueProgrammeRequest: {
             name: string;
-            code: string;
+            /** @description Left out, it is made from the name (a new entry) or stays as it is (an edit). */
+            code?: string | null;
             description?: string | null;
             active?: boolean;
         };
@@ -7809,7 +7844,8 @@ export interface components {
          */
         CatalogueSubjectRequest: {
             name: string;
-            code: string;
+            /** @description Left out, it is made from the name (a new entry) or stays as it is (an edit). */
+            code?: string | null;
             description?: string | null;
             active?: boolean;
             /** @enum {string} */
@@ -12699,6 +12735,80 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "class.checkImport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rows: {
+                        [key: string]: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            issues: {
+                                row: number;
+                                issues: {
+                                    field: string;
+                                    message: string;
+                                    /** @enum {string} */
+                                    kind: "error" | "duplicate" | "review" | "warning";
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "class.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rows: {
+                        [key: string]: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            created: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -19512,6 +19622,7 @@ export interface operations {
                 "application/json": {
                     existing_id?: string | null;
                     name?: string | null;
+                    /** @description Left out, it is made from the name. */
                     code?: string | null;
                     description?: string | null;
                     /** @enum {string} */

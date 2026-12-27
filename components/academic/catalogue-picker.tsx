@@ -26,7 +26,7 @@ const GROUPS = ["Subjects for your school", "Core subjects", "Electives for your
  * Schools select the programmes/subjects they offer from the platform
  * catalogue (spec section 17.1); anything missing is requested (spec section 17.2).
  */
-export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId, existingCatalogueIds, programmeCodes, schoolCategories = [] }: { kind: Kind; open: boolean; onOpenChange: (o: boolean) => void; schoolId: string; sessionId: string; existingCatalogueIds: Set<string | undefined>; programmeCodes: string[]; /** What the school runs, to show its own subjects first. */ schoolCategories?: SchoolType[] }) {
+export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId, existingCatalogueIds, programmeCodes, schoolCategories = [], schoolName }: { kind: Kind; open: boolean; onOpenChange: (o: boolean) => void; schoolId: string; sessionId: string; existingCatalogueIds: Set<string | undefined>; programmeCodes: string[]; /** What the school runs, to show its own subjects first. */ schoolCategories?: SchoolType[]; /** The Super Administrator choosing for this school: they add to the catalogue themselves, so there is nothing to request. */ schoolName?: string }) {
   const { items: catalogue, pending, offer } = useCatalogueSource(kind, schoolId);
   const [busy, run] = useRun();
   const [q, setQ] = useState("");
@@ -57,7 +57,7 @@ export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId,
       <Dialog open={open} onOpenChange={(o) => (onOpenChange(o), !o && setPicked(new Set()))}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Add {label} offered at your school</DialogTitle>
+            <DialogTitle>{schoolName ? `Add ${label} to ${schoolName}` : `Add ${label} offered at your school`}</DialogTitle>
             <DialogDescription>Choose from the platform catalogue. Names and codes are standard across all schools.</DialogDescription>
           </DialogHeader>
           <div className="relative">
@@ -71,7 +71,7 @@ export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId,
             </label>
           )}
           <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
-            {items.length === 0 && !pending && <p className="py-6 text-center text-sm text-muted-foreground">{q ? `No ${label} match “${q}”.` : `Your school already offers every ${kind} in the catalogue.`}</p>}
+            {items.length === 0 && !pending && <p className="py-6 text-center text-sm text-muted-foreground">{q ? `No ${label} match “${q}”.` : schoolName ? `The school already offers every ${kind} in the catalogue.` : `Your school already offers every ${kind} in the catalogue.`}</p>}
             {groups.map((g) => {
               const inGroup = items.filter((i) => i.group === g);
               const allOn = inGroup.every((i) => picked.has(i.id));
@@ -103,12 +103,12 @@ export function CataloguePicker({ kind, open, onOpenChange, schoolId, sessionId,
               );
             })}
           </div>
-          <div className="flex items-center gap-2 rounded-lg bg-muted/60 p-3 text-sm">
+          {!schoolName && <div className="flex items-center gap-2 rounded-lg bg-muted/60 p-3 text-sm">
             <span className="flex-1 text-muted-foreground">Can&apos;t find a {kind} your school offers?</span>
             <Button size="sm" variant="outline" onClick={() => setRequestOpen(true)}>
               <MessageSquarePlus /> Request it
             </Button>
-          </div>
+          </div>}
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
@@ -169,7 +169,7 @@ export function RequestDialog({ kind, open, onOpenChange, schoolId, initialName 
             <Input id="rq-name" value={name} onChange={(e) => (setName(e.target.value), setErr(null))} />
           </Field>
           <Field label="Suggested code" htmlFor="rq-code">
-            <Input id="rq-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={8} />
+            <Input id="rq-code" placeholder="Automatic" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={8} />
           </Field>
           {similar.length > 0 && (
             <p className="text-xs text-amber-700 sm:col-span-2 dark:text-amber-300">
@@ -194,7 +194,7 @@ export function RequestDialog({ kind, open, onOpenChange, schoolId, initialName 
               if (name.trim().length < 2) return setErr("Enter the name");
               if (reason.trim().length < 5) return setErr("Tell us briefly why it's needed");
               if (catalogue.some((c) => c.name.toLowerCase() === name.trim().toLowerCase())) return setErr(`“${name.trim()}” is already in the catalogue — select it from the list instead.`);
-              if (!(await run(() => request({ name: name.trim(), code: code.trim() || name.trim().slice(0, 4).toUpperCase(), description: description.trim(), reason: reason.trim() })))) return;
+              if (!(await run(() => request({ name: name.trim(), code: code.trim(), description: description.trim(), reason: reason.trim() })))) return;
               toast.success("Request sent", { description: usesApi("school") ? "The outcome will show on this page." : "You'll get a notification when it's reviewed." });
               setCode("");
               setDescription("");

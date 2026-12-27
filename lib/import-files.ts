@@ -18,6 +18,7 @@ export const IMPORT_FILES = {
   schools: "schools",
   students: "students",
   teachers: "teachers",
+  classes: "classes",
   programmes: "programmes",
   subjects: "subjects",
   questions: "questions",
@@ -38,7 +39,7 @@ const MARK_SHEET = "Katon360";
 export const templateMark = (kind: ImportFile) => `${MARK}${kind}`;
 
 /** Columns of numbers that aren't amounts: in an ordinary column Excel drops their first 0 and shows long ones as 2.335E+11. */
-const AS_TEXT = /(^|_)(phone|number|id|code|username)$/;
+const AS_TEXT = /(^|_)(phone|number|id|code|username|class_teacher)$/;
 
 /** The sheet to fill in, with those columns as Text from top to bottom and every column wide enough to read. */
 function formatColumns(sheet: string, styles: string, columns: readonly string[]): { sheet: string; styles: string } {
@@ -55,13 +56,35 @@ function formatColumns(sheet: string, styles: string, columns: readonly string[]
   return { sheet: newSheet, styles: newStyles };
 }
 
-/** An Excel template: the sheet to fill in, any sheets to look things up in, and our hidden one. */
-export async function templateFile(kind: ImportFile, columns: readonly string[], rows: readonly (readonly (string | number)[])[] = [], lookups: { sheet: string; rows: string[][] }[] = []): Promise<Blob> {
+/** The sheet the drop-down lists take their choices from. */
+const CHOICES_SHEET = "Choices";
+
+/** A drop-down list in each of these columns. Excel warns about anything else typed there but takes it; the upload checks it. */
+function addDropdowns(sheet: string, columns: readonly string[], choices: [column: string, values: string[]][]): string {
+  if (!choices.length) return sheet;
+  const lists = choices.map(([column, values], i) => {
+    const cells = letterOf(columns.indexOf(column));
+    const from = letterOf(i);
+    return `<dataValidation type="list" errorStyle="warning" allowBlank="1" showErrorMessage="1" errorTitle="Not in the list" error="Choose one from the list, so it matches what the school has." sqref="${cells}2:${cells}${LAST_ROW}"><formula1>${CHOICES_SHEET}!$${from}$2:$${from}$${values.length + 1}</formula1></dataValidation>`;
+  });
+  const listed = sheet.replace("</sheetData>", `</sheetData><dataValidations count="${lists.length}">${lists.join("")}</dataValidations>`);
+  if (listed === sheet) throw new Error("The template's lists weren't added.");
+  return listed;
+}
+
+/** The last row an import takes: 10,000 below the headings. */
+const LAST_ROW = 10001;
+
+/** An Excel template: the sheet to fill in, any sheets to look things up in, and our hidden one. `choices`: the columns filled in from a drop-down list, and what is in it. */
+export async function templateFile(kind: ImportFile, columns: readonly string[], rows: readonly (readonly (string | number)[])[] = [], lookups: { sheet: string; rows: string[][] }[] = [], choices: Record<string, string[]> = {}): Promise<Blob> {
+  const lists = Object.entries(choices).filter(([column, values]) => columns.includes(column) && values.length > 0);
+  const longest = Math.max(0, ...lists.map(([, values]) => values.length));
   const [{ default: writeXlsxFile }, { strFromU8, strToU8, unzipSync, zipSync }] = await Promise.all([import("write-excel-file/universal"), import("fflate")]);
   const table = (all: readonly (readonly (string | number)[])[]) => all.map((r, i) => r.map((value) => (i === 0 ? { value, fontWeight: "bold" as const } : { value })));
   const plain = await writeXlsxFile([
     { sheet: "Template", data: table([columns, ...rows]) },
     ...lookups.map((l) => ({ sheet: l.sheet, data: table(l.rows) })),
+    ...(lists.length ? [{ sheet: CHOICES_SHEET, data: table([lists.map(([column]) => column), ...Array.from({ length: longest }, (_, i) => lists.map(([, values]) => values[i] ?? ""))]) }] : []),
     { sheet: MARK_SHEET, data: [[{ value: templateMark(kind) }]] },
   ]).toBlob();
   // The writer can't hide a sheet, so the workbook says it afterwards. "veryHidden" keeps it out of Excel's Unhide list too.
@@ -71,7 +94,7 @@ export async function templateFile(kind: ImportFile, columns: readonly string[],
   if (hidden === book) throw new Error("The template's hidden sheet wasn't written.");
   parts["xl/workbook.xml"] = strToU8(hidden);
   const formatted = formatColumns(strFromU8(parts["xl/worksheets/sheet1.xml"]!), strFromU8(parts["xl/styles.xml"]!), columns);
-  parts["xl/worksheets/sheet1.xml"] = strToU8(formatted.sheet);
+  parts["xl/worksheets/sheet1.xml"] = strToU8(addDropdowns(formatted.sheet, columns, lists));
   parts["xl/styles.xml"] = strToU8(formatted.styles);
   return new Blob([zipSync(parts) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }

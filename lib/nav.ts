@@ -106,10 +106,11 @@ export const NAV: Record<Portal, NavItem[]> = {
       label: "Import Data",
       href: "/super-admin/import",
       icon: FileUp,
-      perm: ["students.import", "teachers.create", "subjects.create", "programmes.create"],
+      perm: ["students.import", "teachers.create", "classes.create", "subjects.create", "programmes.create"],
       children: [
         { label: "Students", href: "/super-admin/import?tab=students", perm: ["students.import"] },
         { label: "Teachers", href: "/super-admin/import?tab=teachers", perm: ["teachers.create"] },
+        { label: "Classes", href: "/super-admin/import?tab=classes", perm: ["classes.create"] },
         { label: "Subjects", href: "/super-admin/import?tab=subjects", perm: ["subjects.create"] },
         { label: "Programmes", href: "/super-admin/import?tab=programmes", perm: ["programmes.create"] },
       ],

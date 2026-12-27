@@ -36,6 +36,7 @@ import type {
   PromotionStudentOutcome,
   Recording,
   School,
+  SchoolClass,
   SessionType,
   SmsMessage,
   Student,
@@ -1166,6 +1167,15 @@ export function importCatalogueSubjects(countryId: ID, rows: Omit<CatalogueSubje
   const items = rows.map((r) => ({ ...r, countryId, id: uid("csub"), active: true }));
   s.insertMany("catalogueSubjects", items);
   s.audit({ schoolId: null, action: "Catalogue subjects imported", target: `${items.length} subjects · ${countryById(countryId)?.name ?? countryId}`, category: "academic" });
+  return items;
+}
+
+/** Classes from a file, checked beforehand (spec section 23.3). */
+export function importClasses(schoolId: ID, sessionId: ID, rows: Pick<SchoolClass, "name" | "level" | "programmeId" | "capacity" | "classTeacherId">[]) {
+  const s = S();
+  const items = rows.map((r) => ({ ...r, id: uid("cls"), schoolId, sessionId, status: "active" as const }));
+  s.insertMany("classes", items);
+  s.audit({ schoolId, action: "Classes imported", target: items.length === 1 ? "1 class" : `${items.length} classes`, category: "academic" });
   return items;
 }
 

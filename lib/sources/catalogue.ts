@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { addProgrammesFromCatalogue, addSubjectsFromCatalogue, submitCatalogueRequest } from "@/lib/actions";
 import { toCatalogueRequest, useApiCatalogue, useApiCatalogueRequests } from "@/lib/api/academic";
 import { api, unwrap } from "@/lib/api/client";
+import { catalogueCode } from "@/lib/catalogue-code";
 import { usesApi } from "@/lib/api/mode";
 import { refreshSchool, scope } from "@/lib/api/workspace";
 import { DEFAULT_COUNTRY, countryIdOf, inCatalogueOf } from "@/lib/data/geography";
@@ -36,6 +37,7 @@ export interface CatalogueSource {
   requests: CatalogueRequest[];
   /** Offers the entries in a session; answers how many were new. */
   offer: (sessionId: ID, ids: ID[]) => Promise<number>;
+  /** Without a code, one is made from the name. */
   request: (r: { name: string; code: string; description: string; reason: string }) => unknown;
 }
 
@@ -60,7 +62,7 @@ function useDemoSource(kind: CatalogueKind, schoolId: ID): CatalogueSource {
     items,
     requests: requests.filter((r) => r.kind === kind && r.schoolId === schoolId).sort(newestFirst),
     offer: async (sessionId, ids) => (kind === "programme" ? addProgrammesFromCatalogue(schoolId, sessionId, ids) : addSubjectsFromCatalogue(schoolId, sessionId, ids)).length,
-    request: (r) => submitCatalogueRequest({ kind, ...r, schoolId, requestedBy: me!.user.id }),
+    request: (r) => submitCatalogueRequest({ kind, ...r, code: r.code || catalogueCode(r.name, items.map((i) => i.code)), schoolId, requestedBy: me!.user.id }),
   };
 }
 
@@ -86,7 +88,7 @@ function useApiSource(kind: CatalogueKind, schoolId: ID): CatalogueSource {
       return data.added;
     },
     request: async (r) => {
-      await unwrap(api.POST("/v1/catalogue-requests", { headers: scope(schoolId), body: { kind, name: r.name, code: r.code, description: r.description || null, reason: r.reason } }));
+      await unwrap(api.POST("/v1/catalogue-requests", { headers: scope(schoolId), body: { kind, name: r.name, code: r.code || null, description: r.description || null, reason: r.reason } }));
       await refreshSchool(client, schoolId);
     },
   };

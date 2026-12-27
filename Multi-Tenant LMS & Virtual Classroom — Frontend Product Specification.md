@@ -1205,6 +1205,11 @@ Programmes and subjects come from a **catalogue** maintained by the Super Admini
 - A code only has to be unique within one country: Ghana and Nigeria can both have `GSCI`.
 - A school's catalogue request is added to its own country's catalogue when approved.
 
+**Codes are made automatically.** When someone types the name of a programme or subject, its short code appears: the first four letters of one word (Robotics → `ROBO`), a letter and three letters for two words (General Science → `GSCI`), and the first letters of three to five words (Religious and Moral Education → `RME`). Small words such as *and* and *of* don't count.
+- A made code is never one that a programme or subject in that country's catalogue already has: a number is added (`ROBO2`).
+- The person can type their own code instead. A code already used for the same kind of entry is refused.
+- It works the same in the add form, in a file, in a school's request and when a request is approved.
+
 **Each subject says which kinds of school teach it** (Basic, JHS, SHS and so on). One that names none is for every school.
 - When a school adds subjects, it sees those of its own categories. It can tick **Also show subjects taught at other kinds of school**. A school whose categories have no subjects yet (TVET, for now) sees the whole list.
 - The Super Administrator sees **Taught at** on the catalogue page, can filter by it, and sets it on each subject.
@@ -1633,7 +1638,7 @@ The new record has a **Transferred in** card: the previous school, when they lef
 
 ## 23.1 Super Administrator imports
 
-The Super Administrator can import from Excel too, under **Import Data**: Students, Teachers, Subjects and Programmes. **Every import starts by choosing the country** (Ghana by default).
+The Super Administrator can import from Excel too, under **Import Data**: Students, Teachers, Classes, Subjects and Programmes. **Every import starts by choosing the country** (Ghana by default).
 
 - **Students:** the Super Administrator picks the school (a searchable list of that country's schools, by name, WAEC or EMIS code) and the academic session. Then the same columns, checks and preview as the school's own import below.
 - **Teachers:** the Super Administrator picks the school in that country. The columns are `title, first_name, middle_name, last_name, gender, email, phone, staff_id, specialization`; `middle_name` may be left empty.
@@ -1642,8 +1647,11 @@ The Super Administrator can import from Excel too, under **Import Data**: Studen
   - The phone column includes the country code without a plus sign and has no spaces (e.g. `233245550110`).
   - Emails already on the platform, staff IDs already used at the school, and repeats within the file are duplicates, which count as mistakes.
   - Subjects and classes are assigned afterwards (section 20).
+- **Classes:** the Super Administrator picks the school and the academic session, then uploads the same file as the school's own class import (section 23.3). The page lists the programmes and subjects the school offers in that session, with **Add programmes** and **Add subjects** to choose more for it from its country's catalogue (section 17.1). Classes can be imported once the school offers a programme.
 - **Programmes:** the columns are `code, name, description`. They go into **that country's catalogue only**, never directly into a school, and that country's schools then choose from it (section 17.1). A code or name already in that country's catalogue is a duplicate.
 - **Subjects:** the columns are `code, name, category (core / elective), programme_codes, description`. They also go into that country's catalogue only. `programme_codes` lists the programmes from the same country's catalogue that an elective usually belongs to (e.g. `GSCI; STEM`); codes not in that catalogue are flagged.
+- **One at a time:** the Programmes and Subjects pages also have **Add one programme** and **Add one subject**, the same form as the catalogue's (section 17.1).
+- A `code` left empty is made from the name (section 17.1), and the preview shows it.
 
 Every import has a **Download template** button and accepts common header variants (e.g. *Surname*, *Programme Code*).
 
@@ -1733,6 +1741,24 @@ Example validation:
 3 already registered on the platform (matched by index number)
 2 duplicate index numbers within the file
 ```
+
+
+## 23.3 Class import
+
+A school's classes can come from an Excel file: **Classes → Import** for the School Administrator, **Import Data → Classes** for the Super Administrator (permission **classes.create**). The file goes into one academic session, which must be open.
+
+| Column | Required | Takes |
+|---|---|---|
+| `class` | Yes | The class name, not used by another class of the session or row of the file. "SHS 1A" and "shs-1a" are the same |
+| `year_group` | Yes | One of the school's own year groups (section 22.4) |
+| `programme` | Yes | A programme the school offers in the session, by name or code |
+| `capacity` | Yes | A whole number, up to the platform's limit (section 18) |
+| `class_teacher` | No | The staff ID of a current teacher |
+
+- The template has drop-down lists of the school's year groups, programmes and teachers' staff IDs, and a sheet of teachers' names beside their staff IDs. The students template has a list of the session's class names in the same way.
+- The file is checked, shown and taken whole or not at all, like every import (section 23.1). At most 1,000 classes in one file.
+- Subjects and their teachers are assigned to each class afterwards (section 20).
+- Vacation Classes year groups are not imported (section 49.1.4).
 
 ---
 
@@ -5422,3 +5448,5 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Katon AI in Platform Settings**: the platform administrator sees whether the tutor's AI is connected, its model and backups, and what wrote the latest replies | 4, 30.3 |
 | 27 Dec 2026 | **Katon AI Tutor can explain what the lessons don't cover**, from general subject knowledge, with a switch in Platform Settings; the line saying which kind of answers the tutor gives without AI is gone from the student's page | 4, 30.3 |
 | 27 Dec 2026 | **Maths and chemistry in Katon AI Tutor's replies** are written in LaTeX and drawn as equations, also when one is written over several lines; a question from another subject is named and turned down | 30.3 |
+| 27 Dec 2026 | **Classes can be imported from Excel**, by the School Administrator and the Super Administrator, with drop-down lists in the template; the students template lists the class names; the Super Administrator can add programmes and subjects to a school | 23.1, 23.3 |
+| 27 Dec 2026 | **Programme and subject codes are made from the name**, never one already in use; Import Data can add one programme or subject without a file | 17.1, 23.1 |

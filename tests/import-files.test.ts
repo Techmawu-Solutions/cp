@@ -46,6 +46,15 @@ describe("only files downloaded from here can be uploaded", () => {
     assert.deepEqual(await parseFile(await template("vacation_group", columns, [], [{ sheet: "Codes", rows: [["Kind", "Name"], ["Class", "JHS 1"]] }]), "vacation_group"), []);
   });
 
+  test("columns with choices get a drop-down list, and the lists are not data", async () => {
+    const file = await template("classes", ["class", "year_group", "class_teacher"], [["SHS 1 A", "SHS 1", ""]], [], { year_group: ["SHS 1", "SHS 2"], class_teacher: ["0012"], nothing: ["x"] });
+    const sheet = strFromU8(unzipSync(new Uint8Array(await file.arrayBuffer()))["xl/worksheets/sheet1.xml"]!);
+    assert.match(sheet, /<\/sheetData><dataValidations count="2">/);
+    assert.match(sheet, /sqref="B2:B10001"><formula1>Choices!\$A\$2:\$A\$3<\/formula1>/);
+    assert.match(sheet, /sqref="C2:C10001"><formula1>Choices!\$B\$2:\$B\$2<\/formula1>/);
+    assert.deepEqual(await parseFile(file, "classes"), [{ class: "SHS 1 A", year_group: "SHS 1", class_teacher: "" }]);
+  });
+
   test("any other list is refused, even with no rows or the right columns", async () => {
     for (const rows of [[columns, ...people], [columns]]) {
       await assert.rejects(parseFile(await xlsx(rows), "teachers"), /wasn't downloaded from Katon360 Classroom/);
