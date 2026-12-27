@@ -77,7 +77,7 @@ import { expectedPosition, videoAt, type SharedVideo } from "@/lib/shared-video"
 import { prepareBoardMath } from "@/components/classroom/board-math";
 import { pageHasContent } from "@/lib/board";
 import { prepareBackgrounds } from "@/components/classroom/board-paint";
-import { downloadFlipChartPdf, flipChartImages } from "@/components/classroom/flip-chart-files";
+import { flipChartImages, useFlipChartPdf } from "@/components/classroom/flip-chart-files";
 import type { FlipChartActions } from "@/components/classroom/flip-chart-menu";
 import { canDraw, roomOf, useStageSync, visiblePageId, type Breakout } from "@/components/classroom/stage-sync";
 import { BreakoutChooser, BreakoutOverview, BreakoutRoomBar, BreakoutSetup, fmtLeft, type Member } from "@/components/classroom/breakout";
@@ -544,7 +544,7 @@ function Room({ liveId }: { liveId: string }) {
       if (next) toast.success(`${next.title} scheduled`, { description: `Students have been told it continues ${new Date(continueAt.at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` });
     }
     await prepareBackgrounds(stage.state.pages.map((p) => p.background), stage.state.pages.flatMap((p) => p.strokes));
-    const pages = stage.state.pages.filter(pageHasContent).map((p) => boardImage(p.strokes, 1600, "image/png", p.background));
+    const pages = stage.state.pages.filter(pageHasContent).map((p) => boardImage(p.strokes, 1600, p.background));
     const saved = saveWhiteboardPages(liveId, pages);
     if (saved) toast.success(`Whiteboard saved to the course`, { description: `${saved} page${saved === 1 ? "" : "s"} added for students to look back at.` });
     try {
@@ -655,6 +655,7 @@ function Room({ liveId }: { liveId: string }) {
   const courseFiles = useStore((st) => st.contents)
     .filter((c) => c.courseId === ctx.live!.courseId && c.url && !c.url.startsWith("blob:") && /\.(pdf|png|jpe?g|gif|webp)$/i.test(c.fileName ?? c.url))
     .map((c) => ({ title: c.title, url: c.url!, fileName: c.fileName ?? c.url!.split("/").pop()! }));
+  const downloadPdf = useFlipChartPdf();
   const flipChart: FlipChartActions = {
     chart: stage.state.chart ?? null,
     pages: stage.state.pages,
@@ -675,7 +676,7 @@ function Room({ liveId }: { liveId: string }) {
       toast.success(n ? `${n} page${n === 1 ? "" : "s"} added to the course` : "No pages to add");
     },
     onDownloadPdf: async () => {
-      const n = await downloadFlipChartPdf(stage.state.pages, chartTitle);
+      const n = await downloadPdf(stage.state.pages, chartTitle, ctx.subject?.name);
       toast.success(`Downloaded ${n} page${n === 1 ? "" : "s"} as PDF`);
     },
   };

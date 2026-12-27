@@ -565,7 +565,7 @@ export function Whiteboard({
                   await prepareBoardMath(strokes);
                   const a = document.createElement("a");
                   await prepareBackgrounds([background], strokes);
-                  a.href = boardImage(strokes, 1600, "image/png", background);
+                  a.href = boardImage(strokes, 1600, background);
                   a.download = `whiteboard-page-${host.page + 1}.png`;
                   a.click();
                 }}

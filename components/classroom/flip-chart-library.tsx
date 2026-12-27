@@ -12,7 +12,7 @@ import { AppSelect } from "@/components/common/app-select";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageThumb } from "@/components/classroom/page-thumb";
-import { downloadFlipChartPdf, flipChartImages } from "@/components/classroom/flip-chart-files";
+import { flipChartImages, useFlipChartPdf } from "@/components/classroom/flip-chart-files";
 import { addBoardImagesToCourse, duplicateFlipChart } from "@/lib/actions";
 import { useStore } from "@/lib/store";
 import { fmtAgo } from "@/lib/helpers";
@@ -29,6 +29,7 @@ export function FlipChartLibrary({ courses }: { courses: Course[] }) {
   const subjects = useStore((s) => s.subjects);
   const classes = useStore((s) => s.classes);
   const charts = all.filter((f) => f.ownerUserId === userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const downloadPdf = useFlipChartPdf();
   const [viewing, setViewing] = useState<FlipChart | null>(null);
   const [renaming, setRenaming] = useState<FlipChart | null>(null);
   const [toCourse, setToCourse] = useState<FlipChart | null>(null);
@@ -67,7 +68,7 @@ export function FlipChartLibrary({ courses }: { courses: Course[] }) {
                   <DropdownMenuItem onClick={() => (duplicateFlipChart(c.id), toast.success(`Copied “${c.title}”`))}>
                     <Copy /> Duplicate
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => void downloadFlipChartPdf(c.pages, c.title).then((n) => toast.success(`Downloaded ${n} page${n === 1 ? "" : "s"} as PDF`))}>
+                  <DropdownMenuItem onClick={() => void downloadPdf(c.pages, c.title, subjects.find((x) => x.id === c.subjectId)?.name).then((n) => toast.success(`Downloaded ${n} page${n === 1 ? "" : "s"} as PDF`))}>
                     <FileDown /> Download as PDF
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setToCourse(c)}>

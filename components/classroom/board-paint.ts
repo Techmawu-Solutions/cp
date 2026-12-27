@@ -383,11 +383,16 @@ export function paintGraph(ctx: CanvasRenderingContext2D, g: GraphSpec, x: numbe
   ctx.restore();
 }
 
-/** A whiteboard page as a PNG data URL (for saving to the course or downloading). */
-export function boardImage(strokes: Stroke[], width = 1600, type: "image/png" | "image/jpeg" = "image/png", background?: PageBackground): string {
+/** A whiteboard page painted on a canvas of its own. */
+export function boardCanvas(strokes: Stroke[], width = 1600, background?: PageBackground): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = width;
   c.height = Math.round((width * 9) / 16);
   paintStrokes(c.getContext("2d")!, strokes, c.width, c.height, undefined, background);
-  return c.toDataURL(type, 0.92);
+  return c;
+}
+
+/** A whiteboard page as a PNG data URL (for saving to the course). */
+export function boardImage(strokes: Stroke[], width = 1600, background?: PageBackground): string {
+  return boardCanvas(strokes, width, background).toDataURL("image/png");
 }

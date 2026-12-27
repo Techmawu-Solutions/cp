@@ -14,7 +14,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageLoading } from "@/components/api/load-state";
 import { PageThumb } from "@/components/classroom/page-thumb";
-import { downloadFlipChartPdf, flipChartImages } from "@/components/classroom/flip-chart-files";
+import { flipChartImages, useFlipChartPdf } from "@/components/classroom/flip-chart-files";
 import { refused } from "@/components/live/api-live";
 import { useApiCourses } from "@/lib/api/courses";
 import { thumbPage, titledPages, useFlipChartActions, useFlipCharts, type ApiFlipChart } from "@/lib/api/flip-charts";
@@ -31,6 +31,7 @@ import type { BoardPage } from "@/lib/types";
 export function ApiFlipChartLibrary() {
   const { query, charts } = useFlipCharts();
   const actions = useFlipChartActions();
+  const downloadPdf = useFlipChartPdf();
   const [viewing, setViewing] = useState<ApiFlipChart | null>(null);
   const [renaming, setRenaming] = useState<ApiFlipChart | null>(null);
   const [toCourse, setToCourse] = useState<ApiFlipChart | null>(null);
@@ -45,7 +46,7 @@ export function ApiFlipChartLibrary() {
     const id = toast.loading("Making the PDF…");
     try {
       const { pages } = await actions.open(c.id);
-      const n = await downloadFlipChartPdf(pages, c.title);
+      const n = await downloadPdf(pages, c.title, c.subject?.name);
       toast.success(`Downloaded ${n} page${n === 1 ? "" : "s"} as PDF`, { id });
     } catch (e) {
       toast.dismiss(id);

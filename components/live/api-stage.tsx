@@ -9,7 +9,7 @@ import { SharedVideoStage } from "@/components/classroom/shared-video";
 import { PlayVideoDialog } from "@/components/classroom/play-video-dialog";
 import { DocImportDialog, type CourseFile } from "@/components/classroom/doc-import-dialog";
 import { PollPanel } from "@/components/classroom/poll-panel";
-import { downloadFlipChartPdf, flipChartImages } from "@/components/classroom/flip-chart-files";
+import { flipChartImages, useFlipChartPdf } from "@/components/classroom/flip-chart-files";
 import type { FlipChartActions } from "@/components/classroom/flip-chart-menu";
 import { refused } from "@/components/live/api-live";
 import { BreakoutChooser, BreakoutOverview, BreakoutRoomBar, BreakoutSetup, type Member } from "@/components/classroom/breakout";
@@ -110,6 +110,7 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
   const polls = useLivePolls(room, host);
   const actions = useLiveActions();
   const savedCharts = useFlipCharts(host);
+  const downloadPdf = useFlipChartPdf();
   const chartActions = useFlipChartActions();
   const now = useNow(1000);
 
@@ -324,7 +325,7 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
       }),
     onDownloadPdf: () =>
       void busy("Making the PDF…", "The PDF couldn't be made. Try again.", async (id) => {
-        const n = await downloadFlipChartPdf(stage.state.pages, chartTitle);
+        const n = await downloadPdf(stage.state.pages, chartTitle, live.subject);
         toast.success(`Downloaded ${n} page${n === 1 ? "" : "s"} as PDF`, { id });
       }),
   };
