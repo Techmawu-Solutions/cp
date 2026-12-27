@@ -47,20 +47,20 @@ export function BackgroundPicker({
 
   const options: { key: string; choice: BackgroundChoice; label: string; thumb?: string; icon?: React.ReactNode }[] = [
     { key: "none", choice: NO_BACKGROUND, label: "None", icon: <Ban className="size-5" /> },
-    { key: "blur-light", choice: { kind: "blur", strength: "light" }, label: "Slight blur", icon: <Sparkles className="size-5" /> },
-    { key: "blur-strong", choice: { kind: "blur", strength: "strong" }, label: "Blur", icon: <Sparkles className="size-5" /> },
+    { key: "blur-light", choice: { kind: "blur", strength: "light" }, label: "Light blur", icon: <Sparkles className="size-5" /> },
+    { key: "blur-strong", choice: { kind: "blur", strength: "strong" }, label: "Heavy blur", icon: <Sparkles className="size-5" /> },
     ...PRESET_BACKGROUNDS.map((p) => ({ key: p.src, choice: { kind: "image" as const, src: p.src, label: p.label }, label: p.label, thumb: p.src })),
     ...(custom ? [{ key: "custom", choice: { kind: "image" as const, src: custom, label: "My picture" }, label: "My picture", thumb: custom }] : []),
   ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[92dvh] auto-rows-max overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Background</DialogTitle>
           <DialogDescription>Blur your background or replace it with a picture. Students see it straight away; it&apos;s remembered for your next class.</DialogDescription>
         </DialogHeader>
-        <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-900">
+        <div className="relative mx-auto aspect-video w-full max-w-[calc(32dvh*16/9)] overflow-hidden rounded-xl bg-slate-900">
           {cameraOn && preview ? <video ref={video} autoPlay playsInline muted className="size-full -scale-x-100 object-cover" /> : <p className="flex size-full items-center justify-center p-6 text-center text-sm text-slate-300">Turn your camera on to see the preview. Your choice applies as soon as it&apos;s on.</p>}
           {loading && (
             <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-black/60 py-2 text-xs text-white">
@@ -118,6 +118,7 @@ export function BackgroundPicker({
           }}
         />
         <p className="text-xs text-muted-foreground">Works best with good lighting and a plain wall behind you. Effects run on your device, so older computers may run a little slower.</p>
+        <p className="text-xs text-muted-foreground">A background can miss things, above all clothes or people close behind you. Don&apos;t rely on it to hide something private.</p>
         <DialogFooter>
           <Button onClick={() => onOpenChange(false)}>Done</Button>
         </DialogFooter>

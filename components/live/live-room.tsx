@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BarChart3, BookOpenText, Boxes, Clapperboard, Hand, LayoutGrid, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, PanelRightClose, PanelRightOpen, Paperclip, PictureInPicture2, Pin, PinOff, Presentation, Send, Smile, UserX, Users, Video, VideoOff, Volume2, Wallpaper, X } from "lucide-react";
+import { BarChart3, BookOpenText, Boxes, Clapperboard, Hand, LayoutGrid, Loader2, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, PanelRightClose, PanelRightOpen, Paperclip, PictureInPicture2, Pin, PinOff, Presentation, Send, Settings2, SignalLow, Smile, UserX, Users, Video, VideoOff, Volume2, Wallpaper, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,11 +12,13 @@ import { refused } from "@/components/live/api-live";
 import { BoardSaveContext, HostStageDialogs, useApiStage } from "@/components/live/api-stage";
 import { FilesPanel, useLiveFiles } from "@/components/live/api-files";
 import { RoomBackground } from "@/components/live/api-background";
+import { VideoSettings } from "@/components/live/video-settings";
 import { ClassChatLines } from "@/components/classroom/chat-lines";
 import { Talking } from "@/components/classroom/talking";
 import { mainOf } from "@/lib/live/main-view";
 import { useLiveActions, useLobby, type LiveRow } from "@/lib/api/live";
-import { attachTrack, type LiveKitRoom, type Person } from "@/lib/live/use-livekit-room";
+import { galleryColumns, type VideoCap } from "@/lib/live/quality";
+import { attachTrack, limitVideo, type LiveKitRoom, type Person } from "@/lib/live/use-livekit-room";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,11 +30,17 @@ import { cn } from "@/lib/utils";
 
 const REACTIONS = ["👍", "👏", "❤️", "😂", "😮", "🎉"];
 
-function TrackVideo({ person, screen, className, videoRef }: { person: Person; screen?: boolean; className?: string; videoRef?: React.RefObject<HTMLVideoElement | null> }) {
+/**
+ * One video. Showing it is what asks for it: LiveKit sends the layer that fits this element's
+ * size, up to `cap`, and stops sending when no element shows it. Never render it for a cap of "off".
+ */
+function TrackVideo({ person, screen, cap, className, videoRef }: { person: Person; screen?: boolean; cap: VideoCap; className?: string; videoRef?: React.RefObject<HTMLVideoElement | null> }) {
   const own = useRef<HTMLVideoElement>(null);
   const el = videoRef ?? own;
-  const track = (screen ? person.screenPub : person.cameraPub)?.track;
+  const pub = screen ? person.screenPub : person.cameraPub;
+  const track = pub?.track;
   useEffect(() => attachTrack(track, el.current), [track, el]);
+  useEffect(() => limitVideo(pub, cap), [pub, track, cap]);
   return <video ref={el} autoPlay playsInline muted className={cn("size-full bg-black", screen ? "object-contain" : "object-cover", !screen && person.isLocal && "-scale-x-100", className)} />;
 }
 
@@ -55,12 +63,12 @@ function AudioTrack({ track }: { track: Parameters<typeof attachTrack>[0] }) {
   return <audio ref={el} autoPlay />;
 }
 
-function Tile({ p, large, pinned, onPin, actions }: { p: Person; large?: boolean; pinned?: boolean; onPin?: () => void; actions?: React.ReactNode }) {
+function Tile({ p, cap, large, pinned, onPin, actions }: { p: Person; cap: VideoCap; large?: boolean; pinned?: boolean; onPin?: () => void; actions?: React.ReactNode }) {
   const talking = p.speaking && p.mic;
   return (
     <div className={cn("group relative overflow-hidden rounded-xl bg-slate-800 ring-1 ring-white/10", talking && "ring-2 ring-emerald-400", large ? "size-full" : "aspect-video")}>
-      {p.camera ? (
-        <TrackVideo person={p} />
+      {p.camera && cap !== "off" ? (
+        <TrackVideo person={p} cap={cap} />
       ) : (
         <div className="flex size-full items-center justify-center">
           <UserAvatar name={p.name} size={large ? "xl" : "lg"} />
@@ -73,6 +81,11 @@ function Tile({ p, large, pinned, onPin, actions }: { p: Person; large?: boolean
         </span>
         {p.isLocal && <span className="text-slate-300">(you)</span>}
         {p.role === "host" && <span className="rounded bg-white/15 px-1 text-[10px]">Teacher</span>}
+        {(p.link === "poor" || p.link === "lost") && (
+          <span role="img" aria-label="Weak connection" title="Weak connection">
+            <SignalLow className="size-3.5 text-amber-300" />
+          </span>
+        )}
       </div>
       {p.hand && (
         <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-xs font-medium text-slate-900">
@@ -105,6 +118,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
   const [removing, setRemoving] = useState<Person | null>(null);
   const [seenChat, setSeenChat] = useState(0);
   const [backgroundOpen, setBackgroundOpen] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(false);
   // Files the teacher shares with the class (spec section 32).
   const files = useLiveFiles(live, room);
   const [seenFiles, setSeenFiles] = useState(0);
@@ -115,6 +129,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
   const mainVideo = useRef<HTMLVideoElement>(null);
   const visible = room.people.filter((p) => p.role !== "observer" && (!s.only || s.only.has(p.identity)));
   const main = mainOf(visible, pinned);
+  const mainCap = main ? room.capFor(main.person, main.screen, true) : "off";
   const unread = panel === "chat" ? 0 : Math.max(0, room.chat.length - seenChat);
   const raised = visible.filter((p) => p.hand).length;
   const me = room.me;
@@ -123,6 +138,10 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
     if (room.error) {
       toast.error(room.error);
       room.clearError();
+    }
+    if (room.notice) {
+      toast.info(room.notice);
+      room.clearNotice();
     }
   }, [room]);
 
@@ -176,6 +195,14 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
             </button>
           )}
           {room.state === "reconnecting" && <p className="rounded-lg bg-amber-500/15 px-3 py-2 text-center text-sm text-amber-200">Your connection dropped. Reconnecting…</p>}
+          {room.audioOnly && (
+            <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg bg-amber-500/15 px-3 py-2 text-sm text-amber-200">
+              <span>Your connection is slow, so video is paused to keep the sound clear. It comes back by itself when the connection improves.</span>
+              <button onClick={room.showVideoAgain} className="font-medium underline">
+                Show video now
+              </button>
+            </div>
+          )}
           {s.banner}
           {s.takeover ? (
             <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl bg-slate-900">{s.takeover}</div>
@@ -185,7 +212,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {visible.map((p) => (
                   <div key={p.identity} className="w-36 shrink-0">
-                    <Tile p={p} actions={hostMenu(p)} />
+                    <Tile p={p} cap={room.capFor(p, false, false)} actions={hostMenu(p)} />
                   </div>
                 ))}
               </div>
@@ -193,8 +220,10 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
           ) : view === "speaker" && main ? (
             <>
               <div className={cn("relative min-h-64 flex-1 overflow-hidden rounded-2xl bg-black", !main.screen && main.person.speaking && main.person.mic && "ring-2 ring-emerald-400")}>
-                {main.screen || main.person.camera ? (
-                  <TrackVideo person={main.person} screen={main.screen} videoRef={mainVideo} />
+                {(main.screen || main.person.camera) && mainCap !== "off" ? (
+                  <TrackVideo person={main.person} screen={main.screen} cap={mainCap} videoRef={mainVideo} />
+                ) : main.screen ? (
+                  <p className="flex size-full items-center justify-center p-6 text-center text-sm text-slate-300">A screen is being shared, but you chose to receive audio only. Change it under Video quality to see it.</p>
                 ) : (
                   <div className="flex size-full items-center justify-center">
                     <UserAvatar name={main.person.name} size="xl" />
@@ -218,20 +247,20 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
                   .filter((p) => !(p.identity === main.person.identity && !main.screen))
                   .map((p) => (
                     <div key={p.identity} className="w-44 shrink-0">
-                      <Tile p={p} pinned={pinned === p.identity} onPin={() => setPinned(pinned === p.identity ? null : p.identity)} actions={hostMenu(p)} />
+                      <Tile p={p} cap={room.capFor(p, false, false)} pinned={pinned === p.identity} onPin={() => setPinned(pinned === p.identity ? null : p.identity)} actions={hostMenu(p)} />
                     </div>
                   ))}
               </div>
             </>
           ) : (
-            <div className="grid flex-1 auto-rows-min grid-cols-2 gap-3 overflow-y-auto md:grid-cols-3 xl:grid-cols-4">
+            <div className={cn("grid flex-1 auto-rows-min gap-3 overflow-y-auto", galleryColumns(visible.length))}>
               {visible.some((p) => p.screen) && (
                 <button onClick={() => (setView("speaker"), setPinned(null))} className="col-span-full rounded-lg bg-blue-500/15 px-3 py-2 text-sm text-blue-200">
                   Something is being shared — show it
                 </button>
               )}
               {visible.map((p) => (
-                <Tile key={p.identity} p={p} pinned={pinned === p.identity} onPin={() => (setPinned(p.identity), setView("speaker"))} actions={hostMenu(p)} />
+                <Tile key={p.identity} p={p} cap={room.capFor(p, false, false)} pinned={pinned === p.identity} onPin={() => (setPinned(p.identity), setView("speaker"))} actions={hostMenu(p)} />
               ))}
             </div>
           )}
@@ -275,8 +304,8 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
               {me?.mic ? <Mic /> : <MicOff />}
               <span className="hidden sm:inline">{me?.mic ? "Mute" : room.can.mic ? "Unmute" : "Muted by teacher"}</span>
             </Button>
-            <Button variant={me?.camera ? "secondary" : "outline"} size="sm" onClick={() => void room.toggleCamera()} disabled={!room.can.camera && !me?.camera} aria-label={me?.camera ? "Turn camera off" : "Turn camera on"}>
-              {me?.camera ? <Video /> : <VideoOff />}
+            <Button variant={me?.camera ? "secondary" : "outline"} size="sm" onClick={() => void room.toggleCamera()} disabled={room.cameraStarting || (!room.can.camera && !me?.camera)} aria-label={me?.camera ? "Turn camera off" : "Turn camera on"}>
+              {room.cameraStarting ? <Loader2 className="animate-spin" /> : me?.camera ? <Video /> : <VideoOff />}
               <span className="hidden sm:inline">{me?.camera ? "Stop video" : "Start video"}</span>
             </Button>
             {host && (
@@ -331,6 +360,14 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
         <Button variant="outline" size="sm" onClick={() => setView(view === "speaker" ? "gallery" : "speaker")}>
           <LayoutGrid /> <span className="hidden sm:inline">{view === "speaker" ? "Gallery" : "Speaker"}</span>
         </Button>
+        <Button variant={room.quality.incoming === "audio" ? "secondary" : "outline"} size="sm" onClick={() => setQualityOpen(true)} aria-label="Video quality" title="Video quality">
+          <Settings2 />
+          {(room.myLink === "poor" || room.myLink === "lost") && (
+            <span role="img" aria-label="Your connection is weak" title="Your connection is weak">
+              <SignalLow className="text-amber-300" />
+            </span>
+          )}
+        </Button>
         <Button variant="outline" size="sm" onClick={() => void pip()} aria-label="Picture-in-picture">
           <PictureInPicture2 />
         </Button>
@@ -361,6 +398,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
           <BarChart3 className="size-4 shrink-0" /> <span className="truncate">New poll: <span data-no-translate>{s.openPoll.question.slice(0, 40)}</span></span>
         </button>
       )}
+      {qualityOpen && <VideoSettings room={room} host={host} onClose={() => setQualityOpen(false)} />}
       {host && backgroundOpen && <RoomBackground room={room} onClose={() => setBackgroundOpen(false)} />}
       {host && <HostStageDialogs live={live} s={s} presentOpen={presentOpen} setPresentOpen={setPresentOpen} videoOpen={videoOpen} setVideoOpen={setVideoOpen} onShareScreen={room.can.screen ? () => void room.toggleScreen() : undefined} />}
       <ConfirmDialog

@@ -12,12 +12,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { LinkButton } from "@/components/common/link-button";
 import { Field } from "@/components/forms/field";
 import { AttendanceDialog, refused } from "@/components/live/api-live";
+import { LobbyCheck } from "@/components/live/lobby-check";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { scope } from "@/lib/api/workspace";
 import { livePageFor, useLiveActions, useLiveClass, useLobby, type JoinAnswer, type LiveRow } from "@/lib/api/live";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { useLiveKitRoom, type RoomChoice } from "@/lib/live/use-livekit-room";
-import { NO_BACKGROUND, saveBackground, savedBackground, useBackgroundStream, type BackgroundChoice } from "@/lib/virtual-background";
+import { BACKGROUND_FAILED, NO_BACKGROUND, saveBackground, savedBackground, useBackgroundStream, type BackgroundChoice } from "@/lib/virtual-background";
 import { BackgroundPicker } from "@/components/classroom/background-picker";
 import { RoomGone, VideoRoom } from "@/components/live/live-room";
 import { BoardSaveContext, type BoardSave } from "@/components/live/api-stage";
@@ -194,7 +195,7 @@ function DevicePreview({ id, host }: { id: string; host: boolean }) {
     if (!choice.camera) return;
     let alive = true;
     let got: MediaStream | null = null;
-    navigator.mediaDevices?.getUserMedia({ video: true }).then(
+    navigator.mediaDevices?.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } } }).then(
       (s) => {
         got = s;
         if (alive) setStream(s);
@@ -224,7 +225,7 @@ function DevicePreview({ id, host }: { id: string; host: boolean }) {
         <Button variant={choice.mic ? "secondary" : "destructive"} size="sm" onClick={() => setChoice((c) => ({ ...c, mic: !c.mic }))}>
           {choice.mic ? <Mic /> : <MicOff />} {choice.mic ? "Microphone on" : "Microphone off"}
         </Button>
-        <Button variant={choice.camera ? "secondary" : "outline"} size="sm" onClick={() => (setDenied(false), setChoice((c) => ({ ...c, camera: !c.camera })))}>
+        <Button variant={choice.camera ? "secondary" : "outline"} size="sm" onClick={() => (setDenied(false), setChoice((c) => ({ ...c, camera: !c.camera, cameraByDefault: false })))}>
           {choice.camera ? <Video /> : <VideoOff />} {choice.camera ? "Camera on" : "Camera off"}
         </Button>
         {host && (
@@ -233,7 +234,8 @@ function DevicePreview({ id, host }: { id: string; host: boolean }) {
           </Button>
         )}
       </div>
-      {shown.error && <p className="text-center text-xs text-amber-300">{shown.error}</p>}
+      {shown.error && <p className="text-center text-xs text-amber-300">{BACKGROUND_FAILED}</p>}
+      <LobbyCheck stream={stream} />
       {host && (
         <BackgroundPicker
           open={picking}
@@ -245,7 +247,7 @@ function DevicePreview({ id, host }: { id: string; host: boolean }) {
           }}
           preview={shown.stream}
           loading={shown.loading}
-          error={shown.error}
+          error={shown.error && BACKGROUND_FAILED}
           cameraOn={choice.camera && !!stream}
         />
       )}
@@ -321,11 +323,11 @@ export function ApiRoom({ id }: { id: string }) {
 export function savedChoice(id: string, host: boolean): RoomChoice {
   try {
     const saved = JSON.parse(sessionStorage.getItem(`classroom:${id}`) ?? "null") as Partial<RoomChoice> | null;
-    if (saved) return { mic: !!saved.mic, camera: !!saved.camera };
+    if (saved) return { mic: !!saved.mic, camera: !!saved.camera, cameraByDefault: !!saved.cameraByDefault };
   } catch {
     // Nothing saved: the defaults below.
   }
-  return { mic: host, camera: true };
+  return { mic: host, camera: true, cameraByDefault: !host };
 }
 
 /** The class's video room on LiveKit (Phase 6b). */
@@ -334,7 +336,7 @@ function ConnectedRoom({ id, live, url, token, onRejoin, back }: { id: string; l
   const userId = useCurrentUser()?.user.id;
   // The teacher's last camera background comes along (spec section 32).
   const [choice] = useState<RoomChoice>(() => ({ ...savedChoice(id, live.my_role === "host"), background: live.my_role === "host" && userId ? savedBackground(userId) : undefined }));
-  const room = useLiveKitRoom(url, token, choice);
+  const room = useLiveKitRoom(url, token, choice, live.my_role === "host" || live.my_role === "observer" ? live.my_role : "member");
   const ended = room.ending === "ended";
   useEffect(() => {
     if (ended) router.replace(`/classroom/${id}/ended`);

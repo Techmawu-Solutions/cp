@@ -29,7 +29,6 @@ export function RoomBackground({ room, onClose }: { room: LiveKitRoom; onClose: 
         setBusy(true);
         const failed = await room.setBackground(c);
         setError(failed);
-        if (failed) setChoice(NO_BACKGROUND);
         setPreview(room.cameraPreview());
         setBusy(false);
       }}

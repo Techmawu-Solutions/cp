@@ -1,9 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { LocalVideoTrack, Participant, RemoteTrack, Room, Track, TrackPublication } from "livekit-client";
-import { backgroundProcessor } from "@/lib/live/background-processor";
-import { NO_BACKGROUND, type BackgroundChoice } from "@/lib/virtual-background";
+import type { LocalVideoTrack, Participant, RemoteParticipant, RemoteTrack, RemoteTrackPublication, Room, RoomOptions, Track, TrackPublication, TrackPublishOptions, VideoCaptureOptions } from "livekit-client";
+import { backgroundProcessor, type BackgroundProcessor } from "@/lib/live/background-processor";
+import { NO_FALLBACK, nextFallback, resumeNow, type Fallback, type LinkQuality } from "@/lib/live/fallback";
+import { CAMERA_PROFILES, LARGE_CLASS, SCREEN_PROFILES, SCREEN_SOUND_BITRATE, VOICE_BITRATE, deviceHints, outgoingProfile, pixelDensity, saveQuality, savedQuality, videoCap, type Layer, type ProfileKey, type QualityChoice, type VideoCap } from "@/lib/live/quality";
+import { EarlyMessages } from "@/lib/live/ink";
+import { link, received as receivedStats, sentLayers, type Link, type RawStat, type Received, type SentLayer } from "@/lib/live/stats";
+import { BACKGROUND_FAILED, BACKGROUND_STOPPED, NO_BACKGROUND, type BackgroundChoice } from "@/lib/virtual-background";
 
 /**
  * A live class's video room on LiveKit (cp spec sections 31 and 32, cpback
@@ -27,6 +31,8 @@ export interface Person {
   screen: boolean;
   speaking: boolean;
   hand: boolean;
+  /** How their connection is doing, as the video room measures it. */
+  link: LinkQuality;
   /** Publications to show: camera, screen and the screen's sound. */
   cameraPub?: TrackPublication;
   screenPub?: TrackPublication;
@@ -80,9 +86,54 @@ export interface RoomChoice {
   camera: boolean;
   /** The camera background to start with (spec section 32): the teacher's last one. */
   background?: BackgroundChoice;
+  /** Nobody chose the camera themselves: in a large class it then starts off. */
+  cameraByDefault?: boolean;
 }
 
-export function useLiveKitRoom(url: string | null, token: string | null, choice: RoomChoice) {
+/** What the connection details show, and what "Copy details" copies. No names, tokens or addresses. */
+export interface Diagnostics {
+  at: string;
+  role: Role;
+  choice: QualityChoice;
+  profile: ProfileKey;
+  audioOnly: boolean;
+  myLink: LinkQuality;
+  link: Link | null;
+  capture: { width: number; height: number; fps: number } | null;
+  background: { frameMs: number; fps: number } | null;
+  camera: SentLayer[];
+  screen: SentLayer[];
+  /** Everyone else's video that is arriving now, numbered instead of named. */
+  incoming: ({ who: string; screen: boolean; shownAt: string } & Received)[];
+}
+
+/** What the camera is opened and sent at. LiveKit's congestion control can only go below this. */
+function cameraOptions(LK: typeof import("livekit-client"), key: ProfileKey): { capture: VideoCaptureOptions; publish: TrackPublishOptions } {
+  const p = CAMERA_PROFILES[key];
+  return {
+    capture: { resolution: { width: p.width, height: p.height, frameRate: p.fps } },
+    publish: {
+      simulcast: true,
+      videoCodec: "vp8",
+      videoEncoding: { maxBitrate: p.bitrate, maxFramerate: p.fps },
+      videoSimulcastLayers: p.layers.map((l) => preset(LK, l)),
+      // The SDK keeps the frame rate and lets the picture blur; a class would rather see clearly.
+      degradationPreference: "balanced",
+    },
+  };
+}
+const preset = (LK: typeof import("livekit-client"), l: Layer) => new LK.VideoPreset(l.width, l.height, l.bitrate, l.fps);
+
+function roomOptions(role: Role): RoomOptions {
+  return {
+    adaptiveStream: { pixelDensity: pixelDensity(window.devicePixelRatio) },
+    dynacast: true,
+    audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    publishDefaults: { dtx: true, red: true, audioPreset: { maxBitrate: role === "host" ? VOICE_BITRATE.host : VOICE_BITRATE.member, priority: "high" } },
+  };
+}
+
+export function useLiveKitRoom(url: string | null, token: string | null, choice: RoomChoice, role: Role = "member") {
   const [conn, setConn] = useState<{ room: Room; LK: typeof import("livekit-client") } | null>(null);
   const [version, setVersion] = useState(0);
   const [state, setState] = useState<"idle" | "connecting" | "connected" | "reconnecting" | "failed">(() => (url && token ? "connecting" : "idle"));
@@ -92,26 +143,86 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  // Video quality (spec section 32): this browser's choice, and dropping to sound on a connection that stays poor.
+  const [quality, setQualityState] = useState<QualityChoice>(savedQuality);
+  const qualityRef = useRef(quality);
+  const [fallback, setFallback] = useState<Fallback>(NO_FALLBACK);
+  const fallbackRef = useRef(fallback);
+  const [myLink, setMyLink] = useState<LinkQuality>("unknown");
+  const myLinkRef = useRef<LinkQuality>("unknown");
+  /** The camera is opening, or its background is loading. */
+  const [cameraStarting, setCameraStarting] = useState(false);
+  const cameraBusy = useRef(false);
+  const profileRef = useRef<ProfileKey>("standard");
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const choiceRef = useRef(choice);
   // The camera background (spec section 32), put back on the camera whenever it starts.
   const backgroundRef = useRef<BackgroundChoice>(NO_BACKGROUND);
-  /** Puts the chosen background on the published camera, or takes it off. Answers with what went wrong, if anything. */
-  const applyBackground = useCallback(async (room: Room, cameraSource: Track.Source): Promise<string | null> => {
+  /** What the published camera was started with; when it differs from what is wanted, the camera is published afresh. */
+  const cameraIs = useRef<{ profile: ProfileKey; background: BackgroundProcessor | null } | null>(null);
+  /** Takes the camera off the room and closes it, with its background. */
+  const dropCamera = useCallback(async (room: Room, cameraSource: Track.Source) => {
     const track = room.localParticipant.getTrackPublication(cameraSource)?.track as LocalVideoTrack | undefined;
-    if (!track) return null;
-    const choice = backgroundRef.current;
-    try {
-      if (choice.kind === "none") {
-        if (track.getProcessor()) await track.stopProcessor();
-      } else await track.setProcessor(backgroundProcessor(choice));
-      return null;
-    } catch {
-      backgroundRef.current = NO_BACKGROUND;
-      await track.stopProcessor().catch(() => undefined);
-      return "Background effects couldn't start on this device. Your normal camera is shown.";
-    }
+    if (track) await room.localParticipant.unpublishTrack(track, true).catch(() => undefined);
+    cameraIs.current = null;
   }, []);
+  /**
+   * Turns the camera on at the quality and with the background chosen. The background is on it
+   * before it is published, so the class never sees the room behind the teacher; if the
+   * background can't start, the camera stays off.
+   */
+  const startCamera = useCallback(
+    async (room: Room, LK: typeof import("livekit-client")): Promise<string | null> => {
+      if (cameraBusy.current) return null;
+      cameraBusy.current = true;
+      setCameraStarting(true);
+      const source = LK.Track.Source.Camera;
+      let wanted = backgroundRef.current;
+      const once = async () => {
+        const profile = outgoingProfile(qualityRef.current.outgoing, role, deviceHints());
+        const now = cameraIs.current;
+        const published = room.localParticipant.getTrackPublication(source);
+        if (published && now?.profile === profile && !!now.background === (wanted.kind !== "none")) {
+          if (now.background && wanted.kind !== "none") await now.background.change(wanted);
+          await room.localParticipant.setCameraEnabled(true);
+          return;
+        }
+        await dropCamera(room, source);
+        const processor =
+          wanted.kind === "none"
+            ? null
+            : backgroundProcessor(wanted, () => {
+                void dropCamera(room, source).then(bump);
+                setError(BACKGROUND_STOPPED);
+              });
+        const { capture, publish } = cameraOptions(LK, profile);
+        await room.localParticipant.setCameraEnabled(true, processor ? { ...capture, processor } : capture, publish);
+        cameraIs.current = { profile, background: processor };
+        profileRef.current = profile;
+      };
+      try {
+        await once();
+        // Something else was picked while the camera was opening.
+        while (wanted !== backgroundRef.current || cameraIs.current?.profile !== outgoingProfile(qualityRef.current.outgoing, role, deviceHints())) {
+          wanted = backgroundRef.current;
+          await once();
+        }
+        // The person left meanwhile: don't leave the camera's light on.
+        if (room.state === "disconnected") await dropCamera(room, source);
+        return null;
+      } catch (e) {
+        await dropCamera(room, source);
+        const refusedCamera = e instanceof Error && ["NotAllowedError", "NotFoundError", "NotReadableError", "OverconstrainedError"].includes(e.name);
+        return wanted.kind !== "none" && !refusedCamera ? BACKGROUND_FAILED : "Your camera couldn't start. Check the browser's permission.";
+      } finally {
+        cameraBusy.current = false;
+        setCameraStarting(false);
+        bump();
+      }
+    },
+    [bump, dropCamera, role],
+  );
   // Other parts of the class (the stage, polls) listen for their own topics.
   const listeners = useRef(new Map<string, Set<DataListener>>());
   const dispatch = useCallback((topic: string, text: string, from: Sender) => listeners.current.get(topic)?.forEach((fn) => fn(text, from)), []);
@@ -127,16 +238,30 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
     let alive = true;
     let current: Room | null = null;
     let connected = false;
+    const badLinks = new Set<string>();
+    const early = new EarlyMessages();
     (async () => {
       const LK = await import("livekit-client");
       if (!alive) return;
-      const r = new LK.Room({ adaptiveStream: true, dynacast: true });
+      const r = new LK.Room(roomOptions(role));
       current = r;
       setConn({ room: r, LK });
       const E = LK.RoomEvent;
       for (const ev of [E.ParticipantConnected, E.ParticipantDisconnected, E.TrackSubscribed, E.TrackUnsubscribed, E.TrackMuted, E.TrackUnmuted, E.LocalTrackPublished, E.LocalTrackUnpublished, E.ActiveSpeakersChanged, E.ParticipantPermissionsChanged, E.ParticipantMetadataChanged, E.TrackPublished, E.TrackUnpublished]) r.on(ev, bump);
       r.on(E.ConnectionStateChanged, (s) => {
         setState(s === LK.ConnectionState.Connected ? "connected" : s === LK.ConnectionState.Reconnecting || s === LK.ConnectionState.SignalReconnecting ? "reconnecting" : s === LK.ConnectionState.Connecting ? "connecting" : "idle");
+        bump();
+      });
+      r.on(E.ConnectionQualityChanged, (q, p) => {
+        if (p.isLocal) {
+          myLinkRef.current = q as LinkQuality;
+          setMyLink(q as LinkQuality);
+        }
+        // Readings come often in a big class; only the ones a tile shows redraw the room.
+        const bad = q === LK.ConnectionQuality.Poor || q === LK.ConnectionQuality.Lost;
+        if (bad === badLinks.has(p.identity)) return;
+        if (bad) badLinks.add(p.identity);
+        else badLinks.delete(p.identity);
         bump();
       });
       r.on(E.AudioPlaybackStatusChanged, () => setAudioBlocked(!r.canPlaybackAudio));
@@ -163,11 +288,14 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
       for (const topic of STREAM_TOPICS)
         r.registerTextStreamHandler(topic, async (reader, info) => {
           const text = await reader.readAll();
-          const p = r.remoteParticipants.get(info.identity);
-          if (p) dispatch(topic, text, { identity: p.identity, role: roleOf(p) });
+          const deliver = () => {
+            const p = r.remoteParticipants.get(info.identity);
+            if (p) dispatch(topic, text, { identity: p.identity, role: roleOf(p) });
+          };
+          if (r.remoteParticipants.has(info.identity)) deliver();
+          else early.hold(info.identity, deliver);
         });
-      r.on(E.DataReceived, (payload, from, _kind, topic) => {
-        if (!from) return;
+      const received = (payload: Uint8Array, from: RemoteParticipant, topic?: string) => {
         if (topic && listeners.current.has(topic)) {
           dispatch(topic, decoder.decode(payload), { identity: from.identity, role: roleOf(from) });
           return;
@@ -194,24 +322,34 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
         } else if (topic === "reaction" && typeof msg.emoji === "string" && msg.emoji.length <= 8) {
           setReactions((list) => [...list.slice(-40), { id: `${Date.now()}-${Math.random()}`, emoji: msg.emoji as string, at: Date.now() }]);
         }
+      };
+      r.on(E.DataReceived, (payload, from, _kind, topic, _encryption, identity?: string) => {
+        if (from) return received(payload, from, topic);
+        if (!identity) return;
+        early.hold(identity, () => {
+          const p = r.remoteParticipants.get(identity);
+          if (p) received(payload, p, topic);
+        });
       });
+      r.on(E.ParticipantConnected, (p) => early.arrived(p.identity));
       try {
         await r.connect(url, token);
         if (!alive) return void r.disconnect();
         connected = true;
+        for (const identity of r.remoteParticipants.keys()) early.arrived(identity);
         setAudioBlocked(!r.canPlaybackAudio);
         const allowed = r.localParticipant.permissions;
         const sources = allowed?.canPublishSources ?? [];
         const may = (s: number) => !!allowed?.canPublish && (sources.length === 0 || sources.includes(s));
-        const { mic, camera, background } = choiceRef.current;
+        const { mic, camera, background, cameraByDefault } = choiceRef.current;
         backgroundRef.current = background ?? NO_BACKGROUND;
         // TrackSource: 1 camera, 2 microphone.
         if (mic && may(2)) await r.localParticipant.setMicrophoneEnabled(true).catch(() => setError("Your microphone couldn't start. Check the browser's permission."));
         if (camera && may(1)) {
-          await r.localParticipant.setCameraEnabled(true).catch(() => setError("Your camera couldn't start. Check the browser's permission."));
-          if (backgroundRef.current.kind !== "none") {
-            const failed = await applyBackground(r, LK.Track.Source.Camera);
-            if (failed) setError(failed);
+          if (cameraByDefault && role === "member" && r.remoteParticipants.size + 1 >= LARGE_CLASS) setNotice("This is a large class, so your camera is off. You can turn it on when you need it.");
+          else {
+            const failed = await startCamera(r, LK);
+            if (failed && alive) setError(failed);
           }
         }
         bump();
@@ -222,9 +360,34 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
     return () => {
       alive = false;
       void current?.disconnect();
+      cameraIs.current = null;
       setConn(null);
     };
-  }, [url, token, bump, dispatch, applyBackground]);
+  }, [url, token, bump, dispatch, role, startCamera]);
+
+  // Drops to sound only when the connection stays poor, and brings video back once it holds
+  // (lib/live/fallback). Only while receiving is Automatic: a quality someone chose is theirs.
+  const connected = state === "connected";
+  useEffect(() => {
+    if (!connected || quality.incoming !== "auto") return;
+    const timer = setInterval(() => {
+      const next = nextFallback(fallbackRef.current, myLinkRef.current, Date.now());
+      if (next === fallbackRef.current) return;
+      fallbackRef.current = next;
+      setFallback(next);
+    }, 2_500);
+    return () => clearInterval(timer);
+  }, [connected, quality.incoming]);
+  const audioOnly = quality.incoming === "auto" && fallback.audioOnly;
+  // A student's own camera rests too, leaving the upload to their voice. The teacher's stays: the class needs it.
+  const restCamera = audioOnly && role === "member" && quality.outgoing === "auto";
+  useEffect(() => {
+    if (!conn || !restCamera) return;
+    const { room, LK } = conn;
+    const camera = () => room.localParticipant.getTrackPublication(LK.Track.Source.Camera)?.track as LocalVideoTrack | undefined;
+    void camera()?.pauseUpstream().catch(() => undefined);
+    return () => void camera()?.resumeUpstream().catch(() => undefined);
+  }, [conn, restCamera]);
 
   // Reactions fade after a few seconds.
   useEffect(() => {
@@ -303,6 +466,7 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
         screen: !!screenPub && !!screenPub.track,
         speaking: speaking.has(p.identity),
         hand: !!hands[p.identity],
+        link: p.connectionQuality as LinkQuality,
         cameraPub,
         screenPub,
       });
@@ -312,6 +476,7 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
   const perms = r?.localParticipant.permissions;
   const may = (source: number) => !!perms?.canPublish && ((perms.canPublishSources ?? []).length === 0 || (perms.canPublishSources ?? []).includes(source));
   const me = people.find((p) => p.isLocal);
+  const camerasOn = people.filter((p) => p.camera && !p.isLocal).length;
   const send = (topic: string, body: Record<string, unknown>, to?: string[]) => r?.localParticipant.publishData(encoder.encode(JSON.stringify(body)), { reliable: true, topic, destinationIdentities: to });
 
   return {
@@ -320,6 +485,10 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
     ending,
     error,
     clearError: () => setError(null),
+    /** Something worth telling that isn't a failure. */
+    notice,
+    clearNotice: () => setNotice(null),
+    cameraStarting,
     people,
     me,
     /** Everyone else's sound, to play. */
@@ -339,12 +508,10 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
       bump();
     },
     toggleCamera: async () => {
-      if (!r) return;
-      await r.localParticipant.setCameraEnabled(!r.localParticipant.isCameraEnabled).catch(() => setError("Your camera couldn't start. Check the browser's permission."));
-      // A camera started for the first time has no background yet.
-      const cam = r.localParticipant.getTrackPublication(LK!.Track.Source.Camera)?.track as LocalVideoTrack | undefined;
-      if (cam && !cam.getProcessor() && backgroundRef.current.kind !== "none") {
-        const failed = await applyBackground(r, LK!.Track.Source.Camera);
+      if (!r || !LK) return;
+      if (r.localParticipant.isCameraEnabled) await r.localParticipant.setCameraEnabled(false).catch(() => undefined);
+      else {
+        const failed = await startCamera(r, LK);
         if (failed) setError(failed);
       }
       bump();
@@ -352,10 +519,65 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
     /** The camera background (spec section 32): kept for when the camera starts, applied now if it's on. */
     setBackground: async (choice: BackgroundChoice): Promise<string | null> => {
       backgroundRef.current = choice;
+      if (!r || !LK || !r.localParticipant.isCameraEnabled) return null;
+      return startCamera(r, LK);
+    },
+    /** Video quality (spec section 32): what this browser chose to send and receive. */
+    quality,
+    setQuality: async (next: QualityChoice) => {
+      const resend = next.outgoing !== qualityRef.current.outgoing;
+      qualityRef.current = next;
+      setQualityState(next);
+      saveQuality(next);
+      if (next.incoming !== quality.incoming) {
+        fallbackRef.current = NO_FALLBACK;
+        setFallback(NO_FALLBACK);
+      }
+      if (!resend || !r || !LK || !r.localParticipant.isCameraEnabled) return;
+      const failed = await startCamera(r, LK);
+      if (failed) setError(failed);
+    },
+    myLink,
+    /** The connection stayed poor, so only sound (and a shared screen) comes in. */
+    audioOnly,
+    showVideoAgain: () => {
+      fallbackRef.current = resumeNow(fallbackRef.current, Date.now());
+      setFallback(fallbackRef.current);
+    },
+    /** The most to ask for of one person's camera or screen, where it is shown now. */
+    capFor: (p: Person, screen: boolean, main: boolean): VideoCap => (p.isLocal ? "high" : videoCap(quality.incoming, { main, screen, host: p.role === "host" }, camerasOn, audioOnly)),
+    /** Two readings a little apart, so rates and losses are of now rather than of the whole class. */
+    diagnose: async (): Promise<Diagnostics | null> => {
       if (!r || !LK) return null;
-      const failed = await applyBackground(r, LK.Track.Source.Camera);
-      bump();
-      return failed;
+      const S = LK.Track.Source;
+      const list = async (t?: Track) => [...((await t?.getRTCStatsReport()?.catch(() => undefined))?.values() ?? [])] as RawStat[];
+      const cam = r.localParticipant.getTrackPublication(S.Camera)?.track as LocalVideoTrack | undefined;
+      const shared = r.localParticipant.getTrackPublication(S.ScreenShare)?.track;
+      const mic = r.localParticipant.getTrackPublication(S.Microphone)?.track;
+      const videos = [...r.remoteParticipants.values()].flatMap((p, i) => [...p.videoTrackPublications.values()].filter((v) => v.track && v.track.attachedElements.length > 0).map((v) => ({ who: roleOf(p) === "host" ? "teacher" : `person ${i + 1}`, screen: v.source === S.ScreenShare, track: v.track! })));
+      const all = [cam, shared, mic, ...videos.map((v) => v.track)];
+      const first = await Promise.all(all.map(list));
+      await new Promise((done) => setTimeout(done, 1500));
+      const then = await Promise.all(all.map(list));
+      const s = cam?.getSourceTrackSettings();
+      return {
+        at: new Date().toISOString(),
+        role,
+        choice: quality,
+        profile: profileRef.current,
+        audioOnly,
+        myLink,
+        link: then.map(link).find((l) => l !== null) ?? null,
+        capture: s && r.localParticipant.isCameraEnabled ? { width: s.width ?? 0, height: s.height ?? 0, fps: Math.round(s.frameRate ?? 0) } : null,
+        background: cameraIs.current?.background?.cost() ?? null,
+        camera: sentLayers(first[0]!, then[0]!),
+        screen: sentLayers(first[1]!, then[1]!),
+        incoming: videos.flatMap((v, i) => {
+          const got = receivedStats(first[i + 3]!, then[i + 3]!);
+          const el = v.track.attachedElements[0];
+          return got ? [{ who: v.who, screen: v.screen, shownAt: `${el?.clientWidth ?? 0}x${el?.clientHeight ?? 0}`, ...got }] : [];
+        }),
+      };
     },
     /** What the camera is sending now (with its background), for a preview. */
     cameraPreview: (): MediaStream | null => {
@@ -364,8 +586,15 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
     },
     /** Shares a screen, window or tab with its sound where the browser allows it (spec section 32.1). */
     toggleScreen: async () => {
-      if (!r) return;
-      await r.localParticipant.setScreenShareEnabled(!r.localParticipant.isScreenShareEnabled, { audio: true, systemAudio: "include" }).catch(() => undefined);
+      if (!r || !LK) return;
+      const p = SCREEN_PROFILES[outgoingProfile(quality.outgoing, role, deviceHints()) === "saver" ? "saver" : "normal"];
+      await r.localParticipant
+        .setScreenShareEnabled(
+          !r.localParticipant.isScreenShareEnabled,
+          { audio: true, systemAudio: "include", contentHint: "detail", resolution: { width: p.width, height: p.height, frameRate: p.fps } },
+          { simulcast: p.layers.length > 0, screenShareEncoding: { maxBitrate: p.bitrate, maxFramerate: p.fps }, screenShareSimulcastLayers: p.layers.map((l) => preset(LK, l)), audioPreset: { maxBitrate: SCREEN_SOUND_BITRATE }, degradationPreference: "maintain-resolution" },
+        )
+        .catch(() => undefined);
       bump();
     },
     sendChat: async (text: string, announcement = false) => {
@@ -421,4 +650,12 @@ export function attachTrack(track: Track | RemoteTrack | undefined, el: HTMLMedi
   if (!track || !el) return undefined;
   track.attach(el);
   return () => void track.detach(el);
+}
+
+/** The layer numbers LiveKit's `setVideoQuality` takes (its VideoQuality enum, not imported so the demo never loads the library). */
+const LAYER = { low: 0, medium: 1, high: 2 } as const;
+/** Asks for no more than this of someone else's video. Within it, the size it is shown at still decides. */
+export function limitVideo(pub: TrackPublication | undefined, cap: VideoCap) {
+  if (!pub || pub.isLocal || cap === "off" || !pub.track) return;
+  (pub as RemoteTrackPublication).setVideoQuality(LAYER[cap]);
 }

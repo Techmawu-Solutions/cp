@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MaskRefiner, PACES, nextPace, startPace } from "@/lib/live/mask";
 
 /**
  * Background effects for the teacher's camera in a live class (spec section 32):
@@ -19,6 +20,7 @@ export const NO_BACKGROUND: BackgroundChoice = { kind: "none" };
 
 /** Pictures that come with the platform (public/backgrounds). */
 export const PRESET_BACKGROUNDS: { src: string; label: string }[] = [
+  { src: "/backgrounds/katon-classroom.webp", label: "Katon Classroom" },
   { src: "/backgrounds/classroom.svg", label: "Classroom" },
   { src: "/backgrounds/chalkboard.svg", label: "Chalkboard" },
   { src: "/backgrounds/library.svg", label: "Library" },
@@ -28,29 +30,51 @@ export const PRESET_BACKGROUNDS: { src: string; label: string }[] = [
 
 const MEDIAPIPE_VERSION = "1.0.1";
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`;
-const MODEL = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
+const MODELS = "https://storage.googleapis.com/mediapipe-models/image_segmenter";
+/** Google's selfie model in its two shapes. The wide one does half the work on a wide picture. */
+const MODEL = {
+  wide: `${MODELS}/selfie_segmenter_landscape/float16/latest/selfie_segmenter_landscape.tflite`,
+  square: `${MODELS}/selfie_segmenter/float16/latest/selfie_segmenter.tflite`,
+};
+type Shape = keyof typeof MODEL;
 
-type Segmenter = { segmentForVideo: (v: HTMLVideoElement, ts: number) => { confidenceMasks?: { width: number; height: number; getAsFloat32Array: () => Float32Array; close: () => void }[]; close?: () => void }; close: () => void };
-let segmenterPromise: Promise<Segmenter> | null = null;
+type Segmenter = { segmentForVideo: (v: HTMLCanvasElement, ts: number) => { confidenceMasks?: { width: number; height: number; getAsFloat32Array: () => Float32Array; close: () => void }[]; close?: () => void }; close: () => void };
+const segmenters: Partial<Record<Shape, Promise<Segmenter>>> = {};
+let inUse = 0;
+let release: ReturnType<typeof setTimeout> | undefined;
 
 /** Loads the segmentation model once per page (it's a few MB). */
-function loadSegmenter(): Promise<Segmenter> {
-  segmenterPromise ??= (async () => {
+function loadSegmenter(shape: Shape): Promise<Segmenter> {
+  const loading = (segmenters[shape] ??= (async () => {
     const { FilesetResolver, ImageSegmenter } = await import("@mediapipe/tasks-vision");
     const files = await FilesetResolver.forVisionTasks(WASM);
-    const make = (delegate: "GPU" | "CPU") => ImageSegmenter.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: "VIDEO", outputConfidenceMasks: true, outputCategoryMask: false });
+    const make = (delegate: "GPU" | "CPU") => ImageSegmenter.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL[shape], delegate }, runningMode: "VIDEO", outputConfidenceMasks: true, outputCategoryMask: false });
     try {
       return (await make("GPU")) as unknown as Segmenter;
     } catch {
       return (await make("CPU")) as unknown as Segmenter;
     }
-  })();
-  segmenterPromise.catch(() => (segmenterPromise = null));
-  return segmenterPromise;
+  })());
+  loading.catch(() => {
+    if (segmenters[shape] === loading) delete segmenters[shape];
+  });
+  return loading;
+}
+
+/** Frees the models (and their share of the graphics card) once no camera has used one for a while. */
+function releaseLater() {
+  clearTimeout(release);
+  release = setTimeout(() => {
+    if (inUse > 0) return;
+    for (const shape of Object.keys(segmenters) as Shape[]) {
+      void segmenters[shape]?.then((s) => s.close()).catch(() => undefined);
+      delete segmenters[shape];
+    }
+  }, 30_000);
 }
 
 /** Warms the model up (e.g. when the background picker opens). */
-export const preloadBackgroundEffects = () => loadSegmenter().then(() => true, () => false);
+export const preloadBackgroundEffects = () => loadSegmenter("wide").then(() => true, () => false);
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -70,100 +94,248 @@ function cover(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: 
 }
 
 /**
+ * A clock that keeps going when the tab is hidden. Browsers stop drawing hidden pages, which used
+ * to freeze the teacher's picture for the class whenever they looked at another tab.
+ *
+ * Each beat is asked for only once the last frame is done, and leaves the page at least half as
+ * long as that frame took. A steady beat piles up on a slow device until no button answers.
+ */
+function clock(tick: () => void) {
+  let worker: Worker | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let ms = 0;
+  let over = false;
+  const next = (wait: number) => {
+    if (over) return;
+    if (worker) worker.postMessage(wait);
+    else timer = setTimeout(run, wait);
+  };
+  const run = () => {
+    const began = performance.now();
+    try {
+      tick();
+    } finally {
+      const spent = performance.now() - began;
+      next(Math.max(ms - spent, spent / 2));
+    }
+  };
+  try {
+    const url = URL.createObjectURL(new Blob(["onmessage=(e)=>setTimeout(()=>postMessage(0),e.data)"], { type: "text/javascript" }));
+    worker = new Worker(url);
+    URL.revokeObjectURL(url);
+    worker.onmessage = run;
+  } catch {
+    worker = null;
+  }
+  return {
+    /** Starts the clock, or changes its pace from the next beat. */
+    every(pace: number) {
+      const started = ms > 0;
+      ms = pace;
+      if (!started) next(ms);
+    },
+    stop() {
+      over = true;
+      worker?.terminate();
+      clearTimeout(timer);
+    },
+  };
+}
+
+/**
+ * Blurs by shrinking the picture and stretching it back in steps. Unlike a canvas `blur()` filter
+ * it works in every browser (Safari ignores the filter, which left the room in plain sight) and
+ * costs next to nothing.
+ */
+function blurrer(w: number, h: number) {
+  const steps = [4, 8, 16, 32].map((by) => {
+    const c = document.createElement("canvas");
+    c.width = Math.max(2, Math.round(w / by));
+    c.height = Math.max(2, Math.round(h / by));
+    const x = c.getContext("2d")!;
+    x.imageSmoothingQuality = "high";
+    return { c, x };
+  });
+  return (to: CanvasRenderingContext2D, from: CanvasImageSource, strength: "light" | "strong") => {
+    const depth = strength === "strong" ? 4 : 2;
+    let last = from;
+    for (let i = 0; i < depth; i++) {
+      const s = steps[i]!;
+      s.x.drawImage(last, 0, 0, s.c.width, s.c.height);
+      last = s.c;
+    }
+    for (let i = depth - 2; i >= 0; i--) {
+      const s = steps[i]!;
+      s.x.drawImage(last, 0, 0, s.c.width, s.c.height);
+      last = s.c;
+    }
+    to.imageSmoothingQuality = "high";
+    to.drawImage(last, 0, 0, w, h);
+  };
+}
+
+/** The picture sent is at most this wide with a background on. */
+const MAX_WIDTH = 1280;
+/** This many failed frames in a row means the effect is broken, not just late. */
+const FAILURES = 15;
+
+export type Effect = Exclude<BackgroundChoice, { kind: "none" }>;
+export interface BackgroundRun {
+  stream: MediaStream;
+  /** Changes the background without touching the video, so the real room never shows in between. */
+  change: (choice: Effect) => Promise<void>;
+  /** What the effect costs now, for the connection details. */
+  cost: () => { frameMs: number; fps: number };
+  stop: () => void;
+}
+
+/**
  * Returns a new stream: the camera with the chosen background (and the
  * original microphone). Stop it to release the canvas and timers.
+ *
+ * The camera itself is never drawn uncut: until the model has found the person, and whenever it
+ * fails, the whole picture is heavily blurred. `onTrouble` is told once if it keeps failing.
  */
-export async function applyBackground(input: MediaStream, choice: Exclude<BackgroundChoice, { kind: "none" }>): Promise<{ stream: MediaStream; stop: () => void }> {
+export async function applyBackground(input: MediaStream, first: Effect, onTrouble?: () => void): Promise<BackgroundRun> {
   const track = input.getVideoTracks()[0];
   if (!track) throw new Error("No camera");
-  const [segmenter, bgImage] = await Promise.all([loadSegmenter(), choice.kind === "image" ? loadImage(choice.src) : Promise.resolve(null)]);
-
   const settings = track.getSettings();
-  const W = Math.min(960, settings.width ?? 1280);
+  const shape: Shape = (settings.width ?? 16) > (settings.height ?? 9) ? "wide" : "square";
+  const W = Math.min(MAX_WIDTH, settings.width ?? 1280);
   const H = Math.round(W * ((settings.height ?? 720) / (settings.width ?? 1280)));
+  const canvas = (w: number, h: number) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return { c, x: c.getContext("2d")! };
+  };
+  // Drawn once at the size it's shown: a vector picture is costly to draw again for every frame.
+  const picture = async (c: Effect) => {
+    if (c.kind !== "image") return null;
+    const p = canvas(W, H);
+    cover(p.x, await loadImage(c.src), W, H);
+    return p.c;
+  };
+  let choice = first;
+  const [segmenter, firstPicture] = await Promise.all([loadSegmenter(shape), picture(first)]);
+  let bgImage = firstPicture;
+  inUse++;
+  clearTimeout(release);
 
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
   video.srcObject = new MediaStream([track]);
-  await video.play();
+  try {
+    await video.play();
+  } catch (e) {
+    inUse--;
+    releaseLater();
+    throw e;
+  }
 
-  const out = document.createElement("canvas");
-  out.width = W;
-  out.height = H;
-  const ctx = out.getContext("2d")!;
-  // The person, cut out with the (softened) mask.
-  const person = document.createElement("canvas");
-  person.width = W;
-  person.height = H;
-  const pctx = person.getContext("2d")!;
-  const maskCanvas = document.createElement("canvas");
-  const mctx = maskCanvas.getContext("2d")!;
+  const out = canvas(W, H);
+  // The camera's frame, then the person cut out of it with the mask. The camera is copied here once
+  // a frame and everything else is drawn from the copy: each copy of a video is slow, and the mask
+  // then always belongs to the very frame it cuts.
+  const person = canvas(W, H);
+  // The model works on a small picture whatever the camera's size, so it is given one: asking it
+  // for a full-size mask only makes it stretch its small answer, and costs a slow read-back.
+  const small = shape === "wide" ? canvas(256, 144) : canvas(Math.max(2, Math.round(256 * Math.min(1, W / H))), 256);
+  const mask = canvas(small.c.width, small.c.height);
+  const alpha = mask.x.createImageData(mask.c.width, mask.c.height);
+  const opacity = new Uint8ClampedArray(mask.c.width * mask.c.height);
+  const refiner = new MaskRefiner();
+  const blur = blurrer(W, H);
 
   let stopped = false;
-  let lastTs = -1;
-  const blurPx = choice.kind === "blur" ? (choice.strength === "strong" ? 18 : 8) : 0;
+  let lastFrame = -1;
+  let failures = 0;
+  let told = false;
+  let pace = startPace(performance.now(), (navigator.hardwareConcurrency ?? 8) <= 2);
+  const outTrack = out.c.captureStream(30).getVideoTracks()[0]!;
 
-  const frame = () => {
-    if (stopped) return;
-    if (video.readyState >= 2) {
-      const ts = performance.now();
-      if (ts > lastTs) {
-        lastTs = ts;
-        const result = segmenter.segmentForVideo(video, ts);
-        const mask = result.confidenceMasks?.[0];
-        if (mask) {
-          if (maskCanvas.width !== mask.width || maskCanvas.height !== mask.height) {
-            maskCanvas.width = mask.width;
-            maskCanvas.height = mask.height;
-          }
-          const data = mask.getAsFloat32Array();
-          const img = mctx.createImageData(mask.width, mask.height);
-          for (let i = 0; i < data.length; i++) img.data[i * 4 + 3] = Math.min(255, Math.max(0, (data[i]! - 0.25) * 2 * 255));
-          mctx.putImageData(img, 0, 0);
-          mask.close();
-        }
-        result.close?.();
-
-        // 1. The new background.
-        ctx.save();
-        if (choice.kind === "blur") {
-          ctx.filter = `blur(${blurPx}px)`;
-          ctx.drawImage(video, -blurPx, -blurPx, W + blurPx * 2, H + blurPx * 2);
-        } else if (bgImage) cover(ctx, bgImage, W, H);
-        ctx.restore();
-        // 2. The person on top.
-        pctx.globalCompositeOperation = "source-over";
-        pctx.clearRect(0, 0, W, H);
-        pctx.drawImage(video, 0, 0, W, H);
-        pctx.globalCompositeOperation = "destination-in";
-        pctx.filter = "blur(2px)";
-        pctx.drawImage(maskCanvas, 0, 0, W, H);
-        pctx.filter = "none";
-        ctx.drawImage(person, 0, 0);
-      }
-    }
-    const v = video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
-    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(frame);
-    else requestAnimationFrame(frame);
+  const cutOut = (now: number): boolean => {
+    small.x.drawImage(person.c, 0, 0, small.c.width, small.c.height);
+    const result = segmenter.segmentForVideo(small.c, now);
+    const m = result.confidenceMasks?.[0];
+    const found = !!m && m.width === mask.c.width && m.height === mask.c.height;
+    if (found) refiner.refine(m.getAsFloat32Array(), m.width, m.height, now, opacity);
+    result.confidenceMasks?.forEach((x) => x.close());
+    result.close?.();
+    if (!found) return false;
+    for (let i = 0; i < opacity.length; i++) alpha.data[i * 4 + 3] = opacity[i]!;
+    mask.x.putImageData(alpha, 0, 0);
+    return true;
   };
-  frame();
 
-  const outTrack = out.captureStream(30).getVideoTracks()[0]!;
-  // Turning the camera off in class disables the source track; mirror it on the output.
-  const sync = setInterval(() => (outTrack.enabled = track.enabled && track.readyState === "live"), 250);
-  const stream = new MediaStream([outTrack, ...input.getAudioTracks()]);
+  const tick = () => {
+    if (stopped) return;
+    // Turning the camera off in class disables the source track; mirror it on the output.
+    outTrack.enabled = track.enabled && track.readyState === "live";
+    if (!outTrack.enabled || video.readyState < 2 || video.currentTime === lastFrame) return;
+    lastFrame = video.currentTime;
+    const began = performance.now();
+    person.x.globalCompositeOperation = "copy";
+    person.x.drawImage(video, 0, 0, W, H);
+    let cut = false;
+    try {
+      cut = cutOut(began);
+    } catch {
+      cut = false;
+    }
+    if (!cut) {
+      // Better a blurred teacher than the room behind them.
+      blur(out.x, person.c, "strong");
+      if (++failures >= FAILURES && !told) {
+        told = true;
+        onTrouble?.();
+      }
+      return;
+    }
+    failures = 0;
+    // 1. The new background.
+    if (choice.kind === "image" && bgImage) out.x.drawImage(bgImage, 0, 0);
+    else blur(out.x, person.c, choice.kind === "blur" ? choice.strength : "strong");
+    // 2. The person on top.
+    person.x.globalCompositeOperation = "destination-in";
+    person.x.imageSmoothingQuality = "high";
+    person.x.drawImage(mask.c, 0, 0, W, H);
+    out.x.drawImage(person.c, 0, 0);
+    const next = nextPace(pace, performance.now() - began, began);
+    if (next.step !== pace.step) beat.every(1000 / PACES[next.step]!);
+    pace = next;
+  };
+  const beat = clock(tick);
+  tick();
+  beat.every(1000 / PACES[pace.step]!);
+
   return {
-    stream,
+    stream: new MediaStream([outTrack, ...input.getAudioTracks()]),
+    change: async (next) => {
+      const img = await picture(next);
+      bgImage = img;
+      choice = next;
+    },
+    cost: () => ({ frameMs: Math.round(pace.cost * 10) / 10, fps: PACES[pace.step]! }),
     stop: () => {
+      if (stopped) return;
       stopped = true;
-      clearInterval(sync);
+      beat.stop();
       outTrack.stop();
       video.pause();
       video.srcObject = null;
+      // Canvases keep their memory until collected; hand it back now.
+      for (const k of [out, person, small, mask]) k.c.width = k.c.height = 0;
+      inUse--;
+      releaseLater();
     },
   };
 }
+
+/** Said when a background can't be shown. The camera stays off: someone who hid their room didn't agree to show it. */
+export const BACKGROUND_FAILED = "Background effects couldn't start on this device, so your camera is off. Choose None under Background to use it without one.";
+export const BACKGROUND_STOPPED = "Background effects stopped working, so your camera was turned off. Turn it on again, or choose None under Background.";
 
 /**
  * The stream to show for the local camera with a background applied, or the
