@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Clapperboard, Pause, Play, RotateCcw, RotateCw, Square, Volume2, VolumeX } from "lucide-react";
+import { AlertTriangle, Captions, Clapperboard, Pause, Play, RotateCcw, RotateCw, Square, Volume2, VolumeX } from "lucide-react";
 import { VideoSurface } from "@/components/interactive-video/video-surface";
 import type { PlayerEngine } from "@/lib/interactive-video/player";
+import { toast } from "sonner";
 import { expectedPosition, fmtClock, outOfStep, videoAt, type SharedVideo } from "@/lib/shared-video";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,8 @@ const HEARTBEAT_MS = 5000;
  * A video played for the whole class (spec section 32.3). Every screen plays
  * it from its source; the teacher's play, pause and seek are sent to the
  * class, and students' players follow them, catching up when they drift.
- * Students can only change their own volume.
+ * Captions the teacher turns on show on every screen. Students can change only
+ * their own volume and captions.
  */
 export function SharedVideoStage({ video, isHost, onChange, onStop }: { video: SharedVideo; isHost: boolean; onChange?: (v: SharedVideo) => void; onStop?: () => void }) {
   const asset = useMemo(() => ({ provider: video.provider, url: video.url, providerRef: video.ref, title: video.title }), [video.provider, video.url, video.ref, video.title]);
@@ -27,6 +29,10 @@ export function SharedVideoStage({ video, isHost, onChange, onStop }: { video: S
   const [blocked, setBlocked] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(1);
+  // A student's own choice of captions; until they make one, the teacher's.
+  const [ownCaptions, setOwnCaptions] = useState<boolean | null>(null);
+  const [hasCaptions, setHasCaptions] = useState(true);
+  const captions = ownCaptions ?? !!video.captions;
   const [scrub, setScrub] = useState<number | null>(null);
   const videoRef = useRef(video);
   const tries = useRef(0);
@@ -36,6 +42,7 @@ export function SharedVideoStage({ video, isHost, onChange, onStop }: { video: S
   const onEngine = useCallback((e: PlayerEngine | null) => {
     setEngine(e);
     setReady(false);
+    setHasCaptions(true);
     setError(null);
   }, []);
   // The first frame starts where the class is now (a late joiner starts part-way through).
@@ -68,7 +75,8 @@ export function SharedVideoStage({ video, isHost, onChange, onStop }: { video: S
       if (ev.type === "ready") {
         setReady(true);
         setDuration(ev.duration);
-      } else if (ev.type === "time") setTime(ev.time);
+      } else if (ev.type === "captions") setHasCaptions(ev.available);
+      else if (ev.type === "time") setTime(ev.time);
       else if (ev.type === "play") {
         tries.current = 0;
         setBlocked(false);
@@ -99,6 +107,15 @@ export function SharedVideoStage({ video, isHost, onChange, onStop }: { video: S
   useEffect(() => {
     engine?.setVolume(volume);
   }, [engine, volume, ready]);
+  useEffect(() => {
+    engine?.setCaptions?.(captions);
+  }, [engine, captions, ready]);
+  const toggleCaptions = () => {
+    if (!hasCaptions) toast.message("This video has no captions.");
+    else if (isHost) onChange?.({ ...videoAt(video, engine ? engine.currentTime() : expectedPosition(video), video.playing), captions: !captions });
+    else setOwnCaptions(!captions);
+  };
+  const captionsLabel = isHost ? (captions ? "Turn off captions for everyone" : "Turn on captions for everyone") : captions ? "Turn off captions" : "Turn on captions";
 
   // ------------------------------------------------------------ teacher controls
   const setPlaying = (playing: boolean) => {
@@ -201,6 +218,9 @@ export function SharedVideoStage({ video, isHost, onChange, onStop }: { video: S
           </div>
         )}
         <span className="shrink-0 tabular-nums text-white/60">{fmtClock(duration)}</span>
+        <button type="button" onClick={toggleCaptions} disabled={!ready} aria-pressed={captions && hasCaptions} className={cn(btn, captions && hasCaptions && "bg-white/25", !hasCaptions && "opacity-40")} aria-label={captionsLabel} title={hasCaptions ? captionsLabel : "This video has no captions."}>
+          <Captions className="size-4" />
+        </button>
         <button type="button" onClick={() => setMuted(!muted)} className={btn} aria-label={muted ? "Unmute the video" : "Mute the video"} title={muted ? "Unmute (only on your screen)" : "Mute (only on your screen)"}>
           {muted || volume === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
         </button>

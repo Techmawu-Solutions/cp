@@ -19,6 +19,8 @@ export interface SharedVideo {
   position: number;
   /** When `position` was true (ISO time). */
   at: string;
+  /** The teacher turned captions on for the class. A student can still choose their own. */
+  captions?: boolean;
 }
 
 /** Students' players are put back in step when they drift further than this (seconds). */

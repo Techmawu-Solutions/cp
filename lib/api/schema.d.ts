@@ -1439,6 +1439,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/clear/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** How much of each kind of data there is, and who and which schools would go with these people kept. Deletes nothing */
+        post: operations["clearSystem.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deletes the ticked items, and what they need, for every school. It can't be undone */
+        post: operations["clearSystem.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/clear/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How far it has got */
+        get: operations["clearSystem.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sections/{section}": {
         parameters: {
             query?: never;
@@ -3543,6 +3594,23 @@ export interface paths {
         put?: never;
         /** Marks the ones named read, or all of mine with `all` */
         post: operations["notification.read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deletes the ones named from my list, or with `all` every one of mine (only those the `filter` shows, and none newer than `up_to`) */
+        post: operations["notification.delete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13552,6 +13620,135 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "clearSystem.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    keep_users?: string[];
+                    keep_roles?: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: {
+                                key: string;
+                                count: number;
+                                needs: string[];
+                            }[];
+                            users: {
+                                deleted: number;
+                                kept: number;
+                            };
+                            schools: {
+                                deleted: number;
+                                kept: number;
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "clearSystem.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    items: ("chats" | "forums" | "announcements" | "notifications" | "live" | "whiteboards" | "lessons" | "assessments" | "reports" | "tutor" | "materials" | "vacation" | "users" | "classes" | "schools")[];
+                    keep_users?: string[];
+                    keep_roles?: string[];
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            task_id: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "clearSystem.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            status: "queued" | "running" | "done" | "failed";
+                            users: number;
+                            schools: number;
+                            error: string | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
     "content.destroySection": {
         parameters: {
             query?: never;
@@ -19057,6 +19254,41 @@ export interface operations {
                     "application/json": {
                         data: {
                             marked: number;
+                            unread: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "notification.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    ids?: string[];
+                    all?: boolean;
+                    /** @enum {string} */
+                    filter?: "unread" | "assignment" | "quiz" | "material" | "live_upcoming" | "live_starting" | "graded" | "announcement" | "recording" | "meeting" | "system";
+                    up_to?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            deleted: number;
                             unread: number;
                         };
                     };

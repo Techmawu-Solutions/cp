@@ -1894,6 +1894,8 @@ CREATE TABLE notification_reads (
   notification_id BIGINT UNSIGNED NOT NULL,
   user_id         BIGINT UNSIGNED NOT NULL,
   read_at         DATETIME NOT NULL,
+  -- When this person deleted a whole-school notification from their own list.
+  hidden_at       DATETIME NULL,
   PRIMARY KEY (notification_id, user_id),
   CONSTRAINT nr_notification FOREIGN KEY (notification_id) REFERENCES notifications (id) ON DELETE CASCADE,
   CONSTRAINT nr_user         FOREIGN KEY (user_id)         REFERENCES users (id)         ON DELETE CASCADE

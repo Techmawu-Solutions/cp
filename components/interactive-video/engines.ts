@@ -1,6 +1,6 @@
 "use client";
 
-import type { PlayerEngine, PlayerEvent } from "@/lib/interactive-video/player";
+import { captionLanguage, type PlayerEngine, type PlayerEvent } from "@/lib/interactive-video/player";
 
 /**
  * Player adapters (spec section 26.3, "player layer"). Each one turns a video
@@ -38,8 +38,12 @@ export function html5Engine(video: HTMLVideoElement): PlayerEngine {
     }
     raf = requestAnimationFrame(loop);
   };
+  const ready = () => {
+    bus.emit({ type: "ready", duration: video.duration });
+    bus.emit({ type: "captions", available: Array.from(video.textTracks).some((t) => t.kind === "captions" || t.kind === "subtitles") });
+  };
   const on: Record<string, () => void> = {
-    loadedmetadata: () => bus.emit({ type: "ready", duration: video.duration }),
+    loadedmetadata: ready,
     play: () => {
       bus.emit({ type: "play" });
       cancelAnimationFrame(raf);
@@ -57,7 +61,7 @@ export function html5Engine(video: HTMLVideoElement): PlayerEngine {
     error: () => bus.emit({ type: "error", message: "This video couldn't be loaded." }),
   };
   for (const [k, fn] of Object.entries(on)) video.addEventListener(k, fn);
-  if (video.readyState >= 1) queueMicrotask(() => bus.emit({ type: "ready", duration: video.duration }));
+  if (video.readyState >= 1) queueMicrotask(ready);
   return {
     play: () => void video.play().catch(() => bus.emit({ type: "pause" })),
     pause: () => video.pause(),
@@ -106,7 +110,9 @@ interface YTPlayer {
   mute(): void;
   unMute(): void;
   loadModule(m: string): void;
-  unloadModule(m: string): void;
+  getOptions(): string[] | undefined;
+  getOption(module: string, option: string): unknown;
+  setOption(module: string, option: string, value: unknown): void;
   getIframe(): HTMLIFrameElement;
   destroy(): void;
 }
@@ -160,6 +166,18 @@ export function youtubeEngine(host: HTMLElement, videoId: string, opts: { start?
     window.clearInterval(poll);
     poll = window.setInterval(() => player && bus.emit({ type: "time", time: player.getCurrentTime() }), 100);
   };
+  // Captions: YouTube shows none until a language is chosen, and lists them only once its captions part has loaded
+  // (onApiChange). Automatic captions aren't in its list; the language it is set to names them instead.
+  let captions: boolean | null = null;
+  let automatic: string | undefined;
+  const applyCaptions = () => {
+    if (captions === null || !player) return;
+    if (!player.getOptions()?.includes("captions")) return player.loadModule("captions");
+    const reader = document.documentElement.lang || "en";
+    const listed = ((player.getOption("captions", "tracklist") as { languageCode: string }[] | undefined) ?? []).map((t) => t.languageCode);
+    automatic ??= (player.getOption("captions", "track") as { languageCode?: string } | undefined)?.languageCode;
+    player.setOption("captions", "track", captions ? { languageCode: captionLanguage(listed, reader) ?? automatic ?? "en" } : {});
+  };
   const mount = document.createElement("div");
   host.appendChild(mount);
   loadYouTubeApi()
@@ -181,6 +199,7 @@ export function youtubeEngine(host: HTMLElement, videoId: string, opts: { start?
             bus.emit({ type: "ready", duration: player!.getDuration() });
             queued.splice(0).forEach((fn) => fn());
           },
+          onApiChange: applyCaptions,
           onStateChange: (e: { data: number }) => {
             state = e.data;
             if (e.data === YT.PlayerState.PLAYING) {
@@ -214,7 +233,10 @@ export function youtubeEngine(host: HTMLElement, videoId: string, opts: { start?
     setRate: (r) => whenReady(() => player!.setPlaybackRate(r)),
     setVolume: (v) => whenReady(() => player!.setVolume(Math.round(v * 100))),
     setMuted: (m) => whenReady(() => (m ? player!.mute() : player!.unMute())),
-    setCaptions: (show) => whenReady(() => (show ? player!.loadModule("captions") : player!.unloadModule("captions"))),
+    setCaptions: (show) => {
+      captions = show;
+      whenReady(applyCaptions);
+    },
     capabilities: { rates: RATES, captions: true, volume: true },
     subscribe: bus.subscribe,
     destroy: () => {
@@ -330,6 +352,7 @@ export function vimeoEngine(host: HTMLElement, videoId: string, opts: { start?: 
         ready = true;
         bus.emit({ type: "ready", duration: length });
         queued.splice(0).forEach((fn) => fn());
+        quiet(p.getTextTracks().then((tracks) => bus.emit({ type: "captions", available: tracks.length > 0 })));
       });
     })
     .catch((e: Error) => bus.emit({ type: "error", message: e.message }));
@@ -356,7 +379,8 @@ export function vimeoEngine(host: HTMLElement, videoId: string, opts: { start?: 
         quiet(
           show
             ? player!.getTextTracks().then((tracks) => {
-                const t = tracks.find((x) => x.language.startsWith(document.documentElement.lang || "en")) ?? tracks[0];
+                const code = captionLanguage(tracks.map((x) => x.language), document.documentElement.lang);
+                const t = tracks.find((x) => x.language === code);
                 return t ? player!.enableTextTrack(t.language, t.kind) : undefined;
               })
             : player!.disableTextTrack(),

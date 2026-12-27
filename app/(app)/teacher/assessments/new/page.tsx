@@ -46,10 +46,10 @@ async function placeFromAddContent(params: { get(name: string): string | null },
 }
 
 /** The values a new assessment starts with, by type (and the course asked for, when it's one of the teacher's). */
-function startingValues(type: Assessment["type"], courseId: string, defaultDue: string): BuilderValues {
+function startingValues(type: Assessment["type"], courseId: string, defaultDue: string, title: string): BuilderValues {
   return {
     courseId,
-    title: "",
+    title,
     description: "",
     type,
     totalMarks: type === "quiz" ? 10 : type === "test" ? 50 : 20,
@@ -138,7 +138,7 @@ function ServerBuilder() {
   const myCourses = (courses.data ?? []).map((c) => toCourse({ schoolId: schoolId!, sessionId: sessionId! }, c));
   if (myCourses.length === 0) return <EmptyState title="You have no courses this session" className="mt-8" />;
   const was = editing.data ? toAssessment(schoolId!, editing.data) : undefined;
-  const initial = was ? valuesOf(was) : startingValues(type, courseParam && myCourses.some((c) => c.id === courseParam) ? courseParam : myCourses.length === 1 ? myCourses[0]!.id : "", defaultDue);
+  const initial = was ? valuesOf(was) : startingValues(type, courseParam && myCourses.some((c) => c.id === courseParam) ? courseParam : myCourses.length === 1 ? myCourses[0]!.id : "", defaultDue, params.get("title") ?? "");
 
   return (
     <>
@@ -228,7 +228,7 @@ function Builder() {
   if (!editable) return <EmptyState title="This session is closed" description="Switch to the active session to create assessments." className="mt-8" />;
   if (myCourses.length === 0) return <EmptyState title="You have no courses this session" className="mt-8" />;
 
-  const initial: BuilderValues = editing ? valuesOf(editing) : startingValues(type, courseParam && myCourses.some((c) => c.id === courseParam) ? courseParam : myCourses.length === 1 ? myCourses[0]!.id : "", defaultDue);
+  const initial: BuilderValues = editing ? valuesOf(editing) : startingValues(type, courseParam && myCourses.some((c) => c.id === courseParam) ? courseParam : myCourses.length === 1 ? myCourses[0]!.id : "", defaultDue, params.get("title") ?? "");
   const label = LABELS[initial.type];
 
   return (

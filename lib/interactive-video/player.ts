@@ -13,6 +13,8 @@ export type PlayerEvent =
   | { type: "pause" }
   | { type: "ended" }
   | { type: "time"; time: number }
+  /** Whether the video has captions, once the player knows. */
+  | { type: "captions"; available: boolean }
   | { type: "error"; message: string };
 
 export interface PlayerEngine {
@@ -30,6 +32,12 @@ export interface PlayerEngine {
   readonly capabilities: { rates: number[]; captions: boolean; volume: boolean };
   subscribe(cb: (e: PlayerEvent) => void): () => void;
   destroy(): void;
+}
+
+/** Which captions to show: the reader's language, else English, else the first the video has. */
+export function captionLanguage(languages: string[], reader: string): string | undefined {
+  const same = (want: string) => languages.find((l) => l.toLowerCase() === want) ?? languages.find((l) => l.toLowerCase().split("-")[0] === want.split("-")[0]);
+  return same((reader || "en").toLowerCase()) ?? same("en") ?? languages[0];
 }
 
 export interface ProgressSample {

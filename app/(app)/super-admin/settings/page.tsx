@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { LinkButton } from "@/components/common/link-button";
 import { PageHeader } from "@/components/common/page-header";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Field } from "@/components/forms/field";
@@ -56,6 +58,17 @@ function ServerSettings() {
       <div className="mt-4 max-w-3xl space-y-4">
         <KatonAiStatus />
         <SmsPartners />
+        <Card className="ring-destructive/30">
+          <CardHeader>
+            <CardTitle>Clear data</CardTitle>
+            <CardDescription>Choose what to delete: lessons, grades, messages, users, schools and more. You choose who to keep, and your password is needed.</CardDescription>
+          </CardHeader>
+          <CardFooter>
+            <LinkButton href="/super-admin/clear-data" variant="destructive">
+              <Trash2 /> Clear data
+            </LinkButton>
+          </CardFooter>
+        </Card>
       </div>
     </>
   );

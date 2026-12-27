@@ -205,6 +205,20 @@ This hierarchy supports global, national (per country), regional, district and s
 
 ---
 
+## 4.2 Clear Data
+
+**Platform Settings → Clear data** opens a page where the Super Administrator deletes data for every school, for example to start again after a trial. It runs on the working version; the demo has *Reset demo data* instead.
+
+- **Tick boxes.** Each kind of data has its own box, with how much of it there is: chats; forums; announcements and calendar events; notifications and sending logs; live classes and attendance; saved flip charts; lessons; assessments and grades; report cards and certificates; Katon AI Tutor chats; learning and class materials; Vacation Classes registrations and payments; users; classes, subjects and academic sessions; schools. *Select everything* ticks them all. Nothing is ticked at first.
+- **Some take others with them**, because those can't stay on their own: *Users* takes chats, forums, announcements, notifications, live classes, lessons, assessments and Vacation Classes registrations; *Classes, subjects and academic sessions* takes the same except chats, and also report cards and tutor chats; *Schools* takes users, classes and flip charts. The page ticks these and says which box they go with.
+- **People to keep.** With *Users* ticked, the Super Administrator keeps everyone with chosen roles, and people found by name, email, username or student number. The page shows how many accounts will be deleted and kept. A kept person keeps their account, teacher or student record, and their class if classes aren't cleared, but not the data that was ticked.
+- **Never deleted:** Super Administrators, the audit log, countries, regions and districts, the catalogue, roles and permissions, grading schemes set for a country, SMS partners and Platform Settings. A school that a kept person belongs to stays, and so do the Vacation Classes workspaces.
+- **The password.** *Delete ticked data* lists what will go and asks for the Super Administrator's own password. A wrong one deletes nothing, and tries are limited to 5 a minute.
+- **All or nothing.** The server deletes in the background, in one step: if any part fails, nothing is deleted. It is refused while a live class is running (when live classes are included) and while another deletion is running. Uploaded files that only the deleted data used are removed too.
+- **It can't be undone**, except from a backup of the database. The audit log records who asked, what was ticked and how much went.
+
+---
+
 # 5. School Profile
 
 Each school should have a structured profile.
@@ -1927,6 +1941,8 @@ Teachers should be able to add:
 - its title, description and visibility can be changed; deleting the item takes it out of the course but keeps the assessment and its marks;
 - a SCORM export puts it in its section, not again in the closing "Assessments" group.
 
+**Numbered titles.** In *Add content*, each type starts the title with its kind and the next number in the course: "Lesson 3 — ", "Video 2 — ", "Document 1 — ", "Link 1 — ", "Quiz 4 — ", "Assignment 2 — ", "Test 1 — " (a SCORM package is an "Activity"). The teacher writes the rest, or a title of their own. Choosing another type changes the start, and *Create a new quiz* (assignment, test) opens the builder with the title typed so far. Items already in a course keep their titles.
+
 **Formatting text.** Wherever a teacher writes text that students read (a text lesson, a section summary, the instructions of an assignment, quiz or assessment, an announcement, a forum post or reply), the box has a formatting toolbar as in a word processor, as in lmsNew: bold, italic, strikethrough, heading, subheading, bullet and numbered lists, quote, link, equation, undo and redo. Text pasted from Word or a web page keeps its bold, italics, headings, lists and links. Maths is typed as `$x^2$` (it turns into the equation as the closing `$` is typed) or built with the equation button, which opens the equation dialog of the live classroom board; double-clicking an equation changes it. The text is saved as Markdown, the format the platform already shows and exports (headings `##` and `###`, `-` and `1.` lists, `>` quotes, `**bold**`, `*italic*`, `~~struck~~`, `[links](https://…)`, LaTeX maths), so lessons written before keep showing as they did, and SCORM export and Katon AI Tutor read the same text. Links open only web addresses, email addresses and the platform's own pages. Underline, colours and fonts are not offered. Plain text boxes (marking feedback, outcomes, question text) are taller than before. Question text stays a plain box, because blanks are typed as underscores.
 
 **Documents.** PDFs, slides, e-books, worksheets and handouts are all one type, **Document**. The teacher uploads the file and the platform works out what it is, labelling it in the course with its own icon:
@@ -2587,6 +2603,13 @@ The teacher can play a video for the class without opening it in another tab and
 - Each screen plays the video from YouTube, Vimeo or the file's address itself, so students get it at full picture quality with its **own sound**, and the teacher's internet connection doesn't have to carry it.
 - Only the teacher's actions are sent to the class: **play, pause and moving to a point**. Students' players follow at once. Every moment each player checks it is still in step, and one that has drifted more than two seconds (for example after buffering) is moved back into step. The teacher's real position is sent every few seconds, so a pause to buffer on the teacher's side doesn't leave students ahead.
 - **Students who join late** start at the point the class has reached.
+
+**Captions**
+
+- The **captions** button is in the bar under the video. The teacher's turns captions on or off **for everyone**; a student's own button changes only their screen, and their choice stays until the video is closed.
+- Captions come from the video itself: YouTube's written or automatic captions, and Vimeo's. They show in the reader's language when the video has it, otherwise in English, otherwise in the first language there is.
+- A video without captions says "This video has no captions." when the button is pressed, where the player can tell. A direct MP4 or WebM link has none.
+
 - Students can't pause, skip or seek — clicks on the picture don't reach the player. They see *Playing* or *Paused by the teacher*, a progress bar and the time, and they can change **their own volume or mute** (only on their screen).
 - If a browser refuses to start a video with sound before the person has tapped the page, the student sees **Tap to watch with the class**, and one tap joins in at the right point.
 
@@ -3159,7 +3182,8 @@ Every authenticated page must show, in the top navigation bar:
 💬 Messages       (unread count badge)
 ```
 
-- The **notification icon** opens a dropdown of recent notifications with "Mark all as read" and "View all".
+- The **notification icon** opens a dropdown of recent notifications with "Mark all as read", "Delete all" and "View all". Each notification has a bin button that deletes it.
+- **Deleting notifications.** Everyone can delete one with its bin button, in the bell or on the Notifications page, or all of them with **Delete all**, which asks first. On the page, with a filter chosen, it reads **Delete all shown** and deletes only those. It never deletes a notification that arrived after the list was last loaded. A notification sent to the whole school goes from that person's list only; everyone else keeps it. Deleted notifications can't be brought back. Emails, texts and the announcement or work they were about are not touched.
 - The **message icon** opens a dropdown of recent conversations and forum activity with "Open messages". Parents have it too. Muted and hidden chats don't add to its count.
 
 ## 41.2 Messages (Katon Chat)
@@ -5533,3 +5557,8 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Maths is drawn in the question editor's own fields**, not only in the student preview; clicking in a field shows its LaTeX to change | 36.1 |
 | 27 Dec 2026 | **Clearer names for graded work**: Add content says Test, project or exam instead of Assessment, and the course page's New assessment button is New test, which is what it makes | 26, 29 |
 | 27 Dec 2026 | **My Subjects cards**: the subject's picture stands at the left with rounded corners, as tall as the card, with the name and progress bar beside it; its first letters show when there is no picture or it can't be loaded (teachers' and students' My Subjects, and Learning) | 19 |
+| 27 Dec 2026 | **My Subjects cards**: left aligned, with the picture or initials as tall as the card and the progress bar beside it | 19 |
+| 27 Dec 2026 | **Clear Data**: the Super Administrator ticks what to delete (lessons, grades, messages, users, schools and more), chooses who to keep, and confirms with their password. Super Administrators are never deleted | 4.2 |
+| 27 Dec 2026 | **Numbered titles in Add content**: every type starts with its kind and next number ("Lesson 3 — "), and the title typed for a new quiz, assignment or test goes with it to the builder | 26 |
+| 27 Dec 2026 | **Deleting notifications**: a bin button on each notification and Delete all, in the bell and on the Notifications page; a whole-school one goes only from the list of whoever deletes it. New column `notification_reads.hidden_at` | 41.1 |
+| 27 Dec 2026 | **Captions in Play video**: the teacher turns captions on for the whole class, and each student can switch their own. YouTube captions now also show in interactive videos that have several languages | 26.3, 32.3 |

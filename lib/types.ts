@@ -1074,6 +1074,8 @@ export interface AppNotification {
   href?: string;
   createdAt: string;
   readBy: ID[];
+  /** Who deleted a whole-school one from their own list; it stays for everyone else. */
+  hiddenBy?: ID[];
 }
 
 /**

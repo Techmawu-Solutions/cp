@@ -27,10 +27,10 @@ import { DOCUMENT_ACCEPT, documentKind } from "@/lib/document-kind";
 import { ApiError } from "@/lib/api/client";
 import { LinkButton } from "@/components/common/link-button";
 import { ASSESSMENT_ITEM_TYPES, CHOOSE_COPY, DRAFT_COPY, CREATE_COPY, LOADING_COPY, NONE_LEFT_COPY, WHICH_COPY, builderTypeFor, isAssessmentItem, isAssessmentItemType, itemTypeFor, type AssessmentItemType } from "@/lib/assessment-items";
-import { useAssessmentList } from "@/lib/sources/assessments";
+import { useAssessmentList, type AssessmentListSource } from "@/lib/sources/assessments";
 import { useCurrentUser } from "@/lib/session";
 import { fmtBytes, fmtDateTime, sectionTerm } from "@/lib/helpers";
-import { finishedTitle, restarted, titleStart, typeAfterNumber } from "@/lib/auto-title";
+import { contentStart, finishedTitle, restarted, titleStart, typeAfterNumber } from "@/lib/auto-title";
 import { inCapitals } from "@/lib/import-text";
 import { isLive, publishState } from "@/lib/publishing";
 import { NEW_SECTION, sectionVisibilityMessage, useCourseContentSource, type CourseContentSource } from "@/lib/sources/course-content";
@@ -376,7 +376,7 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
             <Plus /> Add {term.lower}
           </Button>}
           <ModuleDialog course={course} src={src} value={moduleDialog} onClose={() => setModuleDialog(null)} canName={can.editSection} />
-          <ContentDialog course={course} value={itemDialog} onClose={() => setItemDialog(null)} types={may("scorm.upload") ? [...ADDABLE, "scorm"] : ADDABLE} />
+          <AddContentDialog course={course} value={itemDialog} onClose={() => setItemDialog(null)} types={may("scorm.upload") ? [...ADDABLE, "scorm"] : ADDABLE} />
           <ConfirmDialog
             open={!!deleting}
             onOpenChange={(o) => !o && setDeleting(null)}
@@ -477,6 +477,11 @@ function ModuleDialog({ course, src, value, onClose, canName }: { course: Course
   );
 }
 
+/** Add content on a course page: with the course's own assessments, to place them and to number new ones. */
+function AddContentDialog(props: Omit<React.ComponentProps<typeof ContentDialog>, "works">) {
+  return <ContentDialog {...props} works={useAssessmentList({ courseId: props.course.id })} />;
+}
+
 /**
  * Content builder dialog for lessons, video, files and external resources (spec sections 26–27).
  * `types` is what can be added: SCORM packages only for users with scorm.upload
@@ -489,6 +494,7 @@ export function ContentDialog({
   types,
   pickSection,
   title: dialogTitle,
+  works,
 }: {
   course: Course;
   value: { moduleId: string; item?: ContentItem } | null;
@@ -496,6 +502,8 @@ export function ContentDialog({
   types: ContentType[];
   pickSection?: boolean;
   title?: string;
+  /** The course's assessments, when they can be placed here. */
+  works?: AssessmentListSource;
 }) {
   const src = useCourseContentSource(course);
   const maxMb = src.maxUploadMb;
@@ -505,7 +513,8 @@ export function ContentDialog({
   const [progress, setProgress] = useState<number | null>(null);
   const [moduleId, setModuleId] = useState("");
   const [type, setType] = useState<ContentType>("text");
-  const [title, setTitle] = useState("");
+  // What the teacher wrote; null while the title is still only its number, which may arrive after the dialog opens.
+  const [own, setTitle] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [body, setBody] = useState("");
   const [url, setUrl] = useState("");
@@ -524,7 +533,7 @@ export function ContentDialog({
     const it = value?.item;
     setModuleId(value?.moduleId || sections[0]?.id || NEW_SECTION);
     setType(it?.type ?? types[0] ?? "text");
-    setTitle(it?.title ?? "");
+    setTitle(it?.title ?? null);
     setDescription(it?.description ?? "");
     setBody(it?.body ?? "");
     setUrl(it?.url ?? "");
@@ -537,6 +546,22 @@ export function ContentDialog({
     setAssessmentId("");
     setErr(null);
   }
+  /** Where a new item of this type starts: its kind and the next number in the course. */
+  const startOf = (t: ContentType) => {
+    if (value?.item) return "";
+    if (!isAssessmentItemType(t)) return contentStart(t, sections.flatMap((m) => src.items(m.id)).filter((i) => i.type === t).map((i) => i.title));
+    if (!works || works.state.pending) return "";
+    return contentStart(t, works.rows.filter((a) => a.courseId === course.id && !a.scormContentId && a.type === builderTypeFor(t)).map((a) => a.title));
+  };
+  const title = own ?? startOf(type);
+  /** Another type changes the start of the title, unless the teacher wrote their own; a chosen assessment is let go with its title. */
+  const pickType = (t: ContentType) => {
+    if (t === type) return;
+    setTitle(own === null || assessmentId ? null : restarted(own, startOf(type), startOf(t)));
+    setAssessmentId("");
+    setType(t);
+    setErr(null);
+  };
   const needsUrl = type === "video" || type === "link";
   const needsFile = type === "document" || type === "scorm";
   const placing = isAssessmentItemType(type);
@@ -545,7 +570,7 @@ export function ContentDialog({
 
   const save = async () => {
     if (placing && !value?.item && !assessmentId) return setErr(CHOOSE_COPY[type].label);
-    if (title.trim().length < 2) return setErr("Enter a title");
+    if (finishedTitle(title).length < 2) return setErr("Enter a title");
     if (type === "text" && body.trim().length < 10) return setErr("Write the lesson content");
     if (needsUrl && !/^https?:\/\/\S+$/.test(url.trim())) return setErr("Enter a full URL starting with https://");
     if (needsFile && !file && !value?.item?.fileName && !url.trim()) return setErr("Upload a file or paste a link to it");
@@ -556,7 +581,7 @@ export function ContentDialog({
     try {
       await src.saveItem(
         value?.item,
-        { sectionId: moduleId, type, title, description, body, url, durationMinutes: duration ? Number(duration) : undefined, file, visibility, outcomes: fromLines(outcomes), indicators: fromLines(indicators), graded, assessmentId: placing ? assessmentId : undefined },
+        { sectionId: moduleId, type, title: value?.item ? title : finishedTitle(title), description, body, url, durationMinutes: duration ? Number(duration) : undefined, file, visibility, outcomes: fromLines(outcomes), indicators: fromLines(indicators), graded, assessmentId: placing ? assessmentId : undefined },
         (share) => setProgress(Math.round(share * 100)),
       );
     } catch (e) {
@@ -596,7 +621,7 @@ export function ContentDialog({
               {types.map((t) => {
                 const M = CONTENT_META[t];
                 return (
-                  <button key={t} type="button" onClick={() => (setType(t), setErr(null))} className={cn("flex flex-col items-center gap-1 rounded-lg border p-2 text-center text-xs", type === t ? "border-primary bg-accent" : "hover:bg-muted")}>
+                  <button key={t} type="button" onClick={() => pickType(t)} className={cn("flex flex-col items-center gap-1 rounded-lg border p-2 text-center text-xs", type === t ? "border-primary bg-accent" : "hover:bg-muted")}>
                     <M.icon className={cn("size-5", M.color)} />
                     {t === "assessment" ? "Test, project or exam" : M.label}
                   </button>
@@ -604,9 +629,11 @@ export function ContentDialog({
               })}
             </div>
           )}
-          {placing && !value?.item && (
+          {placing && !value?.item && works && (
             <AssessmentPicker
               course={course}
+              list={works}
+              typed={assessmentId || own === null || own.trim() === startOf(type).trim() ? "" : own.trim()}
               type={type}
               sectionId={moduleId}
               placed={placed}
@@ -615,7 +642,7 @@ export function ContentDialog({
             />
           )}
           <Field label="Title" htmlFor="ct" required>
-            <Input id="ct" value={title} onChange={(e) => (setTitle(e.target.value), setErr(null))} />
+            <Input id="ct" onFocus={typeAfterNumber} value={title} onChange={(e) => (setTitle(e.target.value), setErr(null))} />
           </Field>
           <Field label="Description" htmlFor="cd">
             <Input id="cd" value={description} onChange={(e) => setDescription(e.target.value)} />
@@ -701,10 +728,10 @@ export function ContentDialog({
 /**
  * Which of the course's assignments, quizzes or assessments the item places
  * (spec section 26): only ones of that kind that aren't in the course yet.
- * Teachers can make a new one instead; it comes back into this section.
+ * Teachers can make a new one instead, with the title typed so far; it comes
+ * back into this section.
  */
-function AssessmentPicker({ course, type, sectionId, placed, value, onChange }: { course: Course; type: AssessmentItemType; sectionId: string; placed: ReadonlySet<string>; value: string; onChange: (a: { id: string; title: string }) => void }) {
-  const list = useAssessmentList({ courseId: course.id });
+function AssessmentPicker({ course, list, typed, type, sectionId, placed, value, onChange }: { course: Course; list: AssessmentListSource; typed: string; type: AssessmentItemType; sectionId: string; placed: ReadonlySet<string>; value: string; onChange: (a: { id: string; title: string }) => void }) {
   const me = useCurrentUser();
   const pathname = usePathname();
   const options = list.rows.filter((a) => a.courseId === course.id && !a.scormContentId && itemTypeFor(a.type) === type && !placed.has(a.id));
@@ -730,7 +757,7 @@ function AssessmentPicker({ course, type, sectionId, placed, value, onChange }: 
         <p className="text-sm text-muted-foreground">{NONE_LEFT_COPY[type].label}</p>
       )}
       {create && (
-        <LinkButton variant="outline" size="sm" className="justify-self-start" href={`/teacher/assessments/new?type=${builderTypeFor(type)}&course=${encodeURIComponent(course.id)}&section=${encodeURIComponent(sectionId)}&from=${encodeURIComponent(pathname)}`}>
+        <LinkButton variant="outline" size="sm" className="justify-self-start" href={`/teacher/assessments/new?type=${builderTypeFor(type)}&course=${encodeURIComponent(course.id)}&section=${encodeURIComponent(sectionId)}&from=${encodeURIComponent(pathname)}${typed ? `&title=${encodeURIComponent(typed)}` : ""}`}>
           <Plus /> {CREATE_COPY[type].label}
         </LinkButton>
       )}

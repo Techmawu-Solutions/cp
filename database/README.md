@@ -199,6 +199,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `liveSessions` (`pauses`, `breakouts`, `removedUserIds`, `controls`) | `live_sessions`, `live_session_pauses`, `live_session_breakouts`, `live_session_removals` |
 | `attendance[].segments` | `attendance_segments` |
 | `notifications[].readBy` | `notification_reads` |
+| `notifications[].hiddenBy` | `notification_reads.hidden_at` (a person's own notification is deleted; a whole-school one is only hidden from whoever deleted it) |
 | `emails` | `email_outbox` |
 | `smsMessages` | `sms_outbox` (guardian alerts, one per student, class and kind; sign-in codes, with the code blanked out of the stored body) |
 | `schools[].guardianAlerts` | `schools.guardian_alert_*` columns |

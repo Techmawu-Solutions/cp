@@ -2,9 +2,11 @@
 
 import { useMemo } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { api, unwrap } from "@/lib/api/client";
 import { API_MODE, usesApi } from "@/lib/api/mode";
 import { retryUnlessRefused } from "@/lib/api/workspace";
+import { errorText } from "@/lib/errors";
 import { useStore } from "@/lib/store";
 import { useCurrentUser, useTenant } from "@/lib/session";
 import { loadState, READY, type LoadState } from "@/lib/sources/load";
@@ -35,6 +37,8 @@ export interface NotificationsSource {
   /** More to show below these (the server's list comes a page at a time). */
   more?: () => void;
   markRead: (ids: ID[] | "all") => void;
+  /** Deletes these from the person's own list, or every one the filter shows. */
+  remove: (ids: ID[] | "all") => void;
 }
 
 export const useNotifications: (filter?: NotificationFilter, limit?: number) => NotificationsSource = API_MODE ? useApiSource : useDemoSource;
@@ -55,12 +59,14 @@ function useDemoSource(filter: NotificationFilter = "all"): NotificationsSource 
   const me = useCurrentUser();
   const notifications = useStore((s) => s.notifications);
   const markRead = useStore((s) => s.markRead);
+  const deleteNotifications = useStore((s) => s.deleteNotifications);
   const { workspaces } = useTenant();
   const mine = useMemo(() => {
     if (!me) return [];
     const schoolIds = new Set(workspaces.map((w) => w.id));
     return notifications
       .filter((n) => n.userId === me.user.id || (n.userId === null && n.schoolId !== null && schoolIds.has(n.schoolId)))
+      .filter((n) => !n.hiddenBy?.includes(me.user.id))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map((n): NotificationView => ({
         id: n.id,
@@ -72,11 +78,13 @@ function useDemoSource(filter: NotificationFilter = "all"): NotificationsSource 
         read: n.readBy.includes(me.user.id),
       }));
   }, [notifications, me, workspaces]);
+  const items = mine.filter((n) => (filter === "all" ? true : filter === "unread" ? !n.read : n.kind === filter));
   return {
     state: READY,
-    items: mine.filter((n) => (filter === "all" ? true : filter === "unread" ? !n.read : n.kind === filter)),
+    items,
     unread: mine.filter((n) => !n.read).length,
     markRead: (ids) => markRead(ids === "all" ? mine.filter((n) => !n.read).map((n) => n.id) : ids),
+    remove: (ids) => deleteNotifications(ids === "all" ? items.map((n) => n.id) : ids),
   };
 }
 
@@ -120,6 +128,19 @@ function useApiSource(filter: NotificationFilter = "all", limit = 30): Notificat
       ).data,
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   });
+  const removal = useMutation({
+    mutationFn: async ({ ids, upTo }: { ids: ID[] | "all"; upTo?: ID }) =>
+      (
+        await unwrap(
+          api.POST("/v1/notifications/delete", {
+            body: ids === "all" ? { all: true, ...(filter === "all" ? {} : { filter }), ...(upTo ? { up_to: upTo } : {}) } : { ids },
+          }),
+        )
+      ).data,
+    onError: (e) => toast.error(errorText(e)),
+    // Also after a failure, so what was taken off the screen comes back.
+    onSettled: () => client.invalidateQueries({ queryKey: KEY }),
+  });
   const items = useMemo(
     () =>
       (list.data?.pages ?? []).flatMap((p) =>
@@ -150,6 +171,17 @@ function useApiSource(filter: NotificationFilter = "all", limit = 30): Notificat
       );
       client.setQueryData<number>([...KEY, "unread"], (old) => Math.max(0, (old ?? 0) - newlyRead));
       read.mutate(ids);
+    },
+    remove: (ids) => {
+      if (!items.length || (ids !== "all" && !ids.length)) return;
+      const gone = new Set(ids === "all" ? items.map((n) => n.id) : ids);
+      const unreadGone = items.filter((n) => !n.read && gone.has(n.id)).length;
+      // Off the screen at once. Newest first, so the first one is the newest the person has seen: later ones stay.
+      client.setQueriesData<typeof list.data>({ queryKey: KEY, predicate: (q) => q.queryKey[1] !== "unread" }, (old) =>
+        old ? { ...old, pages: old.pages.map((p) => ({ ...p, data: p.data.filter((n) => !gone.has(n.id)) })) } : old,
+      );
+      client.setQueryData<number>([...KEY, "unread"], (old) => Math.max(0, (old ?? 0) - unreadGone));
+      removal.mutate({ ids, upTo: items[0]?.id });
     },
   };
 }

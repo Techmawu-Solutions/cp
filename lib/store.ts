@@ -10,6 +10,7 @@ import { fmtDateLong, uid } from "@/lib/helpers";
 import { accessEnded } from "@/lib/promotion";
 import { needsActivation } from "@/lib/activation";
 import { resolveSignIn, withIdentities } from "@/lib/usernames";
+import { withoutNotifications } from "@/lib/notification-list";
 import { closedSessionWrite, SESSION_CLOSED_MESSAGE } from "@/lib/session-lock";
 import { toast } from "sonner";
 
@@ -57,6 +58,8 @@ interface Actions {
   audit: (entry: Omit<AuditLog, "id" | "at" | "actorId" | "actorName">) => void;
   notify: (n: Omit<AppNotification, "id" | "createdAt" | "readBy">) => void;
   markRead: (notificationIds: ID[]) => void;
+  /** A person's own notifications go; whole-school ones are only hidden from them. */
+  deleteNotifications: (notificationIds: ID[]) => void;
   completeContent: (studentId: ID, contentId: ID) => void;
 
   resetDemo: () => void;
@@ -183,6 +186,11 @@ export const useStore = create<Store>()(
           const userId = get().userId;
           if (!userId) return;
           set((s) => ({ notifications: s.notifications.map((n) => (ids.includes(n.id) && !n.readBy.includes(userId) ? { ...n, readBy: [...n.readBy, userId] } : n)) }));
+        },
+        deleteNotifications: (ids) => {
+          const userId = get().userId;
+          if (!userId) return;
+          set((s) => ({ notifications: withoutNotifications(s.notifications, ids, userId) }));
         },
         completeContent: (studentId, contentId) => {
           if (get().progress.some((p) => p.studentId === studentId && p.contentId === contentId)) return;

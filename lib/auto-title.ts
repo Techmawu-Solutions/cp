@@ -3,6 +3,8 @@
  * "Quiz 2 — ". The teacher writes the rest, or something else altogether.
  */
 
+import type { ContentType } from "@/lib/types";
+
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The next number for `word`, after how many there are and the highest number already in a title (one may have been deleted). */
@@ -13,6 +15,15 @@ export function nextNumber(word: string, titles: readonly string[]): number {
 
 /** How a new title starts. */
 export const titleStart = (word: string, titles: readonly string[]): string => `${word} ${nextNumber(word, titles)} — `;
+
+/** What an item's title starts with, by its type; assessments use their own kind. */
+const CONTENT_WORD: Partial<Record<ContentType, string>> = { text: "Lesson", video: "Video", document: "Document", link: "Link", scorm: "Activity", quiz: "Quiz", assignment: "Assignment", assessment: "Test" };
+
+/** How a new item's title starts, after the course's titles of that same type ("Lesson 4 — "). */
+export function contentStart(type: ContentType, titles: readonly string[]): string {
+  const word = CONTENT_WORD[type];
+  return word ? titleStart(word, titles) : "";
+}
 
 /** The title with its start changed from `was` to `now`, keeping what the teacher wrote. A title of their own stays as it is. */
 export const restarted = (title: string, was: string, now: string): string => (title.trim() === "" ? now : was && title.startsWith(was.trimEnd()) ? now + title.slice(was.trimEnd().length).trimStart() : title);
