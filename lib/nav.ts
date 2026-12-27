@@ -14,7 +14,6 @@ import {
   ClipboardList,
   FileSpreadsheet,
   FileUp,
-  FolderKanban,
   GraduationCap,
   KeyRound,
   LayoutDashboard,
@@ -390,7 +389,6 @@ export const NAV: Record<Portal, NavItem[]> = {
     { label: "Dashboard", href: "/teacher/dashboard", icon: LayoutDashboard },
     { label: "My Classes", href: "/teacher/classes", icon: Presentation },
     { label: "My Subjects", href: "/teacher/subjects", icon: BookMarked },
-    { label: "Content", href: "/teacher/content", icon: FolderKanban },
     { label: "Class Materials", href: "/teacher/class-materials", icon: FolderOpen },
     { label: "Live Classes", href: "/teacher/live", icon: Video, live: true },
     {
@@ -511,7 +509,7 @@ export const SECTIONS: Record<Portal, [title: string, labels: string[]][]> = {
     ["Settings", ["Settings"]],
   ],
   teacher: [
-    ["My Teaching", ["My Classes", "My Subjects", "Students", "Content", "Class Materials", "Live Classes", "Academic Sessions"]],
+    ["My Teaching", ["My Classes", "My Subjects", "Students", "Class Materials", "Live Classes", "Academic Sessions"]],
     ["Assessment & Reports", ["Assessments", "Grades", "Report Cards", "Certificates", "Analytics"]],
     ["Communication", ["Forums", "Announcements", "Calendar"]],
   ],

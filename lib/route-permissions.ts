@@ -14,7 +14,7 @@
 const ROUTES: [prefix: string, perms: string[]][] = [
   // Teacher
   ["/teacher/classes", ["classes.view"]],
-  ["/teacher/subjects", ["subjects.view"]],
+  ["/teacher/subjects", ["subjects.view", "courses.view"]],
   ["/teacher/content", ["courses.view"]],
   ["/teacher/class-materials", ["classes.view"]],
   ["/teacher/courses", ["courses.view"]],

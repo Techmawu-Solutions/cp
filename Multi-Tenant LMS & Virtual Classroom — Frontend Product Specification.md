@@ -2198,6 +2198,8 @@ ICT — SHS 1A
 [Analytics]
 ```
 
+Teachers open a course from **My Subjects** and build its lessons in the **Content** tab. There is no separate Content page in the teacher's menu; its old address (`/teacher/content`) opens My Subjects.
+
 ---
 
 # 30. Student Learning Dashboard
@@ -4049,7 +4051,7 @@ All portals share the same shell:
   - Super Administrator: Schools (Schools, Vacation Classes) · Learning (Academic, Import Data, Content, Assessments, Live Classroom) · Communication (Announcements) · Reports (Analytics) · Settings (Access Control, System, Users).
   - School Administration: Classes & Content (Academic, Courses, Class Materials, Learning Outcomes) · People (Students, Teachers) · Teaching & Assessment (Live Classes, Assessments, Grades, Attendance) · Communication (Forums, Announcements, Calendar) · Reports & Records (Analytics, Audit Logs) · Settings (School Settings, Setup Guide).
   - Vacation Classes: Vacation Classes (Registrations & Payments, Batches & Pricing, Guardian Alerts, Public Page) · Classes & Content · People · Teaching & Assessment · Communication · Reports & Records, as for a school · Settings.
-  - Teacher: My Teaching (My Classes, My Subjects, Students, Content, Class Materials, Live Classes, Academic Sessions) · Assessment & Reports (Assessments, Grades, Report Cards, Certificates, Analytics) · Communication (Forums, Announcements, Calendar).
+  - Teacher: My Teaching (My Classes, My Subjects, Students, Class Materials, Live Classes, Academic Sessions) · Assessment & Reports (Assessments, Grades, Report Cards, Certificates, Analytics) · Communication (Forums, Announcements, Calendar).
   - Student: Learning (My Classes, My Subjects, Learning, Class Materials, Live Classes, Katon AI Tutor, Explore Beyond Class, Academic Sessions) · Assessment (Assessments, Grades, Certificates) · Communication (Forums, Announcements, Calendar, Notifications).
   - Parent: Communication (Announcements, Notifications).
 - **No Messages in the menu:** the message button in the top bar opens messages from every page, so no menu lists them.
@@ -5520,3 +5522,4 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Clearer video and slow connections in live classes**: Video quality for what each person sends and receives, sharper pinned and gallery videos, sound first when a connection stays poor, a camera and connection check in the lobby, connection details for support. **Camera backgrounds** leave out clothes hanging behind the teacher, never send the real room by accident, and have a Katon Classroom picture with the logo | 32 |
 | 27 Dec 2026 | **Quicker whiteboard in live classes**: writing reaches students sooner on slow connections, because only the new part of each stroke is sent while it is drawn, and a student who missed the board when the teacher came in gets it without waiting for the next change. The background picker shows every choice on short screens | 32 |
 | 27 Dec 2026 | **Announcements can be sent to chosen people**: a school picks administrators, teachers, students or parents, by year group, programme or class; the Super Administrator and Country Administrators can announce to many schools by country, region, district, kind of school or name. Both see how many people get it first, can send later, and can search and filter the list | 41.4, 41.4.1 |
+| 27 Dec 2026 | **The teacher's Content menu is gone**: lessons are built in the course page's Content tab, opened from My Subjects, and the old address goes to My Subjects. Class Materials stays a page of its own | 29, menu |

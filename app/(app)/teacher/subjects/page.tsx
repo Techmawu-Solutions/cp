@@ -22,7 +22,7 @@ export default function TeacherSubjectsPage() {
   rows.forEach((c) => bySubject.set(c.subjectId, [...(bySubject.get(c.subjectId) ?? []), c]));
   return (
     <>
-      <PageHeader title="My Subjects" description={"Subjects you teach."} />
+      <PageHeader title="My Subjects" description="Subjects you teach. Open a class to add lessons, videos, documents and links." />
       <SessionBanner />
       {rows.length === 0 && <EmptyState title="No subjects assigned" description="Your school administrator assigns subjects to teachers." />}
       <div className="space-y-6">
