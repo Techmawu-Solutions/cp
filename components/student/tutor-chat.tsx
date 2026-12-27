@@ -1,6 +1,8 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { RichText } from "@/components/common/rich-text";
+import { replyParts } from "@/lib/tutor/markdown";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, ClipboardList, Lightbulb, RotateCcw, SendHorizontal, Sparkles, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -405,37 +407,19 @@ export function Bubble({ m }: { m: Pick<TutorMessage, "role" | "text" | "refs"> 
   );
 }
 
-/** The tutor's lesson markup: paragraphs, "- " bullets and **bold**. Built as elements, never as HTML. */
+/** The tutor's Markdown, laid out like a lesson: lists, headings, bold, maths and code samples. Built as elements, never as HTML. */
 function TutorText({ text }: { text: string }) {
-  const bold = (line: string) =>
-    line.split(/(\*\*[^*]+\*\*)/g).map((part, i) => (part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <strong key={i}>{part.slice(2, -2)}</strong> : <Fragment key={i}>{part}</Fragment>));
-  const blocks: { list: boolean; lines: string[] }[] = [];
-  for (const raw of text.split("\n")) {
-    const line = raw.trimEnd();
-    if (!line.trim()) {
-      blocks.push({ list: false, lines: [] });
-      continue;
-    }
-    const list = /^- /.test(line);
-    const last = blocks.at(-1);
-    if (last && last.list === list && last.lines.length) last.lines.push(list ? line.slice(2) : line);
-    else blocks.push({ list, lines: [list ? line.slice(2) : line] });
-  }
   return (
     <div className="space-y-2 break-words">
-      {blocks
-        .filter((b) => b.lines.length)
-        .map((b, i) =>
-          b.list ? (
-            <ul key={i} className="list-disc space-y-1 pl-5">
-              {b.lines.map((l, j) => (
-                <li key={j}>{bold(l)}</li>
-              ))}
-            </ul>
-          ) : (
-            <p key={i}>{b.lines.map((l, j) => (j ? [<br key={`b${j}`} />, ...bold(l)] : bold(l)))}</p>
-          ),
-        )}
+      {replyParts(text).map((p, i) =>
+        p.code ? (
+          <pre key={i} className="overflow-x-auto rounded-lg border bg-background p-2.5 font-mono text-xs" data-no-translate>
+            {p.text}
+          </pre>
+        ) : (
+          <RichText key={i} text={p.text} className="tutor-text" />
+        ),
+      )}
     </div>
   );
 }

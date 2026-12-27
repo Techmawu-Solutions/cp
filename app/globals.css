@@ -236,6 +236,20 @@
 .prose-lesson > :last-child {
   @apply mb-0;
 }
+/* A tutor's reply is a chat bubble: the same formatting, closer together. */
+.tutor-text p,
+.tutor-text ul,
+.tutor-text ol {
+  @apply my-2 leading-6;
+}
+.tutor-text ul,
+.tutor-text ol {
+  @apply pl-5;
+}
+.tutor-text h2,
+.tutor-text h3 {
+  @apply mt-3 mb-1 text-base;
+}
 /* The lesson editor shows text the way the page will. */
 .rich-editor .ProseMirror {
   @apply outline-none;
