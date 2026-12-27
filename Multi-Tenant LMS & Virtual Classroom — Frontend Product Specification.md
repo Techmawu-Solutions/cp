@@ -1323,7 +1323,7 @@ Academic Session
 
 Subjects are selected from the platform catalogue (see 17.1); subjects not in the catalogue are requested (see 17.2).
 
-**Picture.** A subject may have a cover picture, chosen when the subject is edited, in the same way as a class picture (section 18). It shows beside the subject in the Subjects list, on the teacher's My Subjects cards and on the student's subject cards on My Subjects and the dashboard. A subject without one keeps its colour.
+**Picture.** A subject may have a cover picture, chosen when the subject is edited, in the same way as a class picture (section 18). It shows beside the subject in the Subjects list, on the teacher's My Subjects cards and on the student's subject cards on My Subjects and the dashboard. On those cards it is a small square with rounded corners to the left of the subject's name. A subject without a picture, or whose picture can't be loaded, shows the first letters of its name on its colour instead. The cards sit in the middle of the page.
 
 ---
 
@@ -5532,3 +5532,4 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Equation editor**: boxes not filled in yet show a short note instead of an error, and the equation can be put in once they are filled; the preview can be read in dark mode | 32, 36.1 |
 | 27 Dec 2026 | **Maths is drawn in the question editor's own fields**, not only in the student preview; clicking in a field shows its LaTeX to change | 36.1 |
 | 27 Dec 2026 | **Clearer names for graded work**: Add content says Test, project or exam instead of Assessment, and the course page's New assessment button is New test, which is what it makes | 26, 29 |
+| 27 Dec 2026 | **My Subjects cards**: the subject's picture is a rounded square to the left of its name, its first letters show when there is no picture or it can't be loaded, and the cards are centred (teachers' and students' My Subjects, and Learning) | 19 |

@@ -9,28 +9,31 @@ import { cn } from "@/lib/utils";
 
 /**
  * A class's or subject's cover picture (spec sections 18 and 19), or, while
- * it has none, a plain block in its colour with its first letters. `size`
- * "card" fills its box at 16:9; "icon" is a small square beside a name.
+ * it has none or the picture can't be loaded, a plain block in its colour
+ * with its first letters. `size` "card" fills its box at 16:9; "icon" is a
+ * small square beside a name in a list, "tile" a larger one on a card.
  */
-export function Cover({ url, color, name, size = "card", className }: { url?: string; color?: string; name: string; size?: "card" | "icon"; className?: string }) {
-  const icon = size === "icon";
+export function Cover({ url, color, name, size = "card", className }: { url?: string; color?: string; name: string; size?: "card" | "icon" | "tile"; className?: string }) {
+  const [failed, setFailed] = useState<string>();
+  const shown = url && url !== failed ? url : undefined;
+  const card = size === "card";
   const initials = name
     .split(/\s+/)
-    .filter(Boolean)
+    .filter((w) => /^[\p{L}\p{N}]/u.test(w))
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join("");
   return (
     <div
-      className={cn("relative shrink-0 overflow-hidden bg-muted", { "size-9 rounded-md": icon, "aspect-video w-full": !icon }, className)}
-      style={url ? undefined : { background: color || undefined }}
+      className={cn("relative shrink-0 overflow-hidden bg-muted", { "size-9 rounded-md": size === "icon", "size-12 rounded-xl": size === "tile", "aspect-video w-full": card }, className)}
+      style={shown ? undefined : { background: color || undefined }}
       aria-hidden
     >
-      {url ? (
+      {shown ? (
         // eslint-disable-next-line @next/next/no-img-element -- a data URL in the demo, a signed file address from cpback
-        <img src={url} alt="" className="size-full object-cover" loading="lazy" />
+        <img src={shown} alt="" className="size-full object-cover" loading="lazy" onError={() => setFailed(shown)} />
       ) : (
-        <span className={cn("absolute inset-0 grid place-items-center font-semibold", { "text-xs": icon, "text-2xl": !icon, "text-white": !!color, "text-muted-foreground": !color })} data-no-translate>
+        <span className={cn("absolute inset-0 grid place-items-center font-semibold", { "text-xs": size === "icon", "text-2xl": card, "text-white": !!color, "text-muted-foreground": !color })} data-no-translate>
           {initials}
         </span>
       )}
