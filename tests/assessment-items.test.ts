@@ -25,10 +25,13 @@ describe("assignments, quizzes and assessments in a course (spec section 26)", (
     assert.equal(assessmentHref("school", "a1"), "/school/assessments/a1");
   });
 
-  test("every kind has every sentence written out, with its own word, and the refusals match cpback's", () => {
+  test("every kind has every sentence written out, with its own words, and the refusals match cpback's", () => {
     for (const copy of [WHICH_COPY, CREATE_COPY, OPEN_COPY, LOADING_COPY, NONE_LEFT_COPY, CHOOSE_COPY, REFUSED_COPY]) {
-      for (const t of ASSESSMENT_ITEM_TYPES) assert.match(copy[t].label, t === "quiz" ? /quiz/ : new RegExp(t), `${t}: ${copy[t].label}`);
+      for (const t of ASSESSMENT_ITEM_TYPES) assert.match(copy[t].label, t === "assessment" ? /assessment|test/ : new RegExp(t), `${t}: ${copy[t].label}`);
     }
+    // Where a teacher adds one, the shared kind is named by what it holds, and a new one is a test.
+    assert.equal(WHICH_COPY.assessment.label, "Which test, project or exam");
+    assert.equal(CREATE_COPY.assessment.label, "Create a new test");
     assert.equal(REFUSED_COPY.quiz.label, "Choose one of this course's quizzes.");
     assert.equal(REFUSED_COPY.assignment.label, "Choose one of this course's assignments.");
   });

@@ -598,7 +598,7 @@ export function ContentDialog({
                 return (
                   <button key={t} type="button" onClick={() => (setType(t), setErr(null))} className={cn("flex flex-col items-center gap-1 rounded-lg border p-2 text-center text-xs", type === t ? "border-primary bg-accent" : "hover:bg-muted")}>
                     <M.icon className={cn("size-5", M.color)} />
-                    {M.label}
+                    {t === "assessment" ? "Test, project or exam" : M.label}
                   </button>
                 );
               })}

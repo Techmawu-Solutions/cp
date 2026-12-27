@@ -30,8 +30,8 @@ export const assessmentHref = (portal: string | undefined, id: string): string =
  * The refusals match what cpback says.
  */
 type Copy = Record<AssessmentItemType, { label: string }>;
-export const WHICH_COPY: Copy = { assignment: { label: "Which assignment" }, quiz: { label: "Which quiz" }, assessment: { label: "Which assessment" } };
-export const CREATE_COPY: Copy = { assignment: { label: "Create a new assignment" }, quiz: { label: "Create a new quiz" }, assessment: { label: "Create a new assessment" } };
+export const WHICH_COPY: Copy = { assignment: { label: "Which assignment" }, quiz: { label: "Which quiz" }, assessment: { label: "Which test, project or exam" } };
+export const CREATE_COPY: Copy = { assignment: { label: "Create a new assignment" }, quiz: { label: "Create a new quiz" }, assessment: { label: "Create a new test" } };
 export const OPEN_COPY: Copy = { assignment: { label: "Open the assignment" }, quiz: { label: "Open the quiz" }, assessment: { label: "Open the assessment" } };
 export const LOADING_COPY: Copy = { assignment: { label: "Loading this course's assignments…" }, quiz: { label: "Loading this course's quizzes…" }, assessment: { label: "Loading this course's assessments…" } };
 export const NONE_LEFT_COPY: Copy = {
@@ -39,6 +39,6 @@ export const NONE_LEFT_COPY: Copy = {
   quiz: { label: "Every one of this course's quizzes is already in it, or it has none yet." },
   assessment: { label: "Every one of this course's assessments is already in it, or it has none yet." },
 };
-export const CHOOSE_COPY: Copy = { assignment: { label: "Choose an assignment, or create a new one" }, quiz: { label: "Choose a quiz, or create a new one" }, assessment: { label: "Choose an assessment, or create a new one" } };
+export const CHOOSE_COPY: Copy = { assignment: { label: "Choose an assignment, or create a new one" }, quiz: { label: "Choose a quiz, or create a new one" }, assessment: { label: "Choose a test, project or exam, or create a new test" } };
 export const DRAFT_COPY: Copy = { assignment: { label: "Draft assignment" }, quiz: { label: "Draft quiz" }, assessment: { label: "Draft assessment" } };
 export const REFUSED_COPY: Copy = { assignment: { label: "Choose one of this course's assignments." }, quiz: { label: "Choose one of this course's quizzes." }, assessment: { label: "Choose one of this course's assessments." } };

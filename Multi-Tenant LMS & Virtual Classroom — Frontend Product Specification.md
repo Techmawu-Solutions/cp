@@ -1918,8 +1918,8 @@ Teachers should be able to add:
 - **SCORM package** (SCORM 1.2 and SCORM 2004): added by the **Super Administrator** only, see 26.2
 - **Interactive video**: a video lesson with questions at moments in the video, see 26.3
 
-**Assignments, quizzes and assessments in a section.** *Add content* offers Assignment, Quiz and Assessment beside the lessons. Each places one of the course's own assessments in the section (tests, projects and examinations are placed as Assessment):
-- the teacher picks one of that kind that isn't in the course yet (drafts are marked "(draft)"), or chooses **Create a new quiz** (assignment, assessment), which opens the builder with the course chosen; when it's saved it lands in that section and the teacher goes back to the content they came from;
+**Assignments, quizzes and assessments in a section.** *Add content* offers **Assignment**, **Quiz** and **Test, project or exam** beside the lessons. Each places one of the course's own assessments in the section (tests, projects and examinations share one kind of item, shown as Assessment once placed):
+- the teacher picks one of that kind that isn't in the course yet (drafts are marked "(draft)"), or chooses **Create a new quiz** (assignment, test), which opens the builder with the course chosen; when it's saved it lands in that section and the teacher goes back to the content they came from;
 - an assessment is in the course **once**; another school's, or another course's, can't be placed, and a SCORM package's grade item never is;
 - students see the item only once the assessment is **published** (a draft stays the teacher's), whatever the item's own visibility says;
 - opening the item shows **Open the quiz** (assignment, assessment), which goes to the assessment's own page: questions, due date, submissions and marks stay there;
@@ -5531,3 +5531,4 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Numbered titles**: sections are named by the teacher (Section, Module, Topic, Week or Unit) when the first is added, with titles in capitals and numbered; quizzes, assignments, tests, projects and examinations are numbered too. Existing titles in open sessions are renamed the same way | 25, 36.1 |
 | 27 Dec 2026 | **Equation editor**: boxes not filled in yet show a short note instead of an error, and the equation can be put in once they are filled; the preview can be read in dark mode | 32, 36.1 |
 | 27 Dec 2026 | **Maths is drawn in the question editor's own fields**, not only in the student preview; clicking in a field shows its LaTeX to change | 36.1 |
+| 27 Dec 2026 | **Clearer names for graded work**: Add content says Test, project or exam instead of Assessment, and the course page's New assessment button is New test, which is what it makes | 26, 29 |

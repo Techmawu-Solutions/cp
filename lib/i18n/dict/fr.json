@@ -6739,5 +6739,10 @@
 "What do you call it?":"Comment l'appelez-vous ?",
 "Shown to students at the top of the {0}.":"Affiché aux élèves en haut ({0}).",
 "What students will learn here":"Ce que les élèves apprendront ici",
-"Fill in the empty boxes to finish the equation.":"Remplissez les cases vides pour terminer l'équation."
+"Fill in the empty boxes to finish the equation.":"Remplissez les cases vides pour terminer l'équation.",
+"New test":"Nouveau test",
+"Test, project or exam":"Test, projet ou examen",
+"Which test, project or exam":"Quel test, projet ou examen",
+"Create a new test":"Créer un nouveau test",
+"Choose a test, project or exam, or create a new test":"Choisissez un test, un projet ou un examen, ou créez un nouveau test"
 }

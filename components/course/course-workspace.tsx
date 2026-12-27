@@ -159,7 +159,7 @@ function DemoCourseWorkspace({ courseId, base }: { courseId: string; base: "/tea
                       <CircleHelp /> New quiz
                     </LinkButton>
                     <LinkButton href={`/teacher/assessments/new?course=${course.id}&type=test`}>
-                      <Plus /> New assessment
+                      <Plus /> New test
                     </LinkButton>
                   </div>
                 )}

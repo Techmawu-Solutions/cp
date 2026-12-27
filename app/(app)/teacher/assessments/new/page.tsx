@@ -77,7 +77,7 @@ const valuesOf = (a: Assessment): BuilderValues => ({
 const LABELS = {
   assignment: "Assignment",
   quiz: "Quiz",
-  test: "Assessment",
+  test: "Test",
   project: "Project",
   examination: "Examination",
 } as const;

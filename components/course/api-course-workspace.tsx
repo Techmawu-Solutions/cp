@@ -124,7 +124,7 @@ function CourseAssessments({ courseId, base, canCreate, source }: { courseId: st
             <CircleHelp /> New quiz
           </LinkButton>
           <LinkButton href={`/teacher/assessments/new?course=${courseId}&type=test`}>
-            <Plus /> New assessment
+            <Plus /> New test
           </LinkButton>
         </div>
       )}
