@@ -1,6 +1,6 @@
 # Katon360 Classroom Project Map
 
-Mermaid diagrams of the Katon360 Classroom LMS and virtual classroom prototype, generated from the product specification and codebase (28 Sep 2026; content items updated 7 Oct 2026). Open `docs/project-map.html` in a browser for the interactive version: click a box for what it is and where it lives in the code, zoom, drag and search.
+Mermaid diagrams of the Katon360 Classroom LMS and virtual classroom prototype, generated from the product specification and codebase (28 Sep 2026; content items updated 7 Oct 2026, teacher portal 27 Dec 2026). Open `docs/project-map.html` in a browser for the interactive version: click a box for what it is and where it lives in the code, zoom, drag and search.
 
 These diagrams still show the in-browser prototype. The working version now uses the Laravel API in cpback (`BACKEND_PLAN.md` section 0.1). The public Vercel demo still uses the store below.
 
@@ -287,7 +287,7 @@ flowchart LR
   BOARD --> PEN["Pen, highlighter, shapes, text, equations"]
   BOARD --> LASER["Laser pointer for the class"]
   BOARD --> ZOOM["Zoom and move, per person"]
-  BOARD --> FLIP["Save as a flip chart or add to the course"]
+  BOARD --> FLIP["Save as a flip chart, add to the course or download as PDF"]
 ```
 
 Screen sharing carries the shared tab's or screen's sound where the browser allows it.
@@ -366,7 +366,7 @@ mindmap
       Vacation tools
     Teacher
       My classes and subjects
-      Content builder
+      Course page and lessons
       Assessments and gradebook
       Live classes and flip charts
       Academic Sessions

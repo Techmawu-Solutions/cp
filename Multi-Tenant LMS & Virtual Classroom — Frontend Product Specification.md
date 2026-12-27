@@ -656,12 +656,12 @@ Removing (or adding) a permission changes what every user with that role can do,
 | Page | Needs |
 |---|---|
 | Teacher / student classes | `classes.view` |
-| Teacher / student subjects | `subjects.view` |
-| Teacher content, courses, analytics; student learning and courses; the learning area | `courses.view` |
+| Teacher / student subjects | `subjects.view` (the teacher's My Subjects also opens with `courses.view`) |
+| Teacher courses, analytics; student learning and courses; the learning area | `courses.view` |
 | Live classes (teacher and student), the live classroom, class reports | `live_classes.view` |
 | Recordings | `live_classes.recordings` |
 | Assessments, quizzes, assignments and grades (teacher and student) | `assessments.view` |
-| New assessment | `assessments.create` |
+| New assessment (New test on the course page) | `assessments.create` |
 | Teacher's students | `students.view` |
 | Academic Sessions (teacher and student) | `academic_sessions.view` |
 | School and platform administration pages | the permission shown for each in the navigation (Sections 51–52) |
@@ -4811,7 +4811,7 @@ Begin Teaching
 24. Teacher Dashboard
 25. My Classes
 26. Subject Workspace
-27. Content Builder
+27. Content Builder (the course page's Content tab)
 28. Module Builder
 29. Assignment Builder
 30. Quiz Builder

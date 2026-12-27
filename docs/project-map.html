@@ -417,7 +417,7 @@ flowchart LR
   BOARD --> PEN["Pen, highlighter, shapes, text, equations"]
   BOARD --> LASER["Laser pointer for the class"]
   BOARD --> ZOOM["Zoom and move, per person"]
-  BOARD --> FLIP["Save as a flip chart or add to the course"]
+  BOARD --> FLIP["Save as a flip chart, add to the course or download as PDF"]
 </pre></div></div>
   <div class="hint">Screen sharing carries the shared tab's or screen's sound where the browser allows it.</div>
 </section>
@@ -490,7 +490,7 @@ mindmap
       Vacation tools
     Teacher
       My classes and subjects
-      Content builder
+      Course page and lessons
       Assessments and gradebook
       Live classes and flip charts
       Academic Sessions
@@ -609,7 +609,7 @@ flowchart LR
     "present.PAGES": ["PDF pages", "pdf.js renders chosen pages to pictures; tall pages whole or in halves.", ["components/classroom/pdf-import.ts"]],
     "present.LASER": ["Laser pointer", "Sent live on the class channel, never stored; fades when the teacher stops moving it.", ["components/classroom/stage-sync.ts", "components/classroom/whiteboard.tsx"]],
     "present.ZOOM": ["Zoom", "100% to 300%, Ctrl + scroll or pinch, drag to move; each person's own view.", ["components/classroom/whiteboard.tsx"]],
-    "present.FLIP": ["Flip charts", "Save the board for reuse, add pages to the course, download as PDF.", ["components/classroom/flip-chart-menu.tsx", "components/classroom/flip-chart-library.tsx"]],
+    "present.FLIP": ["Flip charts", "Save the board for reuse, add pages to the course, download as PDF with the platform name, country and subject in the footer.", ["components/classroom/flip-chart-menu.tsx", "components/classroom/flip-chart-library.tsx"]],
 
     "scorm.MANI": ["Manifest", "Reads version, organization, SCOs, mastery score, completion threshold and launch data.", ["lib/scorm/manifest.ts"]],
     "scorm.UNPACK": ["File server", "Files go to Cache Storage and a service worker serves them at /scorm-content/…", ["lib/scorm/package.ts", "public/scorm-content/sw.js"]],
