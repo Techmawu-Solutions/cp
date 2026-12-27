@@ -30,6 +30,8 @@ import { ASSESSMENT_ITEM_TYPES, CHOOSE_COPY, DRAFT_COPY, CREATE_COPY, LOADING_CO
 import { useAssessmentList } from "@/lib/sources/assessments";
 import { useCurrentUser } from "@/lib/session";
 import { fmtBytes, fmtDateTime, sectionTerm } from "@/lib/helpers";
+import { finishedTitle, restarted, titleStart, typeAfterNumber } from "@/lib/auto-title";
+import { inCapitals } from "@/lib/import-text";
 import { isLive, publishState } from "@/lib/publishing";
 import { NEW_SECTION, sectionVisibilityMessage, useCourseContentSource, type CourseContentSource } from "@/lib/sources/course-content";
 import { Refused } from "@/lib/sources/load";
@@ -134,7 +136,7 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
           description={edit ? `Organise the course into ${term.lower}s, e.g. “${term.one} 1 — Introduction”, then add lessons, videos, documents and links to each.` : "Content added by the teacher appears here."}
           action={can.addSection && <Button onClick={() => setModuleDialog("new")}><Plus /> Add {term.lower}</Button>}
         />
-        {edit && <ModuleDialog course={course} src={src} value={moduleDialog} onClose={() => setModuleDialog(null)} nextOrder={0} />}
+        {edit && <ModuleDialog course={course} src={src} value={moduleDialog} onClose={() => setModuleDialog(null)} canName={can.editSection} />}
       </>
     );
 
@@ -373,7 +375,7 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
           {can.addSection && <Button variant="outline" className="w-full border-dashed" onClick={() => setModuleDialog("new")}>
             <Plus /> Add {term.lower}
           </Button>}
-          <ModuleDialog course={course} src={src} value={moduleDialog} onClose={() => setModuleDialog(null)} nextOrder={modules.length} />
+          <ModuleDialog course={course} src={src} value={moduleDialog} onClose={() => setModuleDialog(null)} canName={can.editSection} />
           <ContentDialog course={course} value={itemDialog} onClose={() => setItemDialog(null)} types={may("scorm.upload") ? [...ADDABLE, "scorm"] : ADDABLE} />
           <ConfirmDialog
             open={!!deleting}
@@ -399,17 +401,28 @@ export function ModuleList({ course, mode, itemHref }: { course: Course; mode: "
   );
 }
 
-function ModuleDialog({ course, src, value, onClose, nextOrder }: { course: Course; src: CourseContentSource; value: CourseModule | "new" | null; onClose: () => void; nextOrder: number }) {
-  const term = sectionTerm(course);
+function ModuleDialog({ course, src, value, onClose, canName }: { course: Course; src: CourseContentSource; value: CourseModule | "new" | null; onClose: () => void; canName: boolean }) {
+  const current = sectionTerm(course).one as SectionLabel;
+  // The word the course uses. The first time, the teacher picks it; after that it starts on the course's own.
+  const [label, setLabel] = useState<SectionLabel | "">("");
+  const term = sectionTerm({ sectionLabel: label || current });
   const [busy, run] = useRun();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<Visibility>({ published: true });
   const [loaded, setLoaded] = useState<string | null>(null);
+  const start = (word: string) => (word ? titleStart(word, src.sections.map((m) => m.title)) : "");
+  /** Picking another word changes the start of the title too, unless the teacher has written their own. */
+  const rename = (word: SectionLabel) => {
+    setTitle((was) => restarted(was, start(label), start(word)));
+    setLabel(word);
+  };
   const key = value === "new" ? "new" : value?.id ?? null;
   if (key !== loaded) {
     setLoaded(key);
-    setTitle(value && value !== "new" ? value.title : `${term.one} ${nextOrder + 1} — `);
+    const word = value === "new" && canName && src.sections.length === 0 && current === "Section" ? "" : current;
+    setLabel(word);
+    setTitle(value && value !== "new" ? value.title : start(word));
     setDescription(value && value !== "new" ? value.description : "");
     setVisibility(value && value !== "new" ? { published: value.published, availableFrom: value.availableFrom } : { published: true });
   }
@@ -424,21 +437,28 @@ function ModuleDialog({ course, src, value, onClose, nextOrder }: { course: Cour
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (value === "new" && !label) return toast.error("Choose what to call it first");
             if (title.trim().length < 3) return toast.error(`Give the ${term.lower} a title`);
             if (!value) return;
             void run(async () => {
-              await src.saveSection(value === "new" ? null : value, { title, description, visibility });
+              if (value === "new" && label && label !== current) await src.setLabel(label);
+              await src.saveSection(value === "new" ? null : value, { title: inCapitals(finishedTitle(title)), description, visibility });
               if (value !== "new") toast.success(`${term.one} updated`);
               else toast.success(publishState(visibility) === "published" ? `${term.one} added and published` : publishState(visibility) === "scheduled" ? `${term.one} added — opens ${fmtDateTime(visibility.availableFrom!)}` : `${term.one} added as a draft`);
               onClose();
             });
           }}
         >
-          <Field label="Title" htmlFor="mt" required>
-            <Input id="mt" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+          {value === "new" && canName && (
+            <Field label="What do you call it?" htmlFor="ml" required hint="Used for the whole course: every section takes this name.">
+              <AppSelect id="ml" className="w-full sm:w-60" placeholder="Choose a name" value={label || null} onChange={(v) => rename(v as SectionLabel)} options={SECTION_LABELS.map((l) => ({ value: l, label: l }))} />
+            </Field>
+          )}
+          <Field label="Title" htmlFor="mt" required hint="Saved in capital letters.">
+            <Input id="mt" onFocus={typeAfterNumber} className="uppercase" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
           </Field>
-          <Field label="Summary" htmlFor="md" hint="Shown to students at the top of the section.">
-            <RichTextEditor id="md" value={description} onChange={setDescription} placeholder="What students will learn in this section" minHeight="8rem" />
+          <Field label="Summary" htmlFor="md" hint={`Shown to students at the top of the ${term.lower}.`}>
+            <RichTextEditor id="md" value={description} onChange={setDescription} placeholder="What students will learn here" minHeight="8rem" />
           </Field>
           <Field label="Visibility" hint={`Publishing the ${term.lower} shows it with its published items; items can also be published or scheduled one by one.`}>
             <VisibilityField value={visibility} onChange={setVisibility} noun={term.lower} />

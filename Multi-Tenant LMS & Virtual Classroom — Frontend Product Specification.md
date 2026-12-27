@@ -1815,6 +1815,8 @@ Each module can contain multiple content items.
 Courses are organised **Moodle-style**: a course is a list of **sections** (e.g. "Week 1 — Introduction", "Topic 2 — Hardware"), each holding lessons, files, videos, links, assignments, quizzes and live classes.
 
 - Teachers add, rename, reorder (drag or move up/down) and delete sections and items.
+- **What sections are called**: Section, Module, Topic, Week or Unit, one word for the whole course. The teacher **must choose it when adding the first one**; after that the Add dialog starts on the course's word, and it can be changed there or with **Call them** above the list.
+- **Titles are in capitals and start with the next number** ("MODULE 3 — ALGEBRA"). The teacher writes the rest, or a title of their own.
 - **Publishing** — each section and each item is **Published**, **Draft** (hidden from students) or **Scheduled** (published, but visible only from a chosen date and time). A draft or scheduled section hides everything inside it. Badges show the state to the teacher; students only see what is released.
 
 ## 25.2 Learning Outcomes and Learning Indicators
@@ -2810,8 +2812,9 @@ Due Date
 
 ### 36.1 Builder features
 
+- **Numbered titles** — a new quiz, assignment, test, project or examination starts with its kind and the next number in the course ("Quiz 3 — "). The number follows the type and the classes ticked (with several classes, the one that has the most), and a title the teacher writes themselves is left alone. Titles from before this were numbered once, in open sessions only; the old ones are in the audit log ("Titles numbered").
 - **Images** — a question can have a picture (upload or link), and **multiple-choice / multiple-select options can be pictures** too (with or without text). Images can be enlarged.
-- **Maths** — question text and options support LaTeX between `$…$` (inline) or `$$…$$` (display), rendered with KaTeX, with a live preview in the builder and the same rendering for students. Teachers don't have to write LaTeX: **Equation** opens an equation editor where maths is typed as it looks, like Word's (`/` makes a fraction, `^` a power, the arrow keys move between the parts), with symbol buttons and ready-made formulas. With the cursor inside an equation already in the text, **Equation** opens that equation to change it. **Edit as LaTeX** shows the LaTeX for anyone who prefers it; chemistry (`\ce{…}`) is written there.
+- **Maths** — question text and options support LaTeX between `$…$` (inline) or `$$…$$` (display), rendered with KaTeX, with a live preview in the builder and the same rendering for students. The question, option and answer fields **show the maths drawn**, imported questions included, and change to the LaTeX only while the teacher is typing in them. Teachers don't have to write LaTeX: **Equation** opens an equation editor where maths is typed as it looks, like Word's (`/` makes a fraction, `^` a power, the arrow keys move between the parts), with symbol buttons and ready-made formulas. With the cursor inside an equation already in the text, **Equation** opens that equation to change it. **Edit as LaTeX** shows the LaTeX for anyone who prefers it; chemistry (`\ce{…}`) is written there.
 - **Several classes at once** — when a teacher creates an assignment, quiz or assessment and teaches more than one class, **Subjects & classes** lists their courses by subject, with a tick box for each class and one for all of a subject's classes. Each class ticked gets its own copy, with its own submissions and marks. If some copies can't be saved, the message names the classes that were not saved.
 - **Shuffling** — *Shuffle questions* gives each student their own question order; *Shuffle answer options* gives each student their own option order for multiple choice / multiple select. The order is fixed per student (the same if they reload), and marking is unaffected.
 - **Import questions** — four ways in, each with its own guide and template:
@@ -5525,3 +5528,6 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **The teacher's Content menu is gone**: lessons are built in the course page's Content tab, opened from My Subjects, and the old address goes to My Subjects. Class Materials stays a page of its own | 29, menu |
 | 27 Dec 2026 | **Whiteboard PDFs carry the platform's name**: each page has a footer with the logo and platform name, the school's country, the subject and the page number | 32 |
 | 27 Dec 2026 | **Initials are the first name and last name** wherever a person has no photo: a middle name or a title is left out | 41.2 |
+| 27 Dec 2026 | **Numbered titles**: sections are named by the teacher (Section, Module, Topic, Week or Unit) when the first is added, with titles in capitals and numbered; quizzes, assignments, tests, projects and examinations are numbered too. Existing titles in open sessions are renamed the same way | 25, 36.1 |
+| 27 Dec 2026 | **Equation editor**: boxes not filled in yet show a short note instead of an error, and the equation can be put in once they are filled; the preview can be read in dark mode | 32, 36.1 |
+| 27 Dec 2026 | **Maths is drawn in the question editor's own fields**, not only in the student preview; clicking in a field shows its LaTeX to change | 36.1 |

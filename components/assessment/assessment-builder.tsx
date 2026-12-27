@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,6 +14,8 @@ import { AppSelect } from "@/components/common/app-select";
 import { Field } from "@/components/forms/field";
 import { RichTextEditor } from "@/components/common/rich-text-editor";
 import { QuestionImportDialog } from "@/components/assessment/question-import-dialog";
+import { finishedTitle, nextNumber, restarted, typeAfterNumber } from "@/lib/auto-title";
+import { MathInput, MathTextarea } from "@/components/assessment/math-field";
 import { ASSESSMENT_TYPES } from "@/components/assessment/assessments-table";
 import { uid } from "@/lib/helpers";
 import type { Assessment, Course, Question } from "@/lib/types";
@@ -46,14 +47,32 @@ function toLocal(iso: string) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+/** The assessments a course already has, to number a new one after them. */
+export type NumberedAfter = Pick<Assessment, "courseId" | "type" | "title">[];
+
+/** "Quiz 3 — " for a new quiz: the next number in the course, or in the busiest of several. Nothing until a course is chosen. */
+function autoStart(v: BuilderValues, existing: NumberedAfter | undefined): string {
+  const word = ASSESSMENT_TYPES.find((t) => t.value === v.type)?.label;
+  const ids = v.courseIds ?? (v.courseId ? [v.courseId] : []);
+  if (!existing || !word || !ids.length) return "";
+  const starts = ids.map((id) => nextNumber(word, existing.filter((a) => a.courseId === id && a.type === v.type).map((a) => a.title)));
+  return `${word} ${Math.max(...starts)} — `;
+}
+
 /** Assessment Builder (spec section 36) with the question editor (spec section 37). */
-export function AssessmentBuilder({ courses, initial, onSave, onCancel, lockedCourse, saving = false }: { courses: Course[]; initial: BuilderValues; onSave: (v: BuilderValues, publish: boolean) => void; onCancel: () => void; lockedCourse?: boolean; saving?: boolean }) {
-  const [v, setV] = useState<BuilderValues>(initial);
+export function AssessmentBuilder({ courses, initial, onSave, onCancel, lockedCourse, existing, saving = false }: { courses: Course[]; initial: BuilderValues; onSave: (v: BuilderValues, publish: boolean) => void; onCancel: () => void; lockedCourse?: boolean; existing?: NumberedAfter; saving?: boolean }) {
+  const [v, setV] = useState<BuilderValues>(() => ({ ...initial, title: initial.title || autoStart(initial, existing) }));
   const [due, setDue] = useState(toLocal(initial.dueDate));
   const [autoTotal, setAutoTotal] = useState(initial.questions.length > 0);
   const [errors, setErrors] = useState<string[]>([]);
   const [importOpen, setImportOpen] = useState(false);
   const set = <K extends keyof BuilderValues>(k: K, val: BuilderValues[K]) => setV((s) => ({ ...s, [k]: val }));
+  /** Another type or class: the title's number follows, unless the teacher wrote a title of their own. */
+  const renumber = (patch: Partial<BuilderValues>) =>
+    setV((s) => {
+      const next = { ...s, ...patch };
+      return existing ? { ...next, title: restarted(s.title, autoStart(s, existing), autoStart(next, existing)) } : next;
+    });
   const qTotal = v.questions.reduce((a, q) => a + (Number(q.marks) || 0), 0);
   const total = autoTotal && v.questions.length ? qTotal : v.totalMarks;
   const updateQ = (id: string, patch: Partial<Question>) => set("questions", v.questions.map((q) => (q.id === id ? { ...q, ...patch } : q)));
@@ -76,7 +95,7 @@ export function AssessmentBuilder({ courses, initial, onSave, onCancel, lockedCo
 
   const submit = (publish: boolean) => {
     if (!validate()) return toast.error("Some details need attention");
-    onSave({ ...v, title: v.title.trim(), totalMarks: total, dueDate: new Date(due).toISOString(), questions: v.questions.map(tidy) }, publish);
+    onSave({ ...v, title: finishedTitle(v.title), totalMarks: total, dueDate: new Date(due).toISOString(), questions: v.questions.map(tidy) }, publish);
   };
 
   return (
@@ -88,27 +107,27 @@ export function AssessmentBuilder({ courses, initial, onSave, onCancel, lockedCo
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <Field label="Title" htmlFor="a-title" required className="sm:col-span-2">
-              <Input id="a-title" value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Quiz 3 — Networking" />
+              <Input id="a-title" onFocus={typeAfterNumber} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Quiz 3 — Networking" />
             </Field>
             <Field label="Description / instructions" htmlFor="a-desc" className="sm:col-span-2">
               <RichTextEditor id="a-desc" value={v.description} onChange={(x) => set("description", x)} minHeight="10rem" placeholder="What students should do, what to bring, how it is marked" />
             </Field>
             {lockedCourse || courses.length < 2 ? (
               <Field label="Subject & class" required>
-                <AppSelect value={v.courseId} onChange={(x) => set("courseId", x)} options={courses.map((c) => ({ value: c.id, label: c.title }))} disabled={lockedCourse} placeholder="Select" />
+                <AppSelect value={v.courseId} onChange={(x) => renumber({ courseId: x })} options={courses.map((c) => ({ value: c.id, label: c.title }))} disabled={lockedCourse} placeholder="Select" />
               </Field>
             ) : (
               <Field label="Subjects & classes" hint="Tick every class it is for. Each class gets its own copy, with its own submissions and marks." required className="sm:col-span-2">
                 <CoursePicker
                   courses={courses}
                   value={v.courseIds ?? (v.courseId ? [v.courseId] : [])}
-                  onChange={(ids) => setV((s) => ({ ...s, courseIds: ids, courseId: ids[0] ?? "" }))}
+                  onChange={(ids) => renumber({ courseIds: ids, courseId: ids[0] ?? "" })}
                 />
               </Field>
             )}
             <div className="space-y-2 sm:col-span-2">
               <p className="text-sm font-medium">Assessment type</p>
-              <RadioGroup value={v.type} onValueChange={(x) => set("type", x as Assessment["type"])} className="flex flex-wrap gap-2">
+              <RadioGroup value={v.type} onValueChange={(x) => renumber({ type: x as Assessment["type"] })} className="flex flex-wrap gap-2">
                 {ASSESSMENT_TYPES.map((t) => (
                   <label key={t.value} className={cn("flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm", v.type === t.value && "border-primary bg-accent/50")}>
                     <RadioGroupItem value={t.value} /> {t.label}
@@ -309,7 +328,7 @@ function QuestionEditor({ q, index, onChange, onRemove, onMove, first, last }: {
           </Button>
         </div>
       </div>
-      <Textarea ref={prompt} className="min-h-24" value={q.prompt} onChange={(e) => onChange({ prompt: e.target.value })} placeholder={q.type === "fill_blank" || q.type === "drag_words" ? "Use ______ (three or more underscores) to mark each blank" : "Question text"} />
+      <MathTextarea ref={prompt} className="min-h-24" value={q.prompt} onChange={(e) => onChange({ prompt: e.target.value })} placeholder={q.type === "fill_blank" || q.type === "drag_words" ? "Use ______ (three or more underscores) to mark each blank" : "Question text"} />
       {q.image && (
         <div className="mt-2 flex flex-wrap items-start gap-3 rounded-lg border bg-muted/30 p-2">
           <ZoomableImage src={q.image} alt={q.imageAlt} className="max-w-[16rem]" />
@@ -332,7 +351,7 @@ function QuestionEditor({ q, index, onChange, onRemove, onMove, first, last }: {
             {(q.options ?? []).map((opt, i) => (
               <div key={i} className="flex items-center gap-2">
                 <RadioGroupItem value={String(i)} aria-label={`Option ${i + 1} is correct`} />
-                <Input value={opt} onChange={(e) => onChange({ options: q.options!.map((o, j) => (j === i ? e.target.value : o)) })} placeholder={`Option ${String.fromCharCode(65 + i)}${q.optionImages?.[i] ? " (optional with a picture)" : ""}`} className="h-8" />
+                <MathInput value={opt} onChange={(e) => onChange({ options: q.options!.map((o, j) => (j === i ? e.target.value : o)) })} placeholder={`Option ${String.fromCharCode(65 + i)}${q.optionImages?.[i] ? " (optional with a picture)" : ""}`} />
                 <OptionPicture q={q} i={i} onChange={onChange} />
                 <Button
                   size="icon-xs"
@@ -366,7 +385,7 @@ function QuestionEditor({ q, index, onChange, onRemove, onMove, first, last }: {
           </label>
         </RadioGroup>
       )}
-      {q.type === "fill_blank" && <Input className="mt-3 h-8" value={q.answer ?? ""} onChange={(e) => onChange({ answer: e.target.value })} placeholder="Correct answer — separate alternatives with | (not case-sensitive)" />}
+      {q.type === "fill_blank" && <MathInput className="mt-3" value={q.answer ?? ""} onChange={(e) => onChange({ answer: e.target.value })} placeholder="Correct answer — separate alternatives with | (not case-sensitive)" />}
       {q.type === "multi_select" && <MultiSelectEditor q={q} onChange={onChange} />}
       {q.type === "numeric" && (
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -380,15 +399,15 @@ function QuestionEditor({ q, index, onChange, onRemove, onMove, first, last }: {
       )}
       {q.type === "ordering" && <OrderingEditor q={q} onChange={onChange} />}
       {q.type === "drag_words" && <DragWordsEditor q={q} onChange={onChange} />}
-      {q.type === "short_answer" && <Input className="mt-3 h-8" value={q.answer ?? ""} onChange={(e) => onChange({ answer: e.target.value })} placeholder="Model answer for the marker (optional)" />}
+      {q.type === "short_answer" && <MathInput className="mt-3" value={q.answer ?? ""} onChange={(e) => onChange({ answer: e.target.value })} placeholder="Model answer for the marker (optional)" />}
       {q.type === "matching" && (
         <div className="mt-3 space-y-2">
           <p className="text-xs text-muted-foreground">Pairs — students drag each match onto its term (shown shuffled)</p>
           {(q.pairs ?? []).map((p, i) => (
             <div key={i} className="flex items-center gap-2">
-              <Input className="h-8" value={p.left} onChange={(e) => onChange({ pairs: q.pairs!.map((x, j) => (j === i ? { ...x, left: e.target.value } : x)) })} placeholder="Term" />
+              <MathInput value={p.left} onChange={(e) => onChange({ pairs: q.pairs!.map((x, j) => (j === i ? { ...x, left: e.target.value } : x)) })} placeholder="Term" />
               <span className="text-muted-foreground">→</span>
-              <Input className="h-8" value={p.right} onChange={(e) => onChange({ pairs: q.pairs!.map((x, j) => (j === i ? { ...x, right: e.target.value } : x)) })} placeholder="Match" />
+              <MathInput value={p.right} onChange={(e) => onChange({ pairs: q.pairs!.map((x, j) => (j === i ? { ...x, right: e.target.value } : x)) })} placeholder="Match" />
               <Button size="icon-xs" variant="ghost" disabled={(q.pairs?.length ?? 0) <= 2} onClick={() => onChange({ pairs: q.pairs!.filter((_, j) => j !== i) })} aria-label="Remove pair">
                 <X />
               </Button>
@@ -471,7 +490,7 @@ function MultiSelectEditor({ q, onChange }: { q: Question; onChange: (p: Partial
       {(q.options ?? []).map((opt, i) => (
         <div key={i} className="flex items-center gap-2">
           <Checkbox checked={correct.has(String(i))} onCheckedChange={() => toggle(i)} aria-label={`Option ${i + 1} is correct`} />
-          <Input value={opt} onChange={(e) => onChange({ options: q.options!.map((o, j) => (j === i ? e.target.value : o)) })} placeholder={`Option ${String.fromCharCode(65 + i)}${q.optionImages?.[i] ? " (optional with a picture)" : ""}`} className="h-8" />
+          <MathInput value={opt} onChange={(e) => onChange({ options: q.options!.map((o, j) => (j === i ? e.target.value : o)) })} placeholder={`Option ${String.fromCharCode(65 + i)}${q.optionImages?.[i] ? " (optional with a picture)" : ""}`} />
           <OptionPicture q={q} i={i} onChange={onChange} />
           <Button size="icon-xs" variant="ghost" disabled={(q.options?.length ?? 0) <= 2} onClick={() => remove(i)} aria-label="Remove option">
             <X />
@@ -500,7 +519,7 @@ function OrderingEditor({ q, onChange }: { q: Question; onChange: (p: Partial<Qu
       {items.map((it, i) => (
         <div key={i} className="flex items-center gap-2">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{i + 1}</span>
-          <Input className="h-8" value={it} onChange={(e) => onChange({ options: items.map((o, j) => (j === i ? e.target.value : o)) })} placeholder={`Step ${i + 1}`} />
+          <MathInput value={it} onChange={(e) => onChange({ options: items.map((o, j) => (j === i ? e.target.value : o)) })} placeholder={`Step ${i + 1}`} />
           <Button size="icon-xs" variant="ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">
             <ArrowUp />
           </Button>
@@ -531,7 +550,7 @@ function DragWordsEditor({ q, onChange }: { q: Question; onChange: (p: Partial<Q
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {Array.from({ length: n }, (_, i) => (
-            <Input key={i} className="h-8" value={words[i] ?? ""} onChange={(e) => onChange({ answers: Array.from({ length: n }, (_, j) => (j === i ? e.target.value : (words[j] ?? ""))) })} placeholder={`Word for blank ${i + 1}`} aria-label={`Word for blank ${i + 1}`} />
+            <MathInput key={i} value={words[i] ?? ""} onChange={(e) => onChange({ answers: Array.from({ length: n }, (_, j) => (j === i ? e.target.value : (words[j] ?? ""))) })} placeholder={`Word for blank ${i + 1}`} aria-label={`Word for blank ${i + 1}`} />
           ))}
         </div>
       )}

@@ -6731,5 +6731,13 @@
 "Send announcements to many schools at once":"Enviar anuncios a varias escuelas a la vez",
 "Nobody you chose can get this announcement.":"Nadie de los elegidos puede recibir este anuncio.",
 "The people couldn't be counted. Try again.":"No se pudo contar a las personas. Inténtelo de nuevo.",
-"The announcement couldn't be sent. Try again.":"No se pudo enviar el anuncio. Inténtelo de nuevo."
+"The announcement couldn't be sent. Try again.":"No se pudo enviar el anuncio. Inténtelo de nuevo.",
+"Choose a name":"Elige un nombre",
+"Choose what to call it first":"Elige primero cómo llamarlo",
+"Saved in capital letters.":"Se guarda en mayúsculas.",
+"Used for the whole course: every section takes this name.":"Se usa en todo el curso: cada sección lleva este nombre.",
+"What do you call it?":"¿Cómo lo llamas?",
+"Shown to students at the top of the {0}.":"Se muestra a los estudiantes arriba ({0}).",
+"What students will learn here":"Lo que los estudiantes aprenderán aquí",
+"Fill in the empty boxes to finish the equation.":"Rellena las casillas vacías para terminar la ecuación."
 }

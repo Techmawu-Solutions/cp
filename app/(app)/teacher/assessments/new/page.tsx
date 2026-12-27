@@ -15,7 +15,7 @@ import { uid } from "@/lib/helpers";
 import { PageLoading } from "@/components/api/load-state";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap } from "@/lib/api/client";
-import { questionBody, toAssessment, useApiAssessment, useRefreshAssessments } from "@/lib/api/assessments";
+import { questionBody, toAssessment, useApiAssessment, useApiAssessments, useRefreshAssessments } from "@/lib/api/assessments";
 import { toCourse, useApiCourses } from "@/lib/api/courses";
 import { usesApi } from "@/lib/api/mode";
 import { refreshSchool, scope } from "@/lib/api/workspace";
@@ -126,12 +126,15 @@ function ServerBuilder() {
   const editId = params.get("edit");
   const courses = useApiCourses(schoolId, sessionId);
   const editing = useApiAssessment(schoolId, sessionId, editId);
+  // The titles there already, so a new one gets the next number. Without them it just starts empty.
+  const list = useApiAssessments(schoolId, sessionId);
   const type = (params.get("type") as Assessment["type"]) ?? "assignment";
   const courseParam = params.get("course");
   const state = loadState(true, courses, ...(editId ? [editing] : []));
 
   if (!editable) return <EmptyState title="This session is closed" description="Switch to the active session to create assessments." className="mt-8" />;
   if (state.pending || state.error) return <PageLoading state={state} />;
+  if (!editId && list.isPending) return <PageLoading state={{ ...state, pending: true }} />;
   const myCourses = (courses.data ?? []).map((c) => toCourse({ schoolId: schoolId!, sessionId: sessionId! }, c));
   if (myCourses.length === 0) return <EmptyState title="You have no courses this session" className="mt-8" />;
   const was = editing.data ? toAssessment(schoolId!, editing.data) : undefined;
@@ -140,7 +143,7 @@ function ServerBuilder() {
   return (
     <>
       <PageHeader title={was ? `Edit ${was.title}` : `Create ${LABELS[initial.type]}`} breadcrumbs={[{ label: "Assessments", href: "/teacher/assessments" }, { label: was ? "Edit" : "Create" }]} />
-      <AssessmentBuilder key={was?.id ?? type} courses={myCourses} initial={initial} lockedCourse={!!was} saving={saving} onCancel={() => router.back()} onSave={(v, publish) => void save(v, publish)} />
+      <AssessmentBuilder key={was?.id ?? type} courses={myCourses} initial={initial} lockedCourse={!!was} existing={was || !list.data ? undefined : list.data.map((a) => toAssessment(schoolId!, a))} saving={saving} onCancel={() => router.back()} onSave={(v, publish) => void save(v, publish)} />
     </>
   );
 
@@ -236,6 +239,7 @@ function Builder() {
         courses={myCourses}
         initial={initial}
         lockedCourse={!!editing}
+        existing={editing ? undefined : d.assessments}
         onCancel={() => router.back()}
         onSave={(values, publish) => {
           const st = useStore.getState();

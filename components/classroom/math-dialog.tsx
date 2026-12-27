@@ -9,9 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { renderMath, type MathAsset } from "@/components/classroom/board-math";
 import { VisualMathField, type VisualMathHandle } from "@/components/common/visual-math-field";
 import { MathText } from "@/components/common/math-text";
+import { withoutBoxes } from "@/lib/math-syntax";
 import { cn } from "@/lib/utils";
 
-/** Buttons that insert LaTeX at the cursor; "|" marks where the cursor goes. */
+/** Buttons that insert LaTeX at the cursor; "|" marks where the cursor goes. A label between dollar signs is drawn as maths. */
 const PALETTE: { label: string; tex: string; title: string }[] = [
   { label: "a/b", tex: "\\frac{|}{}", title: "Fraction" },
   { label: "√", tex: "\\sqrt{|}", title: "Square root" },
@@ -38,7 +39,7 @@ const PALETTE: { label: string; tex: string; title: string }[] = [
   { label: "∫", tex: "\\int_{a}^{b} | \\, dx", title: "Integral" },
   { label: "lim", tex: "\\lim_{x \\to |} ", title: "Limit" },
   { label: "→", tex: "\\rightarrow ", title: "Arrow" },
-  { label: "v⃗", tex: "\\vec{|}", title: "Vector" },
+  { label: "$\\vec{v}$", tex: "\\vec{|}", title: "Vector" },
   { label: "°", tex: "^{\\circ}", title: "Degrees" },
   { label: "( )", tex: "\\left( | \\right)", title: "Brackets that grow" },
   { label: "[ ]", tex: "\\begin{pmatrix} | & \\\\  & \\end{pmatrix}", title: "Matrix" },
@@ -89,6 +90,8 @@ const EXAMPLES: { group: string; items: { label: string; tex: string }[] }[] = [
  */
 export function MathDialog({ open, onOpenChange, onInsert, color, forText = false, initial = "", action, note }: { open: boolean; onOpenChange: (o: boolean) => void; onInsert: (tex: string) => void; color: string; forText?: boolean; initial?: string; action?: string; note?: string }) {
   const [tex, setTex] = useState(initial);
+  // What is drawn and inserted; a box still empty means the equation isn't finished.
+  const { tex: drawn, gaps } = useMemo(() => withoutBoxes(tex), [tex]);
   const [opened, setOpened] = useState(open);
   // Each opening starts from the equation being changed, or empty.
   if (open !== opened) {
@@ -104,29 +107,29 @@ export function MathDialog({ open, onOpenChange, onInsert, color, forText = fals
 
   // In text it is KaTeX that draws the equation, so KaTeX checks it — at once, with nothing to load.
   const textError = useMemo(() => {
-    if (!forText || !tex.trim()) return null;
+    if (!forText || !drawn.trim()) return null;
     try {
-      katex.renderToString(tex, { throwOnError: true, strict: "ignore" });
+      katex.renderToString(drawn, { throwOnError: true, strict: "ignore" });
       return null;
     } catch (e) {
       return e instanceof Error ? e.message.replace(/^KaTeX parse error: /, "") : "This equation can't be read";
     }
-  }, [tex, forText]);
+  }, [drawn, forText]);
 
   // On the board the equation is a picture: re-render the preview shortly after typing stops.
   useEffect(() => {
-    if (forText || !tex.trim()) return;
+    if (forText || !drawn.trim()) return;
     let live = true;
     const t = setTimeout(() => {
-      void renderMath(tex, color).then((asset) => live && setPreview({ tex, asset }));
+      void renderMath(drawn, color).then((asset) => live && setPreview({ tex: drawn, asset }));
     }, 250);
     return () => {
       live = false;
       clearTimeout(t);
     };
-  }, [tex, color, forText]);
+  }, [drawn, color, forText]);
 
-  const board = !forText && tex.trim() && preview?.tex === tex ? preview.asset : null;
+  const board = !forText && tex.trim() && preview?.tex === drawn ? preview.asset : null;
   const current = forText ? (tex.trim() ? { error: textError } : null) : board;
   const pending = !forText && !!tex.trim() && !board;
 
@@ -158,7 +161,7 @@ export function MathDialog({ open, onOpenChange, onInsert, color, forText = fals
         <div className="flex flex-wrap gap-1">
           {PALETTE.map((p) => (
             <button key={p.title} type="button" onClick={() => insertSnippet(p.tex)} title={p.title} aria-label={p.title} className="min-w-8 rounded-md border px-1.5 py-1 font-serif text-sm hover:bg-muted">
-              {p.label}
+              <MathText text={p.label} />
             </button>
           ))}
         </div>
@@ -177,21 +180,21 @@ export function MathDialog({ open, onOpenChange, onInsert, color, forText = fals
           </>
         )}
 
-        <div className={cn("flex min-h-24 items-center justify-center overflow-auto rounded-lg border bg-white p-3", current?.error && "border-destructive", !showCode && !current?.error && "hidden")} aria-live="polite">
+        <div className={cn("flex min-h-24 items-center justify-center overflow-auto rounded-lg border bg-white p-3 text-slate-900", current?.error && "border-destructive", !showCode && !current?.error && "hidden")} aria-live="polite">
           {!tex.trim() ? (
             <p className="text-sm text-muted-foreground">The preview appears here.</p>
           ) : pending ? (
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
           ) : (
             forText ? (
-              <MathText text={`$$${tex}$$`} />
+              <MathText text={`$$${drawn}$$`} />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element -- generated SVG preview
-              <img src={board!.url} alt={tex} style={{ height: Math.min(160, board!.hEx * 14) }} className="max-w-full" />
+              <img src={board!.url} alt={drawn} style={{ height: Math.min(160, board!.hEx * 14) }} className="max-w-full" />
             )
           )}
         </div>
-        {current?.error && <p className="-mt-2 text-xs text-destructive">{current.error}</p>}
+        {current?.error ? <p className="-mt-2 text-xs text-destructive">{current.error}</p> : gaps > 0 && <p className="-mt-2 text-xs text-muted-foreground">Fill in the empty boxes to finish the equation.</p>}
 
         <div className="space-y-2">
           {EXAMPLES.map((g) => (
@@ -211,9 +214,9 @@ export function MathDialog({ open, onOpenChange, onInsert, color, forText = fals
             Cancel
           </Button>
           <Button
-            disabled={!current || !!current.error}
+            disabled={!current || !!current.error || gaps > 0}
             onClick={() => {
-              onInsert(tex.trim());
+              onInsert(drawn.trim());
               onOpenChange(false);
               setTex("");
             }}

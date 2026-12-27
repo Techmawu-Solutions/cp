@@ -64,3 +64,13 @@ export function mathAt(text: string, i: number): { kind: "inline" | "display"; v
   }
   return null;
 }
+
+/** The equation editor's boxes (MathLive writes them as \placeholder{…}, which KaTeX can't read). */
+const BOX = /\\placeholder(?:\[[^\]]*\])?\{([^{}]*)\}/g;
+
+/** An equation from the editor as KaTeX draws it: a filled box is what's in it, an empty one a small square. `gaps` is how many are still empty. */
+export function withoutBoxes(tex: string): { tex: string; gaps: number } {
+  let gaps = 0;
+  const drawn = tex.replace(BOX, (_, inside: string) => (inside.trim() ? inside : (gaps++, "\\square ")));
+  return { tex: drawn, gaps };
+}
