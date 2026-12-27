@@ -1,16 +1,18 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "@/lib/api/schema";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
 import { retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
+import { NO_FILTERS, filterQuery, schoolAudienceProblem, type AnnouncementFilters, type SchoolAudience } from "@/lib/announcements";
 import { useScope } from "@/lib/session";
 import type { ID } from "@/lib/types";
 
 /**
- * Announcements on the server (spec section 41): the school's, to everyone at
- * it, and each course's, to its students, in the session being worked in.
+ * Announcements on the server (spec section 41.4): the school's, to everyone at
+ * it or those chosen, each course's, to its students, in the session being
+ * worked in, and the platform's to many schools.
  * Read when a page opens and every minute while it stays open.
  */
 
@@ -25,14 +27,22 @@ export interface NewAnnouncement {
   email: boolean;
 }
 
-/** What the reader sees: the school's announcements and their courses'. */
-export function useAnnouncements() {
+/** One to send from a form: now, or at `at`. The key keeps a double click from sending it twice. */
+export interface OutgoingAnnouncement extends NewAnnouncement {
+  at: string | null;
+  requestKey: string;
+}
+
+/** What the reader sees: the platform's announcements, the school's that were for them, and their courses'. */
+export function useAnnouncements(filters: AnnouncementFilters = NO_FILTERS) {
   const client = useQueryClient();
   const { schoolId, sessionId } = useScope();
   const query = useQuery({
-    queryKey: [...key(schoolId), "mine", sessionId],
-    queryFn: async () => unwrap(api.GET("/v1/announcements", { headers: scope(schoolId!, sessionId) })),
-    enabled: usesApi("school") && !!schoolId && !!sessionId,
+    queryKey: [...key(schoolId), "mine", sessionId, filters],
+    queryFn: async () => unwrap(api.GET("/v1/announcements", { headers: scope(schoolId!, sessionId), params: { query: { ...filterQuery(filters), from: (filters.from || undefined) as "platform" | "school" | "courses" | undefined } } })),
+    // A new school with no session yet still reads the platform's.
+    enabled: usesApi("school") && !!schoolId,
+    placeholderData: keepPreviousData,
     refetchInterval: POLL,
     retry: retryUnlessRefused,
   });
@@ -41,9 +51,10 @@ export function useAnnouncements() {
     query,
     rows: query.data?.data ?? [],
     canPostSchool: !!query.data?.meta.can_post_school,
-    /** To everyone at the school. */
-    post: async (a: NewAnnouncement) => {
-      await unwrap(api.POST("/v1/announcements", { headers: scope(schoolId!, sessionId), body: a }));
+    /** The school's, to the audience chosen. */
+    post: async (a: OutgoingAnnouncement, audience: SchoolAudience) => {
+      const { at, requestKey, ...words } = a;
+      await unwrap(api.POST("/v1/announcements", { headers: scope(schoolId!, sessionId), body: { ...words, ...audience, scheduled_at: at, request_key: requestKey } }));
       await refresh();
     },
     remove: async (id: ID) => {
@@ -51,6 +62,28 @@ export function useAnnouncements() {
       await refresh();
     },
   };
+}
+
+/** The session's year groups, programmes and classes to narrow one to. */
+export function useAnnouncementChoices() {
+  const { schoolId, sessionId } = useScope();
+  return useQuery({
+    queryKey: [...key(schoolId), "choices", sessionId],
+    queryFn: async () => (await unwrap(api.GET("/v1/announcements/choices", { headers: scope(schoolId!, sessionId) }))).data,
+    enabled: usesApi("school") && !!schoolId && !!sessionId,
+    retry: retryUnlessRefused,
+  });
+}
+
+/** How many people an audience is now. */
+export function useSchoolReach(audience: SchoolAudience) {
+  const { schoolId, sessionId } = useScope();
+  return useQuery({
+    queryKey: [...key(schoolId), "reach", sessionId, audience],
+    queryFn: async () => (await unwrap(api.POST("/v1/announcements/reach", { headers: scope(schoolId!, sessionId), body: audience }))).data,
+    enabled: usesApi("school") && !!schoolId && !!sessionId && schoolAudienceProblem(audience) === null,
+    retry: retryUnlessRefused,
+  });
 }
 
 /** One course's announcements, for its students, its teacher and school staff. */

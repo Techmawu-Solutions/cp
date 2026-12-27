@@ -689,7 +689,7 @@ A **Country Administrator** sets up and looks after the schools in **one country
 
 The limit is by country, not by permission: even if the role were given more permissions, platform-wide pages stay closed to it. The role can't be given in **Role Assignments**, which has no country to choose; it is given where country administrators are added. A user who leaves the role loses the country limit with it.
 
-The top bar shows the country's name. Default permissions: `schools.view`, `schools.create`, `schools.update`, `schools.suspend`, `users.view`, `users.create`, `users.update`, `analytics.national`, `analytics.region`, `analytics.district`, `analytics.school`, `class_materials.manage`.
+The top bar shows the country's name. Default permissions: `schools.view`, `schools.create`, `schools.update`, `schools.suspend`, `users.view`, `users.create`, `users.update`, `analytics.national`, `analytics.region`, `analytics.district`, `analytics.school`, `class_materials.manage`, `grading.manage`, `announcements.broadcast`.
 
 ---
 
@@ -827,6 +827,16 @@ class_materials.manage
 ```
 
 `class_materials.manage` lets a role add class materials to chosen classes and delete them (section 25.4). School Administrators, Country Administrators and the Super Administrator have it by default.
+
+## Announcement Permissions
+
+```text
+announcements.manage
+announcements.broadcast
+```
+
+- `announcements.manage` posts a school's announcements (section 41.4). School Administrators and Vacation Classes Coordinators have it by default.
+- `announcements.broadcast` sends announcements to many schools at once (section 41.4.1). Country Administrators, in their own country, and the Super Administrator have it by default.
 
 ## SCORM Permissions
 
@@ -3253,15 +3263,37 @@ On the server, every notification in a person's bell is also sent as a **push no
 An announcement is a short notice with a title and a message. There are two kinds:
 
 - **Course announcements** go to the students registered for one class and subject. The course's teacher posts them from the course's **Announcements** tab. Students read them on the same tab in the learning area.
-- **School announcements** go to everyone at the school: staff, students and parents. School staff with the **Post school-wide announcements** permission post them from the **Announcements** page. School Administrators have it by default; teachers don't.
+- **School announcements** go to the people the school chooses. School staff with the **Post school-wide announcements** permission post them from the **Announcements** page. School Administrators have it by default; teachers don't.
 
-**Who sees what:** the **Announcements** page (in every portal's menu on the server) lists the school's announcements and those of the reader's own courses: the ones they are registered for, or the ones they teach. Staff with the permission see every course's announcements too. Filters show All, Whole school or My courses. Dashboards (school, teacher, student) show the latest three.
+There is a third kind for the platform, to many schools at once: section 41.4.1.
+
+**Choosing who gets a school announcement:** tick any of **Administrators**, **Teachers**, **Students** and **Parents** (all four to begin with), then choose the whole school, or some **year groups**, **programmes** or **classes**. A class's teachers are those who teach in it and its class teacher; its parents are those linked to its students. Administrators aren't in a class, so when they are ticked all of them get it. Parents count only where the school has parent access, because the others can't sign in.
+
+**How many people:** the page shows how many people it reaches, group by group, before **Send** can be pressed, and asks once more. An announcement that reaches nobody can't be sent.
+
+**Now or later:** it goes at once, or at a chosen time up to 60 days ahead. Who gets it is worked out when it goes. One that is waiting shows as **Scheduled** to staff with the permission only, and can be stopped. If the academic session has closed by its time it isn't sent, and says so.
+
+**Who sees what:** the **Announcements** page (in every portal's menu on the server) lists the platform's announcements, the school's that were for the reader, and those of the reader's own courses: the ones they are registered for, or the ones they teach. Someone who joins a class later also sees what the class was told. Staff with the permission see all of the school's and every course's, with who each was for and how many people were told; readers aren't shown who else got it. Dashboards (school, teacher, student) show the latest three.
+
+**Finding one:** a search over the title, the words and the sender, and filters for who sent it (the platform, the school or a course) and the days it was sent between. Staff with the permission can also filter by audience and by status (sent, scheduled, not sent).
 
 **Telling people:** each announcement goes to the bell of everyone it is for, and by push where they turned push on. The person posting can also tick **Also send it by email**: it then goes to those with an email address and email alerts on. Whoever posts is not told.
 
 **Taking one down:** whoever posted it, or staff with the permission, can take it down. It disappears from every list; notifications already sent stay in the bells.
 
 Announcements belong to the academic session they were posted in. A closed session's announcements stay readable but take nothing new, and none can be taken down. The demo keeps course announcements in the browser; school announcements are on the server only.
+
+### 41.4.1 Announcements to many schools
+
+The Super Administrator, and a Country Administrator for the schools in their own country, send these from **Announcements** in their menu. It needs the **Send announcements to many schools at once** permission.
+
+- **People:** any of administrators, teachers, students and parents. Administrators are ticked to begin with.
+- **Schools:** by place and kind, or **Schools I choose** (a search by name). By place: countries, then regions once one country is ticked, then districts once one region is ticked; with the kinds of school (Basic, JHS, SHS, TVET, College, University, Vacation Classes) and public or private. Nothing ticked in a list doesn't narrow it. Suspended and archived schools are left out.
+- **A Country Administrator** never reaches another country, nor Vacation Classes, which belong to no country's office.
+- The number of schools and people shows before sending, and it can go now or at a chosen time, as for a school.
+- Readers see it on their Announcements page for 180 days, from **Katon360 Classroom** (with the country's name when a country's office sent it), also in a school that has no academic session yet. It isn't part of a closed session's records.
+- The list shows who sent each one, who it was for, and how many schools and people were told. It has a search, and filters for the sender, the audience, the status and the days.
+- Taking one down removes it from every school.
 
 ---
 
@@ -3979,7 +4011,7 @@ All portals share the same shell:
 - **Top bar** — on the left, the school's logo and name (the person's current workspace), which link to their home page. On the right, language, messages, notifications and the profile menu.
 - **Profile menu** — the person's name, the workspace switcher for people in more than one workspace (section 49.1.1), then their profile, settings and sign out.
 - **Sections:** each menu is grouped under small headings, so related pages sit together and settings are easy to find. Dashboard (and a parent's My Children) sits above the first heading. The collapsed rail shows a thin line between sections instead of headings. Sections, in order:
-  - Super Administrator: Schools (Schools, Vacation Classes) · Learning (Academic, Import Data, Content, Assessments, Live Classroom) · Reports (Analytics) · Settings (Access Control, System, Users).
+  - Super Administrator: Schools (Schools, Vacation Classes) · Learning (Academic, Import Data, Content, Assessments, Live Classroom) · Communication (Announcements) · Reports (Analytics) · Settings (Access Control, System, Users).
   - School Administration: Classes & Content (Academic, Courses, Class Materials, Learning Outcomes) · People (Students, Teachers) · Teaching & Assessment (Live Classes, Assessments, Grades, Attendance) · Communication (Forums, Announcements, Calendar) · Reports & Records (Analytics, Audit Logs) · Settings (School Settings, Setup Guide).
   - Vacation Classes: Vacation Classes (Registrations & Payments, Batches & Pricing, Guardian Alerts, Public Page) · Classes & Content · People · Teaching & Assessment · Communication · Reports & Records, as for a school · Settings.
   - Teacher: My Teaching (My Classes, My Subjects, Students, Content, Class Materials, Live Classes, Academic Sessions) · Assessment & Reports (Assessments, Grades, Report Cards, Certificates, Analytics) · Communication (Forums, Announcements, Calendar).
@@ -5450,3 +5482,4 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Maths and chemistry in Katon AI Tutor's replies** are written in LaTeX and drawn as equations, also when one is written over several lines; a question from another subject is named and turned down | 30.3 |
 | 27 Dec 2026 | **Classes can be imported from Excel**, by the School Administrator and the Super Administrator, with drop-down lists in the template; the students template lists the class names; the Super Administrator can add programmes and subjects to a school | 23.1, 23.3 |
 | 27 Dec 2026 | **Programme and subject codes are made from the name**, never one already in use; Import Data can add one programme or subject without a file | 17.1, 23.1 |
+| 27 Dec 2026 | **Announcements can be sent to chosen people**: a school picks administrators, teachers, students or parents, by year group, programme or class; the Super Administrator and Country Administrators can announce to many schools by country, region, district, kind of school or name. Both see how many people get it first, can send later, and can search and filter the list | 41.4, 41.4.1 |

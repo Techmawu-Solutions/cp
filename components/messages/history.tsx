@@ -37,7 +37,7 @@ function Status({ value }: { value: string }) {
   );
 }
 
-function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
+export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
   if (pages < 2) return null;
   return (
     <div className="mt-3 flex items-center justify-end gap-2 text-sm">

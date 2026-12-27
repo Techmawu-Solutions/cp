@@ -129,7 +129,10 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   // Awards (spec section 38.4): School Administrators to any student, teachers to their own courses' students.
   group("certificates", "Certificates", [["issue", "Give and withdraw certificates"]]),
   // Course teachers post to their own courses without it (spec section 41).
-  group("announcements", "Announcements", [["manage", "Post school-wide announcements"]]),
+  group("announcements", "Announcements", [
+    ["manage", "Post school-wide announcements"],
+    ["broadcast", "Send announcements to many schools at once"],
+  ]),
   // Texts are paid for by the platform, so a School Administrator gets it only when the Super Administrator adds it (spec section 41.5).
   group("messages", "Message Center", [["send", "Send SMS, WhatsApp and email messages"]]),
   group("calendar", "Calendar", [["manage", "Add and change school events"]]),
@@ -207,6 +210,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, string[]> = {
     "analytics.school",
     "class_materials.manage",
     "grading.manage",
+    "announcements.broadcast",
   ],
   school_admin: SCHOOL_ADMIN_DEFAULTS,
   // A Vacation Classes workspace is run by its coordinators: a School Administrator's defaults there, with the vacation tools (spec section 49.1.6).

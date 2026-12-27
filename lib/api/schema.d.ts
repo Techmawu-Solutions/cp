@@ -321,11 +321,45 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GET announcements: what the reader sees in the session, newest first (100 at most): the school's and their courses' */
+        /** GET announcements: what the reader sees in the session, newest first (100 at most): the platform's, the school's that were for them, and their courses'. Staff who manage announcements also see those still waiting, with who each is for */
         get: operations["announcement.index"];
         put?: never;
-        /** POST announcements: to one course's students (`course_id`), or to everyone at the school without one. `email` also sends it to those with email alerts on */
+        /** POST announcements: to one course's students (`course_id`), or the school's without one: to everyone, or to the groups in `to`, narrowed by `by` and `ids`, now or at `scheduled_at`. `email` also sends it to those with email alerts on. The same `request_key` again posts nothing new */
         post: operations["announcement.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/announcements/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET announcements/choices: the session's year groups, programmes and classes an announcement can be narrowed to */
+        get: operations["announcement.choices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/announcements/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST announcements/reach: how many people the school's announcement would reach now. Sends nothing */
+        post: operations["announcement.reach"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3646,6 +3680,92 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/announcements: those sent and waiting, newest first, 20 a page, and everyone who has sent one */
+        get: operations["platformAnnouncement.index"];
+        put?: never;
+        /** POST platform/announcements: sends one now, or at `scheduled_at`. The same `request_key` again sends nothing new */
+        post: operations["platformAnnouncement.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/announcements/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/announcements/choices: the countries, regions and districts that have a school the viewer may announce to, and the kinds of school */
+        get: operations["platformAnnouncement.choices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/announcements/schools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET platform/announcements/schools?search=: schools to pick by name, 20 at most */
+        get: operations["platformAnnouncement.schools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/announcements/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST platform/announcements/reach: how many schools and people an announcement would reach now. Sends nothing */
+        post: operations["platformAnnouncement.reach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/announcements/{platformAnnouncement}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** DELETE platform/announcements/{platformAnnouncement}: takes it down in every school, or stops one still waiting */
+        delete: operations["platformAnnouncement.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10303,7 +10423,14 @@ export interface operations {
     };
     "announcement.index": {
         parameters: {
-            query?: never;
+            query?: {
+                search?: string | null;
+                from?: "platform" | "school" | "courses" | null;
+                to?: "administrators" | "teachers" | "students" | "parents" | null;
+                status?: "scheduled" | "sent" | "failed" | null;
+                since?: string | null;
+                until?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10318,6 +10445,8 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: string;
+                            /** @enum {string} */
+                            from: "platform" | "school" | "course";
                             title: string;
                             body: string;
                             course: {
@@ -10325,12 +10454,20 @@ export interface operations {
                                 title: string;
                             } | null;
                             author: {
-                                id: string;
                                 name: string;
                                 avatar_color: string;
                             };
                             created_at: string;
                             can_delete: boolean;
+                            /** @enum {string} */
+                            status: "scheduled" | "sent" | "failed";
+                            audience: {
+                                to: ("administrators" | "teachers" | "students" | "parents")[];
+                                /** @enum {string} */
+                                by: "all" | "years" | "programmes" | "classes";
+                                names: string[];
+                            } | null;
+                            people: number | null;
                         }[];
                         meta: {
                             can_post_school: boolean;
@@ -10338,6 +10475,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "announcement.store": {
@@ -10354,6 +10492,14 @@ export interface operations {
                     body: string;
                     course_id?: string | null;
                     email?: boolean;
+                    to?: ("administrators" | "teachers" | "students" | "parents")[];
+                    /** @enum {string} */
+                    by?: "all" | "years" | "programmes" | "classes";
+                    ids?: string[];
+                    /** Format: date-time */
+                    scheduled_at?: string | null;
+                    /** Format: uuid */
+                    request_key?: string;
                 };
             };
         };
@@ -10366,6 +10512,91 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "announcement.choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            years: {
+                                id: string;
+                                name: string;
+                            }[];
+                            programmes: {
+                                id: string;
+                                name: string;
+                            }[];
+                            classes: {
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "announcement.reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    to: ("administrators" | "teachers" | "students" | "parents")[];
+                    /** @enum {string} */
+                    by: "all" | "years" | "programmes" | "classes";
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            people: number;
+                            groups: {
+                                administrators?: number;
+                                teachers?: number;
+                                students?: number;
+                                parents?: number;
+                            };
                         };
                     };
                 };
@@ -10405,6 +10636,8 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: string;
+                            /** @enum {string} */
+                            from: "platform" | "school" | "course";
                             title: string;
                             body: string;
                             course: {
@@ -10412,12 +10645,20 @@ export interface operations {
                                 title: string;
                             } | null;
                             author: {
-                                id: string;
                                 name: string;
                                 avatar_color: string;
                             };
                             created_at: string;
                             can_delete: boolean;
+                            /** @enum {string} */
+                            status: "scheduled" | "sent" | "failed";
+                            audience: {
+                                to: ("administrators" | "teachers" | "students" | "parents")[];
+                                /** @enum {string} */
+                                by: "all" | "years" | "programmes" | "classes";
+                                names: string[];
+                            } | null;
+                            people: number | null;
                         }[];
                         meta: {
                             can_post: boolean;
@@ -19142,6 +19383,262 @@ export interface operations {
                         };
                     };
                 };
+            };
+        };
+    };
+    "platformAnnouncement.index": {
+        parameters: {
+            query?: {
+                search?: string | null;
+                sender?: string | null;
+                to?: "administrators" | "teachers" | "students" | "parents" | null;
+                status?: "scheduled" | "sent" | "failed" | null;
+                since?: string | null;
+                until?: string | null;
+                page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            title: string;
+                            body: string;
+                            from: string;
+                            author: {
+                                name: string;
+                                avatar_color: string;
+                            };
+                            to: ("administrators" | "teachers" | "students" | "parents")[];
+                            kinds: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University" | "Vacation Classes")[];
+                            /** @enum {string|null} */
+                            ownership: "public" | "private" | null;
+                            places: string[];
+                            chosen_schools: boolean;
+                            email: boolean;
+                            /** @enum {string} */
+                            status: "scheduled" | "sent" | "failed";
+                            at: string;
+                            schools: number;
+                            people: number;
+                            sending: boolean;
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                            senders: {
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformAnnouncement.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    body: string;
+                    email?: boolean;
+                    /** Format: date-time */
+                    scheduled_at?: string | null;
+                    /** Format: uuid */
+                    request_key: string;
+                    to: ("administrators" | "teachers" | "students" | "parents")[];
+                    country_ids?: string[];
+                    region_ids?: string[];
+                    district_ids?: string[];
+                    kinds?: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University" | "Vacation Classes")[];
+                    /** @enum {string|null} */
+                    ownership?: "public" | "private" | null;
+                    school_ids?: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "platformAnnouncement.choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            countries: {
+                                id: string;
+                                name: string;
+                                regions: {
+                                    id: string;
+                                    name: string;
+                                    districts: {
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                }[];
+                            }[];
+                            kinds: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University" | "Vacation Classes")[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platformAnnouncement.schools": {
+        parameters: {
+            query: {
+                search: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                            place: string;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "platformAnnouncement.reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    to: ("administrators" | "teachers" | "students" | "parents")[];
+                    country_ids?: string[];
+                    region_ids?: string[];
+                    district_ids?: string[];
+                    kinds?: ("Primary" | "JHS" | "SHS" | "TVET" | "College" | "University" | "Vacation Classes")[];
+                    /** @enum {string|null} */
+                    ownership?: "public" | "private" | null;
+                    school_ids?: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            schools: number;
+                            people: number;
+                            groups: {
+                                administrators?: number;
+                                teachers?: number;
+                                students?: number;
+                                parents?: number;
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "platformAnnouncement.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platformAnnouncement: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Megaphone, Plus, Trash2 } from "lucide-react";
+import { Megaphone, Plus, Search, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,13 +12,18 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Field } from "@/components/forms/field";
+import { AnnouncementComposer, CheckList, GroupChecks } from "@/components/announcements/composer";
+import { AnnouncementFilterBar } from "@/components/announcements/filters";
+import { AnnouncementStatus, GroupNames } from "@/components/announcements/labels";
+import { AppSelect } from "@/components/common/app-select";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EmptyState } from "@/components/common/empty-state";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { PageLoading } from "@/components/api/load-state";
 import { useSessionEditable } from "@/components/academic/session-banner";
+import { BY_LABEL, EVERYONE, NO_FILTERS, anyFilter, schoolAudienceProblem, type AnnouncementFilters, type SchoolAudience, type SchoolBy } from "@/lib/announcements";
 import { ApiError } from "@/lib/api/client";
-import { useAnnouncements, useCourseAnnouncements, type AnnouncementRow, type NewAnnouncement } from "@/lib/api/announcements";
+import { useAnnouncementChoices, useAnnouncements, useCourseAnnouncements, useSchoolReach, type AnnouncementRow, type NewAnnouncement } from "@/lib/api/announcements";
 import { loadState } from "@/lib/sources/load";
 import { useScope } from "@/lib/session";
 import { fmtAgo, fmtDateTime } from "@/lib/helpers";
@@ -26,13 +32,18 @@ import { RichTextEditor } from "@/components/common/rich-text-editor";
 
 /**
  * Announcements on the server (spec section 41): the list as everyone reads
- * it, the dialog to post one, and the latest few for dashboards.
+ * it, posting the school's or a course's, and the latest few for dashboards.
  */
 
 /** The server's reason, or the fallback. */
 function refused(e: unknown, fallback: string) {
   const why = e instanceof ApiError ? (e.details[0]?.messages?.[0] ?? e.message) : undefined;
   toast.error(why || fallback);
+}
+
+/** Whose announcement it is: a course's, the school's or the platform's. */
+function Whose({ a }: { a: AnnouncementRow }) {
+  return a.course ? <span data-no-translate>{a.course.title}</span> : a.from === "platform" ? "To many schools" : "The school";
 }
 
 /** One announcement as it reads in a list. */
@@ -48,15 +59,38 @@ function AnnouncementCard({ a, showCourse, onDelete }: { a: AnnouncementRow; sho
             </p>
             {showCourse && (
               <span className="text-xs text-muted-foreground">
-                {a.course ? <span data-no-translate>{a.course.title}</span> : "Whole school"}
+                <Whose a={a} />
               </span>
             )}
+            <AnnouncementStatus status={a.status} at={a.created_at} />
           </div>
           <div className="mt-1 text-sm text-muted-foreground" data-no-translate>
             <RichText text={a.body} />
           </div>
+          {a.audience && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <GroupNames to={a.audience.to} />
+              {a.audience.names.map((n) => (
+                <Badge key={n} variant="outline" data-no-translate>
+                  {n}
+                </Badge>
+              ))}
+            </div>
+          )}
           <p className="mt-2 text-xs text-muted-foreground" title={fmtDateTime(a.created_at)}>
-            <span data-no-translate>{a.author.name}</span> · {fmtAgo(a.created_at)}
+            <span data-no-translate>{a.author.name}</span> · {a.status === "sent" ? fmtAgo(a.created_at) : <span data-no-translate>{fmtDateTime(a.created_at)}</span>}
+            {a.people !== null && (
+              <>
+                {" · "}
+                <span>{a.people === 1 ? "1 person told" : `${a.people} people told`}</span>
+              </>
+            )}
+            {a.status === "failed" && (
+              <>
+                {" · "}
+                <span>The academic session had closed</span>
+              </>
+            )}
           </p>
         </div>
         {onDelete && (
@@ -167,34 +201,61 @@ export function AnnounceDialog({ open, onOpenChange, title, description, to, onS
   );
 }
 
-/** The Announcements page: the school's and the reader's courses', and posting to the whole school. */
+const SENDERS = [
+  { value: "school", label: "The school" },
+  { value: "courses", label: "My courses" },
+  { value: "platform", label: "The platform" },
+];
+
+/** The Announcements page: the platform's, the school's and the reader's courses', and posting for the school. */
 export function AnnouncementsPage() {
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
-  const src = useAnnouncements();
-  const [open, setOpen] = useState(false);
-  const [which, setWhich] = useState<"all" | "school" | "courses">("all");
-  const state = loadState(!!schoolId && !!sessionId, src.query);
-  if (schoolId && !sessionId) return <EmptyState icon={Megaphone} title="No academic session yet" description="Announcements belong to an academic session. They start once the school has one." />;
+  const [filters, setFilters] = useState<AnnouncementFilters>(NO_FILTERS);
+  const [writing, setWriting] = useState(false);
+  const src = useAnnouncements(filters);
+  const state = loadState(!!schoolId, src.query);
+  if (writing) return <SchoolCompose post={src.post} onDone={() => setWriting(false)} />;
   if (state.pending || state.error) return <PageLoading state={state} />;
-  const rows = src.rows.filter((a) => (which === "school" ? !a.course : which === "courses" ? !!a.course : true));
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {(["all", "school", "courses"] as const).map((w) => (
-          <Button key={w} size="sm" variant={which === w ? "secondary" : "ghost"} onClick={() => setWhich(w)}>
-            {w === "all" ? "All" : w === "school" ? "Whole school" : "My courses"}
-          </Button>
-        ))}
-        {src.canPostSchool && editable && (
-          <Button size="sm" className="ms-auto" onClick={() => setOpen(true)}>
-            <Plus /> New announcement
-          </Button>
-        )}
-      </div>
-      {rows.length === 0 ? <EmptyState icon={Megaphone} title="No announcements" description="Announcements from the school and your teachers appear here." /> : <AnnouncementStack rows={rows} showCourse remove={src.remove} editable={editable} />}
-      <AnnounceDialog open={open} onOpenChange={setOpen} title="Announcement to the whole school" description="Everyone at the school is told: staff, students and parents." to="the whole school" onSend={src.post} />
+      {src.canPostSchool && editable && !!sessionId && (
+        <Button onClick={() => setWriting(true)}>
+          <Plus /> New announcement
+        </Button>
+      )}
+      <AnnouncementFilterBar filters={filters} onChange={setFilters} senders={SENDERS} manager={src.canPostSchool} />
+      {src.rows.length > 0 ? (
+        <AnnouncementStack rows={src.rows} showCourse remove={src.remove} editable={editable} />
+      ) : anyFilter(filters) ? (
+        <EmptyState icon={Search} title="No announcements match" description="Change or clear the filters to see more." />
+      ) : sessionId ? (
+        <EmptyState icon={Megaphone} title="No announcements" description="Announcements from the school and your teachers appear here." />
+      ) : (
+        <EmptyState icon={Megaphone} title="No academic session yet" description="Announcements belong to an academic session. They start once the school has one." />
+      )}
     </div>
+  );
+}
+
+/** Writing the school's announcement: who gets it, narrowed to year groups, programmes or classes. */
+function SchoolCompose({ post, onDone }: { post: ReturnType<typeof useAnnouncements>["post"]; onDone: () => void }) {
+  const [audience, setAudience] = useState<SchoolAudience>(EVERYONE);
+  const choices = useAnnouncementChoices();
+  const reach = useSchoolReach(audience);
+  const state = loadState(true, choices);
+  if (state.pending || state.error) return <PageLoading state={state} />;
+  const set = (patch: Partial<SchoolAudience>) => setAudience({ ...audience, ...patch });
+  return (
+    <AnnouncementComposer problem={schoolAudienceProblem(audience)} reach={reach} onSend={(a) => post(a, audience)} onDone={onDone}>
+      <Field label="People">
+        <GroupChecks value={audience.to} onChange={(to) => set({ to })} />
+      </Field>
+      <Field label="From" hint={audience.by !== "all" && audience.to.includes("administrators") ? "Administrators aren't in a class, so all of them get it." : undefined}>
+        <AppSelect aria-label="From" className="max-w-72" value={audience.by} onChange={(v) => set({ by: v as SchoolBy, ids: [] })} options={(Object.keys(BY_LABEL) as SchoolBy[]).map((value) => ({ value, label: BY_LABEL[value] }))} />
+      </Field>
+      {audience.by !== "all" && <CheckList key={audience.by} label={BY_LABEL[audience.by]} items={choices.data![audience.by]} value={audience.ids} onChange={(ids) => set({ ids })} />}
+    </AnnouncementComposer>
   );
 }
 
@@ -246,7 +307,7 @@ export function LatestAnnouncements({ limit = 3 }: { limit?: number }) {
               {plainText(a.body)}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              {a.course ? <span data-no-translate>{a.course.title}</span> : "Whole school"} · {fmtAgo(a.created_at)}
+              <Whose a={a} /> · {fmtAgo(a.created_at)}
             </p>
           </div>
         ))}

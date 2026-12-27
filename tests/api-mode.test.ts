@@ -118,7 +118,7 @@ describe("which pages run on the server", () => {
   });
 
   test("importing people, the catalogue, the class library, class materials, grading and content need both the schools and their records", () => {
-    for (const path of ["/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/class-materials", "/super-admin/grading", "/super-admin/content"]) {
+    for (const path of ["/super-admin/import", "/super-admin/catalogue", "/super-admin/materials", "/super-admin/class-materials", "/super-admin/announcements", "/super-admin/grading", "/super-admin/content"]) {
       assert.ok(pageOnServer(path, parseDataSource("api")), path);
       assert.ok(!pageOnServer(path, parseDataSource("api:school")), path);
     }

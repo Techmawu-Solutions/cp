@@ -14,7 +14,7 @@ export default function AnnouncementsRoute() {
   if (!schoolId) return <EmptyState title="Announcements belong to a school" description="Open a school workspace to read its announcements." className="mt-10" />;
   return (
     <>
-      <PageHeader title="Announcements" description="From the school to everyone, and from your teachers to your classes." />
+      <PageHeader title="Announcements" description="From the school, and from your teachers to your classes." />
       <SessionBanner />
       <AnnouncementsPage />
     </>

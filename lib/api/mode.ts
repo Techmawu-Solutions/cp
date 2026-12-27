@@ -103,6 +103,8 @@ export function pageOnServer(pathname: string, areas: ReadonlySet<ApiArea> = ARE
     if (areas.has("school") && path === "/super-admin/materials") return true;
     // Class materials reach classes in many schools (spec section 25.4).
     if (areas.has("school") && path === "/super-admin/class-materials") return true;
+    // Announcements to many schools at once (spec section 41.4.1).
+    if (areas.has("school") && path === "/super-admin/announcements") return true;
     // Each country's grading, which its schools show grades in (spec section 38.2).
     if (areas.has("school") && path === "/super-admin/grading") return true;
     // Read-only views across schools: academic structure, assessments and learning outcomes (spec sections 11, 35 and 25.2).

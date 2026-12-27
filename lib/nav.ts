@@ -169,6 +169,8 @@ export const NAV: Record<Portal, NavItem[]> = {
         { label: "Reports", href: "/super-admin/live?tab=reports" },
       ],
     },
+    // To many schools at once (spec section 41.4.1); on the server only, like every school's.
+    ...(API_MODE ? [{ label: "Announcements", href: "/super-admin/announcements", icon: Megaphone, perm: ["announcements.broadcast"] }] : []),
     {
       label: "Access Control",
       href: "/super-admin/roles",
@@ -487,6 +489,7 @@ export const SECTIONS: Record<Portal, [title: string, labels: string[]][]> = {
   "super-admin": [
     ["Schools", ["Schools", "Vacation Classes"]],
     ["Learning", ["Academic", "Import Data", "Content", "Assessments", "Live Classroom"]],
+    ["Communication", ["Announcements"]],
     ["Reports", ["Analytics"]],
     ["Settings", ["Access Control", "System", "Users"]],
   ],
