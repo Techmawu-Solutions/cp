@@ -131,8 +131,12 @@ function StudentDetail() {
               {cls && <Row label="Year group" value={cls.level} />}
               {cls && cls.name !== cls.level && <Row label="Class" value={cls.name} />}
               {programme && <Row label="Programme" value={programme} />}
-              {rules.indexNumber && <Row label="Index number" value={student.indexNumber ?? "Not recorded"} />}
-              {rules.jhsIndex !== "none" && <Row label={rules.exam.name} value={student.jhsIndexNumber ?? "Not recorded"} />}
+              {/* One number: the index number already holds the JHS index and the admission year. */}
+              {rules.indexNumber && (student.indexNumber || !student.jhsIndexNumber) ? (
+                <Row label="Index number" value={student.indexNumber ?? "Not recorded"} />
+              ) : (
+                rules.jhsIndex !== "none" && <Row label={rules.exam.name} value={student.jhsIndexNumber ?? "Not recorded"} />
+              )}
               {(rules.ownId || student.schoolSystemId) && <Row label="School ID" value={student.schoolSystemId ?? "Not recorded"} />}
               <Row label="Admission year" value={student.admissionYear ? String(student.admissionYear) : "—"} />
               <Row label="Gender" value={student.gender === "M" ? "Male" : "Female"} />
