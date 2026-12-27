@@ -1,5 +1,6 @@
 "use client";
 
+import { canvasSans } from "@/lib/canvas-font";
 import type { PageBackground } from "@/lib/types";
 
 /**
@@ -11,7 +12,6 @@ import type { PageBackground } from "@/lib/types";
 const W = 1600;
 const H = 900;
 const MARGIN = 90;
-const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 type Block = { kind: "title" | "h" | "p" | "li"; text: string };
 
@@ -77,12 +77,12 @@ export function lessonPages(title: string, body: string): PageBackground[] {
   for (const b of blocks(title, body)) {
     const st = STYLE[b.kind];
     const lineH = Math.round(st.size * 1.35);
-    ctx!.font = `${st.weight} ${st.size}px ${FONT}`;
+    ctx!.font = `${st.weight} ${st.size}px ${canvasSans()}`;
     const lines = wrap(ctx!, b.text, W - MARGIN * 2 - st.indent);
     lines.forEach((line, i) => {
       if (y + lineH > H - MARGIN) {
         newPage();
-        ctx!.font = `${st.weight} ${st.size}px ${FONT}`;
+        ctx!.font = `${st.weight} ${st.size}px ${canvasSans()}`;
       }
       ctx!.fillStyle = b.kind === "title" ? "#1d4ed8" : "#0f172a";
       if (b.kind === "li" && i === 0) ctx!.fillText("•", MARGIN + 8, y);

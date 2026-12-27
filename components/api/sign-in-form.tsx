@@ -171,7 +171,7 @@ function TwoFactorStep({ challenge, onDone, onExpired }: { challenge: string; on
         <Label htmlFor="code">{useRecovery ? "Recovery code" : "Code"}</Label>
         <Input
           id="code"
-          className="h-10 font-mono tracking-widest"
+          className="h-10 tabular-nums tracking-widest"
           autoFocus
           autoComplete="one-time-code"
           inputMode={useRecovery ? "text" : "numeric"}

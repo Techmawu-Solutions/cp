@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
 
 /**
@@ -12,7 +13,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     console.error(error);
   }, [error]);
   return (
-    <html lang="en">
+    <html lang="en" className={fontVariables}>
       <body className="grid min-h-screen place-items-center bg-white px-6 font-sans text-slate-900">
         <div className="max-w-md text-center" role="alert">
           <h1 className="text-2xl font-semibold">Katon360 Classroom couldn&apos;t open</h1>

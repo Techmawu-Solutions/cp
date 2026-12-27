@@ -51,7 +51,7 @@ export function ScormResults({ item }: { item: ContentItem }) {
                 ) : (
                   <span className="inline-block min-w-0 leading-tight">
                     <span className="block truncate font-medium">{r.name}</span>
-                    <span className="block truncate font-mono text-[11px] leading-tight text-muted-foreground">{r.username}</span>
+                    <span className="block truncate tabular-nums text-[11px] leading-tight text-muted-foreground">{r.username}</span>
                   </span>
                 ),
             },

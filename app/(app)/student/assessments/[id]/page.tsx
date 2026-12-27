@@ -250,7 +250,7 @@ function Take({ a }: { a: Assessment }) {
         {timed && (
           <div className={cn("sticky top-16 z-20 flex items-center gap-3 rounded-xl border bg-card/95 px-4 py-2 shadow-sm backdrop-blur", remaining < 60_000 && "border-red-500/50")}>
             <AlarmClock className={cn("size-4", remaining < 60_000 && "text-red-600")} />
-            <span className={cn("font-mono text-lg font-semibold tabular-nums", remaining < 60_000 && "text-red-600")}>
+            <span className={cn("tabular-nums text-lg font-semibold", remaining < 60_000 && "text-red-600")}>
               {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}
             </span>
             <Progress value={(answered / Math.max(1, a.questions.length)) * 100} className="flex-1" />

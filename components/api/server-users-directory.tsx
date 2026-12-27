@@ -50,7 +50,7 @@ export function ServerUsersDirectory({ onlyRole, title, description }: { onlyRol
           <div className="min-w-0">
             <p className="truncate font-medium">{u.name}</p>
             <p className="truncate text-xs text-muted-foreground">{u.email ?? "No email"}</p>
-            {u.username && <p className="truncate font-mono text-[11px] text-muted-foreground">{u.username}</p>}
+            {u.username && <p className="truncate tabular-nums text-[11px] text-muted-foreground">{u.username}</p>}
           </div>
         </div>
       ),

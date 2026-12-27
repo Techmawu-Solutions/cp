@@ -85,7 +85,7 @@ function SetUp() {
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">Two-step sign-in is on</h1>
         <p className="mt-2 text-sm text-muted-foreground">Save these recovery codes somewhere safe, away from your phone. If you lose the phone, each code lets you sign in once. They won&apos;t be shown again.</p>
-        <ul className="mt-6 grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-4 font-mono text-sm">
+        <ul className="mt-6 grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-4 tabular-nums text-sm">
           {codes.map((c) => (
             <li key={c}>{c}</li>
           ))}
@@ -172,10 +172,10 @@ function SetUp() {
           <div className="flex justify-center rounded-lg border bg-white p-4">
             <QRCodeSVG value={secret.otpauth_uri} size={176} aria-label="Code to scan with the authenticator app" />
           </div>
-          <p className="text-center font-mono text-sm tracking-wider break-all select-all">{secret.secret.replace(/(.{4})/g, "$1 ").trim()}</p>
+          <p className="text-center tabular-nums text-sm tracking-wider break-all select-all">{secret.secret.replace(/(.{4})/g, "$1 ").trim()}</p>
           <div className="space-y-2">
             <Label htmlFor="code">Code from the app</Label>
-            <Input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} className="h-10 font-mono tracking-widest" value={code} onChange={(e) => (setCode(e.target.value), setError(null))} />
+            <Input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} className="h-10 tabular-nums tracking-widest" value={code} onChange={(e) => (setCode(e.target.value), setError(null))} />
           </div>
           <Button type="submit" size="lg" className="h-10 w-full" disabled={busy || code.trim().length < 6}>
             {busy ? <Loader2 className="animate-spin" /> : null}

@@ -236,7 +236,7 @@ const PILL_TONE = {
 export function GradePill({ percent, schoolId }: { percent: number; schoolId?: string }) {
   const g = useGrading(schoolId).grade(percent);
   const tone = PILL_TONE[!g.passing ? "fail" : percent >= 70 ? "high" : percent >= 50 ? "pass" : "low"];
-  return <span className={cn("inline-block rounded px-1.5 py-0.5 text-xs font-semibold", tone)} title={g.remark}>{g.letter}</span>;
+  return <span className={cn("inline-block rounded px-1.5 py-0.5 font-sans text-xs font-semibold", tone)} title={g.remark}>{g.letter}</span>;
 }
 
 function ScoreCell({ value, max, editable, pending, onChange }: { value: number | null; max: number; editable: boolean; pending?: boolean; onChange: (v: number | null) => void }) {

@@ -1,4 +1,5 @@
 import { compileExpression, fmtTick, niceStep, seriesLabel, type GraphSpec } from "@/lib/graph-math";
+import { canvasSans, canvasSerif } from "@/lib/canvas-font";
 import type { PageBackground, Stroke } from "@/lib/types";
 import { mathAsset } from "@/components/classroom/board-math";
 
@@ -117,7 +118,7 @@ export function measureItem(s: Stroke): { w: number; h: number } | null {
     measurer ??= document.createElement("canvas").getContext("2d");
     if (!measurer) return null;
     const px = textPx(s.size, W);
-    measurer.font = `500 ${px}px ui-sans-serif, system-ui, sans-serif`;
+    measurer.font = `500 ${px}px ${canvasSans()}`;
     const lines = s.text.split("\n");
     return { w: Math.max(...lines.map((l) => measurer!.measureText(l).width)) / W, h: (lines.length * px * 1.25) / H };
   }
@@ -183,7 +184,7 @@ export function paintStroke(ctx: CanvasRenderingContext2D, s: Stroke, w: number,
     ctx.stroke();
   } else if (kind === "text" && s.text) {
     const px = textPx(s.size, w);
-    ctx.font = `500 ${px}px ui-sans-serif, system-ui, sans-serif`;
+    ctx.font = `500 ${px}px ${canvasSans()}`;
     ctx.textBaseline = "top";
     s.text.split("\n").forEach((line, i) => ctx.fillText(line, x0, y0 + i * px * 1.25));
   } else if (kind === "math" && s.tex) {
@@ -194,7 +195,7 @@ export function paintStroke(ctx: CanvasRenderingContext2D, s: Stroke, w: number,
     } else {
       // Still preparing (MathJax loads the first time): a light placeholder.
       ctx.globalAlpha = 0.4;
-      ctx.font = `italic ${textPx(s.size, w)}px ui-serif, Georgia, serif`;
+      ctx.font = `italic ${textPx(s.size, w)}px ${canvasSerif()}`;
       ctx.textBaseline = "top";
       ctx.fillText("∑ …", x0, y0);
     }
@@ -257,7 +258,7 @@ export function paintGraph(ctx: CanvasRenderingContext2D, g: GraphSpec, x: numbe
   ctx.lineTo(ay, T);
   ctx.stroke();
   // Tick labels
-  ctx.font = `${font}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.font = `${font}px ${canvasSans()}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   for (const v of ticks(xMin, xMax, sx)) {
@@ -284,7 +285,7 @@ export function paintGraph(ctx: CanvasRenderingContext2D, g: GraphSpec, x: numbe
     ctx.fillText("0", ay - font * 0.3, ax + font * 0.3);
   }
   // Axis names
-  ctx.font = `italic ${font * 1.1}px ui-serif, Georgia, serif`;
+  ctx.font = `italic ${font * 1.1}px ${canvasSerif()}`;
   ctx.textAlign = "right";
   ctx.textBaseline = "bottom";
   ctx.fillText("x", R, ax - font * 0.3);
@@ -341,7 +342,7 @@ export function paintGraph(ctx: CanvasRenderingContext2D, g: GraphSpec, x: numbe
         ctx.fill();
       }
       if (s.labels) {
-        ctx.font = `${font * 0.95}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.font = `${font * 0.95}px ${canvasSans()}`;
         ctx.textAlign = "left";
         ctx.textBaseline = "bottom";
         for (const [vx, vy] of s.points) {
@@ -357,7 +358,7 @@ export function paintGraph(ctx: CanvasRenderingContext2D, g: GraphSpec, x: numbe
   ctx.restore();
 
   // Key
-  ctx.font = `${font}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.font = `${font}px ${canvasSans()}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const labels = g.series.map(seriesLabel);

@@ -145,11 +145,11 @@ function Slip({ slip, schoolId, schoolName }: { slip: SignInSlip; schoolId: ID; 
         <dl className="mt-2 space-y-1 text-xs">
           <div>
             <dt className="text-slate-600">Username</dt>
-            <dd className="font-mono text-sm break-all">{slip.username}</dd>
+            <dd className="tabular-nums text-sm break-all">{slip.username}</dd>
           </div>
           <div>
             <dt className="text-slate-600">One-time code</dt>
-            <dd className="font-mono text-lg leading-tight font-semibold tracking-wider whitespace-nowrap">{slip.code}</dd>
+            <dd className="tabular-nums text-lg leading-tight font-semibold tracking-wider whitespace-nowrap">{slip.code}</dd>
           </div>
         </dl>
       </div>

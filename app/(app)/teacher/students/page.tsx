@@ -67,7 +67,7 @@ function DemoTeacherStudentsPage() {
             <DialogTitle>Student Performance</DialogTitle>
             <DialogDescription>
               {studentName(open)}
-              {openUsername && <span className="font-mono text-xs"> ({openUsername})</span>} · {d.byId.class.get(d.classOf.get(open?.id ?? "") ?? "")?.name}
+              {openUsername && <span className="tabular-nums text-xs"> ({openUsername})</span>} · {d.byId.class.get(d.classOf.get(open?.id ?? "") ?? "")?.name}
             </DialogDescription>
           </DialogHeader>
           {open &&

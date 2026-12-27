@@ -164,26 +164,26 @@ export function StudentForm({
       </Field>
       {rules.jhsIndex !== "none" && (
         <Field label={rules.exam.name} htmlFor="sjhs" error={e.jhsIndexNumber?.message} hint={rules.exam.digits ? "Optional. 10 digits from the BECE results, or 14 in special cases." : "Optional. The number from the exam at the end of junior high."}>
-          {rules.exam.digits ? <Input id="sjhs" key="digits" numeric="integer" maxLength={COMPLETE_DIGITS} placeholder="0012345678" className="font-mono tracking-wider" {...form.register("jhsIndexNumber")} /> : <Input id="sjhs" key="text" autoComplete="off" maxLength={30} className="font-mono" {...form.register("jhsIndexNumber")} />}
+          {rules.exam.digits ? <Input id="sjhs" key="digits" numeric="integer" maxLength={COMPLETE_DIGITS} placeholder="0012345678" className="tabular-nums tracking-wider" {...form.register("jhsIndexNumber")} /> : <Input id="sjhs" key="text" autoComplete="off" maxLength={30} className="tabular-nums" {...form.register("jhsIndexNumber")} />}
         </Field>
       )}
       {rules.indexNumber && (
         <Field label="Index number" htmlFor="sidx" hint="JHS index number and admission year together. Used to find and match this student.">
-          <Input id="sidx" readOnly tabIndex={-1} value={fullIndex} placeholder="Fills in automatically" className="font-mono tracking-wider" />
+          <Input id="sidx" readOnly tabIndex={-1} value={fullIndex} placeholder="Fills in automatically" className="tabular-nums tracking-wider" />
         </Field>
       )}
       {typesNumber ? (
         <Field label="Student number" htmlFor="sid" error={e.studentNumber?.message} hint={rules.ownNumber === "required" ? "The number your institution gave this student" : "Your own number. Leave empty to have one generated."} required={rules.ownNumber === "required"}>
-          <Input id="sid" autoComplete="off" className="font-mono" {...form.register("studentNumber")} />
+          <Input id="sid" autoComplete="off" className="tabular-nums" {...form.register("studentNumber")} />
         </Field>
       ) : (
         <Field label="Student ID" htmlFor="sid" hint={initial?.studentNumber ? "Assigned by the platform — can't be changed" : "Assigned automatically when you save"}>
-          <Input id="sid" readOnly tabIndex={-1} value={studentId} className="font-mono" />
+          <Input id="sid" readOnly tabIndex={-1} value={studentId} className="tabular-nums" />
         </Field>
       )}
       {rules.ownId && (
         <Field label="School ID" htmlFor="ssys" error={e.schoolSystemId?.message} hint="Optional. The ID your school's own system gave this student, if you use one.">
-          <Input id="ssys" autoComplete="off" maxLength={40} className="font-mono" {...form.register("schoolSystemId")} />
+          <Input id="ssys" autoComplete="off" maxLength={40} className="tabular-nums" {...form.register("schoolSystemId")} />
         </Field>
       )}
 

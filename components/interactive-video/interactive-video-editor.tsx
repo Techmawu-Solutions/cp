@@ -529,7 +529,7 @@ function DraftEditor({ set, published, asset, readOnly, back, ops }: { set: Vide
                 <ol className="divide-y">
                   {sorted.map((i, n) => (
                     <li key={i.id} className={cn("flex items-center gap-2 px-4 py-2.5", selected === i.id && "bg-primary/5")}>
-                      <button type="button" onClick={() => seek(i.timestamp)} className="w-12 shrink-0 rounded text-left font-mono text-sm tabular-nums text-primary hover:underline" title="Go to this moment">
+                      <button type="button" onClick={() => seek(i.timestamp)} className="w-12 shrink-0 rounded text-left tabular-nums text-sm text-primary hover:underline" title="Go to this moment">
                         {fmtTime(i.timestamp)}
                       </button>
                       <button type="button" onClick={() => (setSelected(i.id), seek(i.timestamp))} className="min-w-0 flex-1 text-left">

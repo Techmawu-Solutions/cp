@@ -14,7 +14,7 @@ export function UserAvatar({ name, color = "#2563eb", src, size = "md", classNam
     );
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white select-none", sizes[size], className)}
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-sans font-semibold text-white select-none", sizes[size], className)}
       style={{ backgroundColor: color }}
       aria-hidden
     >
@@ -33,7 +33,7 @@ export function SchoolLogo({ name, color, src, size = "md", className }: { name:
       <img src={src} alt="" onError={() => setBroken(src)} className={cn("inline-flex shrink-0 rounded-lg bg-white object-contain", sizes[size], className)} aria-hidden />
     );
   return (
-    <span className={cn("inline-flex shrink-0 items-center justify-center rounded-lg font-bold text-white", sizes[size], className)} style={{ backgroundColor: color }} aria-hidden>
+    <span className={cn("inline-flex shrink-0 items-center justify-center rounded-lg font-sans font-bold text-white", sizes[size], className)} style={{ backgroundColor: color }} aria-hidden>
       {initials(name.replace(/Senior High( Technical)? School|Secondary School|Community SHS/g, "").trim() || name)}
     </span>
   );

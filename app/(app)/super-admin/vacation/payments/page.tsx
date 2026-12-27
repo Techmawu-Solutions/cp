@@ -117,7 +117,7 @@ function PaystackCheck() {
                 {report.issues.map((i) => (
                   <li key={`${i.reference}-${i.issue}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                     <span>
-                      <span className="font-mono text-xs" data-no-translate>
+                      <span className="tabular-nums text-xs" data-no-translate>
                         {i.reference}
                       </span>
                       <span className="ml-2">{ISSUE_LABEL[i.issue] ?? i.issue}</span>

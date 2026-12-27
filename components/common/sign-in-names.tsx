@@ -98,7 +98,7 @@ function NameRow({ label, value, hint }: NameRowProps) {
       {value ? (
         <button
           type="button"
-          className="flex min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-xs hover:bg-muted"
+          className="flex min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 tabular-nums text-xs hover:bg-muted"
           title="Copy"
           onClick={() => {
             void navigator.clipboard?.writeText(value);

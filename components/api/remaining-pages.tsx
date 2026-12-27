@@ -435,7 +435,7 @@ export function ServerTeacherStudentsPage() {
             <DialogTitle>Student Performance</DialogTitle>
             <DialogDescription>
               {open ? nameOf(open) : ""}
-              {open && <span className="font-mono text-xs"> ({open.school_username ?? open.username})</span>} · {open?.class?.name}
+              {open && <span className="tabular-nums text-xs"> ({open.school_username ?? open.username})</span>} · {open?.class?.name}
             </DialogDescription>
           </DialogHeader>
           {open?.course_ids.map((id) => (

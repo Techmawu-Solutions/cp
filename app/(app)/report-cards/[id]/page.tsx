@@ -54,7 +54,7 @@ export default function ReportCardPage() {
           <ul className="mt-1 space-y-0.5 text-muted-foreground">
             {data.withdrawals.map((w) => (
               <li key={w.check_code}>
-                <span className="font-mono" data-no-translate>
+                <span className="tabular-nums" data-no-translate>
                   {w.check_code}
                 </span>
                 {` · ${fmtDate(w.withdrawn_at)} · `}

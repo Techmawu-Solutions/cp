@@ -49,7 +49,7 @@ export function CheckMark({ code, label, className }: { code: string; label: str
             .replace(/^https?:\/\//, "")
             .replace(/\/[^/]*$/, "")}
         </p>
-        <p className="font-mono text-[1.1em] font-semibold text-slate-900" data-no-translate>
+        <p className="tabular-nums text-[1.1em] font-semibold text-slate-900" data-no-translate>
           {code}
         </p>
       </div>

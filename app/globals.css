@@ -13,6 +13,7 @@
   --font-sans: var(--font-source-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-source-serif);
+  --font-serif: var(--font-source-serif);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -192,6 +193,11 @@
   h2,
   h3 {
     @apply font-heading;
+  }
+  /* IDs, usernames and codes read like the rest of the page; add font-mono for real code. */
+  code {
+    font-family: inherit;
+    @apply tabular-nums;
   }
 }
 

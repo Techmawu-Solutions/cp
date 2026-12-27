@@ -131,7 +131,7 @@ export function ReferralsPageView({ report, canEdit, onAdd, onSetActive, onDelet
         filters={[{ key: "kind", label: "Codes", options: [{ value: "student", label: "Students' codes" }, { value: "other", label: "Codes you made" }], predicate: (c, v) => c.kind === v }]}
         toolbar={<ExportButton filename="vacation-referrals" header={["Code", "Belongs to", "Username", "Registered", "Paid", `Amount (${report.currency})`, "On"]} rows={() => report.codes.map((c) => [c.code, c.owner, c.username ?? "", c.registered, c.paid, c.paid_minor / 100, c.active ? "Yes" : "No"])} />}
         columns={[
-          { key: "code", header: "Code", sort: (c) => c.code, cell: (c) => <span className="font-mono font-semibold" data-no-translate>{c.code}</span> },
+          { key: "code", header: "Code", sort: (c) => c.code, cell: (c) => <span className="tabular-nums font-semibold" data-no-translate>{c.code}</span> },
           {
             key: "owner",
             header: "Belongs to",

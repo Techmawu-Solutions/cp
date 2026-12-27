@@ -24,7 +24,7 @@ export function ExamNumberField({ exam, level, value, onChange, year, onYear }: 
       )}
       {full && (
         <p className="text-sm sm:col-span-2">
-          <span>Your index number:</span> <span className="font-mono font-semibold tracking-wider" data-no-translate>{full}</span>
+          <span>Your index number:</span> <span className="tabular-nums font-semibold tracking-wider" data-no-translate>{full}</span>
         </p>
       )}
     </>

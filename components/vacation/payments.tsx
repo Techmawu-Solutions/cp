@@ -154,7 +154,7 @@ export function PaymentsList({
       key: "reference",
       header: "Reference",
       cell: (r) => (
-        <span className="font-mono text-xs" data-no-translate>
+        <span className="tabular-nums text-xs" data-no-translate>
           {r.reference}
         </span>
       ),

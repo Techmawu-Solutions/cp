@@ -145,7 +145,7 @@ function ContactPicker({ contacts, meId, roleLabel, q, onSearch, onPick }: { con
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium">
                 <span data-no-translate>{c.name}</span>
-                {backend.username ? backend.username(c) && <span className="font-mono text-[11px] text-muted-foreground"> · {backend.username(c)}</span> : <InlineUsername userId={c.id} />}
+                {backend.username ? backend.username(c) && <span className="tabular-nums text-[11px] text-muted-foreground"> · {backend.username(c)}</span> : <InlineUsername userId={c.id} />}
               </span>
               <span className="block truncate text-xs text-muted-foreground">{roleLabel(c)}</span>
             </span>

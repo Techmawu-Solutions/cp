@@ -12,7 +12,7 @@ export function CodeInput({ value, onChange, className, ...props }: Omit<React.C
       spellCheck={false}
       placeholder="ABCD-2345"
       {...props}
-      className={cn("font-mono tracking-wider uppercase placeholder:normal-case", className)}
+      className={cn("tabular-nums tracking-wider uppercase placeholder:normal-case", className)}
       value={value}
       onChange={(e) => {
         const el = e.target;

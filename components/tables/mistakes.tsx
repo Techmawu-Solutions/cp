@@ -35,7 +35,7 @@ export function MistakeTable({ mistakes }: { mistakes: Mistake[] }) {
           <TableBody>
             {mistakes.slice(0, LISTED).map((m, i) => (
               <TableRow key={i}>
-                <TableCell className="font-mono font-semibold" data-no-translate>{m.cell || "—"}</TableCell>
+                <TableCell className="tabular-nums font-semibold" data-no-translate>{m.cell || "—"}</TableCell>
                 <TableCell className="tabular-nums">{m.row}</TableCell>
                 <TableCell>{m.column}</TableCell>
                 <TableCell>{m.typed ? <span className="font-medium text-red-600 dark:text-red-400" data-no-translate>{m.typed}</span> : <span className="text-muted-foreground italic">empty</span>}</TableCell>

@@ -36,7 +36,7 @@ export function ReferralShare({ referral, className }: { referral: { code: strin
       <p className="flex items-center justify-center gap-2 text-sm font-medium">
         <Users className="size-4 text-primary" /> Tell your friends about Vacation Classes
       </p>
-      <p className="mt-2 font-mono text-2xl font-bold tracking-widest" data-no-translate>
+      <p className="mt-2 tabular-nums text-2xl font-bold tracking-widest" data-no-translate>
         {referral.code}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">This is your referral code. Friends enter it when they register, or open your link.</p>

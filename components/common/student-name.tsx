@@ -31,7 +31,7 @@ export function useStudentUsername(student: Pick<Student, "userId" | "schoolUser
 
 function Username({ value, className }: { value?: string; className?: string }) {
   if (!value) return null;
-  return <span className={cn("block truncate font-mono text-[11px] leading-tight font-normal text-muted-foreground", className)}>{value}</span>;
+  return <span className={cn("block truncate tabular-nums text-[11px] leading-tight font-normal text-muted-foreground", className)}>{value}</span>;
 }
 
 /**
@@ -82,7 +82,7 @@ export function usePersonUsername(userId: ID | undefined, schoolId?: ID | null) 
 export function InlineUsername({ userId, schoolId, className }: { userId: ID | undefined; schoolId?: ID | null; className?: string }) {
   const username = usePersonUsername(userId, schoolId);
   if (!username) return null;
-  return <span className={cn("font-mono text-[11px] text-muted-foreground", className)}> · {username}</span>;
+  return <span className={cn("tabular-nums text-[11px] text-muted-foreground", className)}> · {username}</span>;
 }
 
 /** A student's name with their username underneath, from the server's rows (no demo record to look up). */

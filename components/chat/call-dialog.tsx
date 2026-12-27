@@ -35,7 +35,7 @@ export function CallDialog({ name, presence, meeting, onEnd }: { name: string; p
           </DialogTitle>
           <DialogDescription render={<div />} role="status">
             {meeting && <p data-no-translate>{meeting}</p>}
-            <p>{talking ? <span className="font-mono tabular-nums">{fmtClock(seconds)}</span> : unanswered ? "No answer" : "Calling…"}</p>
+            <p>{talking ? <span className="tabular-nums">{fmtClock(seconds)}</span> : unanswered ? "No answer" : "Calling…"}</p>
           </DialogDescription>
           <div className="mt-2 flex gap-3">
             <Button variant="outline" size="icon-lg" className="size-12 rounded-full" onClick={() => setMuted(!muted)} aria-pressed={muted} aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute" : "Mute"}>

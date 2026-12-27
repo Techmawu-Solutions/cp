@@ -33,7 +33,7 @@ export function CheckForm({ initial = "" }: { initial?: string }) {
     >
       <div className="min-w-0 flex-1 space-y-1">
         <Label htmlFor="check-code">Check code</Label>
-        <Input id="check-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={exampleId} maxLength={20} autoComplete="off" className="font-mono uppercase" />
+        <Input id="check-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={exampleId} maxLength={20} autoComplete="off" className="tabular-nums uppercase" />
       </div>
       <Button type="submit" disabled={!plain}>
         Check
@@ -118,7 +118,7 @@ export function CheckResultCard({ code }: { code: string }) {
           <Row
             label="Check code"
             value={
-              <span className="font-mono" data-no-translate>
+              <span className="tabular-nums" data-no-translate>
                 {r.code}
               </span>
             }

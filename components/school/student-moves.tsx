@@ -356,7 +356,7 @@ function TransferSlip({ transfer, student: given, code }: { transfer: StudentTra
       </dl>
       <div className="mt-3 rounded-md bg-slate-100 p-3">
         <p className="text-xs text-slate-600">Transfer code</p>
-        <p className="font-mono text-2xl font-semibold tracking-widest whitespace-nowrap">{code}</p>
+        <p className="tabular-nums text-2xl font-semibold tracking-widest whitespace-nowrap">{code}</p>
         <p className="mt-1 text-[11px] text-slate-600">{`Use by ${fmtDate(transfer.codeExpiresAt)}. The new school enters this code and the student's date of birth under Students → Admit transfer student.`}</p>
       </div>
     </div>
@@ -367,7 +367,7 @@ function SlipRow({ label, value, mono }: { label: string; value: string; mono?: 
   return (
     <div>
       <dt className="text-slate-600">{label}</dt>
-      <dd className={mono ? "font-mono break-all" : "break-words"}>{value}</dd>
+      <dd className={mono ? "tabular-nums break-all" : "break-words"}>{value}</dd>
     </div>
   );
 }

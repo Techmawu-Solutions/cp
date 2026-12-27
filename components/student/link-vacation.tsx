@@ -117,7 +117,7 @@ export function StudentAccountCards() {
           <CardContent>
             <Button
               variant="outline"
-              className="font-mono"
+              className="tabular-nums"
               title="Copy"
               onClick={() => {
                 void navigator.clipboard?.writeText(examNumber.value);

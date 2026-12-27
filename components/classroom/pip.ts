@@ -1,5 +1,6 @@
 "use client";
 
+import { canvasSans } from "@/lib/canvas-font";
 import { initials } from "@/lib/helpers";
 import { pipSupported } from "@/components/media/video-player";
 
@@ -41,13 +42,13 @@ export async function openClassroomPip(opts: { videoEl: HTMLVideoElement | null;
     ctx.fillStyle = s.color;
     ctx.fill();
     ctx.fillStyle = "#fff";
-    ctx.font = "600 52px system-ui, sans-serif";
+    ctx.font = `600 52px ${canvasSans()}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(initials(s.name), 320, 162);
-    ctx.font = "600 22px system-ui, sans-serif";
+    ctx.font = `600 22px ${canvasSans()}`;
     ctx.fillText(s.name, 320, 268);
-    ctx.font = "16px system-ui, sans-serif";
+    ctx.font = `16px ${canvasSans()}`;
     ctx.fillStyle = "#cbd5e1";
     ctx.fillText(s.title, 320, 298);
     ctx.fillStyle = "#ef4444";
@@ -56,7 +57,7 @@ export async function openClassroomPip(opts: { videoEl: HTMLVideoElement | null;
     ctx.fill();
     ctx.fillStyle = "#fff";
     ctx.textAlign = "left";
-    ctx.font = "600 14px system-ui, sans-serif";
+    ctx.font = `600 14px ${canvasSans()}`;
     ctx.fillText("LIVE", 42, 29);
     if (s.handCount > 0) {
       ctx.textAlign = "right";

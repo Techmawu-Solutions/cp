@@ -121,7 +121,7 @@ export function ServerVacationMine() {
                 <div className="space-y-2">
                   {r.join_code && (
                     <p>
-                      Your join code: <span className="font-mono text-base font-semibold tracking-wider" data-no-translate>{r.join_code}</span>
+                      Your join code: <span className="tabular-nums text-base font-semibold tracking-wider" data-no-translate>{r.join_code}</span>
                     </p>
                   )}
                   <LinkButton href="/vacation/join" variant="outline" size="sm">

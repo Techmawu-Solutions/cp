@@ -175,7 +175,7 @@ function ColourInput({ value, onChange, label }: { value: string; onChange: (v: 
           setText(v);
           if (isHex(v)) onChange(v.toLowerCase());
         }}
-        className="h-8 w-24 font-mono text-xs"
+        className="h-8 w-24 tabular-nums text-xs"
         aria-label={`${label} (hex)`}
         aria-invalid={!isHex(text)}
       />

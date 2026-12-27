@@ -70,7 +70,7 @@ Katon360 Classroom uses the Katon brand, taken from katon360.com:
 
 | Element | Value |
 |---|---|
-| Typeface | Source Serif 4 for headings, Source Sans 3 for everything else (formal and easy to read; Latin Extended for names such as Chókwè) |
+| Typeface | Source Serif 4 for headings, Source Sans 3 for everything else (formal and easy to read; Latin Extended for names such as Chókwè). IDs, usernames and codes use the reading font too; a typewriter font is only for real code and typed formulas |
 | Primary blue (buttons, links, highlights) | `#0066FF` |
 | Navy (text, sign-in panel, public pages) | `#0B1A5B` |
 | Sky (accents) | `#009ADE` |
@@ -5412,3 +5412,4 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Live class attendance always records who joined**: the server also asks the video service who is in the room, and the open register updates by itself | 32.2, 40 |
 | 27 Dec 2026 | **Start now** in the Schedule live class window, for a teacher who is late or has not scheduled | 33.1 |
 | 27 Dec 2026 | **The loading bar stops when the page is ready**: it no longer waits for the Katon360 Classroom Open suggestions, or for a request that has already failed | 49.2 |
+| 27 Dec 2026 | **One pair of fonts everywhere**: IDs, usernames, codes, letterheads, receipts, the whiteboard and the crash page now use the same two typefaces as the rest | 2.1 |
