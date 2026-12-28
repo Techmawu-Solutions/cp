@@ -23,7 +23,7 @@ export interface PersonNames {
 }
 
 const namesOf = (p: PersonNames): NameRowProps[] => [
-  { label: "Platform username", value: p.username, hint: "Permanent · used by connected products" },
+  { label: "Platform username", value: p.username },
   ...(p.email ? [{ label: "Email", value: p.email }] : []),
   ...(p.schoolUsername !== undefined ? [{ label: "School username", value: p.schoolUsername ?? undefined, hint: p.schoolUsername ? "WAEC prefix" : "Issued once the school's WAEC code is added" }] : []),
   ...(p.staffNumber ? [{ label: "Staff ID", value: p.staffNumber }] : []),
@@ -54,7 +54,7 @@ function DemoSignInNames({ userId, title = "Sign-in names", className }: { userI
   // School administrators get no generated sign-in number.
   const isSchoolAdmin = user.roleId === SCHOOL_ADMIN_ROLE && home?.kind !== "vacation";
   const rows: NameRowProps[] = [
-    ...(isSchoolAdmin ? [] : [{ label: "Platform username", value: user.username, hint: "Permanent · used by connected products" }]),
+    ...(isSchoolAdmin ? [] : [{ label: "Platform username", value: user.username }]),
     // Students may have no email; everyone else is invited by one.
     ...(user.email ? [{ label: "Email", value: user.email }] : []),
     ...students
@@ -105,7 +105,7 @@ function NameRow({ label, value, hint }: NameRowProps) {
             toast.success(`${label} copied`);
           }}
         >
-          <span className="truncate">{value}</span>
+          <span className="text-right break-all">{value}</span>
           <Copy className="size-3 shrink-0 opacity-60" />
         </button>
       ) : (
