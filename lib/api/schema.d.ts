@@ -1937,6 +1937,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/flashcards/decks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET flashcards/decks: the viewer's decks in the session on screen, or in one course (`course_id`) */
+        get: operations["flashcard.index"];
+        put?: never;
+        /** POST flashcards/decks: a class deck from course staff, or a student's own */
+        post: operations["flashcard.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/flashcards/decks/{deck}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET flashcards/decks/{deck}: with its cards */
+        get: operations["flashcard.show"];
+        put?: never;
+        post?: never;
+        /** DELETE flashcards/decks/{deck}: with its cards and everyone's progress on them */
+        delete: operations["flashcard.destroy"];
+        options?: never;
+        head?: never;
+        /** PATCH flashcards/decks/{deck}: its name, description, section, and whether students see it */
+        patch: operations["flashcard.update"];
+        trace?: never;
+    };
+    "/v1/flashcards/decks/{deck}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT flashcards/decks/{deck}/cards: the whole deck in order. Cards sent with their id keep students' progress; cards left out are deleted */
+        put: operations["flashcard.cards"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/flashcards/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET flashcards/study: the cards to study now, from every deck or one (`deck_id`). `next_days` says when each answer would bring the card back (0 is today) */
+        get: operations["flashcard.study"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/flashcards/cards/{flashcard}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST flashcards/cards/{flashcard}/reviews: how well the student knew it */
+        post: operations["flashcard.review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/flip-charts": {
         parameters: {
             query?: never;
@@ -8554,6 +8642,56 @@ export interface components {
         DecideRefundRequest: {
             grant: boolean;
         };
+        /**
+         * DeckRequest
+         * @description PATCH flashcards/decks/{deck}, and the shared part of making one.
+         */
+        DeckRequest: {
+            title: string;
+            description?: string | null;
+            section_id?: string | null;
+            /**
+             * @description A student's own deck is always published (only they see it).
+             * @enum {string}
+             */
+            status: "draft" | "published";
+        };
+        /** DeckResource */
+        DeckResource: {
+            id: string;
+            title: string;
+            description: string | null;
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** @description Whether it is the student's own deck rather than the teacher's. */
+            own: boolean;
+            can_edit: string;
+            course: {
+                id: string;
+                title: string;
+                subject: string;
+                color: string;
+                class: string;
+            };
+            section: {
+                id: string;
+                title: string;
+            } | null;
+            counts: {
+                cards: number;
+                due: number;
+                new: number;
+                known: number;
+                studied: number;
+            };
+            updated_at: string | null;
+            cards?: {
+                id: string;
+                front: string;
+                back: string;
+                hint: string | null;
+            }[];
+        };
         /** FileResource */
         FileResource: {
             id: string;
@@ -9260,6 +9398,14 @@ export interface components {
             password_confirmation: string;
         };
         /**
+         * ReviewCardRequest
+         * @description POST flashcards/cards/{card}/reviews.
+         */
+        ReviewCardRequest: {
+            /** @enum {string} */
+            rating: "again" | "hard" | "good" | "easy";
+        };
+        /**
          * ReviewRequest
          * @description A teacher's mark for a short answer: POST video-attempts/{attempt}/review.
          */
@@ -9301,6 +9447,18 @@ export interface components {
             subject_ids: string[];
             active: boolean;
             featured: boolean;
+        };
+        /**
+         * SaveCardsRequest
+         * @description PUT flashcards/decks/{deck}/cards: the whole deck, in order.
+         */
+        SaveCardsRequest: {
+            cards: {
+                id?: string | null;
+                front: string;
+                back: string;
+                hint?: string | null;
+            }[];
         };
         /**
          * SaveDraftRequest
@@ -9660,6 +9818,21 @@ export interface components {
             counts_in_gradebook?: boolean;
             /** @description The course's own assignment, quiz or assessment the item places (cp spec section 26). */
             assessment_id?: string | null;
+        };
+        /**
+         * StoreDeckRequest
+         * @description POST flashcards/decks.
+         */
+        StoreDeckRequest: {
+            title: string;
+            description?: string | null;
+            section_id?: string | null;
+            /**
+             * @description A student's own deck is always published (only they see it).
+             * @enum {string}
+             */
+            status: "draft" | "published";
+            course_id: string;
         };
         /**
          * StoreFlipChartRequest
@@ -15080,6 +15253,267 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "flashcard.index": {
+        parameters: {
+            query?: {
+                course_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeckResource"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "flashcard.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDeckRequest"];
+            };
+        };
+        responses: {
+            /** @description `DeckResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeckResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "flashcard.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The deck ID */
+                deck: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `DeckResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeckResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "flashcard.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The deck ID */
+                deck: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "flashcard.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The deck ID */
+                deck: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeckRequest"];
+            };
+        };
+        responses: {
+            /** @description `DeckResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeckResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "flashcard.cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The deck ID */
+                deck: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCardsRequest"];
+            };
+        };
+        responses: {
+            /** @description `DeckResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeckResource"] & Record<string, never>;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "flashcard.study": {
+        parameters: {
+            query?: {
+                deck_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            cards: {
+                                id: string;
+                                deck: {
+                                    id: string;
+                                    title: string;
+                                    subject: string;
+                                };
+                                front: string;
+                                back: string;
+                                hint: string | null;
+                                new: boolean;
+                                next_days: {
+                                    again: number;
+                                    hard: number;
+                                    good: number;
+                                    easy: number;
+                                };
+                            }[];
+                            due: number;
+                            new: number;
+                            reviewed_today: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "flashcard.review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flashcard ID */
+                flashcard: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCardRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            again_today: boolean;
+                            interval_days: number;
+                            due_at: string;
+                            next_days: {
+                                again: number;
+                                hard: number;
+                                good: number;
+                                easy: number;
+                            };
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "flipChart.index": {

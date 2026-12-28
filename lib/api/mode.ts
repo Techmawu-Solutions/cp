@@ -56,9 +56,9 @@ export const API_URL = apiUrlFor(typeof window === "undefined" ? undefined : win
 /** A school's own pages that have moved to the server. */
 const SCHOOL_PAGES = /^\/school\/(dashboard|analytics|live-classes|audit-logs|academic-sessions|promotion|programmes|subjects|parents|settings|setup|enrolments|attendance|learning-outcomes|class-materials|question-bank|grades|report-cards|certificates|message-center|vacation-register|vacation(?:\/(batches|pricing|registrations|payments|incentives|matching|teacher-pay|alerts|groups|registration-message|referrals))?|(classes|teachers|students|assessments)(\/[^/]+)?|courses(\/[^/]+(\/items\/[^/]+(\/interactive)?)?)?)$/;
 /** A teacher's pages that have: their courses, what's in them, and their assessments. */
-const TEACHER_PAGES = /^\/teacher\/(dashboard|analytics|live|subjects|content|class-materials|question-bank|grades|report-cards|certificates|classes|students|academic-sessions|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
+const TEACHER_PAGES = /^\/teacher\/(dashboard|analytics|live|subjects|content|class-materials|question-bank|grades|report-cards|certificates|classes|students|academic-sessions|flashcards(\/[^/]+)?|assessments(\/[^/]+)?|courses\/[^/]+(\/items\/[^/]+(\/interactive)?)?)$/;
 /** A student's subjects, their assignments and quizzes, and the learning area (students learn there; staff preview it). */
-const LEARN_PAGES = /^\/(student\/(dashboard|live|subjects|learning|class-materials|assignments|quizzes|grades|badges|certificates|tutor|explore|classes|academic-sessions|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
+const LEARN_PAGES = /^\/(student\/(dashboard|live|subjects|learning|class-materials|assignments|quizzes|grades|badges|certificates|tutor|explore|classes|academic-sessions|flashcards(\/[^/]+)?|assessments\/[^/]+)|learn\/[^/]+(\/[^/]+)?)$/;
 
 /**
  * The pages that already run on the server. In API mode every other page

@@ -3410,3 +3410,79 @@ CREATE TABLE sync_changes (
   CONSTRAINT sync_changes_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
   CONSTRAINT sync_changes_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- Flashcards (spec section 30.4)
+-- -----------------------------------------------------------------------------
+
+-- A set of cards for one course. A class deck (student_id NULL) is the
+-- teacher's: students registered for the course see it once it's published. A
+-- student's own deck (student_id set) is private to them, and always published.
+CREATE TABLE flashcard_decks (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id   BIGINT UNSIGNED NOT NULL,
+  session_id  BIGINT UNSIGNED NOT NULL,
+  course_id   BIGINT UNSIGNED NOT NULL,
+  module_id   BIGINT UNSIGNED NULL,       -- the course section it belongs to, if any
+  student_id  BIGINT UNSIGNED NULL,
+  title       VARCHAR(190) NOT NULL,
+  description VARCHAR(500) NULL,
+  status      ENUM('draft','published') NOT NULL DEFAULT 'draft',
+  created_by  BIGINT UNSIGNED NULL,
+  created_at  DATETIME NULL,
+  updated_at  DATETIME NULL,
+  KEY flashcard_decks_course_idx (course_id, student_id, status),
+  KEY flashcard_decks_school_idx (school_id, session_id),
+  CONSTRAINT flashcard_decks_school  FOREIGN KEY (school_id)  REFERENCES schools (id),
+  CONSTRAINT flashcard_decks_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id),
+  CONSTRAINT flashcard_decks_course  FOREIGN KEY (course_id)  REFERENCES courses (id)        ON DELETE CASCADE,
+  CONSTRAINT flashcard_decks_module  FOREIGN KEY (module_id)  REFERENCES course_modules (id) ON DELETE SET NULL,
+  CONSTRAINT flashcard_decks_student FOREIGN KEY (student_id) REFERENCES students (id)       ON DELETE CASCADE,
+  CONSTRAINT flashcard_decks_creator FOREIGN KEY (created_by) REFERENCES users (id)          ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE flashcards (
+  id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  deck_id    BIGINT UNSIGNED NOT NULL,
+  position   INT UNSIGNED NOT NULL DEFAULT 0,
+  front      TEXT NOT NULL,               -- the question; may hold LaTeX between $ signs
+  back       TEXT NOT NULL,               -- the answer
+  hint       VARCHAR(300) NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL,
+  KEY flashcards_deck_idx (deck_id, position),
+  CONSTRAINT flashcards_deck FOREIGN KEY (deck_id) REFERENCES flashcard_decks (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Where one student stands with one card: when it comes back, and how often
+-- they forgot it. No row means they haven't seen it yet.
+CREATE TABLE flashcard_progress (
+  student_id       BIGINT UNSIGNED NOT NULL,
+  card_id          BIGINT UNSIGNED NOT NULL,
+  state            ENUM('learning','review') NOT NULL,
+  ease             DECIMAL(4,2) NOT NULL DEFAULT 2.50,   -- how fast the gap between reviews grows
+  interval_days    INT UNSIGNED NOT NULL DEFAULT 0,      -- 21 days or more counts as known well
+  reviews          INT UNSIGNED NOT NULL DEFAULT 0,
+  lapses           INT UNSIGNED NOT NULL DEFAULT 0,      -- times forgotten after it had been learned
+  due_at           DATETIME NOT NULL,
+  last_reviewed_at DATETIME NOT NULL,
+  PRIMARY KEY (student_id, card_id),
+  KEY flashcard_progress_due_idx (student_id, due_at),
+  KEY flashcard_progress_card_idx (card_id),
+  CONSTRAINT flashcard_progress_student FOREIGN KEY (student_id) REFERENCES students (id)   ON DELETE CASCADE,
+  CONSTRAINT flashcard_progress_card    FOREIGN KEY (card_id)    REFERENCES flashcards (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One student's card study in one course on one day (in the school's time
+-- zone): the daily limit on new cards, and what they did today.
+CREATE TABLE flashcard_study_days (
+  student_id BIGINT UNSIGNED NOT NULL,
+  course_id  BIGINT UNSIGNED NOT NULL,
+  day        DATE NOT NULL,
+  reviews    INT UNSIGNED NOT NULL DEFAULT 0,
+  new_cards  INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (student_id, course_id, day),
+  KEY flashcard_study_days_course_idx (course_id, day),
+  CONSTRAINT flashcard_study_days_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
+  CONSTRAINT flashcard_study_days_course  FOREIGN KEY (course_id)  REFERENCES courses (id)  ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

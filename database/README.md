@@ -76,6 +76,9 @@ erDiagram
   students ||--o| tutor_profiles : "tells the tutor how they learn"
   courses ||--o{ tutor_chats : "about"
   tutor_chats ||--o{ tutor_messages : "holds"
+  courses ||--o{ flashcard_decks : "revised with"
+  flashcard_decks ||--o{ flashcards : "holds"
+  students ||--o{ flashcard_progress : "remembers"
   student_transfer_transcripts ||--o{ student_transfer_transcript_subjects : "one per subject"
   teachers ||--o{ teaching_assignments : teaches
   subjects ||--o{ teaching_assignments : "taught in"
@@ -129,7 +132,7 @@ erDiagram
 | Access | `permissions`, `roles`, `role_permissions`, `users`, `user_activation_codes`, `password_reset_tokens`, `refresh_tokens`, `guardian_links` |
 | Academic | `academic_years`, `academic_sessions`, `vacation_batches`, `catalogue_requests`, `programmes`, `teachers`, `classes`, `subjects`, `students`, `student_subject_interests`, `class_placements`, `promotion_runs`, `promotion_outcomes`, `class_moves`, `teaching_assignments`, `enrollments`, `past_enrollments`, `student_transfers`, `student_transfer_transcripts`, `student_transfer_transcript_subjects`, `tutor_profiles`, `tutor_chats`, `tutor_messages` |
 | Files | `files` |
-| LMS | `courses`, `course_modules`, `content_items`, `content_learning_statements`, `lesson_progress`, `library_topics`, `library_materials`, `library_progress` |
+| LMS | `courses`, `course_modules`, `content_items`, `content_learning_statements`, `lesson_progress`, `library_topics`, `library_materials`, `library_progress`, `flashcard_decks`, `flashcards`, `flashcard_progress`, `flashcard_study_days` |
 | SCORM | `scorm_packages`, `scorm_scos`, `scorm_attempts` |
 | Interactive video | `video_assets`, `video_caption_tracks`, `video_interaction_sets`, `video_interactions`, `video_interaction_options`, `video_interaction_attempts`, `video_interaction_attempt_options`, `video_interaction_encounters`, `video_progress`, `video_interaction_suggestions`, `learning_events` |
 | Assessments | `question_bank`, `assessments`, `assessment_questions`, `submissions`, `submission_answers`, `submission_marks` |
@@ -181,6 +184,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `schools[].aiTutor` | `schools.ai_tutor` (set by the Super Administrator, spec section 30.3) |
 | `tutorChats`, `tutorMessages` (`text`, `kind`, `refs`, `engine`) | `tutor_chats`, `tutor_messages` (`body`, `kind`, `refs` JSON, `engine`, token counts); the tutor's knowledge isn't stored (spec section 30.3) |
 | `tutorProfiles` (`style`, `goal`); `tutorChats[].confidence`, `tutorChats[].struggles` | `tutor_profiles` (one per student); `tutor_chats.confidence`, `tutor_chats.struggles`. What the student told the tutor before starting (spec section 30.3.1) |
+| None: the demo has no flashcards | `flashcard_decks` (`student_id` set on a student's own deck), `flashcards`, `flashcard_progress` (one per student and card: gap, due date, times forgotten), `flashcard_study_days` (answers and new cards per student, course and day; spec section 30.4) |
 | `modules` | `course_modules` |
 | `contents` (`learningOutcomes`, `learningIndicators`) | `content_items`, `content_learning_statements` |
 | `contents[].scorm` | `scorm_packages`, `scorm_scos` |

@@ -42,6 +42,7 @@ import {
   Globe,
   Receipt,
   Wallet,
+  WalletCards,
 } from "lucide-react";
 import type { Portal } from "@/lib/session";
 
@@ -392,6 +393,7 @@ export const NAV: Record<Portal, NavItem[]> = {
     { label: "My Classes", href: "/teacher/classes", icon: Presentation },
     { label: "My Subjects", href: "/teacher/subjects", icon: BookMarked },
     { label: "Class Materials", href: "/teacher/class-materials", icon: FolderOpen },
+    ...(API_MODE ? [{ label: "Flashcards", href: "/teacher/flashcards", icon: WalletCards }] : []),
     { label: "Live Classes", href: "/teacher/live", icon: Video, live: true },
     {
       label: "Assessments",
@@ -424,6 +426,7 @@ export const NAV: Record<Portal, NavItem[]> = {
     { label: "My Subjects", href: "/student/subjects", icon: BookMarked },
     { label: "Learning", href: "/student/learning", icon: Layers },
     { label: "Class Materials", href: "/student/class-materials", icon: FolderOpen },
+    ...(API_MODE ? [{ label: "Flashcards", href: "/student/flashcards", icon: WalletCards }] : []),
     { label: "Live Classes", href: "/student/live", icon: PlayCircle, live: true },
     {
       label: "Assessments",
@@ -512,12 +515,12 @@ export const SECTIONS: Record<Portal, [title: string, labels: string[]][]> = {
     ["Settings", ["Settings"]],
   ],
   teacher: [
-    ["My Teaching", ["My Classes", "My Subjects", "Students", "Class Materials", "Live Classes", "Academic Sessions"]],
+    ["My Teaching", ["My Classes", "My Subjects", "Students", "Class Materials", "Flashcards", "Live Classes", "Academic Sessions"]],
     ["Assessment & Reports", ["Assessments", "Grades", "Report Cards", "Certificates", "Analytics"]],
     ["Communication", ["Forums", "Announcements", "Calendar"]],
   ],
   student: [
-    ["Learning", ["My Classes", "My Subjects", "Learning", "Class Materials", "Live Classes", "Katon AI Tutor", "Explore Beyond Class", "Academic Sessions"]],
+    ["Learning", ["My Classes", "My Subjects", "Learning", "Class Materials", "Flashcards", "Live Classes", "Katon AI Tutor", "Explore Beyond Class", "Academic Sessions"]],
     ["Assessment", ["Assessments", "Grades", "Badges", "Certificates"]],
     ["Communication", ["Forums", "Announcements", "Calendar", "Notifications"]],
   ],

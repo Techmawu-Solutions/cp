@@ -2316,6 +2316,24 @@ It says what the tutor doesn't see: their full name (only the first name is used
 - Practice (**Quiz me**) starts with the questions they got wrong.
 - When they find the subject hard, hints start with "one small step at a time".
 
+### 30.4 Flashcards
+
+**Flashcards** help students remember definitions, formulas and vocabulary: a question on one side, the answer on the other, with an optional hint. Text can hold formulas between dollar signs, as elsewhere. Teachers and students have a **Flashcards** page in their menu. It runs on the platform's server, so the in-browser demo doesn't have it.
+
+**Decks.** A deck is a set of up to 300 cards in one course.
+- **Class decks** are made by the course's teacher, for the whole course or one of its sections. A new deck is a draft; **Show to students** makes it visible to everyone registered for the subject. The teacher sees how many students have studied each deck, not what each one answered.
+- **Students' own decks** are for the subjects they're registered for, up to 50 in each. Only the student sees them: not their teacher, nor the school.
+- Cards are written on one page and saved together. Changing a card's words or its place keeps students' progress on it; deleting a card deletes that progress.
+- Making, changing, publishing and deleting class decks need the same permissions as other course content (`content.create`, `content.update`, `content.publish`, `content.delete`).
+
+**Studying.** **Study now** takes the cards due from every deck; **Study this deck** takes one deck's.
+- The student reads the question, asks for the hint if they want it, shows the answer, and says how well they knew it: **Again**, **Hard**, **Good** or **Easy**. Each button says when the card will come back. On a keyboard, Space shows the answer and 1 to 4 choose.
+- A new card known once comes back the next day (**Easy**: after four days). Each time it's known the gap grows, to at most a year. **Again** starts the card over, and it comes back in the same go.
+- There are at most 20 new cards a day in each subject, and 50 cards in one go. Cards due for review come before new ones. A day starts at midnight in the school's time zone.
+- The page shows how many cards there are to review today, how many are new and how many were answered. A card is **known well** once its gap is three weeks or longer.
+
+**What flashcards don't do.** They aren't marked, don't count in grades or course progress, and send no notifications. In a closed academic session (section 6.5) decks can be read, but not changed or studied.
+
 ---
 
 # 31. Live Classroom
@@ -4107,8 +4125,8 @@ All portals share the same shell:
   - Super Administrator: Schools (Schools, Vacation Classes) · Learning (Academic, Import Data, Content, Assessments, Live Classroom) · Communication (Announcements) · Reports (Analytics) · Settings (Access Control, System, Users).
   - School Administration: Classes & Content (Academic, Courses, Class Materials, Learning Outcomes) · People (Students, Teachers) · Teaching & Assessment (Live Classes, Assessments, Question Bank, Grades, Attendance) · Communication (Forums, Announcements, Calendar) · Reports & Records (Analytics, Audit Logs) · Settings (School Settings, Setup Guide).
   - Vacation Classes: Vacation Classes (Registrations & Payments, Batches & Pricing, Guardian Alerts, Public Page) · Classes & Content · People · Teaching & Assessment · Communication · Reports & Records, as for a school · Settings.
-  - Teacher: My Teaching (My Classes, My Subjects, Students, Class Materials, Live Classes, Academic Sessions) · Assessment & Reports (Assessments, Grades, Report Cards, Certificates, Analytics) · Communication (Forums, Announcements, Calendar).
-  - Student: Learning (My Classes, My Subjects, Learning, Class Materials, Live Classes, Katon AI Tutor, Explore Beyond Class, Academic Sessions) · Assessment (Assessments, Grades, Certificates) · Communication (Forums, Announcements, Calendar, Notifications).
+  - Teacher: My Teaching (My Classes, My Subjects, Students, Class Materials, Flashcards, Live Classes, Academic Sessions) · Assessment & Reports (Assessments, Grades, Report Cards, Certificates, Analytics) · Communication (Forums, Announcements, Calendar).
+  - Student: Learning (My Classes, My Subjects, Learning, Class Materials, Flashcards, Live Classes, Katon AI Tutor, Explore Beyond Class, Academic Sessions) · Assessment (Assessments, Grades, Certificates) · Communication (Forums, Announcements, Calendar, Notifications).
   - Parent: Communication (Announcements, Notifications).
 - **No Messages in the menu:** the message button in the top bar opens messages from every page, so no menu lists them.
 - **A–Z order:** inside each section, menu items and their sub-items are sorted alphabetically. The order follows the language on screen, so a French menu is A–Z in French.
@@ -4563,6 +4581,7 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **Staff-only data stays separate.** Learning outcomes and indicators (Section 25.2) are kept apart from lesson content, so they're never sent to students.
 - **Chats and meetings (section 41.2).** Each person's mute and hide choices are on their place in the conversation (`conversation_participants`). Messages keep their attachments (`message_attachments`), reactions (`message_reactions`, one per person), the message they reply to, when they were pinned, and a call's outcome and length. Meetings (`chat_meetings`) belong to a conversation and say who asked, whose answer they wait for, the child they are about, the time, length and place. Staff meeting hours are `meeting_hours` with their weekly windows (`meeting_hour_windows`).
 - **Marks on submitted documents (section 37.2)** are rows of their own (`submission_marks`): page, place as fractions of the page, an area's size, the kind (comment, tick, cross) and the comment.
+- **Flashcards (section 30.4).** A deck belongs to a course, and to a student when it's their own. Each student's progress is one row per card: its gap in days, when it's due, and how often it was forgotten. A row per student, subject and day counts the answers and new cards.
 - **SCORM results are kept in full.** Each learner's SCORM run-time data is stored exactly as the package set it (Section 26.2); the best score is also the gradebook entry.
 - **Interactive video questions are kept apart from the video** (section 26.3):
   - a video asset can be reused across a school's courses;
@@ -5597,3 +5616,4 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Class time warnings and adding time**: everyone sees a countdown in the last 5 minutes, the teacher hears a soft sound, and can add 5 to 30 minutes before the class ends. New column `live_sessions.extended_minutes` | 33.1 |
 | 28 Dec 2026 | **Question bank**: teachers keep questions by subject to use again in any class and session, share them with the subject's other teachers, add several at once or pick at random by difficulty, and see how students did on each. New table `question_bank`, new column `assessment_questions.bank_question_id` | 37.3, 36.1, 4.2, 58.1 |
 | 28 Dec 2026 | **Parents without an email**: the email is optional when adding a parent or guardian. Without one they get a sign-in slip with a username and one-time code, printed or texted, and the same way back in after a forgotten password. The student's page shows the guardian on the student's record even before they have an account | 22.3, 10.1 |
+| 28 Dec 2026 | **Flashcards**: teachers make decks for their classes, students make their own, and cards come back at growing gaps as they're remembered. New tables `flashcard_decks`, `flashcards`, `flashcard_progress` and `flashcard_study_days` | 30.4, 58.1 |

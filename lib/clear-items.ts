@@ -6,7 +6,7 @@ export const CLEAR_ITEMS: { key: string; label: string; hint: string }[] = [
   { key: "notifications", label: "Notifications and sending logs", hint: "Notifications, Message Center, and the email, SMS and push logs" },
   { key: "live", label: "Live classes and attendance", hint: "Scheduled and past classes, recordings and attendance registers" },
   { key: "whiteboards", label: "Saved flip charts", hint: "Whiteboards teachers saved" },
-  { key: "lessons", label: "Lessons", hint: "Sections, lessons, videos, documents and SCORM packages, with students' progress" },
+  { key: "lessons", label: "Lessons", hint: "Sections, lessons, videos, documents, SCORM packages and flashcards, with students' progress" },
   { key: "assessments", label: "Assessments and grades", hint: "Quizzes, assignments, tests, projects and examinations, with students' work and marks" },
   { key: "question_bank", label: "Question bank", hint: "Questions teachers keep to use again. Assessments keep their copies." },
   { key: "reports", label: "Report cards and certificates", hint: "Published report cards and issued certificates" },
