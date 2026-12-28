@@ -1565,6 +1565,44 @@ CREATE TABLE assessments (
   CONSTRAINT assessments_scorm   FOREIGN KEY (scorm_content_id) REFERENCES content_items (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- The question bank (spec section 37.3): questions staff keep to use again. They
+-- belong to a subject (the catalogue subject, or the school's own code, which
+-- stay the same from session to session), not to a course. An assessment takes
+-- a copy, pictures included. The question columns are assessment_questions'.
+CREATE TABLE question_bank (
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  school_id     BIGINT UNSIGNED NOT NULL,
+  owner_user_id BIGINT UNSIGNED NULL,          -- who added it; NULL once their account is gone
+  catalogue_subject_id BIGINT UNSIGNED NULL,
+  subject_code  VARCHAR(20) NOT NULL,          -- upper case
+  subject_name  VARCHAR(120) NOT NULL,         -- as it was called when saved
+  level         VARCHAR(30) NULL,              -- year group ("SHS 1")
+  topic         VARCHAR(120) NULL,
+  difficulty    ENUM('easy','medium','hard') NOT NULL DEFAULT 'medium',
+  shared        BOOLEAN NOT NULL DEFAULT FALSE,  -- with the school's other teachers of the subject
+  fingerprint   CHAR(64) NOT NULL,             -- SHA-256 of the question, to tell the same one again
+  type          ENUM('mcq','multi_select','true_false','fill_blank','numeric','matching','ordering','drag_words','short_answer','long_answer','essay','file') NOT NULL,
+  prompt        TEXT NOT NULL,
+  marks         DECIMAL(6,2) NOT NULL,         -- what it starts with in an assessment
+  options       JSON NULL,
+  answer        TEXT NULL,
+  answers       JSON NULL,
+  distractors   JSON NULL,
+  tolerance     DECIMAL(12,4) NULL,
+  image_file_id BIGINT UNSIGNED NULL,
+  image_alt     VARCHAR(500) NULL,
+  option_images JSON NULL,
+  pairs         JSON NULL,
+  created_at    DATETIME NULL,
+  updated_at    DATETIME NULL,
+  KEY question_bank_subject_idx (school_id, subject_code),
+  KEY question_bank_fingerprint_idx (school_id, fingerprint),
+  CONSTRAINT question_bank_school    FOREIGN KEY (school_id)            REFERENCES schools (id),
+  CONSTRAINT question_bank_owner     FOREIGN KEY (owner_user_id)        REFERENCES users (id)              ON DELETE SET NULL,
+  CONSTRAINT question_bank_catalogue FOREIGN KEY (catalogue_subject_id) REFERENCES catalogue_subjects (id) ON DELETE SET NULL,
+  CONSTRAINT question_bank_image     FOREIGN KEY (image_file_id)        REFERENCES files (id)              ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Twelve question types (spec section 37; lib/questions.ts for how each is marked).
 -- options / answers / distractors / option_images / pairs vary by type, so
 -- they're JSON in the same shape the question builder uses.
@@ -1572,6 +1610,7 @@ CREATE TABLE assessment_questions (
   id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   assessment_id BIGINT UNSIGNED NOT NULL,
   position      INT UNSIGNED NOT NULL,
+  bank_question_id BIGINT UNSIGNED NULL,  -- the bank question it was copied from (section 37.3)
   type          ENUM('mcq','multi_select','true_false','fill_blank','numeric','matching','ordering','drag_words','short_answer','long_answer','essay','file') NOT NULL,
   prompt        TEXT NOT NULL,
   marks         DECIMAL(6,2) NOT NULL,
@@ -1586,7 +1625,8 @@ CREATE TABLE assessment_questions (
   pairs         JSON NULL,       -- [{left, right}] (matching)
   KEY assessment_questions_assessment_idx (assessment_id, position),
   CONSTRAINT aq_assessment FOREIGN KEY (assessment_id) REFERENCES assessments (id) ON DELETE CASCADE,
-  CONSTRAINT aq_image      FOREIGN KEY (image_file_id) REFERENCES files (id)       ON DELETE SET NULL
+  CONSTRAINT aq_image      FOREIGN KEY (image_file_id) REFERENCES files (id)       ON DELETE SET NULL,
+  CONSTRAINT aq_bank_question FOREIGN KEY (bank_question_id) REFERENCES question_bank (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- A student's submission; its score is the gradebook entry (spec section 38). SCORM

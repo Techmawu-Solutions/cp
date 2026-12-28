@@ -35,6 +35,7 @@ import { avg, fmtDateTime } from "@/lib/helpers";
 import type { Submission } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { RichText } from "@/components/common/rich-text";
+import { SaveQuestionsButton } from "@/components/question-bank/save-to-bank";
 
 /** One assessment's page for staff (spec sections 35 to 38), from the demo store or the server. */
 export const AssessmentDetail: (props: { id: string; base: "/teacher" | "/school" }) => React.ReactNode = usesApi("school") ? ApiAssessmentDetail : DemoAssessmentDetail;
@@ -175,6 +176,7 @@ function DemoAssessmentDetail({ id, base }: { id: string; base: "/teacher" | "/s
                 </CardContent>
               </Card>
             )}
+            {me?.can("assessments.create") && <SaveQuestionsButton questions={a.questions} subjectId={a.subjectId} level={d.byId.class.get(a.classId)?.level} />}
             {a.questions.map((q, i) => (
               <QuestionPreview key={q.id} q={q} index={i} />
             ))}

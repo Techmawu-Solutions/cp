@@ -21,6 +21,7 @@ const ROUTES: [prefix: string, perms: string[]][] = [
   ["/teacher/live", ["live_classes.view"]],
   ["/teacher/assessments/new", ["assessments.create"]],
   ["/teacher/assessments", ["assessments.view"]],
+  ["/teacher/question-bank", ["assessments.view"]],
   ["/teacher/grades", ["assessments.view"]],
   ["/teacher/students", ["students.view"]],
   ["/teacher/analytics", ["courses.view"]],

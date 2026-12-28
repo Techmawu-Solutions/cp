@@ -4922,6 +4922,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/question-bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET question-bank: the questions the viewer may use, newest first */
+        get: operations["questionBank.index"];
+        put?: never;
+        /** POST question-bank: keeps questions. One the person already has isn't added again; `ids` gives a bank question for each one sent, in order */
+        post: operations["questionBank.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** PATCH question-bank: the same change to several questions; only the details sent */
+        patch: operations["questionBank.change"];
+        trace?: never;
+    };
+    "/v1/question-bank/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET question-bank/summary: the viewer's subjects with their questions and topics, and the year groups to choose from */
+        get: operations["questionBank.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/question-bank/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST question-bank/pick: questions picked at random, so many of each difficulty (`any` for whatever there is) */
+        post: operations["questionBank.pick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/question-bank/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST question-bank/delete: deletes them from the bank. Assessments keep their copies */
+        post: operations["questionBank.destroy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/question-bank/{bankQuestion}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT question-bank/{bankQuestion}: the whole question again. Assessments it was copied into don't change */
+        put: operations["questionBank.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/recommendations": {
         parameters: {
             query?: never;
@@ -7878,9 +7965,7 @@ export interface components {
         /**
          * AssessmentRequest
          * @description POST courses/{course}/assessments and PUT assessments/{assessment}: the
-         *     builder's whole form (cp BuilderValues). A question's `image` and each of
-         *     `option_images` is a new picture as a data URL, a kept picture's file id,
-         *     or null.
+         *     builder's whole form (cp BuilderValues), with its questions (QuestionFields).
          */
         AssessmentRequest: {
             title: string;
@@ -7904,7 +7989,6 @@ export interface components {
                 answers?: (string | null)[] | null;
                 distractors?: (string | null)[] | null;
                 tolerance?: number | null;
-                /** @description A new picture as a data URL, a kept picture's file id, or null. */
                 image?: string | null;
                 image_alt?: string | null;
                 option_images?: (string | null)[] | null;
@@ -7912,6 +7996,8 @@ export interface components {
                     left: string;
                     right: string;
                 }[] | null;
+                /** @description The bank question it was copied from, unchanged. */
+                bank_question_id?: string | null;
             }[];
         };
         /** AssessmentResource */
@@ -7972,6 +8058,115 @@ export interface components {
             review_status: string;
             review_feedback: string | null;
             submitted_at: string;
+        };
+        /**
+         * BankQuestionRequest
+         * @description PUT question-bank/{bankQuestion}: one question and its details. Without
+         *     `subject_id` it keeps the subject it has.
+         */
+        BankQuestionRequest: {
+            subject_id?: string | null;
+            topic?: string | null;
+            level?: string | null;
+            /** @enum {string} */
+            difficulty: "easy" | "medium" | "hard";
+            shared: boolean;
+            question: {
+                /** @enum {string} */
+                type: "mcq" | "multi_select" | "true_false" | "fill_blank" | "numeric" | "matching" | "ordering" | "drag_words" | "short_answer" | "long_answer" | "essay" | "file";
+                prompt?: string | null;
+                marks: number;
+                options?: (string | null)[] | null;
+                answer?: string | null;
+                answers?: (string | null)[] | null;
+                distractors?: (string | null)[] | null;
+                tolerance?: number | null;
+                image?: string | null;
+                image_alt?: string | null;
+                option_images?: (string | null)[] | null;
+                pairs?: {
+                    left: string;
+                    right: string;
+                }[] | null;
+            };
+        };
+        /** BankQuestionResource */
+        BankQuestionResource: {
+            id: string;
+            /** @description The subject in this session; null when the viewer doesn't work with it now. */
+            subject_id: string | null;
+            subject_name: string;
+            level: string | null;
+            topic: string | null;
+            /** @enum {string} */
+            difficulty: "easy" | "medium" | "hard";
+            shared: boolean;
+            owner_name: string | null;
+            mine: boolean;
+            can_change: boolean;
+            /** @description Assessments it was copied into. */
+            used_count: number;
+            /** @description Marked answers so far. */
+            answers_count: number;
+            /** @description The share of the marks students earned on it. */
+            percent: number | null;
+            created_at: string | null;
+            question: {
+                /** @enum {string} */
+                type: "mcq" | "multi_select" | "true_false" | "fill_blank" | "numeric" | "matching" | "ordering" | "drag_words" | "short_answer" | "long_answer" | "essay" | "file";
+                prompt: string;
+                marks: number;
+                options: string[] | null;
+                answer: string | null;
+                answers: string[] | null;
+                distractors: string[] | null;
+                tolerance: number | null;
+                image: {
+                    file_id: string;
+                    url: string | null;
+                } | null;
+                image_alt: string | null;
+                option_images: ({
+                    file_id: string;
+                    url: string | null;
+                } | null)[] | null;
+                pairs: {
+                    left: string;
+                    right: string;
+                }[] | null;
+            };
+        };
+        /**
+         * BankQuestionsRequest
+         * @description POST question-bank: questions to keep, with the details they share.
+         */
+        BankQuestionsRequest: {
+            subject_id: string;
+            topic?: string | null;
+            level?: string | null;
+            /** @enum {string} */
+            difficulty: "easy" | "medium" | "hard";
+            shared: boolean;
+            questions: {
+                /** @enum {string} */
+                type: "mcq" | "multi_select" | "true_false" | "fill_blank" | "numeric" | "matching" | "ordering" | "drag_words" | "short_answer" | "long_answer" | "essay" | "file";
+                prompt?: string | null;
+                marks: number;
+                options?: (string | null)[] | null;
+                answer?: string | null;
+                answers?: (string | null)[] | null;
+                distractors?: (string | null)[] | null;
+                tolerance?: number | null;
+                image?: string | null;
+                image_alt?: string | null;
+                option_images?: (string | null)[] | null;
+                pairs?: {
+                    left: string;
+                    right: string;
+                }[] | null;
+            }[];
+            /** @description The assessment question each one was taken from, in the same order, or null. */
+            from?: (string | null)[] | null;
         };
         /**
          * BulkMessageRequest
@@ -8996,6 +9191,8 @@ export interface components {
                 left: string;
                 right: string;
             }[] | null;
+            /** @description The question in the bank this one was copied from. */
+            bank_question_id: string | null;
         };
         /**
          * RecordTeacherPayoutRequest
@@ -13702,7 +13899,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    items: ("chats" | "forums" | "announcements" | "notifications" | "live" | "whiteboards" | "lessons" | "assessments" | "reports" | "tutor" | "materials" | "vacation" | "users" | "classes" | "schools")[];
+                    items: ("chats" | "forums" | "announcements" | "notifications" | "live" | "whiteboards" | "lessons" | "assessments" | "question_bank" | "reports" | "tutor" | "materials" | "vacation" | "users" | "classes" | "schools")[];
                     keep_users?: string[];
                     keep_roles?: string[];
                     password: string;
@@ -22381,6 +22578,254 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "questionBank.index": {
+        parameters: {
+            query?: {
+                subject_id?: string | null;
+                topic?: string | null;
+                level?: string | null;
+                difficulty?: "easy" | "medium" | "hard" | null;
+                type?: "mcq" | "multi_select" | "true_false" | "fill_blank" | "numeric" | "matching" | "ordering" | "drag_words" | "short_answer" | "long_answer" | "essay" | "file" | null;
+                /** @description Only the viewer's own. */
+                mine?: "0" | "1" | null;
+                q?: string | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BankQuestionResource"][];
+                        meta: {
+                            total: number;
+                            page: number;
+                            per_page: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "questionBank.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankQuestionsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            ids: string[];
+                            added: number;
+                            skipped: number;
+                        };
+                    };
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            ids: string[];
+                            added: number;
+                            skipped: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "questionBank.change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                    topic?: string | null;
+                    level?: string | null;
+                    /** @enum {string} */
+                    difficulty?: "easy" | "medium" | "hard";
+                    shared?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            changed: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "questionBank.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            total: number;
+                            levels: string[];
+                            subjects: {
+                                id: string;
+                                name: string;
+                                questions: number;
+                                topics: string[];
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "questionBank.pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    subject_id: string;
+                    topic?: string | null;
+                    level?: string | null;
+                    /** @enum {string|null} */
+                    type?: "mcq" | "multi_select" | "true_false" | "fill_blank" | "numeric" | "matching" | "ordering" | "drag_words" | "short_answer" | "long_answer" | "essay" | "file" | null;
+                    mine?: boolean | null;
+                    any: number;
+                    easy: number;
+                    medium: number;
+                    hard: number;
+                    /** @description Bank questions already in the paper. */
+                    without?: string[] | null;
+                    /** @description Leave out questions these courses' students already had in an assessment. */
+                    fresh_for?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BankQuestionResource"][];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "questionBank.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            deleted: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "questionBank.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The bank question ID */
+                bankQuestion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankQuestionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BankQuestionResource"];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };

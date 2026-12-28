@@ -8,6 +8,7 @@ export const CLEAR_ITEMS: { key: string; label: string; hint: string }[] = [
   { key: "whiteboards", label: "Saved flip charts", hint: "Whiteboards teachers saved" },
   { key: "lessons", label: "Lessons", hint: "Sections, lessons, videos, documents and SCORM packages, with students' progress" },
   { key: "assessments", label: "Assessments and grades", hint: "Quizzes, assignments, tests, projects and examinations, with students' work and marks" },
+  { key: "question_bank", label: "Question bank", hint: "Questions teachers keep to use again. Assessments keep their copies." },
   { key: "reports", label: "Report cards and certificates", hint: "Published report cards and issued certificates" },
   { key: "tutor", label: "Katon AI Tutor chats", hint: "Students' chats and what they told the tutor" },
   { key: "materials", label: "Learning Materials and Class Materials", hint: "The platform's and the schools' shared materials" },

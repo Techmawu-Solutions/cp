@@ -209,8 +209,8 @@ This hierarchy supports global, national (per country), regional, district and s
 
 **Platform Settings → Clear data** opens a page where the Super Administrator deletes data for every school, for example to start again after a trial. It runs on the working version; the demo has *Reset demo data* instead.
 
-- **Tick boxes.** Each kind of data has its own box, with how much of it there is: chats; forums; announcements and calendar events; notifications and sending logs; live classes and attendance; saved flip charts; lessons; assessments and grades; report cards and certificates; Katon AI Tutor chats; learning and class materials; Vacation Classes registrations and payments; users; classes, subjects and academic sessions; schools. *Select everything* ticks them all. Nothing is ticked at first.
-- **Some take others with them**, because those can't stay on their own: *Users* takes chats, forums, announcements, notifications, live classes, lessons, assessments and Vacation Classes registrations; *Classes, subjects and academic sessions* takes the same except chats, and also report cards and tutor chats; *Schools* takes users, classes and flip charts. The page ticks these and says which box they go with.
+- **Tick boxes.** Each kind of data has its own box, with how much of it there is: chats; forums; announcements and calendar events; notifications and sending logs; live classes and attendance; saved flip charts; lessons; assessments and grades; the question bank; report cards and certificates; Katon AI Tutor chats; learning and class materials; Vacation Classes registrations and payments; users; classes, subjects and academic sessions; schools. *Select everything* ticks them all. Nothing is ticked at first.
+- **Some take others with them**, because those can't stay on their own: *Users* takes chats, forums, announcements, notifications, live classes, lessons, assessments and Vacation Classes registrations; *Classes, subjects and academic sessions* takes the same except chats, and also report cards and tutor chats; *Schools* takes users, classes, flip charts and the question bank. The page ticks these and says which box they go with.
 - **People to keep.** With *Users* ticked, the Super Administrator keeps everyone with chosen roles, and people found by name, email, username or student number. The page shows how many accounts will be deleted and kept. A kept person keeps their account, teacher or student record, and their class if classes aren't cleared, but not the data that was ticked.
 - **Never deleted:** Super Administrators, the audit log, countries, regions and districts, the catalogue, roles and permissions, grading schemes set for a country, SMS partners and Platform Settings. A school that a kept person belongs to stays, and so do the Vacation Classes workspaces.
 - **The password.** *Delete ticked data* lists what will go and asks for the Super Administrator's own password. A wrong one deletes nothing, and tries are limited to 5 a minute.
@@ -2854,6 +2854,7 @@ Due Date
   - **Text file** (.txt) and **Paste**, in the same exam-paper layout. Maths is written in LaTeX between dollar signs; **Build an equation** makes it in the equation editor and copies it to paste in.
   - The keywords can also be written in French, Portuguese or Spanish (`Réponse`, `Resposta`, `Respuesta`, …).
   - A **Marks** box sets the marks for questions that don't give their own. Before anything is added, a preview shows how many questions were found, how many are ready and how many have problems, with each question as students will see it (equations drawn, the correct option ticked) and its problems explained. Questions with problems are left out.
+- **Question bank** — **Add from question bank** brings in questions kept from before, chosen by hand or picked at random, and **Save to bank** keeps a question, or all of them, to use again (section 37.3).
 
 ### 36.2 Saving, publishing and closing
 
@@ -2926,6 +2927,23 @@ When a student hands in a **PDF or a picture** (a photo of written work, for exa
 - In a closed session the marks can be seen but not changed (section 6.5).
 - Grading needs `assessments.grade`, in a course the teacher teaches. Staff who may only view assessments open the work read only.
 - A file handed in opens once its checks have finished; until then the buttons wait and say so.
+
+### 37.3 Question bank
+
+Questions teachers keep to use again. The teacher's **Question Bank** is under **Assessments** in the menu; school staff with `assessments.view` have a **Question Bank** page of their own.
+
+- **By subject, not by course.** A question belongs to its subject at the school, so it is there for every class that takes the subject and stays when a new academic session starts.
+- **What describes a question:** its subject, topic, year group (or any), difficulty (easy, medium, hard) and starting marks. Every question type in section 37.1 can be kept, with its pictures and equations.
+- **Ways in:** write one on the page; import a spreadsheet, a Word or text question paper, or pasted questions (section 36.1); **Save to bank** on a question in the assessment builder, or **Save questions to bank** for all of them, there or on the page of an assessment that was already given. Questions taken from an assessment already given bring its results with them.
+- **Never the same question twice.** A question the teacher already has in that subject isn't added again, and the message says how many were there already. Spacing, capital letters and marks don't make a question different; another answer or picture does.
+- **Private or shared.** A question is the teacher's own until they share it. A shared one can be used by the school's other teachers of the subject, but only its owner changes or deletes it. School staff with the assessment permissions see every question, as they do every assessment, and can change and delete them.
+- **Finding questions:** search, and filters for subject, topic, year group, difficulty, question type and *Only my questions*. Several can be ticked to share, stop sharing, set the topic or difficulty, or delete.
+- **Into an assessment:** **Add from question bank** in the builder opens on the course's subject.
+  - *Choose questions:* tick as many as needed, across filters and pages. Ones already in the assessment are marked and can't be ticked.
+  - *Pick at random:* so many easy, medium and hard ones, or any, for a topic, year group and type. The same question is never picked twice. *Only questions the class hasn't had* (on at first) leaves out bank questions that are in another of the class's assessments. When fewer are found than asked for, the message says how many.
+- **Copies.** An assessment takes a copy, pictures included. Changing or deleting the question in the bank never changes an assessment, and changing it in the assessment never changes the bank. A copy that is reworded no longer counts as the bank's question; one with only its marks changed does.
+- **How it did:** each question shows how many assessments used it and the share of the marks students earned on it, over all marked answers.
+- Permissions: `assessments.view` to see the bank, `assessments.create` to add, `assessments.update` to change and share, `assessments.delete` to delete.
 
 ---
 
@@ -3889,7 +3907,7 @@ Vacation Classes coordinators work in a **Vacation Classes portal**, separate fr
 
 - **Dashboard**: registrations, paid vs pending, revenue, payment methods, enrolments per subject, bundles sold, and subject classes still without a teacher
 - **Registrations & Payments**; **Batches & Pricing** (Batches, Bundles & Pricing, Incentives); **Classes & Subjects** (Classes, Subjects, Programmes, Enrolments, and on the working version Report Cards and Certificates); **Students**; **Teachers** (All Teachers, Teacher Matching, Teacher Pay, Import Teachers); **Guardian Alerts**; **Public Page**
-- the teaching tools (Courses, Class Materials, Learning Outcomes, Live Classes, Assessments, Grades, Attendance, Forums), Messages, Announcements, Calendar, Analytics, Audit Logs and Settings
+- the teaching tools (Courses, Class Materials, Learning Outcomes, Live Classes, Assessments, Question Bank, Grades, Attendance, Forums), Messages, Announcements, Calendar, Analytics, Audit Logs and Settings
 - Before the first batch, the Dashboard, Bundles & Pricing, Registrations & Payments, Incentives, Teacher Matching and Teacher Pay say **No batch yet** and link to Batches.
 
 The tools in detail:
@@ -4084,7 +4102,7 @@ All portals share the same shell:
 - **Profile menu** — the person's name, the workspace switcher for people in more than one workspace (section 49.1.1), then their profile, settings and sign out.
 - **Sections:** each menu is grouped under small headings, so related pages sit together and settings are easy to find. Dashboard (and a parent's My Children) sits above the first heading. The collapsed rail shows a thin line between sections instead of headings. Sections, in order:
   - Super Administrator: Schools (Schools, Vacation Classes) · Learning (Academic, Import Data, Content, Assessments, Live Classroom) · Communication (Announcements) · Reports (Analytics) · Settings (Access Control, System, Users).
-  - School Administration: Classes & Content (Academic, Courses, Class Materials, Learning Outcomes) · People (Students, Teachers) · Teaching & Assessment (Live Classes, Assessments, Grades, Attendance) · Communication (Forums, Announcements, Calendar) · Reports & Records (Analytics, Audit Logs) · Settings (School Settings, Setup Guide).
+  - School Administration: Classes & Content (Academic, Courses, Class Materials, Learning Outcomes) · People (Students, Teachers) · Teaching & Assessment (Live Classes, Assessments, Question Bank, Grades, Attendance) · Communication (Forums, Announcements, Calendar) · Reports & Records (Analytics, Audit Logs) · Settings (School Settings, Setup Guide).
   - Vacation Classes: Vacation Classes (Registrations & Payments, Batches & Pricing, Guardian Alerts, Public Page) · Classes & Content · People · Teaching & Assessment · Communication · Reports & Records, as for a school · Settings.
   - Teacher: My Teaching (My Classes, My Subjects, Students, Class Materials, Live Classes, Academic Sessions) · Assessment & Reports (Assessments, Grades, Report Cards, Certificates, Analytics) · Communication (Forums, Announcements, Calendar).
   - Student: Learning (My Classes, My Subjects, Learning, Class Materials, Live Classes, Katon AI Tutor, Explore Beyond Class, Academic Sessions) · Assessment (Assessments, Grades, Certificates) · Communication (Forums, Announcements, Calendar, Notifications).
@@ -5574,3 +5592,4 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Logo background on phones**: an upright version of the Katon Classroom picture, turning the phone during class, and the main view shows the whole video | 32 |
 | 27 Dec 2026 | **One index number on a student's page**, and existing lessons, videos, documents, links and SCORM packages in open sessions numbered like new ones | 22.1, 26 |
 | 27 Dec 2026 | **Class time warnings and adding time**: everyone sees a countdown in the last 5 minutes, the teacher hears a soft sound, and can add 5 to 30 minutes before the class ends. New column `live_sessions.extended_minutes` | 33.1 |
+| 28 Dec 2026 | **Question bank**: teachers keep questions by subject to use again in any class and session, share them with the subject's other teachers, add several at once or pick at random by difficulty, and see how students did on each. New table `question_bank`, new column `assessment_questions.bank_question_id` | 37.3, 36.1, 4.2, 58.1 |

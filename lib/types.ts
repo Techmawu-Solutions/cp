@@ -904,6 +904,26 @@ export interface Question {
   imageFileId?: ID;
   /** A student's copy on the server (drag_words): the word bank, already shuffled, in place of answers and distractors. */
   bank?: string[];
+  /** The question in the bank this one was copied from, unchanged since (spec section 37.3). */
+  bankId?: ID;
+}
+
+export type Difficulty = "easy" | "medium" | "hard";
+
+/** A question kept to use again (spec section 37.3). It belongs to a subject, by its code, so it stays from session to session. */
+export interface BankQuestion {
+  id: ID;
+  schoolId: ID;
+  ownerUserId: ID;
+  subjectCode: string;
+  subjectName: string;
+  level?: string;
+  topic?: string;
+  difficulty: Difficulty;
+  /** With the school's other teachers of the subject. */
+  shared: boolean;
+  question: Question;
+  createdAt: string;
 }
 
 export interface Assessment {

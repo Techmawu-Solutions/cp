@@ -9,14 +9,14 @@ import type { Question } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** A question with its correct answer, and a student's answer with the marks it earned when one is given. */
-export function QuestionPreview({ q, index, answer }: { q: Question; index: number; answer?: string }) {
+export function QuestionPreview({ q, index, answer }: { q: Question; /** Left out when the question is shown alone. */ index?: number; answer?: string }) {
   const earned = answer !== undefined ? markQuestion(q, answer) : null;
   const correct = correctText(q);
   return (
     <Card size="sm">
       <CardHeader>
         <CardTitle className="flex items-start gap-2 text-sm">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px]">{index + 1}</span>
+          {index !== undefined && <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px]">{index + 1}</span>}
           <MathText className="flex-1 font-normal" text={q.prompt} />
           {earned != null && (
             <span className={cn("flex shrink-0 items-center gap-1 text-xs tabular-nums", earned >= q.marks ? "text-emerald-700 dark:text-emerald-400" : earned > 0 ? "text-amber-700 dark:text-amber-400" : "text-red-700 dark:text-red-400")}>

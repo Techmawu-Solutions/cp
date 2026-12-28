@@ -44,6 +44,7 @@ export const toQuestion = (q: ApiQuestion): Question => ({
   ...(q.image_alt ? { imageAlt: q.image_alt } : {}),
   ...(q.option_images ? { optionImages: q.option_images.map(remember) } : {}),
   ...(q.pairs ? { pairs: q.pairs } : {}),
+  ...(q.bank_question_id ? { bankId: q.bank_question_id } : {}),
 });
 
 export const toAssessment = (schoolId: ID, a: ApiAssessment): Assessment => ({
@@ -78,6 +79,11 @@ function picture(src: string | null | undefined, fileId?: ID | null): string | n
 }
 
 export function questionBody(q: Question) {
+  return { ...questionFields(q), bank_question_id: q.bankId ?? null };
+}
+
+/** The question itself, as an assessment and the question bank both take it. */
+export function questionFields(q: Question) {
   return {
     type: q.type,
     prompt: q.prompt,

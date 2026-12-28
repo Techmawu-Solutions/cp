@@ -29,6 +29,7 @@ import { PORTAL_HOME, useCurrentUser, useScope } from "@/lib/session";
 import { avg, fmtDateTime } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 import { RichText } from "@/components/common/rich-text";
+import { SaveQuestionsButton } from "@/components/question-bank/save-to-bank";
 
 type Row = { id: string; student: { id: string; name: string; student_number: string; username: string }; submission: { id: string; submitted_at: string; score: number | null; status: "submitted" | "graded" | "late"; file_name: string | null; feedback: string | null } | null };
 
@@ -188,6 +189,7 @@ export function ApiAssessmentDetail({ id, base }: { id: string; base: "/teacher"
                 </CardContent>
               </Card>
             )}
+            {me?.can("assessments.create") && <SaveQuestionsButton questions={a.questions} subjectId={a.subjectId} />}
             {a.questions.map((q, i) => (
               <QuestionPreview key={q.id} q={q} index={i} />
             ))}

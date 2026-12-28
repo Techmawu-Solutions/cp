@@ -97,6 +97,7 @@ erDiagram
   video_interaction_sets ||--o{ video_progress : "one per student"
   courses ||--o{ assessments : has
   assessments ||--o{ assessment_questions : has
+  question_bank |o--o{ assessment_questions : "copied into"
   assessments ||--o{ submissions : receives
   submissions ||--o{ submission_answers : has
   submissions ||--o{ submission_marks : "marked on the document"
@@ -131,7 +132,7 @@ erDiagram
 | LMS | `courses`, `course_modules`, `content_items`, `content_learning_statements`, `lesson_progress`, `library_topics`, `library_materials`, `library_progress` |
 | SCORM | `scorm_packages`, `scorm_scos`, `scorm_attempts` |
 | Interactive video | `video_assets`, `video_caption_tracks`, `video_interaction_sets`, `video_interactions`, `video_interaction_options`, `video_interaction_attempts`, `video_interaction_attempt_options`, `video_interaction_encounters`, `video_progress`, `video_interaction_suggestions`, `learning_events` |
-| Assessments | `assessments`, `assessment_questions`, `submissions`, `submission_answers`, `submission_marks` |
+| Assessments | `question_bank`, `assessments`, `assessment_questions`, `submissions`, `submission_answers`, `submission_marks` |
 | Live classroom | `live_sessions`, `live_session_pauses`, `live_session_breakouts`, `live_session_removals`, `recordings`, `flip_charts`, `flip_chart_pages` |
 | Attendance | `attendance_records`, `attendance_segments` |
 | Communication | `notifications`, `notification_reads`, `email_outbox`, `sms_outbox`, `conversations`, `conversation_participants`, `messages`, `message_reads`, `message_attachments`, `message_reactions`, `chat_meetings`, `meeting_hours`, `meeting_hour_windows`, `forum_threads`, `forum_posts`, `forum_thread_reads`, `announcements`, `school_events` |
@@ -193,6 +194,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `videoAiSuggestions` | `video_interaction_suggestions` (the suggested question as JSON until accepted) |
 | `learningEvents` | `learning_events` |
 | `assessments[].questions` | `assessment_questions` |
+| `questionBank` | `question_bank` |
 | `gradingSchemes` (`bands`) | `grading_schemes` (one per country, or a school's own), `grading_bands` |
 | `submissions[].answers` | `submission_answers` |
 | `submissions[].marks` | `submission_marks` (places as fractions of the page) |

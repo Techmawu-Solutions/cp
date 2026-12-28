@@ -1,5 +1,6 @@
 import { seedLibrary } from "@/lib/data/seed-library";
 import { seedClassMaterials } from "@/lib/data/seed-class-materials";
+import { seedQuestionBank } from "@/lib/data/seed-question-bank";
 import { isLesson, sampleOutcomes } from "@/lib/outcomes";
 import type { DemoBulkMessage, DemoMessageTemplate } from "@/lib/message-center";
 import { assignSchoolUsernames, withIdentities } from "@/lib/usernames";
@@ -65,6 +66,7 @@ import type {
   VacationTeacherRate,
   SmsMessage,
   LibraryMaterial,
+  BankQuestion,
   ClassMaterial,
   StoredGradingScheme,
   LibraryTopic,
@@ -139,6 +141,7 @@ export interface DB {
   libraryMaterials: LibraryMaterial[];
   /** Class materials for chosen classes, from schools and country offices (spec section 25.4). */
   classMaterials: ClassMaterial[];
+  questionBank: BankQuestion[];
   /** Each country's grading scheme and schools' own (spec section 38.2). */
   gradingSchemes: StoredGradingScheme[];
   conversations: Conversation[];
@@ -227,7 +230,7 @@ const sampled = (countryId: string) =>
     ? Object.entries(SAMPLED[countryId]).flatMap(([regionId, names]) => names.map((name) => DISTRICTS.find((d) => d.regionId === regionId && d.name === name)!))
     : DISTRICTS.filter((d) => regionById(d.regionId)?.countryId === countryId);
 
-export const DB_VERSION = 67;
+export const DB_VERSION = 68;
 export const DEMO_PASSWORD = "password";
 
 const MALE = ["Kwame", "Kofi", "Kojo", "Kwabena", "Yaw", "Kwaku", "Kwesi", "Emmanuel", "Samuel", "Daniel", "Isaac", "Joseph", "Prince", "Richard", "Michael", "Felix", "Bernard", "Nana", "Selorm", "Edem", "Elikem", "Seth", "Godwin", "Ebo", "Fiifi", "Nii", "Mawuli", "Kelvin"];
@@ -378,6 +381,7 @@ export function createSeed(now = new Date()): DB {
     libraryTopics: [],
     libraryMaterials: [],
     classMaterials: [],
+    questionBank: [],
     gradingSchemes: [
       { id: "grd_gh", countryId: "gh", ...WAEC },
       { id: "grd_mz", countryId: "mz", ...OUT_OF_20 },
@@ -727,6 +731,7 @@ export function createSeed(now = new Date()): DB {
   db.libraryTopics = library.topics;
   db.libraryMaterials = library.materials;
   db.classMaterials = seedClassMaterials(db, at);
+  seedQuestionBank(db);
 
   // Sign-in identities (spec section 10.1): platform usernames for everyone, and
   // WAEC-prefixed school usernames for students of schools that have a WAEC code.
