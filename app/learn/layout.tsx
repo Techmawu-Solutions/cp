@@ -32,7 +32,7 @@ export default function LearnLayout({ children }: { children: React.ReactNode })
   if (needed && !me.can(needed)) return <AccessDenied home={PORTAL_HOME[me.portal]} message="Your role doesn't include courses. A Super Administrator can grant it under Access Control → Permissions." />;
   return (
     <>
-      {!API_MODE && <LiveClassAlerts />}
+      <LiveClassAlerts />
       {API_MODE && <AccountLanguage />}
       {(!API_MODE || usesApi("school")) && <SchoolTheme />}
       {children}

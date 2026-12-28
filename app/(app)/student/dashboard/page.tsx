@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { AverageMark, GradePill } from "@/components/assessment/gradebook";
 import { contentMeta } from "@/components/course/content-meta";
 import { SessionBanner } from "@/components/academic/session-banner";
+import { LiveNowBanner } from "@/components/classroom/live-now-banner";
 import { MoocRecommendationsCard } from "@/components/student/mooc-recommendations";
 import { studentPerformance } from "@/lib/queries";
 import { useStudentData } from "@/lib/student";
@@ -46,6 +47,7 @@ function StudentDashboard() {
   return (
     <>
       <PageHeader title={`Welcome Back, ${s.student?.firstName ?? "Student"}`} description={d.byId.class.get(s.classId ?? "")?.name} />
+      <LiveNowBanner />
       <SessionBanner />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">

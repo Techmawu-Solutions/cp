@@ -2259,7 +2259,15 @@ Opening a subject takes the student to a **focused learning area** (`/learn/…`
 
 ### 30.2 Live indicators
 
-When a live class is running, a pulsing **LIVE** badge shows on the subject's card and course, and on **Live Classes** in the sidebar, so students can join in one tap. Upcoming lists show only classes that are live or still to come — a class whose time passed without starting is not shown as upcoming (it's reported as *not held*, section 40.1).
+When a live class is running, a pulsing **LIVE** badge shows on the subject's card and course, and on **Live Classes** in the sidebar, so students can join in one tap.
+
+- **At the top of the student's dashboard**, a red panel names each running class (subject, topic, teacher) with a **Join class** button. It is there as soon as the student signs in, before the rest of the dashboard has loaded, and goes when the class ends.
+- **On phones**, where the side menu is out of sight, the menu button carries the same red mark.
+- **On any other page**, a student gets one short message per class with a **Join** button.
+- Teachers see the mark for their own classes, school staff for every class in the school, and the Super Administrator for every school. Parents see none.
+- On the server, open pages ask for the running classes every half minute (`GET live-classes?status=live`), so a class shows within about 30 seconds of starting.
+
+Upcoming lists show only classes that are live or still to come — a class whose time passed without starting is not shown as upcoming (it's reported as *not held*, section 40.1).
 
 ### 30.3 Katon AI Tutor
 
@@ -5635,3 +5643,4 @@ The prototype and this specification are updated together; each change to the pr
 | 28 Dec 2026 | **More on the student's dashboard and for flashcards**: average mark in each subject, days studied in a row, cards that keep being forgotten, setting a card aside, and study settings for each deck. New table `flashcard_set_aside` and columns on `flashcard_decks` and `flashcard_progress` | 30, 30.4 |
 | 28 Dec 2026 | **Markup on Vacation Classes fees, and what we receive**: a percentage added to every subject fee of a batch, shown to families only as the final fee; Vacation Payments shows Charges (was Partner fees) and We receive. New column `vacation_batches.markup_percent` | 49.1.3, 49.1.4.4 |
 | 28 Dec 2026 | **Show password everywhere**: every password box now has the show or hide button, not only the sign-in page | 10.1 |
+| 28 Dec 2026 | **Running classes are shown on real data**: the red mark in the side menu, on subject cards and on the phone's menu button now works on the server, and the student's dashboard opens with a **Join class** panel | 30.2 |

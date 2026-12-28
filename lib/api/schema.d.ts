@@ -2792,7 +2792,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GET live-classes: the classes the reader sees in the session, by time. `course_id` narrows it to one course */
+        /**
+         * GET live-classes: the classes the reader sees in the session, by time. `course_id` narrows it to one course,
+         *     `status` to one state: every page asks for the ones running now (`status=live`), for the side menu and the student's dashboard
+         */
         get: operations["liveClass.index"];
         put?: never;
         /**
@@ -17922,6 +17925,7 @@ export interface operations {
         parameters: {
             query?: {
                 course_id?: string;
+                status?: "scheduled" | "live" | "ended" | "cancelled";
             };
             header?: never;
             path?: never;

@@ -14,6 +14,7 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { ActivityChart, UsageChart } from "@/components/dashboard/charts";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { SessionBanner } from "@/components/academic/session-banner";
+import { LiveNowBanner } from "@/components/classroom/live-now-banner";
 import { AverageMark, GradePill } from "@/components/assessment/gradebook";
 import { LatestAnnouncements } from "@/components/announcements/announcements";
 import { MasteryCard } from "@/components/flashcards/mastery";
@@ -531,7 +532,13 @@ export function ServerStudentDashboard() {
   useAnnouncements();
   useApiDecks();
   useMoocRecommendations();
-  const header = <PageHeader title={`Welcome Back, ${firstName(me?.user.name) || "Student"}`} />;
+  // Part of the heading, so a running class shows while the rest still loads.
+  const header = (
+    <>
+      <PageHeader title={`Welcome Back, ${firstName(me?.user.name) || "Student"}`} />
+      <LiveNowBanner />
+    </>
+  );
   if (school && !sessionId)
     return (
       <>

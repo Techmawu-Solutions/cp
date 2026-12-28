@@ -45,6 +45,32 @@ export function useLiveClasses(courseId?: ID) {
   return { query, rows: query.data?.data ?? [], meta: query.data?.meta };
 }
 
+/**
+ * The classes running now, for the side menu, the student's dashboard and the
+ * subject cards (spec section 30.2). Every open page asks, so it asks for these alone.
+ */
+export function useLiveRunning(enabled: boolean) {
+  const { schoolId, sessionId } = useScope();
+  return useQuery({
+    queryKey: [...key(schoolId), "running", sessionId],
+    queryFn: async () => (await unwrap(api.GET("/v1/live-classes", { headers: scope(schoolId!, sessionId), params: { query: { status: "live" } } }))).data,
+    enabled: enabled && usesApi("school") && !!schoolId && !!sessionId,
+    refetchInterval: 30_000,
+    retry: retryUnlessRefused,
+  });
+}
+
+/** How many classes run now in every school, for the Super Administrator's menu. */
+export function useLiveRunningEverywhere(enabled: boolean) {
+  return useQuery({
+    queryKey: ["platform", "live", "running"],
+    queryFn: async () => (await unwrap(api.GET("/v1/platform/live", { params: { query: { status: "live", per_page: 1 } } }))).meta.total,
+    enabled: enabled && usesApi("schools"),
+    refetchInterval: 60_000,
+    retry: retryUnlessRefused,
+  });
+}
+
 /** One class, asked for every `every` ms (the lobby and the room). */
 export function useLiveClass(id: ID, every = 10_000) {
   const { schoolId } = useScope();

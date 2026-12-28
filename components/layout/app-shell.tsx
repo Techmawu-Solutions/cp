@@ -1,7 +1,7 @@
 "use client";
 
 import { SiteFooter } from "@/components/layout/site-footer";
-import { useLiveAutoEnd } from "@/lib/live";
+import { useLiveAutoEnd, useLiveNow } from "@/lib/live";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -26,6 +26,7 @@ import { LinkVacationPrompt } from "@/components/student/link-vacation";
 import { FullPageLoader } from "@/components/common/full-page-loader";
 import { LinkButton } from "@/components/common/link-button";
 import { LiveClassAlerts } from "@/components/classroom/live-class-alerts";
+import { LiveDot } from "@/components/classroom/live-badge";
 import { SchoolTheme } from "@/components/school/school-theme";
 import { PrintLetterhead } from "@/components/print/letterhead";
 import { useStore } from "@/lib/store";
@@ -114,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      {!API_MODE && <LiveClassAlerts />}
+      <LiveClassAlerts />
       {API_MODE && <AccountLanguage />}
       {me.portal === "student" && <LinkVacationPrompt otherwise={API_MODE ? <ContactPrompt /> : null} />}
       {(!API_MODE || usesApi("school")) && <SchoolTheme />}
@@ -154,9 +155,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur sm:px-4 print:hidden">
-          <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
-            <Menu />
-          </Button>
+          <MenuButton onClick={() => setMobileOpen(true)} />
           <Button variant="ghost" size="icon" className="hidden lg:inline-flex" onClick={toggleSidebar} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
             {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
           </Button>
@@ -220,6 +219,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SiteFooter />
       </div>
     </div>
+  );
+}
+
+/** Opens the menu on phones. The menu's own Live mark is out of sight until then, so the button carries one too. */
+function MenuButton({ onClick }: { onClick: () => void }) {
+  const live = useLiveNow().count > 0;
+  return (
+    <Button variant="ghost" size="icon" className="relative shrink-0 lg:hidden" onClick={onClick} aria-label={live ? "Open navigation (live class in progress)" : "Open navigation"}>
+      <Menu />
+      {live && <LiveDot className="absolute top-1 right-1" />}
+    </Button>
   );
 }
 

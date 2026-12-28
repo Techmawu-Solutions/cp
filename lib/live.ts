@@ -3,27 +3,66 @@
 import { useEffect, useMemo } from "react";
 import { endOverdueLiveClasses } from "@/lib/actions";
 import { useStore } from "@/lib/store";
-import { useCurrentUser, useMyStudent, useMyTeacher, useTenant } from "@/lib/session";
-import type { ID, LiveSession } from "@/lib/types";
+import { teacherName, useCurrentUser, useMyStudent, useMyTeacher, useTenant } from "@/lib/session";
+import { API_MODE } from "@/lib/api/mode";
+import { useLiveRunning, useLiveRunningEverywhere } from "@/lib/api/live";
+import type { ID } from "@/lib/types";
+
+/** A class running now, as the indicators show it. */
+export interface RunningClass {
+  id: ID;
+  courseId: ID;
+  title: string;
+  subject: string;
+  teacher: string;
+}
+
+export interface LiveNow {
+  sessions: RunningClass[];
+  byCourse: Map<ID, RunningClass>;
+  /** Shown in the menu. More than `sessions` holds for the Super Administrator on the server, who only needs the number. */
+  count: number;
+}
+
+const liveNow = (sessions: RunningClass[], count = sessions.length): LiveNow => ({ sessions, count, byCourse: new Map(sessions.map((l) => [l.courseId, l])) });
 
 /**
  * Live classes in progress right now that the signed-in user can join or
  * oversee: a student's enrolled subjects, a teacher's own classes, every class
  * in the school for its administrators, and every school for the Super Admin.
- * Drives the "Live" indicators in the sidebar and on subject cards.
+ * Drives the "Live" indicators in the side menu, on the student's dashboard
+ * and on subject cards (spec section 30.2).
  */
-export function useLiveNow(): { sessions: LiveSession[]; byCourse: Map<ID, LiveSession> } {
+export const useLiveNow: () => LiveNow = API_MODE ? useApiLiveNow : useDemoLiveNow;
+
+/** The server decides which classes someone sees. Parents have none, and platform-wide pages are closed to country administrators. */
+function useApiLiveNow(): LiveNow {
+  const me = useCurrentUser();
+  const { schoolId } = useTenant();
+  const running = useLiveRunning(!!me && me.portal !== "parent");
+  const everywhere = useLiveRunningEverywhere(me?.portal === "super-admin" && !me.countryScope && !schoolId && me.can("live_classes.view"));
+  const rows = running.data;
+  const total = schoolId ? undefined : everywhere.data;
+  return useMemo(() => {
+    const sessions = (rows ?? []).filter((l) => l.status === "live").map((l): RunningClass => ({ id: l.id, courseId: l.course.id, title: l.title, subject: l.subject, teacher: l.teacher }));
+    return liveNow(sessions, total);
+  }, [rows, total]);
+}
+
+function useDemoLiveNow(): LiveNow {
   const me = useCurrentUser();
   const { schoolId } = useTenant();
   const student = useMyStudent();
   const teacher = useMyTeacher();
   const liveSessions = useStore((s) => s.liveSessions);
   const enrollments = useStore((s) => s.enrollments);
+  const subjects = useStore((s) => s.subjects);
+  const teachers = useStore((s) => s.teachers);
   const portal = me?.portal;
 
   return useMemo(() => {
     const live = liveSessions.filter((l) => l.status === "live");
-    let sessions: LiveSession[] = [];
+    let sessions: typeof live = [];
     if (portal === "super-admin") sessions = schoolId ? live.filter((l) => l.schoolId === schoolId) : live;
     else if (portal === "school") sessions = live.filter((l) => l.schoolId === schoolId);
     else if (portal === "teacher") sessions = live.filter((l) => l.teacherId === teacher?.id);
@@ -31,8 +70,16 @@ export function useLiveNow(): { sessions: LiveSession[]; byCourse: Map<ID, LiveS
       const mine = new Set(enrollments.filter((e) => e.studentId === student.id).map((e) => `${e.classId}|${e.subjectId}`));
       sessions = live.filter((l) => mine.has(`${l.classId}|${l.subjectId}`));
     }
-    return { sessions, byCourse: new Map(sessions.map((l) => [l.courseId, l])) };
-  }, [liveSessions, enrollments, portal, schoolId, student, teacher]);
+    return liveNow(
+      sessions.map((l) => ({
+        id: l.id,
+        courseId: l.courseId,
+        title: l.title,
+        subject: subjects.find((x) => x.id === l.subjectId)?.name ?? "",
+        teacher: teacherName(teachers.find((x) => x.id === l.teacherId)),
+      })),
+    );
+  }, [liveSessions, enrollments, subjects, teachers, portal, schoolId, student, teacher]);
 }
 
 /**

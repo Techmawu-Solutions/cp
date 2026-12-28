@@ -40,7 +40,7 @@ export function SidebarNav({ portal, onNavigate, collapsed = false }: { portal: 
   useSyncExternalStore(subscribeLanguage, languageVersion, () => 0);
   const all = filterNav(NAV[portal], (p) => !!me?.can(p), { isVacation: school?.kind === "vacation", parentAccess: !!school?.parentAccess, aiTutor: !!school?.aiTutor, countryId: me?.countryScope, labelOf: translateDocument, fixedOrder: FIXED_ORDER.has(portal) });
   const items = API_MODE ? onServerOnly(all) : all;
-  const liveCount = useLiveNow().sessions.length;
+  const liveCount = useLiveNow().count;
 
   return (
     <div className="flex h-full flex-col">
