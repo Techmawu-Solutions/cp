@@ -20,6 +20,7 @@ import { useCurrentUser, useScope } from "@/lib/session";
 import { useLiveKitRoom, type RoomChoice } from "@/lib/live/use-livekit-room";
 import { BACKGROUND_FAILED, NO_BACKGROUND, saveBackground, savedBackground, useBackgroundStream, type BackgroundChoice } from "@/lib/virtual-background";
 import { BackgroundPicker } from "@/components/classroom/background-picker";
+import { AddTime, ClassTimeBar } from "@/components/classroom/class-time";
 import { RoomGone, VideoRoom } from "@/components/live/live-room";
 import { BoardSaveContext, type BoardSave } from "@/components/live/api-stage";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -255,12 +256,27 @@ function DevicePreview({ id, host }: { id: string; host: boolean }) {
   );
 }
 
+/** Adds minutes to the class; says why when that is refused. */
+function useExtend(id: string) {
+  const actions = useLiveActions();
+  return async (minutes: number) => {
+    try {
+      await actions.extend(id, minutes);
+      return true;
+    } catch (e) {
+      refused(e, "The time couldn't be added. Try again.");
+      return false;
+    }
+  };
+}
+
 /** The room: the class's time and, for its host, the waiting room and controls. */
 export function ApiRoom({ id }: { id: string }) {
   const me = useCurrentUser();
   const back = livePageFor(me?.portal);
   const { query, live } = useLiveClass(id, 10_000);
   const { answer, refusal } = useJoin(id, live);
+  const extend = useExtend(id);
   const now = useNow(1_000);
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
@@ -299,6 +315,7 @@ export function ApiRoom({ id }: { id: string }) {
           <LogOut /> Leave
         </LinkButton>
       </header>
+      <ClassTimeBar endsAt={Date.parse(live.planned_end)} now={now} onBreak={onBreak} isHost={host} planned={live.duration_minutes} added={live.extended_minutes} onExtend={extend} />
       {onBreak && (
         <p className="flex items-center justify-center gap-2 bg-amber-500/15 px-4 py-2 text-sm text-amber-200">
           <Coffee className="size-4" /> {breakLeft > 0 ? `The class is on a break — back in ${fmtClock(breakLeft)}.` : "The class is on a break."}
@@ -375,6 +392,7 @@ function HostPanel({ live }: { live: LiveRow }) {
   // The room's board, when the panel sits beside it (VideoRoom).
   const board = useContext(BoardSaveContext);
   const lobby = useLobby(live.id, true);
+  const extend = useExtend(live.id);
   const [ending, setEnding] = useState(false);
   const [later, setLater] = useState(0);
   const [register, setRegister] = useState(false);
@@ -460,6 +478,10 @@ function HostPanel({ live }: { live: LiveRow }) {
           )}
         </div>
         <p className="text-xs text-slate-400">A break moves the class&apos;s end back by its length, and doesn&apos;t count towards anyone&apos;s attendance.</p>
+        <div className="space-y-2 border-t border-white/10 pt-3">
+          <p className="text-sm">Add time to this class</p>
+          <AddTime planned={live.duration_minutes} added={live.extended_minutes} onExtend={extend} />
+        </div>
       </section>
       <section className="space-y-2 rounded-2xl bg-slate-900 p-4 ring-1 ring-white/10">
         <Button size="sm" variant="outline" className="w-full" onClick={() => setRegister(true)}>

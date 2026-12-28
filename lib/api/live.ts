@@ -105,6 +105,16 @@ export function useLiveActions() {
     start: (id: ID) => done(unwrap(api.POST("/v1/live-classes/{live}/start", { headers: headers(), ...path(id) }))),
     pause: (id: ID, minutes: number) => done(unwrap(api.POST("/v1/live-classes/{live}/pause", { headers: headers(), ...path(id), body: { minutes } }))),
     resume: (id: ID) => done(unwrap(api.POST("/v1/live-classes/{live}/resume", { headers: headers(), ...path(id) }))),
+    /** The teacher adds minutes before the class ends by itself. */
+    extend: async (id: ID, minutes: number) => {
+      await unwrap(api.POST("/v1/live-classes/{live}/extend", { headers: headers(), ...path(id), body: { minutes } }));
+      // The countdown moves at once; the server's own answer follows.
+      client.setQueryData<{ data: LiveRow; meta: LiveMeta }>(
+        [...key(schoolId), "one", id],
+        (old) => old && { ...old, data: { ...old.data, extended_minutes: old.data.extended_minutes + minutes, planned_end: new Date(Date.parse(old.data.planned_end) + minutes * 60_000).toISOString() } },
+      );
+      void refresh();
+    },
     end: (id: ID) => done(unwrap(api.POST("/v1/live-classes/{live}/end", { headers: headers(), ...path(id) }))),
     continueLater: (id: ID, scheduledAt: string, minutes: number) =>
       done(unwrap(api.POST("/v1/live-classes/{live}/continue-later", { headers: headers(), ...path(id), body: { scheduled_at: scheduledAt, duration_minutes: minutes } }))),

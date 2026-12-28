@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BarChart3, BookOpenText, Boxes, Clapperboard, Hand, LayoutGrid, Loader2, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, PanelRightClose, PanelRightOpen, Paperclip, PictureInPicture2, Pin, PinOff, Presentation, Send, Settings2, SignalLow, Smile, UserX, Users, Video, VideoOff, Volume2, Wallpaper, X } from "lucide-react";
+import { BarChart3, BookOpenText, Boxes, Clapperboard, Hand, LayoutGrid, Loader2, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreVertical, PanelRightClose, PanelRightOpen, Paperclip, PictureInPicture2, Pin, PinOff, Presentation, Send, Settings2, SignalLow, Smile, UserX, Users, Video, VideoOff, Volume2, VolumeX, Wallpaper, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -186,10 +186,19 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
   return (
     <BoardSaveContext.Provider value={s.boardSave}>
     <div className="flex min-h-0 flex-1 flex-col">
-      <RoomAudio room={room} only={s.only} />
-      <div className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[1fr_auto]">
+      {!room.nearby && <RoomAudio room={room} only={s.only} />}
+      {/* One row, never taller than the space there is: a long panel scrolls instead of covering the toolbar. */}
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[1fr_auto]">
         <div ref={stage} className="relative flex min-h-0 flex-col gap-3 bg-slate-950">
-          {room.audioBlocked && (
+          {room.nearby && (
+            <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg bg-amber-500/15 px-3 py-2 text-sm text-amber-200">
+              <span>The class sound and your microphone are off on this device, to stop the loud noise between two devices. Keep them on for one device only: it hears and speaks for both.</span>
+              <button onClick={() => void room.setNearby(false)} className="font-medium underline">
+                Turn sound back on
+              </button>
+            </div>
+          )}
+          {room.audioBlocked && !room.nearby && (
             <button onClick={() => void room.startAudio()} className="flex items-center justify-center gap-2 rounded-lg bg-amber-500/20 px-3 py-2 text-sm text-amber-100">
               <Volume2 className="size-4" /> Click to turn on the class&apos;s sound
             </button>
@@ -221,7 +230,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
             <>
               <div className={cn("relative min-h-64 flex-1 overflow-hidden rounded-2xl bg-black", !main.screen && main.person.speaking && main.person.mic && "ring-2 ring-emerald-400")}>
                 {(main.screen || main.person.camera) && mainCap !== "off" ? (
-                  <TrackVideo person={main.person} screen={main.screen} cap={mainCap} videoRef={mainVideo} />
+                  <TrackVideo person={main.person} screen={main.screen} cap={mainCap} videoRef={mainVideo} className="object-contain" />
                 ) : main.screen ? (
                   <p className="flex size-full items-center justify-center p-6 text-center text-sm text-slate-300">A screen is being shared, but you chose to receive audio only. Change it under Video quality to see it.</p>
                 ) : (
@@ -275,7 +284,7 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
           )}
         </div>
         {panel && (
-          <aside className="fixed inset-0 z-40 flex flex-col bg-slate-950 p-3 lg:static lg:z-auto lg:w-80 lg:p-0">
+          <aside className="fixed inset-0 z-40 flex flex-col bg-slate-950 p-3 lg:static lg:z-auto lg:min-h-0 lg:w-80 lg:p-0">
             <Button variant="outline" size="sm" className="mb-2 self-start lg:hidden" onClick={() => setPanel(null)}>
               Back to class
             </Button>
@@ -298,6 +307,9 @@ export function VideoRoom({ live, room, side }: { live: LiveRow; room: LiveKitRo
         )}
       </div>
       <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 px-3 py-2">
+        <Button variant={room.nearby ? "secondary" : "outline"} size="sm" onClick={() => void room.setNearby(!room.nearby)} aria-pressed={room.nearby} aria-label="Someone near me is in this class" title="Someone near me is in this class: turns off the sound and microphone here">
+          <VolumeX /> <span className="hidden sm:inline">Someone near me</span>
+        </Button>
         {me?.role !== "observer" && (
           <>
             <Button variant={me?.mic ? "secondary" : "destructive"} size="sm" onClick={() => void room.toggleMic()} disabled={!room.can.mic && !me?.mic} aria-label={me?.mic ? "Mute microphone" : "Unmute microphone"}>

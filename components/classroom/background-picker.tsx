@@ -61,7 +61,7 @@ export function BackgroundPicker({
           <DialogDescription>Blur your background or replace it with a picture. Students see it straight away; it&apos;s remembered for your next class.</DialogDescription>
         </DialogHeader>
         <div className="relative mx-auto aspect-video w-full max-w-[calc(32dvh*16/9)] overflow-hidden rounded-xl bg-slate-900">
-          {cameraOn && preview ? <video ref={video} autoPlay playsInline muted className="size-full -scale-x-100 object-cover" /> : <p className="flex size-full items-center justify-center p-6 text-center text-sm text-slate-300">Turn your camera on to see the preview. Your choice applies as soon as it&apos;s on.</p>}
+          {cameraOn && preview ? <video ref={video} autoPlay playsInline muted className="size-full -scale-x-100 object-contain" /> : <p className="flex size-full items-center justify-center p-6 text-center text-sm text-slate-300">Turn your camera on to see the preview. Your choice applies as soon as it&apos;s on.</p>}
           {loading && (
             <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-black/60 py-2 text-xs text-white">
               <Loader2 className="size-3.5 animate-spin" /> Preparing background effects…

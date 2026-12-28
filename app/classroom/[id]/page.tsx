@@ -83,10 +83,11 @@ import { canDraw, roomOf, useStageSync, visiblePageId, type Breakout } from "@/c
 import { BreakoutChooser, BreakoutOverview, BreakoutRoomBar, BreakoutSetup, fmtLeft, type Member } from "@/components/classroom/breakout";
 import { useNow } from "@/lib/use-now";
 import { canShareScreen, isMobileDevice } from "@/lib/device";
+import { ClassTimeBar } from "@/components/classroom/class-time";
 import { openClassroomPip } from "@/components/classroom/pip";
 import { acquireLocalMedia, currentLocalMedia, releaseLocalMedia, setTrackEnabled } from "@/lib/media-store";
 import { checkGuardianAlerts } from "@/lib/guardian-alerts";
-import { DEFAULT_LIVE_CONTROLS, addBoardImagesToCourse, addLiveAttendance, endOverdueLiveClasses, plannedEnd, continueLiveLater, saveFlipChart, endLive, pauseLive, recordBreakout, resumeLive, saveWhiteboardPages } from "@/lib/actions";
+import { DEFAULT_LIVE_CONTROLS, addBoardImagesToCourse, addLiveAttendance, endOverdueLiveClasses, plannedEnd, continueLiveLater, saveFlipChart, endLive, extendLive, pauseLive, recordBreakout, resumeLive, saveWhiteboardPages } from "@/lib/actions";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
@@ -594,18 +595,10 @@ function Room({ liveId }: { liveId: string }) {
   const endsAt = plannedEnd(ctx.live!, now);
   const leftMs = endsAt - now;
   const endLabel = new Date(endsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  const timeUp = useRef({ five: false, one: false, done: false });
+  const timeUp = useRef({ done: false });
   const onClassTime = useEffectEvent((left: number) => {
     const t = timeUp.current;
     if (t.done) return;
-    if (isHost && left <= 5 * 60_000 && left > 60_000 && !t.five) {
-      t.five = true;
-      toast.warning("5 minutes left", { description: `The class ends automatically at ${endLabel}. To carry on another time, use End class → continue later.`, duration: 10_000 });
-    }
-    if (isHost && left <= 60_000 && left > 0 && !t.one) {
-      t.one = true;
-      toast.warning("1 minute left", { description: `The class ends at ${endLabel}.` });
-    }
     if (left > 0 || paused) return;
     if (isHost) {
       t.done = true;
@@ -732,6 +725,7 @@ function Room({ liveId }: { liveId: string }) {
           <Expand />
         </Button>
       </header>
+      <ClassTimeBar endsAt={endsAt} now={now} onBreak={!!paused} isHost={isHost} planned={ctx.live!.durationMinutes} added={ctx.live!.extendedMinutes ?? 0} onExtend={(m) => extendLive(liveId, m)} />
 
       {/* Stage + side panel */}
       <div className="relative flex min-h-0 flex-1">

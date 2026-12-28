@@ -983,6 +983,8 @@ export interface LiveSession {
   scheduledAt: string;
   /** Planned length; the scheduler sets it from the chosen start and end times. */
   durationMinutes: number;
+  /** Minutes the teacher added while the class ran; the planned length stays as it was. */
+  extendedMinutes?: number;
   status: LiveStatus;
   startedAt?: string;
   endedAt?: string;

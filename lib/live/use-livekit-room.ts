@@ -151,6 +151,9 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
   const fallbackRef = useRef(fallback);
   const [myLink, setMyLink] = useState<LinkQuality>("unknown");
   const myLinkRef = useRef<LinkQuality>("unknown");
+  /** Another device in the same room is in this class: no sound and no microphone here, or the two howl. */
+  const [nearby, setNearbyState] = useState(false);
+  const nearbyRef = useRef(false);
   /** The camera is opening, or its background is loading. */
   const [cameraStarting, setCameraStarting] = useState(false);
   const cameraBusy = useRef(false);
@@ -344,7 +347,7 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
         const { mic, camera, background, cameraByDefault } = choiceRef.current;
         backgroundRef.current = background ?? NO_BACKGROUND;
         // TrackSource: 1 camera, 2 microphone.
-        if (mic && may(2)) await r.localParticipant.setMicrophoneEnabled(true).catch(() => setError("Your microphone couldn't start. Check the browser's permission."));
+        if (mic && !nearbyRef.current && may(2)) await r.localParticipant.setMicrophoneEnabled(true).catch(() => setError("Your microphone couldn't start. Check the browser's permission."));
         if (camera && may(1)) {
           if (cameraByDefault && role === "member" && r.remoteParticipants.size + 1 >= LARGE_CLASS) setNotice("This is a large class, so your camera is off. You can turn it on when you need it.");
           else {
@@ -502,8 +505,18 @@ export function useLiveKitRoom(url: string | null, token: string | null, choice:
       await r?.startAudio();
       setAudioBlocked(!r?.canPlaybackAudio);
     },
+    /** "Someone near me is in this class" (spec section 32, Audio). Turning it off brings the sound back; the microphone is left for the person to turn on. */
+    nearby,
+    setNearby: async (on: boolean) => {
+      nearbyRef.current = on;
+      setNearbyState(on);
+      if (on) await r?.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+      bump();
+    },
     toggleMic: async () => {
       if (!r) return;
+      // Even one live microphone howls: it hears its own sound from the device beside it.
+      if (nearbyRef.current && !r.localParticipant.isMicrophoneEnabled) return setNotice("Your microphone is off because someone near you is in this class. Press Turn sound back on first.");
       await r.localParticipant.setMicrophoneEnabled(!r.localParticipant.isMicrophoneEnabled).catch(() => setError("Your microphone couldn't start. Check the browser's permission."));
       bump();
     },

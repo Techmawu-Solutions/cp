@@ -2372,6 +2372,8 @@ The teacher can change what's behind them on camera — from the class toolbar (
 - The picture keeps moving for the class when the teacher looks at another tab.
 - A slower device runs the effect at fewer frames a second instead of stalling.
 - The picker says that a background can miss things, and shouldn't be relied on to hide something private.
+- **On a phone held upright** the Katon Classroom picture has its own upright version, with the logo across the top above the teacher's head. If the phone is turned during class, the picture follows; the class sees a heavy blur, never the room, for the moment it takes.
+- **The main view shows the whole of a person's video**, with black at the sides or above and below when the shapes differ, so a logo or anything held up is not cut off. Small tiles still fill their box.
 - In production the processed camera track is published to the live video provider (LiveKit supports this as a track processor).
 
 ### Video quality and slow connections
@@ -2428,6 +2430,7 @@ Where the browser does not support native picture-in-picture, the button should 
 - Mute/unmute
 - Speaker controls
 - Individual participant mute controls for host
+- **Someone near me is in this class** (working version): two devices in one room make a loud, high noise, because one's microphone hears the other's speaker. This toolbar button turns off the class sound (voices and a video being played) and the microphone on that device together, and a bar explains it, with **Turn sound back on**. Until then the microphone can't be turned on there. Afterwards the sound is back and the microphone stays off until the person turns it on. It is used on one device; the other hears and speaks for both.
 
 ## Communication
 
@@ -2694,7 +2697,11 @@ The planned length (end − start) is shown as the times are chosen, and the lob
 
 ### When the class ends
 
-- A live class **ends by itself at its planned end**: the scheduled end time, pushed back by any breaks the teacher took. The class header shows "Ends 5:35 PM", then "Ends in N min" in the last 10 minutes; the teacher is warned 5 minutes and 1 minute before.
+- A live class **ends by itself at its planned end**: the scheduled end time, pushed back by any breaks the teacher took and any time they added. The class header counts down to it.
+- **Everyone is warned.** In the last 5 minutes a bar under the header says "This class ends by itself in 4:32"; it turns red in the last minute. The teacher also hears two soft notes at 5 minutes and at 1 minute, in case they are sharing another window. No warning shows during a break.
+- **The teacher can add time** on that bar: **5, 10, 15 or 30 minutes**, as often as needed, up to 6 hours in all. It is also under **Class controls → Add time to this class** at any point (working version). Students are told: "The teacher added 10 minutes. The class now ends at 5:45 PM". Only the teacher who hosts the class can add time.
+- **Added time is kept apart from the planned length** (`live_sessions.extended_minutes`). A student who leaves at the end first planned isn't marked as leaving early, and no text goes to their guardian about it. The teacher's hours count the time really taught.
+- Time added in the very last moment counts: the server checks again before it ends a class.
 - At the end the recording and attendance are saved exactly as if the teacher had pressed **End class**. To carry on another time the teacher uses **End class → continue later** (Part 2).
 - It ends on time even if the teacher isn't there: in production a server job ends classes whose time is up; the prototype does it from any open page.
 
@@ -5563,4 +5570,7 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **Numbered titles in Add content**: every type starts with its kind and next number ("Lesson 3 — "), and the title typed for a new quiz, assignment or test goes with it to the builder | 26 |
 | 27 Dec 2026 | **Deleting notifications**: a bin button on each notification and Delete all, in the bell and on the Notifications page; a whole-school one goes only from the list of whoever deletes it. New column `notification_reads.hidden_at` | 41.1 |
 | 27 Dec 2026 | **Captions in Play video**: the teacher turns captions on for the whole class, and each student can switch their own. YouTube captions now also show in interactive videos that have several languages | 26.3, 32.3 |
+| 27 Dec 2026 | **Someone near me is in this class**: one button turns off the sound and microphone on a device beside another one in the same class, to stop the loud noise | 32 |
+| 27 Dec 2026 | **Logo background on phones**: an upright version of the Katon Classroom picture, turning the phone during class, and the main view shows the whole video | 32 |
 | 27 Dec 2026 | **One index number on a student's page**, and existing lessons, videos, documents, links and SCORM packages in open sessions numbered like new ones | 22.1, 26 |
+| 27 Dec 2026 | **Class time warnings and adding time**: everyone sees a countdown in the last 5 minutes, the teacher hears a soft sound, and can add 5 to 30 minutes before the class ends. New column `live_sessions.extended_minutes` | 33.1 |

@@ -406,7 +406,7 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
     />
   ) : null;
 
-  const shared = !activeRoom && media ? <SharedVideoStage key={media.url} video={media} isHost={host} onChange={host ? stage.updateMedia : undefined} onStop={host ? stopVideo : undefined} /> : null;
+  const shared = !activeRoom && media ? <SharedVideoStage key={media.url} video={media} isHost={host} silent={room.nearby} onChange={host ? stage.updateMedia : undefined} onStop={host ? stopVideo : undefined} /> : null;
 
   /** What takes the whole stage instead of the video: the rooms overview, choosing a room. */
   const takeover =

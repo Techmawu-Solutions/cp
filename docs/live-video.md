@@ -84,7 +84,13 @@ None of this has been measured on real phones or on MTN, Telecel or AT. For each
 - The effect starts at 24 frames a second and slows in steps to 10 when a frame costs too much. It speeds up again when there is room.
 - Only one main person is kept. Something touching or overlapping the teacher can still show; a plain wall, light in front and distance from what's behind are the real fix.
 - If the effect can't start or stops, the camera goes off. It never falls back to showing the room.
+- A phone held upright sends an upright picture. A preset can have a second, upright file (`UPRIGHT` in `lib/virtual-background.ts`); without one, only the middle third of the wide picture shows. Keep a logo in the top 15%, above the head: it is cropped from the bottom only. In a wide picture keep words within the outer quarter on each side: the head covers the middle.
+- The size is read from the video itself, not the camera's settings, and again when the phone is turned.
 - The model files come from Google's and jsDelivr's servers the first time. A network that blocks them can't use backgrounds.
+
+## A loud, high noise in class
+
+Two devices in one room: one's microphone hears the other's speaker, round and round. One live microphone is enough, since it hears itself from the other device. Echo cancelling only removes a device's own sound. Press **Someone near me** on one of them (sound and microphone off there), or use earphones on both.
 
 ## Whiteboard
 

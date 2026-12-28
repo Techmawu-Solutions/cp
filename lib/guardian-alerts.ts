@@ -46,6 +46,8 @@ export function checkGuardianAlerts(liveId: ID, presence: RoomPresence[], now = 
   const started = Date.parse(live.startedAt ?? live.scheduledAt);
   const end = plannedEnd(live, now);
   if (now >= end) return [];
+  // Leaving at the end first planned isn't leaving early when the teacher adds time.
+  const firstEnd = end - (live.extendedMinutes ?? 0) * 60_000;
   const subject = s.subjects.find((x) => x.id === live.subjectId)?.name ?? "live";
   const already = new Set(s.smsMessages.filter((m) => m.liveSessionId === liveId).map((m) => `${m.studentId}:${m.kind}`));
   const byStudent = new Map(presence.map((p) => [p.studentId, p]));
@@ -67,7 +69,7 @@ export function checkGuardianAlerts(liveId: ID, presence: RoomPresence[], now = 
     }
     if (p.present || p.removed || !p.leftAt) continue;
     const left = Date.parse(p.leftAt);
-    if (now - left >= settings.awayMinutes * 60_000 && end - left > settings.awayMinutes * 60_000)
+    if (now - left >= settings.awayMinutes * 60_000 && firstEnd - left > settings.awayMinutes * 60_000)
       send("live_left_early", `${school.name}: ${st.firstName} left today's ${subject} live class at ${clock(left)}, before it ends at ${clock(end)}, and has not rejoined.`);
   }
 

@@ -1674,6 +1674,8 @@ CREATE TABLE live_sessions (
   description         TEXT NULL,
   scheduled_at        DATETIME NOT NULL,
   duration_minutes    INT UNSIGNED NOT NULL,
+  -- Added by the teacher while the class ran; the class ends this much later.
+  extended_minutes    SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   status              ENUM('scheduled','live','ended','cancelled') NOT NULL DEFAULT 'scheduled',
   started_at          DATETIME NULL,
   ended_at            DATETIME NULL,

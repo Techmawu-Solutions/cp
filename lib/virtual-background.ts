@@ -28,6 +28,12 @@ export const PRESET_BACKGROUNDS: { src: string; label: string }[] = [
   { src: "/backgrounds/plain-grey.svg", label: "Plain grey" },
 ];
 
+/** Pictures drawn a second time for a phone held upright, where the sides of the wide one are cut off. */
+const UPRIGHT: Record<string, string> = { "/backgrounds/katon-classroom.webp": "/backgrounds/katon-classroom-tall.webp" };
+
+/** The version of a background picture that suits the camera's shape. */
+export const pictureFor = (src: string, w: number, h: number) => (h > w && UPRIGHT[src]) || src;
+
 const MEDIAPIPE_VERSION = "1.0.1";
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`;
 const MODELS = "https://storage.googleapis.com/mediapipe-models/image_segmenter";
@@ -85,12 +91,12 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** Draws `img` to fill w×h, cropping to keep its shape. */
-function cover(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: number; height: number }, w: number, h: number) {
+/** Draws `img` to fill w×h, cropping to keep its shape: evenly, or only from the bottom with `keepTop`. */
+function cover(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: number; height: number }, w: number, h: number, keepTop: boolean) {
   const s = Math.max(w / img.width, h / img.height);
   const dw = img.width * s;
   const dh = img.height * s;
-  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  ctx.drawImage(img, (w - dw) / 2, keepTop ? 0 : (h - dh) / 2, dw, dh);
 }
 
 /**
@@ -174,8 +180,64 @@ function blurrer(w: number, h: number) {
   };
 }
 
-/** The picture sent is at most this wide with a background on. */
-const MAX_WIDTH = 1280;
+/** The longer side of the picture sent is at most this with a background on. */
+const LONGEST = 1280;
+
+/** The size to draw a camera's picture at, keeping its shape. */
+export function drawnSize(w: number, h: number) {
+  const by = Math.min(1, LONGEST / Math.max(w, h));
+  return { w: Math.round(w * by), h: Math.round(h * by) };
+}
+
+const canvas = (w: number, h: number) => {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return { c, x: c.getContext("2d")! };
+};
+
+/** Everything that depends on the camera's shape. A phone that's turned gets a new one. */
+function sceneFor(cameraW: number, cameraH: number) {
+  const { w: W, h: H } = drawnSize(cameraW, cameraH);
+  const shape: Shape = W > H ? "wide" : "square";
+  // The camera's frame, then the person cut out of it with the mask. The camera is copied here once
+  // a frame and everything else is drawn from the copy: each copy of a video is slow, and the mask
+  // then always belongs to the very frame it cuts.
+  const person = canvas(W, H);
+  // The model works on a small picture whatever the camera's size, so it is given one: asking it
+  // for a full-size mask only makes it stretch its small answer, and costs a slow read-back.
+  const small = shape === "wide" ? canvas(256, 144) : canvas(Math.max(2, Math.round(256 * Math.min(1, W / H))), 256);
+  const mask = canvas(small.c.width, small.c.height);
+  return {
+    cameraW,
+    cameraH,
+    W,
+    H,
+    shape,
+    person,
+    small,
+    mask,
+    alpha: mask.x.createImageData(mask.c.width, mask.c.height),
+    opacity: new Uint8ClampedArray(mask.c.width * mask.c.height),
+    refiner: new MaskRefiner(),
+    blur: blurrer(W, H),
+    /** Null until the model for this shape is ready. */
+    segmenter: null as Segmenter | null,
+    image: null as HTMLCanvasElement | null,
+    /** Drawn once at the size it's shown: a vector picture is costly to draw again for every frame. */
+    picture: async (c: Effect) => {
+      if (c.kind !== "image") return null;
+      const src = pictureFor(c.src, W, H);
+      const p = canvas(W, H);
+      cover(p.x, await loadImage(src), W, H, src !== c.src);
+      return p.c;
+    },
+    // Canvases keep their memory until collected; hand it back now.
+    free: () => {
+      for (const k of [person, small, mask]) k.c.width = k.c.height = 0;
+    },
+  };
+}
 /** This many failed frames in a row means the effect is broken, not just late. */
 const FAILURES = 15;
 
@@ -199,26 +261,7 @@ export interface BackgroundRun {
 export async function applyBackground(input: MediaStream, first: Effect, onTrouble?: () => void): Promise<BackgroundRun> {
   const track = input.getVideoTracks()[0];
   if (!track) throw new Error("No camera");
-  const settings = track.getSettings();
-  const shape: Shape = (settings.width ?? 16) > (settings.height ?? 9) ? "wide" : "square";
-  const W = Math.min(MAX_WIDTH, settings.width ?? 1280);
-  const H = Math.round(W * ((settings.height ?? 720) / (settings.width ?? 1280)));
-  const canvas = (w: number, h: number) => {
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    return { c, x: c.getContext("2d")! };
-  };
-  // Drawn once at the size it's shown: a vector picture is costly to draw again for every frame.
-  const picture = async (c: Effect) => {
-    if (c.kind !== "image") return null;
-    const p = canvas(W, H);
-    cover(p.x, await loadImage(c.src), W, H);
-    return p.c;
-  };
   let choice = first;
-  const [segmenter, firstPicture] = await Promise.all([loadSegmenter(shape), picture(first)]);
-  let bgImage = firstPicture;
   inUse++;
   clearTimeout(release);
 
@@ -226,27 +269,36 @@ export async function applyBackground(input: MediaStream, first: Effect, onTroub
   video.muted = true;
   video.playsInline = true;
   video.srcObject = new MediaStream([track]);
-  try {
-    await video.play();
-  } catch (e) {
+  const letGo = () => {
+    video.pause();
+    video.srcObject = null;
     inUse--;
     releaseLater();
+  };
+  // The size comes from the picture itself: a phone's camera settings can name the wide size while it's held upright.
+  const newScene = () => {
+    const settings = track.getSettings();
+    return sceneFor(video.videoWidth || settings.width || 1280, video.videoHeight || settings.height || 720);
+  };
+  /** Gets the picture and the model for a shape. A model already here stands in, a little less exact, until its own is loaded. */
+  const prepare = async (s: ReturnType<typeof sceneFor>, standIn: Segmenter | null) => {
+    const wanted = choice;
+    const model = loadSegmenter(s.shape);
+    const [image] = await Promise.all([s.picture(wanted), standIn ?? model]);
+    if (choice === wanted) s.image = image;
+    s.segmenter = standIn;
+    s.segmenter = await (standIn ? model.catch(() => standIn) : model);
+  };
+  let scene: ReturnType<typeof sceneFor>;
+  try {
+    await video.play();
+    scene = newScene();
+    await prepare(scene, null);
+  } catch (e) {
+    letGo();
     throw e;
   }
-
-  const out = canvas(W, H);
-  // The camera's frame, then the person cut out of it with the mask. The camera is copied here once
-  // a frame and everything else is drawn from the copy: each copy of a video is slow, and the mask
-  // then always belongs to the very frame it cuts.
-  const person = canvas(W, H);
-  // The model works on a small picture whatever the camera's size, so it is given one: asking it
-  // for a full-size mask only makes it stretch its small answer, and costs a slow read-back.
-  const small = shape === "wide" ? canvas(256, 144) : canvas(Math.max(2, Math.round(256 * Math.min(1, W / H))), 256);
-  const mask = canvas(small.c.width, small.c.height);
-  const alpha = mask.x.createImageData(mask.c.width, mask.c.height);
-  const opacity = new Uint8ClampedArray(mask.c.width * mask.c.height);
-  const refiner = new MaskRefiner();
-  const blur = blurrer(W, H);
+  const out = canvas(scene.W, scene.H);
 
   let stopped = false;
   let lastFrame = -1;
@@ -255,7 +307,24 @@ export async function applyBackground(input: MediaStream, first: Effect, onTroub
   let pace = startPace(performance.now(), (navigator.hardwareConcurrency ?? 8) <= 2);
   const outTrack = out.c.captureStream(30).getVideoTracks()[0]!;
 
-  const cutOut = (now: number): boolean => {
+  const trouble = () => {
+    if (told || stopped) return;
+    told = true;
+    onTrouble?.();
+  };
+
+  /** The phone was turned: start again at the new shape. The class sees a heavy blur until it's ready. */
+  const turn = () => {
+    const { segmenter, free } = scene;
+    free();
+    const s = (scene = newScene());
+    out.c.width = s.W;
+    out.c.height = s.H;
+    prepare(s, segmenter).catch(() => s === scene && trouble());
+  };
+
+  const cutOut = (now: number, segmenter: Segmenter): boolean => {
+    const { person, small, mask, alpha, opacity, refiner } = scene;
     small.x.drawImage(person.c, 0, 0, small.c.width, small.c.height);
     const result = segmenter.segmentForVideo(small.c, now);
     const m = result.confidenceMasks?.[0];
@@ -275,27 +344,27 @@ export async function applyBackground(input: MediaStream, first: Effect, onTroub
     outTrack.enabled = track.enabled && track.readyState === "live";
     if (!outTrack.enabled || video.readyState < 2 || video.currentTime === lastFrame) return;
     lastFrame = video.currentTime;
+    if (video.videoWidth && (video.videoWidth !== scene.cameraW || video.videoHeight !== scene.cameraH)) turn();
+    const { W, H, person, mask, blur, segmenter } = scene;
     const began = performance.now();
     person.x.globalCompositeOperation = "copy";
     person.x.drawImage(video, 0, 0, W, H);
+    if (!segmenter) return blur(out.x, person.c, "strong");
     let cut = false;
     try {
-      cut = cutOut(began);
+      cut = cutOut(began, segmenter);
     } catch {
       cut = false;
     }
     if (!cut) {
       // Better a blurred teacher than the room behind them.
       blur(out.x, person.c, "strong");
-      if (++failures >= FAILURES && !told) {
-        told = true;
-        onTrouble?.();
-      }
+      if (++failures >= FAILURES) trouble();
       return;
     }
     failures = 0;
     // 1. The new background.
-    if (choice.kind === "image" && bgImage) out.x.drawImage(bgImage, 0, 0);
+    if (choice.kind === "image" && scene.image) out.x.drawImage(scene.image, 0, 0);
     else blur(out.x, person.c, choice.kind === "blur" ? choice.strength : "strong");
     // 2. The person on top.
     person.x.globalCompositeOperation = "destination-in";
@@ -313,8 +382,13 @@ export async function applyBackground(input: MediaStream, first: Effect, onTroub
   return {
     stream: new MediaStream([outTrack, ...input.getAudioTracks()]),
     change: async (next) => {
-      const img = await picture(next);
-      bgImage = img;
+      let s: typeof scene;
+      let image: HTMLCanvasElement | null;
+      do {
+        s = scene;
+        image = await s.picture(next);
+      } while (s !== scene);
+      s.image = image;
       choice = next;
     },
     cost: () => ({ frameMs: Math.round(pace.cost * 10) / 10, fps: PACES[pace.step]! }),
@@ -323,12 +397,9 @@ export async function applyBackground(input: MediaStream, first: Effect, onTroub
       stopped = true;
       beat.stop();
       outTrack.stop();
-      video.pause();
-      video.srcObject = null;
-      // Canvases keep their memory until collected; hand it back now.
-      for (const k of [out, person, small, mask]) k.c.width = k.c.height = 0;
-      inUse--;
-      releaseLater();
+      scene.free();
+      out.c.width = out.c.height = 0;
+      letGo();
     },
   };
 }

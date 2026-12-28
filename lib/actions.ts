@@ -1391,13 +1391,13 @@ function endLiveNow(liveId: ID, attendees: { studentId: ID; segments: LiveSegmen
 
 /**
  * When a live class ends by itself (spec section 33.1): its scheduled end, pushed back
- * by any breaks the teacher took. It ends then even if the teacher's connection
+ * by any breaks the teacher took and any time they added. It ends then even if the teacher's connection
  * dropped — nobody else ever becomes the host.
  */
-export function plannedEnd(live: Pick<LiveSession, "scheduledAt" | "durationMinutes" | "pauses" | "pausedAt" | "pausedUntil">, now = Date.now()): number {
+export function plannedEnd(live: Pick<LiveSession, "scheduledAt" | "durationMinutes" | "extendedMinutes" | "pauses" | "pausedAt" | "pausedUntil">, now = Date.now()): number {
   const breaks = [...(live.pauses ?? []), ...(live.pausedAt ? [{ from: live.pausedAt, to: new Date(Math.max(now, live.pausedUntil ? Date.parse(live.pausedUntil) : now)).toISOString() }] : [])];
   const breakMs = breaks.reduce((t, b) => t + Math.max(0, Date.parse(b.to) - Date.parse(b.from)), 0);
-  return Date.parse(live.scheduledAt) + live.durationMinutes * 60_000 + breakMs;
+  return Date.parse(live.scheduledAt) + (live.durationMinutes + (live.extendedMinutes ?? 0)) * 60_000 + breakMs;
 }
 
 /**
@@ -1493,6 +1493,14 @@ export function resumeLive(liveId: ID) {
   if (!live?.pausedAt) return;
   const pausedAt = live.pausedAt;
   forRunningClass(liveId, () => S().update("liveSessions", liveId, { pauses: [...(live.pauses ?? []), { from: pausedAt, to: new Date().toISOString() }], pausedAt: null, pausedUntil: null }));
+}
+
+/** The teacher adds time before the class ends by itself (spec section 33.1). */
+export function extendLive(liveId: ID, minutes: number) {
+  const live = S().liveSessions.find((l) => l.id === liveId);
+  if (live?.status !== "live") return false;
+  forRunningClass(liveId, () => S().update("liveSessions", liveId, { extendedMinutes: (live.extendedMinutes ?? 0) + minutes }));
+  return true;
 }
 
 /**

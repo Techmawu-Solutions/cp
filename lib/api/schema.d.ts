@@ -2769,6 +2769,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/live-classes/{live}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST live-classes/{live}/extend: the host adds 1 to 60 minutes before the class ends by itself */
+        post: operations["liveClass.extend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/live-classes/{live}/end": {
         parameters: {
             query?: never;
@@ -16969,6 +16986,7 @@ export interface operations {
                             teacher: string;
                             scheduled_at: string;
                             duration_minutes: number;
+                            extended_minutes: number;
                             planned_end: string;
                             status: string;
                             started_at: string | null;
@@ -17080,6 +17098,7 @@ export interface operations {
                             teacher: string;
                             scheduled_at: string;
                             duration_minutes: number;
+                            extended_minutes: number;
                             planned_end: string;
                             status: string;
                             started_at: string | null;
@@ -17256,6 +17275,35 @@ export interface operations {
                     /** Format: date-time */
                     started_at: string;
                     group_count: number;
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "liveClass.extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The live ID */
+                live: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    minutes: number;
                 };
             };
         };

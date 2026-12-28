@@ -34,7 +34,7 @@ export function ParticipantTile({ p, stream, large, videoRef, pinned, onPin }: {
         </button>
       )}
       {showVideo ? (
-        <StreamVideo stream={stream!} mirror={p.isSelf} videoRef={videoRef} />
+        <StreamVideo stream={stream!} mirror={p.isSelf} videoRef={videoRef} className={cn(large && "object-contain")} />
       ) : (
         <div className={cn("flex flex-col items-center justify-center", p.camOn && !p.isSelf && "bg-gradient-to-br from-slate-700 to-slate-900 size-full")}>
           <UserAvatar name={p.name} color={p.color} size={large ? "xl" : "lg"} className={cn(p.speaking && "animate-pulse")} />

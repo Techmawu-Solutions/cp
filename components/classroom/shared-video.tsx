@@ -19,7 +19,7 @@ const HEARTBEAT_MS = 5000;
  * Captions the teacher turns on show on every screen. Students can change only
  * their own volume and captions.
  */
-export function SharedVideoStage({ video, isHost, onChange, onStop }: { video: SharedVideo; isHost: boolean; onChange?: (v: SharedVideo) => void; onStop?: () => void }) {
+export function SharedVideoStage({ video, isHost, silent, onChange, onStop }: { video: SharedVideo; isHost: boolean; /** No sound on this device, whatever the volume. */ silent?: boolean; onChange?: (v: SharedVideo) => void; onStop?: () => void }) {
   const asset = useMemo(() => ({ provider: video.provider, url: video.url, providerRef: video.ref, title: video.title }), [video.provider, video.url, video.ref, video.title]);
   const [engine, setEngine] = useState<PlayerEngine | null>(null);
   const [ready, setReady] = useState(false);
@@ -102,8 +102,8 @@ export function SharedVideoStage({ video, isHost, onChange, onStop }: { video: S
   }, [isHost, engine, ready, video.playing, onChange]);
 
   useEffect(() => {
-    engine?.setMuted(muted);
-  }, [engine, muted, ready]);
+    engine?.setMuted(muted || !!silent);
+  }, [engine, muted, silent, ready]);
   useEffect(() => {
     engine?.setVolume(volume);
   }, [engine, volume, ready]);
@@ -222,7 +222,7 @@ export function SharedVideoStage({ video, isHost, onChange, onStop }: { video: S
           <Captions className="size-4" />
         </button>
         <button type="button" onClick={() => setMuted(!muted)} className={btn} aria-label={muted ? "Unmute the video" : "Mute the video"} title={muted ? "Unmute (only on your screen)" : "Mute (only on your screen)"}>
-          {muted || volume === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+          {muted || silent || volume === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
         </button>
         <input type="range" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={(e) => (setVolume(Number(e.target.value)), setMuted(false))} className="w-16 accent-white max-sm:hidden" aria-label="Video volume" title="Volume (only on your screen)" />
         {isHost && onStop && (
