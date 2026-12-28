@@ -16,7 +16,7 @@ import { examAnswers, nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
 import { categoryOfLevel } from "@/lib/promotion";
 import { classWithRoom, firstClasses } from "@/lib/vacation-overflow";
-import { selection, shortText } from "@/lib/vacation-rules";
+import { chargedMajor, selection, shortText } from "@/lib/vacation-rules";
 import { chooseCountry, countryOfTimeZone, visitorTimeZone } from "@/lib/visitor-country";
 import { cleanCode, randomCode, type ReferralAnswers } from "@/lib/referrals";
 import type { AcademicSession, Country, Gender, ID, PaymentMethod, PlatformSettings, Programme, School, SchoolClass, SchoolType, Student, VacationReferralCode, VacationRegistration } from "@/lib/types";
@@ -66,8 +66,8 @@ export function momoNumberOk(country: Country, value: string) {
   return /^\d+$/.test(d) && d.length >= country.phoneDigits[0] && d.length <= country.phoneDigits[1];
 }
 
-/** An amount in a currency, e.g. "GHS 1,200" or "MZN 1,500". */
-export const fmtMoney = (n: number, currency = "GHS") => `${currency} ${new Intl.NumberFormat("en-GH", { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n)}`;
+/** An amount in a currency, e.g. "GHS 1,200" or "GHS 102.50": two decimals unless it is whole. */
+export const fmtMoney = (n: number, currency = "GHS") => `${currency} ${new Intl.NumberFormat("en-GH", { minimumFractionDigits: Math.round(n * 100) % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 }).format(n)}`;
 /** Formats amounts in the currency of a vacation workspace's country; `.currency` is the code, e.g. "MZN". */
 export const moneyOf = (school: Pick<School, "countryId" | "regionId"> | null | undefined) => {
   const currency = (school && countryById(countryIdOf(school))?.currency) || "GHS";
@@ -199,6 +199,12 @@ export function setRegistrationProgramme(regId: ID, programmeId: ID | undefined)
   s.audit({ schoolId: vacationSchoolOfSession(s, reg.sessionId)?.id ?? null, action: "Vacation programme changed", target: s.users.find((u) => u.id === reg.userId)?.name ?? regId, category: "user" });
 }
 
+/** A batch's subject fees as families pay them: with its markup (spec section 49.1.3). */
+function chargedPrices(db: Pick<DB, "vacationPrices" | "academicSessions">, sessionId: ID | undefined): DB["vacationPrices"] {
+  const markup = db.academicSessions.find((x) => x.id === sessionId)?.batch?.markupPercent ?? 0;
+  return db.vacationPrices.filter((p) => p.sessionId === sessionId).map((p) => ({ ...p, fee: chargedMajor(p.fee, markup) }));
+}
+
 /** Everything the landing page and registration flow need about the open vacation session. */
 export function useVacationCatalogue(countryId: ID | undefined, preferSessionId?: string) {
   const db = useStore();
@@ -208,7 +214,7 @@ export function useVacationCatalogue(countryId: ID | undefined, preferSessionId?
     const session = sessions.find((s) => s.id === preferSessionId) ?? sessions.find((s) => db.vacationBundles.some((b) => b.sessionId === s.id)) ?? sessions[0];
     const classes = firstClasses(db.classes).filter((c) => c.sessionId === session?.id).sort((a, b) => a.name.localeCompare(b.name));
     const subjects = db.subjects.filter((x) => x.sessionId === session?.id);
-    const prices = db.vacationPrices.filter((p) => p.sessionId === session?.id);
+    const prices = chargedPrices(db, session?.id);
     const bundles = db.vacationBundles.filter((b) => b.sessionId === session?.id && b.active);
     const priceOf = (subjectId: ID) => prices.find((p) => p.subjectId === subjectId)?.fee ?? 0;
     const subjectsFor = (classId: ID) => subjects.filter((x) => prices.some((p) => p.subjectId === x.id && (p.classIds.length === 0 || p.classIds.includes(classId))));
@@ -229,14 +235,14 @@ export function batchTeachers(db: Pick<DB, "teachers" | "teachingAssignments" | 
 
 /**
  * The price of a bundle or a list of subjects (spec section 49.1.3). A bundle
- * costs the sum of its subjects' fees. With a class, the class's compulsory
+ * costs the sum of its subjects' fees, each with the batch's markup. With a class, the class's compulsory
  * subjects are added, and `short` says how many more subjects the batch's
  * minimum needs (lib/vacation-rules.ts, the same rules as cpback).
  */
 export function quote(db: Pick<DB, "vacationBundles" | "vacationPrices" | "academicSessions" | "classes">, pick: { bundleId?: ID; subjectIds: ID[]; classId?: ID; skip?: Set<ID> }) {
   const bundle = db.vacationBundles.find((b) => b.id === pick.bundleId);
   const sessionId = bundle?.sessionId ?? db.classes.find((c) => c.id === pick.classId)?.sessionId ?? db.vacationPrices.find((p) => pick.subjectIds.includes(p.subjectId))?.sessionId;
-  const prices = db.vacationPrices.filter((p) => !sessionId || p.sessionId === sessionId);
+  const prices = chargedPrices(db, sessionId);
   const minSubjects = db.academicSessions.find((x) => x.id === sessionId)?.batch?.minSubjects ?? 1;
   const sel = selection({ prices, classId: pick.classId ?? "", bundleSubjectIds: bundle ? bundle.subjectIds : null, picked: pick.subjectIds, minSubjects, skip: pick.skip });
   return { total: sel.total, full: sel.total, saving: 0, subjectIds: sel.subjectIds, extraIds: sel.extraIds, compulsoryIds: sel.compulsoryIds, bundleTotal: sel.bundleTotal, short: sel.short, minSubjects };
@@ -459,8 +465,8 @@ export function addableSubjects(db: Pick<DB, "academicSessions" | "classes" | "v
     recordings: db.recordings.some((r) => r.sessionId === reg.sessionId && r.status === "ready"),
     subjects: reason
       ? []
-      : db.vacationPrices
-          .filter((p) => p.sessionId === reg.sessionId && !has.has(p.subjectId) && (p.classIds.length === 0 || p.classIds.includes(offered)))
+      : chargedPrices(db, reg.sessionId)
+          .filter((p) => !has.has(p.subjectId) && (p.classIds.length === 0 || p.classIds.includes(offered)))
           .flatMap((p) => {
             const subject = db.subjects.find((x) => x.id === p.subjectId);
             return subject ? [{ id: subject.id, name: subject.name, color: subject.color, fee: p.fee }] : [];

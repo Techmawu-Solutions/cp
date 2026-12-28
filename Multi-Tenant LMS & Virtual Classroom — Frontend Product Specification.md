@@ -3681,6 +3681,8 @@ Students either:
 
 **A bundle costs what its subjects cost together**: its price is the sum of its subjects' fees, worked out by the server and changed whenever one of those fees changes. A subject without a fee can't go in a bundle. The bundle window shows the price read-only.
 
+**Markup.** The coordinator can add a percentage (0 to 100%, up to two decimals) to every subject fee of the batch, for example to cover the payment company's charges. The fees stay as typed on Bundles & Pricing, with "Students pay ..." under each; the public page, registration, groups and added subjects show and charge only the fee with the markup, and never mention it. It is added subject by subject, to the nearest pesewa, so a bundle still costs what its subjects cost together. It applies to new registrations and to subjects added from then on; amounts already set don't change. Copying prices to a new batch copies it.
+
 **Compulsory subjects.** On Bundles & Pricing the coordinator can mark a subject **compulsory**, fee and all. A compulsory subject is in every registration for the year groups it is offered to: ticked and locked on the subjects list, and added to any bundle a student picks (the bundle card shows "+ compulsory" and its cost).
 
 **A minimum number of subjects.** **Registration rules** sets the fewest subjects a student takes (compulsory ones count). A student with fewer can't go on to payment; the summary says how many more are needed. The server checks it too.
@@ -3839,6 +3841,7 @@ Refund buttons appear only for someone whose role has the **refunds** permission
 **Payments & Reminders** (coordinator, live server only) has two tabs:
 
 - **Transactions**: every attempt to pay, newest first, with the payer, amount, method, partner, **Recorded by** (the staff member who took a cash payment), status, what the partner said (its status and reason, in its own words, staff only), and the reference. Filters: status, method, dates, who recorded the cash, and **Differences only**. Opening one shows its history: started, refused (with the partner's reason), checked, notices from the partner, status changes, refunds and any difference found.
+  Above the list: **Paid**, **Charges** (what the payment company keeps from each payment), **We receive** (paid less charges), Waiting and Failed, all following the filters. Sao Pay doesn't report its charges, so a note says they are not taken off.
 - **Not paid yet**: people who registered but haven't paid, with their contact details, what they tried, and the reminders and follow-ups so far. The coordinator can **Text** or **Email** a reminder to the people ticked (not more than once an hour per person), **Note a call** (called, no answer, will pay, not interested, or something else with a note), and switch **automatic reminders** on or off.
 
 **Automatic reminders**: 3 hours and 24 hours after someone registers without paying, a text to the student and the guardian (once if they share a phone) and an email to the student, only between 7 am and 9 pm, then no more. Groups are left out: their payer pays for them.
@@ -5629,3 +5632,4 @@ The prototype and this specification are updated together; each change to the pr
 | 28 Dec 2026 | **Pages open faster on real data**: sign-in details, school and academic years come together in one early answer, reads need no extra permission trip, the demo data is left out of the working version, and charts load only where they are shown. The public demo is unchanged | 65.2.1 |
 | 28 Dec 2026 | **Flashcard mastery on the student's dashboard**: cards known well, still being learned and not studied yet, overall and in each subject; the same bar on each deck | 30.4 |
 | 28 Dec 2026 | **More on the student's dashboard and for flashcards**: average mark in each subject, days studied in a row, cards that keep being forgotten, setting a card aside, and study settings for each deck. New table `flashcard_set_aside` and columns on `flashcard_decks` and `flashcard_progress` | 30, 30.4 |
+| 28 Dec 2026 | **Markup on Vacation Classes fees, and what we receive**: a percentage added to every subject fee of a batch, shown to families only as the final fee; Vacation Payments shows Charges (was Partner fees) and We receive. New column `vacation_batches.markup_percent` | 49.1.3, 49.1.4.4 |

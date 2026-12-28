@@ -15,7 +15,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PageHeader } from "@/components/common/page-header";
 import { Field } from "@/components/forms/field";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
-import { RulesCard, ServerPricing } from "@/components/vacation/server-pricing";
+import { MarkupCard, RulesCard, ServerPricing, StudentsPay } from "@/components/vacation/server-pricing";
+import { chargedMajor } from "@/lib/vacation-rules";
 import { usesApi } from "@/lib/api/mode";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
@@ -52,6 +53,7 @@ function Pricing() {
     reprice(subjectId);
   };
   const session = db.academicSessions.find((x) => x.id === d.sessionId);
+  const markup = session?.batch?.markupPercent ?? 0;
   const setCompulsory = (subjectId: string, name: string, on: boolean) => {
     const p = prices.find((x) => x.subjectId === subjectId);
     if (!p) return;
@@ -88,6 +90,21 @@ function Pricing() {
           st.update("academicSessions", session.id, { batch: { number: 1, ...session.batch, minSubjects: n } });
           st.audit({ schoolId: d.schoolId, action: "Vacation minimum subjects set", target: `${session.name}: ${n}`, category: "academic" });
           toast.success(`Students now take at least ${n} ${n === 1 ? "subject" : "subjects"}`);
+        }}
+      />
+
+      <MarkupCard
+        key={`markup-${markup}`}
+        percent={markup}
+        money={money}
+        editable
+        pending={false}
+        onSave={async (n) => {
+          if (!session) return;
+          const st = useStore.getState();
+          st.update("academicSessions", session.id, { batch: { number: 1, ...session.batch, markupPercent: n } });
+          st.audit({ schoolId: d.schoolId, action: "Vacation markup set", target: `${session.name}: ${n}%`, category: "academic" });
+          toast.success(n === 0 ? "Markup removed" : `Markup set to ${n}%`);
         }}
       />
 
@@ -129,6 +146,7 @@ function Pricing() {
                     <td className="px-4 py-2 font-medium">{s.name}</td>
                     <td className="px-4 py-2">
                       <Input type="number" min={0} className="h-8 w-28" defaultValue={p?.fee ?? ""} placeholder="Not offered" onBlur={(e) => e.target.value && Number(e.target.value) !== p?.fee && (setFee(s.id, Number(e.target.value)), toast.success(`${s.name}: ${money(Number(e.target.value))}`))} />
+                      <StudentsPay fee={p?.fee} percent={markup} money={money} />
                     </td>
                     <td className="px-2 py-2 text-center">
                       <Switch disabled={!p} checked={!!p?.compulsory} onCheckedChange={(on) => setCompulsory(s.id, s.name, on)} aria-label={`${s.name} is compulsory`} />
@@ -195,7 +213,11 @@ function BundleDialog({ value, onClose }: { value: VacationBundle | "new" | null
     setDraft(value && value !== "new" ? { name: value.name, description: value.description, classIds: value.classIds, subjectIds: value.subjectIds, price: value.price, active: value.active, featured: value.featured } : { name: "", description: "", classIds: [], subjectIds: [], price: 0, active: true, featured: false });
   }
   // The price is the sum of the subjects' fees (spec section 49.1.3), so only subjects with a fee can go in.
-  const feeOf = (id: string) => db.vacationPrices.find((p) => p.sessionId === d.sessionId && p.subjectId === id)?.fee;
+  const markup = db.academicSessions.find((x) => x.id === d.sessionId)?.batch?.markupPercent ?? 0;
+  const feeOf = (id: string) => {
+    const fee = db.vacationPrices.find((p) => p.sessionId === d.sessionId && p.subjectId === id)?.fee;
+    return fee === undefined ? undefined : chargedMajor(fee, markup);
+  };
   const full = draft.subjectIds.reduce((t, id) => t + (feeOf(id) ?? 0), 0);
   const toggle = (k: "classIds" | "subjectIds", id: string, on: boolean) => setDraft({ ...draft, [k]: on ? [...draft[k], id] : draft[k].filter((x) => x !== id) });
   const valid = draft.name.trim().length >= 3 && draft.subjectIds.length >= 2 && draft.subjectIds.every((id) => feeOf(id) !== undefined);

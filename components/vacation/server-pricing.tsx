@@ -21,6 +21,7 @@ import { ApiError } from "@/lib/api/client";
 import { useServerVacationPricing, type VacationBundleRow, type VacationPricingPage } from "@/lib/api/vacation-pricing";
 import { useScope } from "@/lib/session";
 import { fmtMoney } from "@/lib/vacation";
+import { MAX_MARKUP, charged, chargedMajor } from "@/lib/vacation-rules";
 import { loadState } from "@/lib/sources/load";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +32,7 @@ const minor = (amount: number) => Math.round(amount * 100);
 export function ServerPricing() {
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
-  const { query, savePrice, createBundle, updateBundle, saveRules } = useServerVacationPricing(schoolId, sessionId);
+  const { query, savePrice, createBundle, updateBundle, saveRules, saveMarkup } = useServerVacationPricing(schoolId, sessionId);
   const state = loadState(true, query);
   const [editing, setEditing] = useState<VacationBundleRow | "new" | null>(null);
   const [search, setSearch] = useState("");
@@ -41,6 +42,7 @@ export function ServerPricing() {
   if (schoolId && !sessionId) return <NoBatch />;
   if (state.pending || state.error) return <PageLoading state={state} />;
   if (!page) return <PageLoading state={state} />;
+  const markup = page.markup_percent;
   const shownSubjects = page.subjects.filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   const setFee = async (subjectId: string, name: string, fee: number) => {
@@ -94,6 +96,22 @@ export function ServerPricing() {
         }}
       />
 
+      <MarkupCard
+        key={`markup-${markup}`}
+        percent={markup}
+        money={money}
+        editable={editable}
+        pending={saveMarkup.isPending}
+        onSave={async (n) => {
+          try {
+            await saveMarkup.mutateAsync(n);
+            toast.success(n === 0 ? "Markup removed" : `Markup set to ${n}%`);
+          } catch (e) {
+            toast.error(e instanceof ApiError ? e.message : "The markup couldn't be saved.");
+          }
+        }}
+      />
+
       <Card className="mb-4">
         <CardHeader>
           <CardTitle>Subject fees</CardTitle>
@@ -143,6 +161,7 @@ export function ServerPricing() {
                         placeholder="Not offered"
                         onBlur={(e) => e.target.value && Number(e.target.value) !== (p ? major(p.fee_minor) : undefined) && void setFee(s.id, s.name, Number(e.target.value))}
                       />
+                      <StudentsPay fee={p && major(p.fee_minor)} percent={markup} money={money} />
                     </td>
                     <td className="px-2 py-2 text-center">
                       <Switch disabled={!editable || !p} checked={!!p?.compulsory} onCheckedChange={(on) => void setCompulsory(s.id, s.name, on)} aria-label={`${s.name} is compulsory`} />
@@ -186,7 +205,7 @@ export function ServerPricing() {
                 </p>
                 <div className="flex items-end justify-between border-t pt-2">
                   <span>
-                    <span className="text-xl font-bold">{money(major(b.price_minor))}</span>
+                    <span className="text-xl font-bold">{money(major(b.subject_ids.every((id) => page.prices.some((p) => p.subject_id === id)) ? b.subject_ids.reduce((t, id) => t + charged(page.prices.find((p) => p.subject_id === id)!.fee_minor, markup), 0) : charged(b.price_minor, markup)))}</span>
                   </span>
                   {editable && (
                     <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
@@ -242,6 +261,37 @@ export function RulesCard({ min, offered, compulsory, editable, pending, onSave 
   );
 }
 
+/** A percentage on top of every subject fee, for example to cover the payment company's charges (spec section 49.1.3). */
+export function MarkupCard({ percent, money, editable, pending, onSave }: { percent: number; money: (n: number) => string; editable: boolean; pending: boolean; onSave: (percent: number) => Promise<void> }) {
+  const [value, setValue] = useState(String(percent));
+  const n = Number(value);
+  const valid = value.trim() !== "" && Number.isFinite(n) && n >= 0 && n <= MAX_MARKUP;
+  return (
+    <Card className="mb-4">
+      <CardHeader>
+        <CardTitle>Markup</CardTitle>
+        <CardDescription>A percentage added to every subject fee, bundles included. Families see and pay the fee with the markup. It applies to new registrations.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-end gap-3">
+        <Field label="Markup (%)" htmlFor="markup-percent" hint={valid ? `A fee of ${money(100)} becomes ${money(chargedMajor(100, n))}` : undefined} error={value !== "" && !valid ? "Enter a markup from 0 to 100%." : undefined}>
+          <Input id="markup-percent" type="number" min={0} max={MAX_MARKUP} step="0.01" className="w-28" disabled={!editable} value={value} onChange={(e) => setValue(e.target.value)} />
+        </Field>
+        {editable && (
+          <Button variant="outline" disabled={!valid || n === percent || pending} onClick={() => void onSave(Math.round(n * 100) / 100)}>
+            Save markup
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Under a fee while there is a markup: what a family pays for it. */
+export function StudentsPay({ fee, percent, money }: { fee: number | undefined; percent: number; money: (n: number) => string }) {
+  if (percent === 0 || !fee) return null;
+  return <p className="mt-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums">{`Students pay ${money(chargedMajor(fee, percent))}`}</p>;
+}
+
 function BundleDialog({
   value,
   page,
@@ -268,8 +318,11 @@ function BundleDialog({
         : { name: "", description: "", classIds: [], subjectIds: [], active: true, featured: false },
     );
   }
-  // The price is the sum of the subjects' fees (spec section 49.1.3), so only subjects with a fee can go in.
-  const feeOf = (id: string) => page.prices.find((p) => p.subject_id === id)?.fee_minor;
+  // The price is the sum of the subjects' fees (spec section 49.1.3), so only subjects with a fee can go in. Shown with the markup, as families pay them.
+  const feeOf = (id: string) => {
+    const fee = page.prices.find((p) => p.subject_id === id)?.fee_minor;
+    return fee === undefined ? undefined : charged(fee, page.markup_percent);
+  };
   const full = draft.subjectIds.reduce((t, id) => t + major(feeOf(id) ?? 0), 0);
   const toggle = (k: "classIds" | "subjectIds", id: string, on: boolean) => setDraft({ ...draft, [k]: on ? [...draft[k], id] : draft[k].filter((x) => x !== id) });
   const valid = draft.name.trim().length >= 3 && draft.subjectIds.length >= 2 && draft.subjectIds.every((id) => feeOf(id) !== undefined);

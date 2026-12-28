@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { compulsoryIds, passwordChecks, selection, shortText, type FeeRule, subjectGroups } from "@/lib/vacation-rules";
+import { charged, chargedMajor, compulsoryIds, passwordChecks, selection, shortText, type FeeRule, subjectGroups } from "@/lib/vacation-rules";
 
 const prices: FeeRule[] = [
   { subjectId: "maths", fee: 150, classIds: [] },
@@ -13,6 +13,14 @@ describe("vacation registration rules (spec section 49.1.3, same as cpback Vacat
   test("compulsory subjects belong to the classes they are offered to", () => {
     assert.deepEqual(compulsoryIds(prices, "shs1"), ["english"]);
     assert.deepEqual(compulsoryIds(prices, "jhs3"), ["ict"]);
+  });
+
+  test("a markup is added to the nearest unit, the same as the server", () => {
+    assert.equal(charged(15000, 2.5), 15375);
+    assert.equal(charged(12345, 2.5), 12654);
+    assert.equal(charged(15000, 0), 15000);
+    assert.equal(charged(0, 10), 0);
+    assert.equal(chargedMajor(123.45, 2.5), 126.54);
   });
 
   test("picked subjects get the compulsory ones added at their fee", () => {

@@ -47,6 +47,7 @@ describe("Vacation Classes runs per country (spec section 49.1.0)", () => {
 describe("prices and payment follow the country", () => {
   test("amounts are shown in the workspace's currency", () => {
     assert.equal(fmtMoney(1200), "GHS 1,200");
+    assert.equal(fmtMoney(102.5), "GHS 102.50");
     assert.equal(moneyOf(vacationSchool(db, "gh"))(450), "GHS 450");
     assert.equal(moneyOf({ countryId: "mz", regionId: "" })(1500), "MZN 1,500");
     assert.equal(moneyOf({ countryId: "mz", regionId: "" }).currency, "MZN");

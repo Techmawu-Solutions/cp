@@ -6,6 +6,7 @@
  *   compulsory subjects it doesn't have, are added at their own fee;
  * - a registration needs at least the batch's minimum number of subjects,
  *   compulsory ones included, before it can be paid for.
+ * - the batch's markup is added to each fee first (`charged`, cpback VacationMarkup).
  * Fees are in whatever unit the caller uses (GHS in demo mode, minor units from the API).
  */
 
@@ -20,6 +21,17 @@ export interface FeeRule {
 export function offeredTo(rule: FeeRule, classId: string) {
   return rule.classIds.length === 0 || rule.classIds.includes(classId);
 }
+
+/** The highest markup a batch can have, in percent. */
+export const MAX_MARKUP = 100;
+
+/** A fee in minor units with the batch's markup, to the nearest unit; the same sum as cpback's VacationMarkup. */
+export function charged(feeMinor: number, percent: number) {
+  return Math.floor((feeMinor * (10000 + Math.round(percent * 100)) + 5000) / 10000);
+}
+
+/** The same for a fee in whole currency, as demo mode keeps them. */
+export const chargedMajor = (fee: number, percent: number) => charged(Math.round(fee * 100), percent) / 100;
 
 /** The compulsory subjects for a class. */
 export function compulsoryIds(prices: FeeRule[], classId: string): string[] {

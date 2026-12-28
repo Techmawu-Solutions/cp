@@ -146,7 +146,7 @@ export function PaymentsList({
       cell: (r) => (
         <div className="max-w-56 text-xs">
           <p className="truncate">{r.provider_message ?? (r.provider_status ? r.provider_status : "—")}</p>
-          {r.fees_minor != null && r.fees_minor > 0 && <p className="text-muted-foreground">{`Fee ${moneyOf(r.fees_minor, r.currency)}`}</p>}
+          {r.fees_minor != null && r.fees_minor > 0 && <p className="text-muted-foreground">{`Charge ${moneyOf(r.fees_minor, r.currency)}`}</p>}
         </div>
       ),
     },
@@ -164,11 +164,14 @@ export function PaymentsList({
   return (
     <>
       {page && (
-        <div className="mb-3 grid gap-3 sm:grid-cols-4">
+        <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
           <Stat label="Paid" value={moneyOf(page.totals.succeeded_minor, currency)} />
-          <Stat label="Partner fees" value={moneyOf(page.totals.fees_minor, currency)} />
+          <Stat label="Charges" value={moneyOf(page.totals.fees_minor, currency)} />
+          <Stat label="We receive" value={moneyOf(page.totals.succeeded_minor - page.totals.fees_minor, currency)} />
           <Stat label="Waiting" value={String(page.totals.pending)} />
           <Stat label="Failed" value={String(page.totals.failed)} />
+          <p className="col-span-full text-xs text-muted-foreground">Charges are what the payment company keeps from each payment. We receive is what was paid, less those charges.</p>
+          {rows.some((r) => r.provider === "saopay") && <p className="col-span-full text-xs text-muted-foreground">Sao Pay doesn&apos;t tell us its charges, so they are not taken off.</p>}
         </div>
       )}
       <DataTable
@@ -252,7 +255,8 @@ function PaymentSheet({ row, onClose, schoolId, sessionId }: { row: PaymentRow |
                 <Item label="Partner status" value={row.provider_status ?? "—"} />
                 <Item label="Partner's reason" value={row.provider_message ?? "—"} />
                 <Item label="Paid with" value={row.channel ?? "—"} />
-                <Item label="Partner fee" value={row.fees_minor != null ? moneyOf(row.fees_minor, row.currency) : "—"} />
+                <Item label="Charge" value={row.fees_minor != null ? moneyOf(row.fees_minor, row.currency) : "—"} />
+                <Item label="We receive" value={row.fees_minor != null && row.status === "succeeded" ? moneyOf(row.amount_minor - row.fees_minor, row.currency) : "—"} />
                 <Item label="Partner says paid" value={row.provider_amount_minor != null ? moneyOf(row.provider_amount_minor, row.currency) : "—"} />
                 <Item label="Partner's id" value={<span data-no-translate>{row.provider_id ?? "—"}</span>} />
                 <Item label="Phone" value={<span data-no-translate>{row.phone ?? "—"}</span>} />

@@ -224,6 +224,8 @@ export interface VacationBatch {
   showTeachers?: boolean;
   /** The fewest subjects a registration needs, compulsory ones included (spec section 49.1.3); unset = 1. */
   minSubjects?: number;
+  /** A percentage added to every subject fee (spec section 49.1.3); unset = none. Families see only the fee with it. */
+  markupPercent?: number;
   /** WhatsApp and Katon Chat groups students join once registered (spec section 49.1.4.5). */
   groupLinks?: import("@/lib/group-links").BatchGroupLink[];
 }

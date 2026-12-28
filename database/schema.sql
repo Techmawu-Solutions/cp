@@ -501,6 +501,9 @@ CREATE TABLE vacation_batches (
   -- The fewest subjects a registration may have, compulsory ones included,
   -- before it can be paid for (spec section 49.1.3).
   min_subjects          TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  -- A percentage added to every subject fee (Section 49.1.3). vacation_prices and
+  -- vacation_bundles keep the fees without it; registrations keep the amount with it.
+  markup_percent        DECIMAL(5,2) UNSIGNED NOT NULL DEFAULT 0,
   CONSTRAINT vacation_batches_session FOREIGN KEY (session_id)            REFERENCES academic_sessions (id) ON DELETE CASCADE,
   CONSTRAINT vacation_batches_closer  FOREIGN KEY (closed_by)             REFERENCES users (id),
   CONSTRAINT vacation_batches_invited FOREIGN KEY (invited_to_session_id) REFERENCES academic_sessions (id)

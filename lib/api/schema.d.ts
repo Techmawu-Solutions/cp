@@ -7426,6 +7426,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/markup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT vacation/markup: the percentage added to every subject fee of the
+         *     batch on screen, 0 for none. New registrations pay it
+         */
+        put: operations["vacationPricing.saveMarkup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/countries": {
         parameters: {
             query?: never;
@@ -29231,6 +29251,7 @@ export interface operations {
                                 class_ids: string[];
                             }[];
                             min_subjects: number;
+                            markup_percent: number;
                             bundles: {
                                 id: string;
                                 name: string;
@@ -29380,6 +29401,36 @@ export interface operations {
                     "application/json": {
                         data: {
                             min_subjects: number;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPricing.saveMarkup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    markup_percent: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            markup_percent: number;
                         };
                     };
                 };
