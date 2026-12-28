@@ -1991,6 +1991,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/flashcards/decks/{deck}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST flashcards/decks/{deck}/suggestions: cards an AI model suggests from the lessons chosen. Nothing is saved */
+        post: operations["flashcard.suggest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/flashcards/study": {
         parameters: {
             query?: never;
@@ -8666,6 +8683,8 @@ export interface components {
             /** @description Whether it is the student's own deck rather than the teacher's. */
             own: boolean;
             can_edit: string;
+            /** @description Whether AI can suggest cards for it; told with a single deck only. */
+            can_suggest: string;
             course: {
                 id: string;
                 title: string;
@@ -8690,6 +8709,14 @@ export interface components {
                 front: string;
                 back: string;
                 hint: string | null;
+                front_image: {
+                    file_id: string;
+                    url: string | null;
+                } | null;
+                back_image: {
+                    file_id: string;
+                    url: string | null;
+                } | null;
             }[];
         };
         /** FileResource */
@@ -9455,8 +9482,12 @@ export interface components {
         SaveCardsRequest: {
             cards: {
                 id?: string | null;
-                front: string;
-                back: string;
+                /** @description A side with a picture may have no text. */
+                front?: string | null;
+                back?: string | null;
+                /** @description A new picture as a data URL (2 MB at most), or the file id of one already in the deck. */
+                front_image?: string | null;
+                back_image?: string | null;
                 hint?: string | null;
             }[];
         };
@@ -10246,6 +10277,14 @@ export interface components {
                 text: string | null;
                 created_at: string;
             }[];
+        };
+        /**
+         * SuggestCardsRequest
+         * @description POST flashcards/decks/{deck}/suggestions.
+         */
+        SuggestCardsRequest: {
+            lesson_ids: string[];
+            count: number;
         };
         /** SuggestionResource */
         SuggestionResource: {
@@ -15417,6 +15456,52 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "flashcard.suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The deck ID */
+                deck: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestCardsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            front: string;
+                            back: string;
+                            hint: string | null;
+                        }[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "flashcard.study": {
         parameters: {
             query?: {
@@ -15445,6 +15530,14 @@ export interface operations {
                                 front: string;
                                 back: string;
                                 hint: string | null;
+                                front_image: {
+                                    file_id: string;
+                                    url: string | null;
+                                } | null;
+                                back_image: {
+                                    file_id: string;
+                                    url: string | null;
+                                } | null;
                                 new: boolean;
                                 next_days: {
                                     again: number;

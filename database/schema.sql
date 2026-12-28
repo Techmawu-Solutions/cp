@@ -3448,10 +3448,14 @@ CREATE TABLE flashcards (
   front      TEXT NOT NULL,               -- the question; may hold LaTeX between $ signs
   back       TEXT NOT NULL,               -- the answer
   hint       VARCHAR(300) NULL,
+  front_file_id BIGINT UNSIGNED NULL,     -- a picture on either side; a side with one may have no text
+  back_file_id  BIGINT UNSIGNED NULL,
   created_at DATETIME NULL,
   updated_at DATETIME NULL,
   KEY flashcards_deck_idx (deck_id, position),
-  CONSTRAINT flashcards_deck FOREIGN KEY (deck_id) REFERENCES flashcard_decks (id) ON DELETE CASCADE
+  CONSTRAINT flashcards_deck FOREIGN KEY (deck_id) REFERENCES flashcard_decks (id) ON DELETE CASCADE,
+  CONSTRAINT flashcards_front_file FOREIGN KEY (front_file_id) REFERENCES files (id) ON DELETE SET NULL,
+  CONSTRAINT flashcards_back_file  FOREIGN KEY (back_file_id)  REFERENCES files (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Where one student stands with one card: when it comes back, and how often

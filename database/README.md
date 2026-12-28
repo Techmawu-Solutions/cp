@@ -184,7 +184,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `schools[].aiTutor` | `schools.ai_tutor` (set by the Super Administrator, spec section 30.3) |
 | `tutorChats`, `tutorMessages` (`text`, `kind`, `refs`, `engine`) | `tutor_chats`, `tutor_messages` (`body`, `kind`, `refs` JSON, `engine`, token counts); the tutor's knowledge isn't stored (spec section 30.3) |
 | `tutorProfiles` (`style`, `goal`); `tutorChats[].confidence`, `tutorChats[].struggles` | `tutor_profiles` (one per student); `tutor_chats.confidence`, `tutor_chats.struggles`. What the student told the tutor before starting (spec section 30.3.1) |
-| None: the demo has no flashcards | `flashcard_decks` (`student_id` set on a student's own deck), `flashcards`, `flashcard_progress` (one per student and card: gap, due date, times forgotten), `flashcard_study_days` (answers and new cards per student, course and day; spec section 30.4) |
+| None: the demo has no flashcards | `flashcard_decks` (`student_id` set on a student's own deck), `flashcards` (`front_file_id`, `back_file_id` for pictures), `flashcard_progress` (one per student and card: gap, due date, times forgotten), `flashcard_study_days` (answers and new cards per student, course and day; spec section 30.4) |
 | `modules` | `course_modules` |
 | `contents` (`learningOutcomes`, `learningIndicators`) | `content_items`, `content_learning_statements` |
 | `contents[].scorm` | `scorm_packages`, `scorm_scos` |

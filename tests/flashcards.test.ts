@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { pageOnServer } from "@/lib/api/mode";
-import { afterAnswer, cardsToSave, gapText, moveRow, rowProblem, type CardRow } from "@/lib/flashcards";
+import { addCards, afterAnswer, cardsToSave, gapText, MAX_CARDS, moveRow, rowProblem, toPicture, type CardRow } from "@/lib/flashcards";
 
-const row = (key: string, front = "", back = "", hint = ""): CardRow => ({ key, id: null, front, back, hint });
+const row = (key: string, front = "", back = "", hint = ""): CardRow => ({ key, id: null, front, back, hint, frontPicture: null, backPicture: null });
 
 describe("flashcards (spec section 30.4)", () => {
   test("a card to see again today goes to the end with its new dates; the others leave", () => {
@@ -28,8 +28,26 @@ describe("flashcards (spec section 30.4)", () => {
 
   test("empty rows aren't sent, and half-written ones are pointed out", () => {
     const rows = [row("1", " What? ", " This ", " "), row("2"), row("3", "Only a question"), row("4", "", "Only an answer")];
-    assert.deepEqual(cardsToSave(rows.slice(0, 2)), [{ id: null, front: "What?", back: "This", hint: null }]);
-    assert.deepEqual(rows.map(rowProblem), [null, null, "Write the answer", "Write the question"]);
+    assert.deepEqual(cardsToSave(rows.slice(0, 2)), [{ id: null, front: "What?", back: "This", hint: null, front_image: null, back_image: null }]);
+    assert.deepEqual(rows.map(rowProblem), [null, null, "Write the answer, or add a picture", "Write the question, or add a picture"]);
+  });
+
+  test("a picture can stand in for the words, and goes back as its file id once it's stored", () => {
+    const r: CardRow = { ...row("1"), frontPicture: toPicture({ file_id: "f1", url: "https://files.example/leaf.png" }), backPicture: { src: "data:image/png;base64,AAA", fileId: null } };
+    assert.equal(rowProblem(r), null);
+    assert.deepEqual(cardsToSave([r]), [{ id: null, front: "", back: "", hint: null, front_image: "f1", back_image: "data:image/png;base64,AAA" }]);
+    assert.equal(toPicture(null), null);
+    // Still being checked: nothing to show yet, but it isn't lost.
+    assert.deepEqual(toPicture({ file_id: "f1", url: null }), { src: "", fileId: "f1" });
+  });
+
+  test("suggested cards follow the written ones and never overfill the deck", () => {
+    let n = 0;
+    const key = () => `new${++n}`;
+    const rows = addCards([row("1", "a", "b"), row("2")], [{ front: "c", back: "d", hint: null }], key);
+    assert.deepEqual(rows.map((r) => [r.key, r.front, r.hint]), [["1", "a", ""], ["new1", "c", ""]]);
+    const many = Array.from({ length: MAX_CARDS }, (_, i) => row(String(i), "a", "b"));
+    assert.equal(addCards(many, [{ front: "c", back: "d", hint: null }], key).length, MAX_CARDS);
   });
 
   test("cards move one place and stay inside the deck", () => {

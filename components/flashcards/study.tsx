@@ -7,6 +7,7 @@ import { SessionBanner, useSessionEditable } from "@/components/academic/session
 import { PageLoading } from "@/components/api/load-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { MathText } from "@/components/common/math-text";
+import { ZoomableImage } from "@/components/common/zoomable-image";
 import { PageHeader } from "@/components/common/page-header";
 import { NotInDemo } from "@/components/flashcards/decks";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { afterAnswer, gapText, RATINGS, type Rating } from "@/lib/flashcards";
 import { loadState } from "@/lib/sources/load";
 import type { ID } from "@/lib/types";
 import { useRun } from "@/lib/use-run";
+import { cn } from "@/lib/utils";
 
 type StudyData = NonNullable<ReturnType<typeof useApiStudy>["data"]>;
 
@@ -53,6 +55,20 @@ const BackToDecks = () => (
     Back to flashcards
   </Link>
 );
+
+/** One side of a card: its picture, then its words. */
+function Side({ text, image, className }: { text: string; image: StudyData["cards"][number]["front_image"]; className: string }) {
+  return (
+    <div className="space-y-4">
+      {image?.url && <ZoomableImage key={image.file_id} src={image.url} />}
+      {text && (
+        <p className={cn("break-words", className)} data-no-translate>
+          <MathText text={text} />
+        </p>
+      )}
+    </div>
+  );
+}
 
 function Go({ study, onMore }: { study: StudyData; onMore: () => void }) {
   const actions = useDeckActions();
@@ -118,18 +134,16 @@ function Go({ study, onMore }: { study: StudyData; onMore: () => void }) {
         <Progress value={(done / total) * 100} aria-label="Cards done" />
       </div>
       <Card className="min-h-64 justify-center gap-6 px-6 py-8 text-center whitespace-pre-wrap" aria-live="polite">
-        <p className="text-xl font-medium break-words" data-no-translate>
-          <MathText text={card.front} />
-        </p>
+        <Side text={card.front} image={card.front_image} className="text-xl font-medium" />
         {hint && !shown && card.hint && (
           <p className="text-sm break-words text-muted-foreground" data-no-translate>
             <MathText text={card.hint} />
           </p>
         )}
         {shown && (
-          <p className="border-t pt-6 text-lg break-words" data-no-translate>
-            <MathText text={card.back} />
-          </p>
+          <div className="border-t pt-6">
+            <Side text={card.back} image={card.back_image} className="text-lg" />
+          </div>
         )}
       </Card>
       {shown ? (

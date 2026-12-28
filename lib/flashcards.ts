@@ -22,6 +22,15 @@ export function afterAnswer<T extends { next_days: Record<Rating, number> }>(que
   return reply.again_today ? [...rest, { ...card, next_days: reply.next_days }] : rest;
 }
 
+/** A picture on a card: one already in the deck has the server's file id, a new one is a data URL. */
+export interface CardPicture {
+  /** Empty while the server is still checking the picture. */
+  src: string;
+  fileId: string | null;
+}
+
+export const toPicture = (p: { file_id: string; url: string | null } | null | undefined): CardPicture | null => (p ? { src: p.url ?? "", fileId: p.file_id } : null);
+
 export interface CardRow {
   /** Stays with the row while it's edited. */
   key: string;
@@ -30,19 +39,29 @@ export interface CardRow {
   front: string;
   back: string;
   hint: string;
+  frontPicture: CardPicture | null;
+  backPicture: CardPicture | null;
 }
 
-const isBlank = (r: CardRow) => !r.front.trim() && !r.back.trim() && !r.hint.trim();
+const isBlank = (r: CardRow) => !r.front.trim() && !r.back.trim() && !r.hint.trim() && !r.frontPicture && !r.backPicture;
+
+const sent = (p: CardPicture | null) => (p ? (p.fileId ?? p.src) : null);
 
 /** What to send: rows left empty are dropped. */
-export const cardsToSave = (rows: CardRow[]) => rows.filter((r) => !isBlank(r)).map((r) => ({ id: r.id, front: r.front.trim(), back: r.back.trim(), hint: r.hint.trim() || null }));
+export const cardsToSave = (rows: CardRow[]) => rows.filter((r) => !isBlank(r)).map((r) => ({ id: r.id, front: r.front.trim(), back: r.back.trim(), hint: r.hint.trim() || null, front_image: sent(r.frontPicture), back_image: sent(r.backPicture) }));
 
 /** What's missing on a row, or null. */
 export function rowProblem(r: CardRow): string | null {
   if (isBlank(r)) return null;
-  if (!r.front.trim()) return "Write the question";
-  if (!r.back.trim()) return "Write the answer";
+  if (!r.front.trim() && !r.frontPicture) return "Write the question, or add a picture";
+  if (!r.back.trim() && !r.backPicture) return "Write the answer, or add a picture";
   return null;
+}
+
+/** Suggested cards after the ones already written, in place of rows left empty. */
+export function addCards(rows: CardRow[], cards: { front: string; back: string; hint: string | null }[], key: () => string): CardRow[] {
+  const added = cards.map((c) => ({ key: key(), id: null, front: c.front, back: c.back, hint: c.hint ?? "", frontPicture: null, backPicture: null }));
+  return [...rows.filter((r) => !isBlank(r)), ...added].slice(0, MAX_CARDS);
 }
 
 export function moveRow(rows: CardRow[], index: number, by: -1 | 1): CardRow[] {

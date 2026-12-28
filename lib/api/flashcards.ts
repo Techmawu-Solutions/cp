@@ -5,7 +5,7 @@ import type { components } from "@/lib/api/schema";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
 import { retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
-import type { Rating } from "@/lib/flashcards";
+import type { cardsToSave, Rating } from "@/lib/flashcards";
 import { useScope } from "@/lib/session";
 import type { ID } from "@/lib/types";
 
@@ -76,8 +76,10 @@ export function useDeckActions() {
   return {
     create: async (courseId: ID, f: DeckFields) => keep((await unwrap(api.POST("/v1/flashcards/decks", { headers: headers(), body: { course_id: courseId, ...body(f) } }))).data),
     update: async (id: ID, f: DeckFields) => keep((await unwrap(api.PATCH("/v1/flashcards/decks/{deck}", { params: { path: { deck: id } }, headers: headers(), body: body(f) }))).data),
-    saveCards: async (id: ID, cards: { id: ID | null; front: string; back: string; hint: string | null }[]) =>
+    saveCards: async (id: ID, cards: ReturnType<typeof cardsToSave>) =>
       keep((await unwrap(api.PUT("/v1/flashcards/decks/{deck}/cards", { params: { path: { deck: id } }, headers: headers(), body: { cards } }))).data),
+    /** Cards an AI model suggests from lessons. Nothing is saved. */
+    suggest: async (id: ID, lessonIds: ID[], count: number) => (await unwrap(api.POST("/v1/flashcards/decks/{deck}/suggestions", { params: { path: { deck: id } }, headers: headers(), body: { lesson_ids: lessonIds, count } }))).data,
     remove: async (id: ID) => {
       await unwrap(api.DELETE("/v1/flashcards/decks/{deck}", { params: { path: { deck: id } }, headers: headers() }));
       client.removeQueries({ queryKey: decksKey(schoolId, sessionId, id) });
