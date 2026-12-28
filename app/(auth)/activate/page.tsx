@@ -94,7 +94,7 @@ export default function ActivatePage() {
   return (
     <form method="post" onSubmit={check} noValidate>
       <h1 className="text-2xl font-semibold tracking-tight">Use a code from your school</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Enter the username and one-time code on the sign-in slip from your school, or in the text your guardian received.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Enter the username and one-time code on the sign-in slip from your school, or in the text message you or your guardian received.</p>
       <div className="mt-8 space-y-4">
         {problem}
         <div className="space-y-2">

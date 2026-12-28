@@ -375,7 +375,7 @@ CREATE TABLE users (
   CONSTRAINT users_role    FOREIGN KEY (role_id)    REFERENCES roles (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- One-time sign-in codes for students without an email (spec section 10.1). The
+-- One-time sign-in codes for students and parents without an email (spec sections 10.1 and 22.3). The
 -- school prints them on slips or texts them to guardians; the student uses one to
 -- choose a password. One row per user: a new code replaces the old one. Only the
 -- hash is kept, and the code stops working once used, expired (14 days; 24 hours when it replaces a password) or after

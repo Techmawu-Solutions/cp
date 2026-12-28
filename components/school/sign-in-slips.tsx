@@ -22,8 +22,9 @@ import { usePlatformInfo } from "@/lib/sources/platform";
 /**
  * Sign-in slips (spec section 10.1): one-time codes for students who can't be
  * invited by email, or who forgot their password, printed for the class and optionally texted to guardians.
+ * A parent or guardian without an email gets one too (spec section 22.3).
  */
-export function SignInSlipsDialog({ open, onOpenChange, schoolId, target, signedIn = 0 }: { open: boolean; onOpenChange: (open: boolean) => void; schoolId: ID; target: SlipTarget; /** How many of them can sign in already, where the page knows; the demo works it out. */ signedIn?: number }) {
+export function SignInSlipsDialog({ open, onOpenChange, schoolId, target, signedIn = 0 }: { open: boolean; onOpenChange: (open: boolean) => void; schoolId: ID; target: SlipTarget; /** How many of them can sign in already, where the page knows; the demo works it out for students. */ signedIn?: number }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">{open && <Slips schoolId={schoolId} target={target} signedIn={signedIn} onClose={() => onOpenChange(false)} />}</DialogContent>
@@ -36,13 +37,14 @@ function Slips({ schoolId, target, signedIn, onClose }: { schoolId: ID; target: 
   const [busy, run] = useRun();
   const [sms, setSms] = useState(false);
   const [issued, setIssued] = useState<IssuedSlips | null>(null);
+  const parent = "parent" in target;
 
   if (issued)
     return (
       <>
         <DialogHeader>
           <DialogTitle>{issued.slips.length === 1 ? "1 sign-in slip ready" : `${issued.slips.length} sign-in slips ready`}</DialogTitle>
-          <DialogDescription>Print them now and hand each student their own. Each slip shows when its code stops working.</DialogDescription>
+          <DialogDescription>{parent ? "Print it now and hand it to the parent. The slip shows when its code stops working." : "Print them now and hand each student their own. Each slip shows when its code stops working."}</DialogDescription>
         </DialogHeader>
         <Alert className="border-amber-500/40 bg-amber-500/5">
           <Info className="text-amber-600" />
@@ -81,21 +83,26 @@ function Slips({ schoolId, target, signedIn, onClose }: { schoolId: ID; target: 
     <>
       <DialogHeader>
         <DialogTitle>Create sign-in slips</DialogTitle>
-        <DialogDescription>Each student gets a slip with their username and a one-time code, which they use to choose their own password. No email address is needed.</DialogDescription>
+        <DialogDescription>{parent ? "The parent gets a slip with their username and a one-time code, which they use to choose their own password. No email address is needed." : "Each student gets a slip with their username and a one-time code, which they use to choose their own password. No email address is needed."}</DialogDescription>
       </DialogHeader>
       <div className="space-y-3 text-sm">
         <p>
-          <span className="font-medium">{plural(count, "student")}</span>. <span>{`A first sign-in code works for ${ACTIVATION_DAYS} days, a password reset code for ${RESET_HOURS} hours. Any earlier code stops working.`}</span>
+          {!parent && (
+            <>
+              <span className="font-medium">{plural(count, "student")}</span>.{" "}
+            </>
+          )}
+          <span>{`A first sign-in code works for ${ACTIVATION_DAYS} days, a password reset code for ${RESET_HOURS} hours. Any earlier code stops working.`}</span>
         </p>
-        {already > 0 && <p className="text-amber-700 dark:text-amber-400">{already === 1 ? "1 student can already sign in. Their password keeps working until they use the new code." : `${already} students can already sign in. Their passwords keep working until they use the new codes.`}</p>}
-        {already > 0 && <p className="text-muted-foreground">If the student asked from the sign-in page, first phone the guardian number on their record to check. During the holidays, text the code to that number.</p>}
+        {already > 0 && <p className="text-amber-700 dark:text-amber-400">{parent ? "This parent can already sign in. Their password keeps working until they use the new code." : already === 1 ? "1 student can already sign in. Their password keeps working until they use the new code." : `${already} students can already sign in. Their passwords keep working until they use the new codes.`}</p>}
+        {already > 0 && <p className="text-muted-foreground">{parent ? "First check that it really is the parent who asked, by phoning the number on their account." : "If the student asked from the sign-in page, first phone the guardian number on their record to check. During the holidays, text the code to that number."}</p>}
         {left > 0 && <p className="text-muted-foreground">{left === 1 ? "1 student was left out because their account is closed." : `${left} students were left out because their accounts are closed.`}</p>}
         {canText && (
           <label className="flex items-start gap-2 rounded-lg border p-3">
             <Checkbox checked={sms} onCheckedChange={(c) => setSms(!!c)} className="mt-0.5" />
             <span>
-              <span className="block">Also text each code to the guardian&apos;s phone</span>
-              <span className="block text-xs text-muted-foreground">Uses the guardian phone on the student&apos;s record.</span>
+              <span className="block">{parent ? "Also text the code to the parent's phone" : "Also text each code to the guardian's phone"}</span>
+              <span className="block text-xs text-muted-foreground">{parent ? "Uses the phone number on the parent's account." : "Uses the guardian phone on the student's record."}</span>
             </span>
           </label>
         )}
@@ -141,7 +148,7 @@ function Slip({ slip, schoolId, schoolName }: { slip: SignInSlip; schoolId: ID; 
           </span>
         </p>
         <p className="mt-1 font-semibold break-words" data-no-translate>{slip.name}</p>
-        <p className="text-xs text-slate-600">{slip.className || "Not in a class"}</p>
+        <p className="text-xs text-slate-600">{slip.parentOf ? `Parent or guardian of ${slip.parentOf}` : slip.className || "Not in a class"}</p>
         <dl className="mt-2 space-y-1 text-xs">
           <div>
             <dt className="text-slate-600">Username</dt>

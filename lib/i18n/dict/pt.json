@@ -6918,5 +6918,22 @@
 "Used in 1 assessment": "Usada em 1 avaliação",
 "Used in {0} assessments": "Usada em {0} avaliações",
 "Used in 1 assessment · students earned {0}% of the marks": "Usada em 1 avaliação · os alunos obtiveram {0}% da pontuação",
-"Used in {0} assessments · students earned {1}% of the marks": "Usada em {0} avaliações · os alunos obtiveram {1}% da pontuação"
+"Used in {0} assessments · students earned {1}% of the marks": "Usada em {0} avaliações · os alunos obtiveram {1}% da pontuação",
+"Also text the code to the parent's phone": "Enviar também o código por SMS para o telefone do encarregado",
+"Create account": "Criar conta",
+"Email (optional)": "E-mail (opcional)",
+"Enter a phone number, or an email address": "Introduza um número de telefone ou um endereço de e-mail",
+"Enter a valid email address": "Introduza um endereço de e-mail válido",
+"Enter the username and one-time code on the sign-in slip from your school, or in the text message you or your guardian received.": "Introduza o nome de utilizador e o código de uso único da ficha que a escola lhe deu, ou do SMS que você ou o seu encarregado recebeu.",
+"First check that it really is the parent who asked, by phoning the number on their account.": "Confirme primeiro que foi mesmo o encarregado que pediu, ligando para o número da conta dele.",
+"Now give them a sign-in slip, so they can choose a password.": "Entregue-lhe agora uma ficha de acesso, para que possa escolher uma palavra-passe.",
+"On the student's record. They have no account to sign in with yet.": "Consta do registo do aluno. Ainda não tem conta para iniciar sessão.",
+"Parent added": "Encarregado adicionado",
+"Print it now and hand it to the parent. The slip shows when its code stops working.": "Imprima-a agora e entregue-a ao encarregado. A ficha indica quando o código deixa de funcionar.",
+"The parent gets a slip with their username and a one-time code, which they use to choose their own password. No email address is needed.": "O encarregado recebe uma ficha com o nome de utilizador e um código de uso único, que usa para escolher a sua própria palavra-passe. Não é preciso endereço de e-mail.",
+"This parent can already sign in. Their password keeps working until they use the new code.": "Este encarregado já pode iniciar sessão. A palavra-passe continua a funcionar até usar o novo código.",
+"Uses the phone number on the parent's account.": "Usa o número de telefone da conta do encarregado.",
+"With an email, they get an invitation to choose a password. Without one, you give them a username and a one-time code. A parent who already follows a brother or sister keeps one account.": "Com um e-mail, recebe um convite para escolher uma palavra-passe. Sem e-mail, dá-lhe um nome de utilizador e um código de uso único. Um encarregado que já acompanha um irmão ou irmã mantém uma só conta.",
+"Parent or guardian of {0}": "Pai, mãe ou encarregado de {0}",
+"Sign-in code for {0}": "Código de acesso para {0}"
 }

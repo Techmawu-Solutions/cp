@@ -2283,7 +2283,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** POST students/{student}/guardians: links a parent, inviting them when they have no account here yet */
+        /** POST students/{student}/guardians: links a parent, inviting them by email when they have no account here yet. Without an email they need a phone number, and then a sign-in slip */
         post: operations["guardian.store"];
         delete?: never;
         options?: never;
@@ -2302,6 +2302,23 @@ export interface paths {
         get: operations["guardian.index"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guardian-links/{guardianLink}/sign-in-slip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** POST guardian-links/{guardianLink}/sign-in-slip: a new one-time code for this parent, shown once, to print; with `sms`, also texted to their phone */
+        post: operations["guardian.slip"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9898,6 +9915,7 @@ export interface components {
                 id: string;
                 name: string;
                 email: string | null;
+                username: string;
                 phone: string | null;
                 relationship: string;
                 account_status: string;
@@ -16239,7 +16257,7 @@ export interface operations {
                     middle_name?: string | null;
                     last_name: string;
                     /** Format: email */
-                    email: string;
+                    email?: string | null;
                     phone?: string | null;
                     /** @enum {string} */
                     relationship: "mother" | "father" | "guardian" | "other";
@@ -16257,6 +16275,7 @@ export interface operations {
                             id: string;
                             name: string;
                             email: string | null;
+                            username: string;
                             phone: string | null;
                             /** @enum {string} */
                             relationship: "mother" | "father" | "guardian" | "other";
@@ -16307,6 +16326,47 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "guardian.slip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The guardian link ID */
+                guardianLink: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    sms?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            student_id: string;
+                            name: string;
+                            parent_of: string;
+                            username: string;
+                            code: string;
+                            reset: boolean;
+                            expires_at: string;
+                            texted: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "guardian.destroy": {

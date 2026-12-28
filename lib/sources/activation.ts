@@ -22,7 +22,7 @@ function useDemoSource(): ActivationSource {
     check: async (username, code) => checkSignInSlip(username, code),
     finish: async (username, code, password) => {
       const res = activateAccount(username, code, password);
-      return res.ok ? { ok: true, next: "/student/dashboard" } : res;
+      return res.ok ? { ok: true, next: res.parent ? "/parent/dashboard" : "/student/dashboard" } : res;
     },
   };
 }

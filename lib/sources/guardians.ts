@@ -73,26 +73,29 @@ export interface Guardian {
   linkId: ID;
   name: string;
   email?: string;
+  /** What they sign in with when they have no email. */
+  username?: string;
   phone?: string;
   relationship: GuardianRelationship;
   status: string;
 }
 
 export interface GuardianInput extends NameParts {
+  /** Empty when they have none: they then sign in with a username and a one-time code. */
   email: string;
   phone: string;
   relationship: GuardianRelationship;
 }
 
-/** Linking and unlinking parents. `add` answers whether they were invited, rather than known already. */
-export const useGuardianActions: (studentId: ID) => { add: (v: GuardianInput) => Promise<{ invited: boolean }>; remove: (linkId: ID) => unknown } = usesApi("school") ? useApiActions : useDemoActions;
+/** Linking and unlinking parents. `add` answers whether they still have to choose a password, rather than known already. */
+export const useGuardianActions: (studentId: ID) => { add: (v: GuardianInput) => Promise<{ invited: boolean; linkId: ID }>; remove: (linkId: ID) => unknown } = usesApi("school") ? useApiActions : useDemoActions;
 
 function useDemoActions(studentId: ID) {
   return {
     add: async (v: GuardianInput) => {
       const res = addGuardian(studentId, v);
       if (!res.ok) throw new Refused(res.error);
-      return { invited: res.invited };
+      return { invited: res.invited, linkId: res.linkId };
     },
     remove: (linkId: ID) => removeGuardianLink(linkId),
   };
@@ -104,9 +107,9 @@ function useApiActions(studentId: ID) {
   const headers = schoolId ? scope(schoolId) : {};
   return {
     add: async (v: GuardianInput) => {
-      const { data } = await unwrap(api.POST("/v1/students/{student}/guardians", { params: { path: { student: studentId } }, headers, body: { ...nameBody(v), email: v.email.trim(), phone: v.phone.trim() || null, relationship: v.relationship } }));
+      const { data } = await unwrap(api.POST("/v1/students/{student}/guardians", { params: { path: { student: studentId } }, headers, body: { ...nameBody(v), email: v.email.trim() || null, phone: v.phone.trim() || null, relationship: v.relationship } }));
       await refreshSchool(client, schoolId!);
-      return { invited: data.account_status === "invited" };
+      return { invited: data.account_status === "invited", linkId: data.id };
     },
     remove: async (linkId: ID) => {
       await unwrap(api.DELETE("/v1/guardian-links/{guardianLink}", { params: { path: { guardianLink: linkId } }, headers }));

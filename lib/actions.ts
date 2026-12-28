@@ -1,6 +1,6 @@
 "use client";
 
-import { nameFields, type NameParts } from "@/lib/names";
+import { joinName, nameFields, type NameParts } from "@/lib/names";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/helpers";
 import { AVATAR_COLORS } from "@/lib/helpers";
@@ -283,14 +283,15 @@ export const RELATIONSHIP_LABEL: Record<GuardianRelationship, string> = { mother
  * Links a parent to a student. An existing parent account with the same email is reused,
  * so one parent follows all their children with a single sign-in.
  */
-export function addGuardian(studentId: ID, input: NameParts & { email: string; phone?: string; relationship: GuardianRelationship }): { ok: true; invited: boolean } | { ok: false; error: string } {
+export function addGuardian(studentId: ID, input: NameParts & { email?: string; phone?: string; relationship: GuardianRelationship }): { ok: true; invited: boolean; linkId: ID } | { ok: false; error: string } {
   const s = S();
   const student = s.students.find((x) => x.id === studentId);
   if (!student) return { ok: false, error: "Student not found" };
   const school = s.schools.find((x) => x.id === student.schoolId);
   if (!school?.parentAccess) return { ok: false, error: "Parent access isn't turned on for this school" };
-  const email = input.email.trim().toLowerCase();
-  let user = s.users.find((u) => u.email?.toLowerCase() === email);
+  const email = input.email?.trim().toLowerCase() || undefined;
+  // Without an email, the same name and phone at this school is the same parent.
+  let user = email ? s.users.find((u) => u.email?.toLowerCase() === email) : s.users.find((u) => u.roleId === "role_guardian" && u.schoolId === student.schoolId && sameParent(u, joinName(input), input.phone));
   if (user && (user.roleId !== "role_guardian" || user.schoolId !== student.schoolId)) return { ok: false, error: "That email already belongs to another account. Use the parent's own email." };
   const invited = !user;
   if (!user) {
@@ -298,12 +299,20 @@ export function addGuardian(studentId: ID, input: NameParts & { email: string; p
     s.insert("users", user);
   }
   if (s.guardianLinks.some((l) => l.guardianUserId === user!.id && l.studentId === studentId)) return { ok: false, error: "This parent is already linked to the student" };
-  s.insert("guardianLinks", { id: uid("gdl"), schoolId: student.schoolId, guardianUserId: user.id, studentId, relationship: input.relationship, createdAt: new Date().toISOString() });
+  const linkId = uid("gdl");
+  s.insert("guardianLinks", { id: linkId, schoolId: student.schoolId, guardianUserId: user.id, studentId, relationship: input.relationship, createdAt: new Date().toISOString() });
   // The contact on the student's record follows the first parent added.
   if (!s.guardianLinks.some((l) => l.studentId === studentId && l.guardianUserId !== user!.id)) s.update("students", studentId, { guardianName: user.name, guardianPhone: user.phone ?? student.guardianPhone });
   s.audit({ schoolId: student.schoolId, action: "Parent linked", target: `${user.name} → ${student.firstName} ${student.lastName}`, category: "user" });
   s.notify({ userId: user.id, schoolId: student.schoolId, kind: "system", title: `You can now follow ${student.firstName}`, body: `${school.name} added you as ${student.firstName} ${student.lastName}'s ${RELATIONSHIP_LABEL[input.relationship].toLowerCase()}.`, href: `/parent/children/${studentId}` });
-  return { ok: true, invited };
+  return { ok: true, invited, linkId };
+}
+
+/** The same person as an account already there: the same name in any order or capitals, and the same phone. */
+function sameParent(user: User, name: string, phone: string | undefined): boolean {
+  const words = (x: string) => x.toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+  const digits = (x: string | undefined) => (x ?? "").replace(/\D/g, "").slice(-9);
+  return digits(phone).length === 9 && digits(user.phone) === digits(phone) && words(user.name) === words(name);
 }
 
 /** Unlinks a parent from one student. A parent account left with no children is disabled rather than deleted. */
@@ -847,7 +856,10 @@ export function createStudents(schoolId: ID, sessionId: ID | null, rows: Student
 export interface SignInSlip {
   studentId: ID;
   name: string;
+  /** The student's class; "" on a parent's slip, or for a student with no class yet. */
   className: string;
+  /** For a parent or guardian: the student they follow. */
+  parentOf?: string;
   username: string;
   code: string;
   /** Replaces a password they already have, so it ends sooner. */
@@ -896,6 +908,28 @@ export function issueActivationCodes(schoolId: ID, studentIds: ID[], opts: { sms
   s.audit({ schoolId, action: "Sign-in codes issued", target: slips.length === 1 ? slips[0]!.name : texts.length ? `${slips.length} students · ${texts.length} texted to guardians` : `${slips.length} students`, category: "user" });
   slips.sort((a, b) => a.className.localeCompare(b.className, undefined, { numeric: true }) || a.name.localeCompare(b.name));
   return { slips, expiresAt, texted: texts.length };
+}
+
+/** A one-time code for a parent (spec section 22.3): their first password without an email, or a new one. */
+export function issueGuardianCode(linkId: ID, opts: { sms: boolean; activateUrl: string }): { slips: SignInSlip[]; expiresAt: string; texted: number } {
+  const s = S();
+  const link = s.guardianLinks.find((l) => l.id === linkId);
+  const user = s.users.find((u) => u.id === link?.guardianUserId);
+  const student = s.students.find((x) => x.id === link?.studentId);
+  if (!link || !user || !student || user.status === "disabled") return { slips: [], expiresAt: new Date().toISOString(), texted: 0 };
+  const now = new Date();
+  const reset = user.status !== "invited";
+  const expiresAt = new Date(now.getTime() + (reset ? RESET_HOURS * 3_600_000 : ACTIVATION_DAYS * 86_400_000)).toISOString();
+  const code = makeActivationCode();
+  const username = user.username ?? "";
+  const record: ActivationCode = { id: uid("act"), userId: user.id, codeHash: hashActivationCode(user.id, code), createdAt: now.toISOString(), expiresAt, issuedBy: s.userId, attempts: 0 };
+  const text = opts.sms && (user.phone ?? "").replace(/\D/g, "").length >= 9;
+  const school = s.schools.find((x) => x.id === link.schoolId);
+  const first = user.name.split(" ")[0]!;
+  const sms: SmsMessage[] = text ? [{ id: uid("sms"), schoolId: link.schoolId, studentId: student.id, kind: "signin_code", to: user.phone!, body: `${school?.name}: ${first} can now sign in to ${s.settings.platformName}. Username ${username}, one-time code ****-****. Set a password at ${opts.activateUrl} by ${new Date(expiresAt).toLocaleDateString("en-GB")}.`, sentAt: now.toISOString(), status: "sent" }] : [];
+  s.mutate((db) => ({ activationCodes: [...db.activationCodes.filter((c) => c.userId !== user.id), record], smsMessages: [...db.smsMessages, ...sms] }));
+  s.audit({ schoolId: link.schoolId, action: "Sign-in codes issued", target: user.name, category: "user" });
+  return { slips: [{ studentId: student.id, name: user.name, className: "", parentOf: `${student.firstName} ${student.lastName}`, username, code, reset, expiresAt }], expiresAt, texted: sms.length };
 }
 
 const ACTIVATION_ERROR: Record<Exclude<ActivationCheck, "ok">, string> = {
@@ -974,8 +1008,8 @@ function studentCategory(userId: ID) {
   return categoryOfLevel(school, s.classes.find((c) => c.id === classId)?.level);
 }
 
-/** Sets the password chosen with a sign-in slip, uses up its code and signs the student in. */
-export function activateAccount(username: string, code: string, password: string): { ok: true } | { ok: false; error: string } {
+/** Sets the password chosen with a sign-in slip, uses up its code and signs the student or parent in. */
+export function activateAccount(username: string, code: string, password: string): { ok: true; parent: boolean } | { ok: false; error: string } {
   const checked = checkSignInSlip(username, code);
   if (!checked.ok) return checked;
   const problem = newPasswordProblem(password, checked.pin);
@@ -991,7 +1025,7 @@ export function activateAccount(username: string, code: string, password: string
     s.notify({ userId: user.id, schoolId: user.schoolId, kind: "system", title: "New password chosen", body: `Your password was changed with a one-time code from ${by}. If this wasn't you, tell your school at once.` });
   }
   const res = s.login(username, password);
-  return res.ok ? { ok: true } : res;
+  return res.ok ? { ok: true, parent: user.roleId === "role_guardian" } : res;
 }
 
 /**

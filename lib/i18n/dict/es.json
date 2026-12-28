@@ -6918,5 +6918,22 @@
 "Used in 1 assessment": "Usada en 1 evaluación",
 "Used in {0} assessments": "Usada en {0} evaluaciones",
 "Used in 1 assessment · students earned {0}% of the marks": "Usada en 1 evaluación · los alumnos obtuvieron el {0}% de los puntos",
-"Used in {0} assessments · students earned {1}% of the marks": "Usada en {0} evaluaciones · los alumnos obtuvieron el {1}% de los puntos"
+"Used in {0} assessments · students earned {1}% of the marks": "Usada en {0} evaluaciones · los alumnos obtuvieron el {1}% de los puntos",
+"Also text the code to the parent's phone": "Enviar también el código por SMS al teléfono del padre o tutor",
+"Create account": "Crear cuenta",
+"Email (optional)": "Correo electrónico (opcional)",
+"Enter a phone number, or an email address": "Escriba un número de teléfono o un correo electrónico",
+"Enter a valid email address": "Escriba un correo electrónico válido",
+"Enter the username and one-time code on the sign-in slip from your school, or in the text message you or your guardian received.": "Escriba el nombre de usuario y el código de un solo uso de la ficha de su escuela, o del SMS que usted o su tutor recibió.",
+"First check that it really is the parent who asked, by phoning the number on their account.": "Compruebe primero que fue realmente el padre o tutor quien lo pidió, llamando al número de su cuenta.",
+"Now give them a sign-in slip, so they can choose a password.": "Entréguele ahora una ficha de acceso para que pueda elegir una contraseña.",
+"On the student's record. They have no account to sign in with yet.": "Figura en el expediente del estudiante. Todavía no tiene una cuenta para iniciar sesión.",
+"Parent added": "Padre o tutor añadido",
+"Print it now and hand it to the parent. The slip shows when its code stops working.": "Imprímala ahora y entréguesela al padre o tutor. La ficha indica cuándo deja de funcionar su código.",
+"The parent gets a slip with their username and a one-time code, which they use to choose their own password. No email address is needed.": "El padre o tutor recibe una ficha con su nombre de usuario y un código de un solo uso, que usa para elegir su propia contraseña. No hace falta correo electrónico.",
+"This parent can already sign in. Their password keeps working until they use the new code.": "Este padre o tutor ya puede iniciar sesión. Su contraseña sigue funcionando hasta que use el nuevo código.",
+"Uses the phone number on the parent's account.": "Usa el número de teléfono de la cuenta del padre o tutor.",
+"With an email, they get an invitation to choose a password. Without one, you give them a username and a one-time code. A parent who already follows a brother or sister keeps one account.": "Con un correo electrónico, recibe una invitación para elegir una contraseña. Sin correo, usted le da un nombre de usuario y un código de un solo uso. Un padre o tutor que ya sigue a un hermano o hermana conserva una sola cuenta.",
+"Parent or guardian of {0}": "Padre, madre o tutor de {0}",
+"Sign-in code for {0}": "Código de acceso para {0}"
 }

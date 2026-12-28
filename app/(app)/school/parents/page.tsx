@@ -61,8 +61,7 @@ function Parents() {
                       <StatusBadge status={user.status} className="shrink-0" />
                     </div>
                     <p className="text-xs break-all text-muted-foreground">
-                      {user.email}
-                      {user.phone && ` · ${user.phone}`}
+                      {[user.email, user.phone].filter(Boolean).join(" · ")}
                     </p>
                     {user.children.map((c) => (
                       <p key={c.linkId} className="text-sm">
@@ -94,7 +93,7 @@ function Parents() {
                         <UserAvatar name={user.name} color={user.avatarColor} size="sm" />
                         <div>
                           <p className="font-medium">{user.name}</p>
-                          <p className="text-xs text-muted-foreground">{user.email}{user.phone && ` · ${user.phone}`}</p>
+                          <p className="text-xs text-muted-foreground">{[user.email, user.phone].filter(Boolean).join(" · ")}</p>
                         </div>
                       </div>
                     </TableCell>

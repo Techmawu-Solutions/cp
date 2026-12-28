@@ -130,7 +130,7 @@ function useDemoSource(id: ID): StudentSource {
     history,
     guardians: db.guardianLinks.flatMap((l) => {
       const u = l.studentId === id ? db.users.find((x) => x.id === l.guardianUserId) : undefined;
-      return u ? [{ linkId: l.id, name: u.name, email: u.email, phone: u.phone, relationship: l.relationship, status: u.status }] : [];
+      return u ? [{ linkId: l.id, name: u.name, email: u.email, username: u.username, phone: u.phone, relationship: l.relationship, status: u.status }] : [];
     }),
     learning: {
       attendance: d.attendance.filter((a) => a.studentId === id),
@@ -206,7 +206,7 @@ function useApiSource(id: ID): StudentSource {
     cls: data?.class ? { id: data.class.id, name: data.class.name ?? "", level: data.class.level ?? "" } : undefined,
     programme: data?.programme ?? undefined,
     ...studentRecord(data ?? {}),
-    guardians: (data?.guardians ?? []).map((g) => ({ linkId: g.id, name: g.name, email: g.email ?? undefined, phone: g.phone ?? undefined, relationship: g.relationship as Guardian["relationship"], status: g.account_status })),
+    guardians: (data?.guardians ?? []).map((g) => ({ linkId: g.id, name: g.name, email: g.email ?? undefined, username: g.username, phone: g.phone ?? undefined, relationship: g.relationship as Guardian["relationship"], status: g.account_status })),
     learning: null,
     form: { ...serverForm(school, []), rulesFor: () => studentRules(school!, data?.class?.level ?? undefined) },
     update: async (v) => {

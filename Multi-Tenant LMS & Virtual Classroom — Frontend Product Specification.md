@@ -1463,13 +1463,16 @@ Parents and guardians can sign in and follow their children ("wards"). This is d
 
 **School administrators** (where parent access is on):
 - **Student → Parents & guardians** adds a parent with name, email, phone and relationship (mother, father, guardian, other). The name and phone start from the guardian already on the student's record.
-- The parent receives an invitation to set a password.
+- Until an account is added, the card shows that recorded guardian's name and phone, says they have no account to sign in with yet, and offers **Create account**.
+- **The email is optional.** With one, the parent receives an invitation to set a password. Without one, a phone number is needed, and the parent gets a **sign-in slip** (section 10.1): their platform username and a one-time code, shown once to print and, if ticked, texted to their phone. The slip opens as soon as the parent is added.
+- The key button beside a parent gives a new code later, also when they have forgotten their password. The code works for 14 days before their first sign-in and 24 hours after it.
+- Without an email, a parent of the school with the same name (in any order or capitals) and the same phone is the same parent.
 - A parent who already follows a brother or sister is **reused**, so one sign-in covers all their children at the school.
 - Unlinking a parent from their last child disables the account.
 - **Students → Parents & Guardians** lists every parent account, its children, status and last sign-in.
 - The permissions are `guardians.view` and `guardians.manage` (school administrators have both by default).
 
-**Parents** sign in with their email and land in the **Parent** portal: Dashboard, My Children, Messages and Notifications. For each child, in the school's active session, they see:
+**Parents** sign in with their email or platform username and land in the **Parent** portal: Dashboard, My Children, Messages and Notifications. For each child, in the school's active session, they see:
 - **At a glance:**
   - learning progress;
   - average score and grade;
@@ -5593,3 +5596,4 @@ The prototype and this specification are updated together; each change to the pr
 | 27 Dec 2026 | **One index number on a student's page**, and existing lessons, videos, documents, links and SCORM packages in open sessions numbered like new ones | 22.1, 26 |
 | 27 Dec 2026 | **Class time warnings and adding time**: everyone sees a countdown in the last 5 minutes, the teacher hears a soft sound, and can add 5 to 30 minutes before the class ends. New column `live_sessions.extended_minutes` | 33.1 |
 | 28 Dec 2026 | **Question bank**: teachers keep questions by subject to use again in any class and session, share them with the subject's other teachers, add several at once or pick at random by difficulty, and see how students did on each. New table `question_bank`, new column `assessment_questions.bank_question_id` | 37.3, 36.1, 4.2, 58.1 |
+| 28 Dec 2026 | **Parents without an email**: the email is optional when adding a parent or guardian. Without one they get a sign-in slip with a username and one-time code, printed or texted, and the same way back in after a forgotten password. The student's page shows the guardian on the student's record even before they have an account | 22.3, 10.1 |
