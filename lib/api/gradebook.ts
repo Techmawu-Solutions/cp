@@ -5,7 +5,7 @@ import type { paths } from "@/lib/api/schema";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
 import { retryUnlessRefused, schoolKey, scope } from "@/lib/api/workspace";
-import { countsInWindow, type ClassWindow } from "@/lib/queries";
+import { countsInWindow, studentPerformance, type ClassWindow } from "@/lib/queries";
 import type { Assessment, ID, Submission } from "@/lib/types";
 
 /**
@@ -70,6 +70,25 @@ export function useSetScore(schoolId: ID | null, sessionId: ID | null, courseId:
     await qc.invalidateQueries({ queryKey: schoolKey(schoolId, "assessments") });
     await qc.invalidateQueries({ queryKey: bookKey(schoolId, sessionId, courseId) });
   };
+}
+
+/**
+ * The signed-in student's work and average in each subject, from GET
+ * learn/grades: the Grades page and the dashboard show the same sums.
+ */
+export function myMarks(grades: ApiGrades, schoolId: ID, sessionId: ID) {
+  const me = "me";
+  return grades.map((r) => {
+    const window = windowOf(r);
+    const assessments = r.assessments.map((a) => gradeAssessment(schoolId, sessionId, r.course.id, a));
+    // Every score here is the signed-in student's own.
+    const submissions = r.scores.map((x) => ({ ...gradeSubmission(x), studentId: me }));
+    const items = assessments
+      .filter((a) => countsInWindow(a.dueDate, window))
+      .map((a) => ({ a, sub: submissions.find((x) => x.assessmentId === a.id) }))
+      .sort((x, y) => x.a.dueDate.localeCompare(y.a.dueDate));
+    return { r, window, items, perf: studentPerformance(me, assessments, submissions, window) };
+  });
 }
 
 /** The signed-in student's grades this session. */

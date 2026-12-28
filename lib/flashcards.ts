@@ -11,6 +11,26 @@ export const RATINGS: { rating: Rating; label: string }[] = [
   { rating: "easy", label: "Easy" },
 ];
 
+/** What a deck's settings may be: the server's DeckSettings has the same. */
+export const NEW_PER_DAY = [5, 10, 20, 30, 50] as const;
+export const LONGEST_GAP_DAYS = [30, 60, 90, 180, 365] as const;
+export const FORGOTTEN_AFTER = [4, 6, 8, 12] as const;
+
+export interface DeckSettings {
+  new_per_day: (typeof NEW_PER_DAY)[number];
+  longest_gap_days: (typeof LONGEST_GAP_DAYS)[number];
+  forgotten_after: (typeof FORGOTTEN_AFTER)[number];
+}
+
+export const DECK_SETTINGS: DeckSettings = { new_per_day: 20, longest_gap_days: 365, forgotten_after: 8 };
+
+/** A deck's settings as the form holds them: one that isn't on offer becomes the usual one. */
+export const settingsOf = (s: Record<keyof DeckSettings, number> | undefined): DeckSettings => ({
+  new_per_day: NEW_PER_DAY.find((n) => n === s?.new_per_day) ?? DECK_SETTINGS.new_per_day,
+  longest_gap_days: LONGEST_GAP_DAYS.find((n) => n === s?.longest_gap_days) ?? DECK_SETTINGS.longest_gap_days,
+  forgotten_after: FORGOTTEN_AFTER.find((n) => n === s?.forgotten_after) ?? DECK_SETTINGS.forgotten_after,
+});
+
 /** The server refuses longer ones too. */
 export const MAX_CARDS = 300;
 
@@ -18,10 +38,10 @@ export const MAX_CARDS = 300;
 export const gapText = (days: number): string => (days <= 0 ? "Again today" : days === 1 ? "Tomorrow" : `In ${days} days`);
 
 /** The cards left in this go after answering the first: one to see again today goes to the end. */
-export function afterAnswer<T extends { next_days: Record<Rating, number> }>(queue: T[], reply: { again_today: boolean; next_days: Record<Rating, number> }): T[] {
+export function afterAnswer<T extends { next_days: Record<Rating, number>; often_forgotten: boolean }>(queue: T[], reply: { again_today: boolean; next_days: Record<Rating, number>; often_forgotten: boolean }): T[] {
   const [card, ...rest] = queue;
   if (!card) return queue;
-  return reply.again_today ? [...rest, { ...card, next_days: reply.next_days }] : rest;
+  return reply.again_today ? [...rest, { ...card, next_days: reply.next_days, often_forgotten: reply.often_forgotten }] : rest;
 }
 
 /** A picture on a card: one already in the deck has the server's file id, a new one is a data URL. */

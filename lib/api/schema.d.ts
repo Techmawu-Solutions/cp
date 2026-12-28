@@ -1944,7 +1944,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GET flashcards/decks: the viewer's decks in the session on screen, or in one course (`course_id`) */
+        /** GET flashcards/decks: the viewer's decks in the session on screen, or in one course (`course_id`). `streak` is a student's days studied in a row, null for anyone else */
         get: operations["flashcard.index"];
         put?: never;
         /** POST flashcards/decks: a class deck from course staff, or a student's own */
@@ -1970,7 +1970,7 @@ export interface paths {
         delete: operations["flashcard.destroy"];
         options?: never;
         head?: never;
-        /** PATCH flashcards/decks/{deck}: its name, description, section, and whether students see it */
+        /** PATCH flashcards/decks/{deck}: its name, description, section, settings, and whether students see it */
         patch: operations["flashcard.update"];
         trace?: never;
     };
@@ -2037,6 +2037,24 @@ export interface paths {
         /** POST flashcards/cards/{flashcard}/reviews: how well the student knew it */
         post: operations["flashcard.review"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/flashcards/cards/{flashcard}/set-aside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** PUT flashcards/cards/{flashcard}/set-aside: leaves the card out of the student's own study, until `tomorrow` or until they bring it back (`later`) */
+        put: operations["flashcard.setAside"];
+        post?: never;
+        /** DELETE flashcards/cards/{flashcard}/set-aside: brings the card back, where it was */
+        delete: operations["flashcard.bringBack"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8695,6 +8713,15 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "published";
+            /**
+             * @description Left out, a setting stays as it is.
+             * @enum {integer}
+             */
+            new_per_day?: 5 | 10 | 20 | 30 | 50;
+            /** @enum {integer} */
+            longest_gap_days?: 30 | 60 | 90 | 180 | 365;
+            /** @enum {integer} */
+            forgotten_after?: 4 | 6 | 8 | 12;
         };
         /** DeckResource */
         DeckResource: {
@@ -8719,11 +8746,18 @@ export interface components {
                 id: string;
                 title: string;
             } | null;
+            settings: {
+                new_per_day: number;
+                longest_gap_days: number;
+                forgotten_after: number;
+            };
             counts: {
                 cards: number;
                 due: number;
                 new: number;
                 known: number;
+                forgotten: number;
+                set_aside: number;
                 studied: number;
             };
             updated_at: string | null;
@@ -8740,6 +8774,9 @@ export interface components {
                     file_id: string;
                     url: string | null;
                 } | null;
+                often_forgotten: boolean;
+                /** @enum {string|null} */
+                set_aside: "tomorrow" | "later" | null;
             }[];
         };
         /** FileResource */
@@ -9742,6 +9779,14 @@ export interface components {
             with_content: boolean;
         };
         /**
+         * SetAsideRequest
+         * @description PUT flashcards/cards/{flashcard}/set-aside.
+         */
+        SetAsideRequest: {
+            /** @enum {string} */
+            until: "tomorrow" | "later";
+        };
+        /**
          * SetVacationCountryRequest
          * @description PUT countries/{country}/vacation-classes (cp spec section 49.1.0).
          */
@@ -9886,6 +9931,15 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "published";
+            /**
+             * @description Left out, a setting stays as it is.
+             * @enum {integer}
+             */
+            new_per_day?: 5 | 10 | 20 | 30 | 50;
+            /** @enum {integer} */
+            longest_gap_days?: 30 | 60 | 90 | 180 | 365;
+            /** @enum {integer} */
+            forgotten_after?: 4 | 6 | 8 | 12;
             course_id: string;
         };
         /**
@@ -15335,6 +15389,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["DeckResource"][];
+                        meta: {
+                            streak: {
+                                days: number;
+                                studied_today: boolean;
+                            } | null;
+                        };
                     };
                 };
             };
@@ -15562,6 +15622,7 @@ export interface operations {
                                     url: string | null;
                                 } | null;
                                 new: boolean;
+                                often_forgotten: boolean;
                                 next_days: {
                                     again: number;
                                     hard: number;
@@ -15612,12 +15673,86 @@ export interface operations {
                                 good: number;
                                 easy: number;
                             };
+                            often_forgotten: boolean;
                         };
                     };
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "flashcard.setAside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flashcard ID */
+                flashcard: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAsideRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "flashcard.bringBack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flashcard ID */
+                flashcard: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {
                 headers: {

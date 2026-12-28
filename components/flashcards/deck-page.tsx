@@ -90,6 +90,7 @@ function Deck({ deck, portal }: { deck: ApiDeck; portal: "teacher" | "student" }
         }
       />
       <SessionBanner />
+      {!staff && <CardsToNote deck={deck} open={open} />}
       {canEdit ? <CardEditor deck={deck} /> : <CardList deck={deck} />}
       {dialog === "details" && (
         <DeckForm
@@ -123,6 +124,70 @@ function Deck({ deck, portal }: { deck: ApiDeck; portal: "teacher" | "student" }
         }
       />
     </>
+  );
+}
+
+/** The student's cards set aside, to bring back, and the ones they keep forgetting. */
+function CardsToNote({ deck, open }: { deck: ApiDeck; open: boolean }) {
+  const actions = useDeckActions();
+  const [busy, run] = useRun();
+  const aside = deck.cards?.filter((c) => c.set_aside) ?? [];
+  const forgotten = deck.cards?.filter((c) => c.often_forgotten && !c.set_aside) ?? [];
+  const words = (c: (typeof aside)[number]) => (c.front || c.back ? <MathText text={c.front || c.back} /> : null);
+  if (!aside.length && !forgotten.length) return null;
+  return (
+    <div className="mb-6 grid gap-4 lg:grid-cols-2">
+      {aside.length > 0 && (
+        <Card className="gap-3 p-4">
+          <div>
+            <h2 className="font-semibold">Cards you set aside</h2>
+            <p className="text-sm text-muted-foreground">You aren&apos;t asked about these for now.</p>
+          </div>
+          <ul className="divide-y">
+            {aside.map((c) => (
+              <li key={c.id} className="flex items-center gap-3 py-2 text-sm">
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 break-words" data-no-translate>
+                    {words(c)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{c.set_aside === "tomorrow" ? "Until tomorrow" : "Until you bring it back"}</p>
+                </div>
+                {open && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        await actions.bringBack(c.id);
+                        toast.success("The card is back");
+                      })
+                    }
+                  >
+                    Bring back
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {forgotten.length > 0 && (
+        <Card className="gap-3 p-4">
+          <div>
+            <h2 className="font-semibold">Cards you keep forgetting</h2>
+            <p className="text-sm text-muted-foreground">Read these again, or ask your teacher to explain them.</p>
+          </div>
+          <ul className="divide-y">
+            {forgotten.map((c) => (
+              <li key={c.id} className="line-clamp-2 py-2 text-sm break-words" data-no-translate>
+                {words(c)}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </div>
   );
 }
 

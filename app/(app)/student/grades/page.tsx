@@ -13,7 +13,7 @@ import { useMyBadges } from "@/lib/sources/badges";
 import { teacherName, useScope } from "@/lib/session";
 import { fmtDate } from "@/lib/helpers";
 import { usesApi } from "@/lib/api/mode";
-import { gradeAssessment, gradeSubmission, useApiGrades, windowOf } from "@/lib/api/gradebook";
+import { myMarks, useApiGrades } from "@/lib/api/gradebook";
 import { loadState } from "@/lib/sources/load";
 import { useMyReportCards } from "@/lib/api/report-cards";
 import { useMyCertificates } from "@/lib/api/certificates";
@@ -55,18 +55,7 @@ function ServerGrades() {
   const q = useApiGrades(schoolId, sessionId);
   const state = loadState(true, q);
   if (state.pending || state.error || !q.data) return <PageLoading state={state} />;
-  const me = "me";
-  const rows = q.data.map((r) => {
-    const window = windowOf(r);
-    const assessments = r.assessments.map((a) => gradeAssessment(schoolId!, sessionId!, r.course.id, a));
-    // Every score here is the signed-in student's own.
-    const submissions = r.scores.map((x) => ({ ...gradeSubmission(x), studentId: me }));
-    const items = assessments
-      .filter((a) => countsInWindow(a.dueDate, window))
-      .map((a) => ({ a, sub: submissions.find((x) => x.assessmentId === a.id) }))
-      .sort((x, y) => x.a.dueDate.localeCompare(y.a.dueDate));
-    return { r, window, items, perf: studentPerformance(me, assessments, submissions, window) };
-  });
+  const rows = myMarks(q.data, schoolId!, sessionId!);
   const overall = average(rows.map((x) => x.perf.overall));
 
   return (

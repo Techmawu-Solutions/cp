@@ -3428,6 +3428,9 @@ CREATE TABLE flashcard_decks (
   title       VARCHAR(190) NOT NULL,
   description VARCHAR(500) NULL,
   status      ENUM('draft','published') NOT NULL DEFAULT 'draft',
+  new_per_day      SMALLINT UNSIGNED NOT NULL DEFAULT 20,   -- new cards a day from this deck
+  longest_gap_days SMALLINT UNSIGNED NOT NULL DEFAULT 365,  -- the longest a card stays away
+  forgotten_after  SMALLINT UNSIGNED NOT NULL DEFAULT 8,    -- times forgotten before a card is marked
   created_by  BIGINT UNSIGNED NULL,
   created_at  DATETIME NULL,
   updated_at  DATETIME NULL,
@@ -3468,6 +3471,7 @@ CREATE TABLE flashcard_progress (
   interval_days    INT UNSIGNED NOT NULL DEFAULT 0,      -- 21 days or more counts as known well
   reviews          INT UNSIGNED NOT NULL DEFAULT 0,
   lapses           INT UNSIGNED NOT NULL DEFAULT 0,      -- times forgotten after it had been learned
+  first_day        DATE NULL,                            -- the day it was first studied, for the deck's new cards a day
   due_at           DATETIME NOT NULL,
   last_reviewed_at DATETIME NOT NULL,
   PRIMARY KEY (student_id, card_id),
@@ -3477,8 +3481,22 @@ CREATE TABLE flashcard_progress (
   CONSTRAINT flashcard_progress_card    FOREIGN KEY (card_id)    REFERENCES flashcards (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Cards a student left out of their own study, until a time or (until NULL)
+-- until they bring them back. Their progress stays in flashcard_progress.
+CREATE TABLE flashcard_set_aside (
+  student_id BIGINT UNSIGNED NOT NULL,
+  card_id    BIGINT UNSIGNED NOT NULL,
+  until      DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (student_id, card_id),
+  KEY flashcard_set_aside_card_idx (card_id),
+  CONSTRAINT flashcard_set_aside_student FOREIGN KEY (student_id) REFERENCES students (id)   ON DELETE CASCADE,
+  CONSTRAINT flashcard_set_aside_card    FOREIGN KEY (card_id)    REFERENCES flashcards (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- One student's card study in one course on one day (in the school's time
--- zone): the daily limit on new cards, and what they did today.
+-- zone): the daily limit on new cards, what they did today, and the days they
+-- studied in a row.
 CREATE TABLE flashcard_study_days (
   student_id BIGINT UNSIGNED NOT NULL,
   course_id  BIGINT UNSIGNED NOT NULL,

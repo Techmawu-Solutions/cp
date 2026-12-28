@@ -198,6 +198,19 @@ export function PerformanceBreakdown({ studentId, course, data }: { studentId: s
   return <PerformanceBars perf={studentPerformance(studentId, data.assessments.filter((a) => a.courseId === course.id), data.submissions, window)} />;
 }
 
+/** A subject's average mark on the student's dashboard: the same figure as on the Grades page, and nothing until work is marked. */
+export function AverageMark({ percent, schoolId }: { percent: number | null | undefined; schoolId?: string }) {
+  if (percent == null) return null;
+  return (
+    <p className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+      Average mark
+      <span className="flex items-center gap-1.5 tabular-nums">
+        {percent.toFixed(0)}% <GradePill percent={percent} schoolId={schoolId} />
+      </span>
+    </p>
+  );
+}
+
 /** Percentages by kind of work, and overall (spec section 39). */
 export function PerformanceBars({ perf }: { perf: { byType: Record<string, number>; overall: number | null } }) {
   const rows = Object.entries(perf.byType);

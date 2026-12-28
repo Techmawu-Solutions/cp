@@ -2250,6 +2250,7 @@ Today — 2:00 PM
 [Join Class]
 ```
 
+**In each subject** the dashboard shows two figures side by side: how much of its lessons the student has done, and their **average mark** with its grade. The average is the same one as on the Grades page (section 39), and appears once some work is marked. Lessons done, marks and flashcard mastery (section 30.4) are three separate measures and are never added into one.
 
 ### 30.1 Learning area
 
@@ -2330,10 +2331,14 @@ It says what the tutor doesn't see: their full name (only the first name is used
 
 **Studying.** **Study now** takes the cards due from every deck; **Study this deck** takes one deck's.
 - The student reads the question, asks for the hint if they want it, shows the answer, and says how well they knew it: **Again**, **Hard**, **Good** or **Easy**. Each button says when the card will come back. On a keyboard, Space shows the answer and 1 to 4 choose.
-- A new card known once comes back the next day (**Easy**: after four days). Each time it's known the gap grows, to at most a year. **Again** starts the card over, and it comes back in the same go.
-- There are at most 20 new cards a day in each subject, and 50 cards in one go. Cards due for review come before new ones. A day starts at midnight in the school's time zone.
+- A new card known once comes back the next day (**Easy**: after four days). Each time it's known the gap grows, to at most a year, or less where the deck says so. **Again** starts the card over, and it comes back in the same go.
+- A deck gives at most 20 new cards a day unless its settings say otherwise, and a subject 20 in all, or as many as its highest deck. There are at most 50 cards in one go. Cards due for review come before new ones. A day starts at midnight in the school's time zone.
 - The page shows how many cards there are to review today, how many are new and how many were answered. A card is **known well** once its gap is three weeks or longer.
 - **Mastery.** The student's dashboard has a **Flashcard mastery** card: the share of all their cards that are known well, how many they're still learning and haven't studied yet, the same for each subject, and **Study now** when cards are due. It adds up the class decks and their own, and appears once there is a card to study. The bar shows cards being learned in a second colour, because no card can be known well in its first weeks. Each deck on the Flashcards page has the same bar. It says how well the cards are remembered; it isn't a grade.
+- **Days studied in a row.** The Flashcards page and the mastery card show how many days in a row the student has answered at least one card, in any subject. Today counts once a card is answered; until then yesterday's count stands, with a reminder to study today. A day without studying starts it again, also when there was nothing to study.
+- **Cards that keep being forgotten.** After a card has been forgotten 8 times (the deck's setting), the student sees **You keep forgetting this card** while studying it, and finds it listed on the deck's page. The mark goes once the card is known well. Only the student sees it.
+- **Setting a card aside.** While studying, **Set aside** leaves a card out **until tomorrow** or **until I bring it back**. The deck's page lists the cards set aside, with **Bring back**. A card keeps its progress meanwhile, and other students still get it.
+- **Study settings** are part of a deck's details, so the teacher chooses them for a class deck and the student for their own: new cards a day (5, 10, 20, 30 or 50; usually 20), the longest wait between reviews (1, 2, 3 or 6 months, or 1 year; usually 1 year) and how many times a card is forgotten before it's marked (4, 6, 8 or 12; usually 8).
 
 **What flashcards don't do.** They aren't marked, don't count in grades or course progress, and send no notifications. In a closed academic session (section 6.5) decks can be read, but not changed or studied.
 
@@ -4584,7 +4589,7 @@ The database behind the platform is defined in **`database/schema.sql`** (MySQL 
 - **Staff-only data stays separate.** Learning outcomes and indicators (Section 25.2) are kept apart from lesson content, so they're never sent to students.
 - **Chats and meetings (section 41.2).** Each person's mute and hide choices are on their place in the conversation (`conversation_participants`). Messages keep their attachments (`message_attachments`), reactions (`message_reactions`, one per person), the message they reply to, when they were pinned, and a call's outcome and length. Meetings (`chat_meetings`) belong to a conversation and say who asked, whose answer they wait for, the child they are about, the time, length and place. Staff meeting hours are `meeting_hours` with their weekly windows (`meeting_hour_windows`).
 - **Marks on submitted documents (section 37.2)** are rows of their own (`submission_marks`): page, place as fractions of the page, an area's size, the kind (comment, tick, cross) and the comment.
-- **Flashcards (section 30.4).** A deck belongs to a course, and to a student when it's their own. Each student's progress is one row per card: its gap in days, when it's due, and how often it was forgotten. Pictures are the school's files, linked from the card. A row per student, subject and day counts the answers and new cards.
+- **Flashcards (section 30.4).** A deck belongs to a course, and to a student when it's their own. Each student's progress is one row per card: its gap in days, when it's due, and how often it was forgotten. Pictures are the school's files, linked from the card. A row per student, subject and day counts the answers and new cards. A deck holds its study settings, and a row per student and card says which cards are set aside and until when.
 - **SCORM results are kept in full.** Each learner's SCORM run-time data is stored exactly as the package set it (Section 26.2); the best score is also the gradebook entry.
 - **Interactive video questions are kept apart from the video** (section 26.3):
   - a video asset can be reused across a school's courses;
@@ -5623,3 +5628,4 @@ The prototype and this specification are updated together; each change to the pr
 | 28 Dec 2026 | **Flashcards**: teachers make decks for their classes, students make their own, with equations, pictures and cards suggested by AI for them to check, and cards come back at growing gaps as they're remembered. New tables `flashcard_decks`, `flashcards`, `flashcard_progress` and `flashcard_study_days` | 30.4, 58.1 |
 | 28 Dec 2026 | **Pages open faster on real data**: sign-in details, school and academic years come together in one early answer, reads need no extra permission trip, the demo data is left out of the working version, and charts load only where they are shown. The public demo is unchanged | 65.2.1 |
 | 28 Dec 2026 | **Flashcard mastery on the student's dashboard**: cards known well, still being learned and not studied yet, overall and in each subject; the same bar on each deck | 30.4 |
+| 28 Dec 2026 | **More on the student's dashboard and for flashcards**: average mark in each subject, days studied in a row, cards that keep being forgotten, setting a card aside, and study settings for each deck. New table `flashcard_set_aside` and columns on `flashcard_decks` and `flashcard_progress` | 30, 30.4 |

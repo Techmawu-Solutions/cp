@@ -9,10 +9,11 @@ import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/common/page-header";
 import { LinkButton } from "@/components/common/link-button";
 import { StatusBadge } from "@/components/common/status-badge";
-import { GradePill } from "@/components/assessment/gradebook";
+import { AverageMark, GradePill } from "@/components/assessment/gradebook";
 import { contentMeta } from "@/components/course/content-meta";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { MoocRecommendationsCard } from "@/components/student/mooc-recommendations";
+import { studentPerformance } from "@/lib/queries";
 import { useStudentData } from "@/lib/student";
 import { fmtAgo, fmtDay, fmtTime } from "@/lib/helpers";
 import { isUpcomingOrLive } from "@/lib/live-reports";
@@ -50,7 +51,7 @@ function StudentDashboard() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Learning Progress</CardTitle>
-            <CardDescription>Across all your subjects</CardDescription>
+            <CardDescription>Lessons you&apos;ve done, and your average mark in each subject</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="flex items-center gap-4">
@@ -86,6 +87,7 @@ function StudentDashboard() {
                       <span className="ml-auto text-xs text-muted-foreground tabular-nums">{p.percent.toFixed(0)}%</span>
                     </div>
                     <Progress value={p.percent} />
+                    <AverageMark percent={s.student && studentPerformance(s.student.id, d.assessments.filter((a) => a.courseId === c.id), d.submissions, s.windowOf(c)).overall} />
                   </Link>
                 );
               })}

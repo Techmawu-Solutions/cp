@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { pageOnServer } from "@/lib/api/mode";
-import { addCards, afterAnswer, cardsToSave, gapText, masteryBySubject, masteryOf, MAX_CARDS, moveRow, rowProblem, toPicture, type CardRow } from "@/lib/flashcards";
+import { addCards, afterAnswer, cardsToSave, gapText, masteryBySubject, masteryOf, MAX_CARDS, moveRow, rowProblem, settingsOf, toPicture, type CardRow } from "@/lib/flashcards";
 
 const row = (key: string, front = "", back = "", hint = ""): CardRow => ({ key, id: null, front, back, hint, frontPicture: null, backPicture: null });
 
@@ -9,17 +9,17 @@ describe("flashcards (spec section 30.4)", () => {
   test("a card to see again today goes to the end with its new dates; the others leave", () => {
     const next = { again: 0, hard: 0, good: 8, easy: 12 };
     const queue = [
-      { id: "a", next_days: next },
-      { id: "b", next_days: next },
+      { id: "a", next_days: next, often_forgotten: false },
+      { id: "b", next_days: next, often_forgotten: false },
     ];
     const learning = { again: 0, hard: 0, good: 1, easy: 4 };
-    const again = afterAnswer(queue, { again_today: true, next_days: learning });
+    const again = afterAnswer(queue, { again_today: true, next_days: learning, often_forgotten: true });
     assert.deepEqual(again, [
-      { id: "b", next_days: next },
-      { id: "a", next_days: learning },
+      { id: "b", next_days: next, often_forgotten: false },
+      { id: "a", next_days: learning, often_forgotten: true },
     ]);
-    assert.deepEqual(afterAnswer(again, { again_today: false, next_days: next }).map((c) => c.id), ["a"]);
-    assert.deepEqual(afterAnswer([], { again_today: true, next_days: next }), []);
+    assert.deepEqual(afterAnswer(again, { again_today: false, next_days: next, often_forgotten: false }).map((c) => c.id), ["a"]);
+    assert.deepEqual(afterAnswer([], { again_today: true, next_days: next, often_forgotten: false }), []);
   });
 
   test("says when an answer brings the card back", () => {
@@ -55,6 +55,12 @@ describe("flashcards (spec section 30.4)", () => {
     assert.deepEqual(moveRow(rows, 0, 1).map((r) => r.key), ["2", "1"]);
     assert.equal(moveRow(rows, 0, -1), rows);
     assert.equal(moveRow(rows, 1, 1), rows);
+  });
+
+  test("a deck's settings keep what's on offer, and anything else becomes the usual choice", () => {
+    assert.deepEqual(settingsOf({ new_per_day: 5, longest_gap_days: 30, forgotten_after: 4 }), { new_per_day: 5, longest_gap_days: 30, forgotten_after: 4 });
+    assert.deepEqual(settingsOf({ new_per_day: 7, longest_gap_days: 1, forgotten_after: 0 }), { new_per_day: 20, longest_gap_days: 365, forgotten_after: 8 });
+    assert.deepEqual(settingsOf(undefined), { new_per_day: 20, longest_gap_days: 365, forgotten_after: 8 });
   });
 
   test("the pages run on the server", () => {

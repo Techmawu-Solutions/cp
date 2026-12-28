@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, Layers, Lock, Play, Plus, Sparkle, WalletCards } from "lucide-react";
+import { CalendarCheck, Flame, Layers, Lock, Play, Plus, Sparkle, WalletCards } from "lucide-react";
 import { SessionBanner, useSessionEditable } from "@/components/academic/session-banner";
 import { PageLoading } from "@/components/api/load-state";
 import { AppSelect } from "@/components/common/app-select";
@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useApiCourses } from "@/lib/api/courses";
-import { useApiDecks, useApiStudy, useDeckActions, type ApiDeck } from "@/lib/api/flashcards";
+import { useApiDecks, useApiStreak, useApiStudy, useDeckActions, type ApiDeck } from "@/lib/api/flashcards";
 import { useApiLearnCourses } from "@/lib/api/learn";
 import { usesApi } from "@/lib/api/mode";
 import { masteryOf } from "@/lib/flashcards";
@@ -169,6 +169,7 @@ function ApiStudentDecks() {
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
   const decks = useApiDecks();
+  const streak = useApiStreak().data;
   const courses = useApiLearnCourses(schoolId, sessionId);
   // Only for its counts: the study page reads its own.
   const today = useApiStudy(null, -1);
@@ -211,10 +212,11 @@ function ApiStudentDecks() {
       ) : (
         <>
           {editable && (
-            <div className="mb-6 grid gap-3 sm:grid-cols-3">
+            <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
               <StatCard label="To review today" value={today.data?.due ?? 0} icon={Layers} tone="amber" />
               <StatCard label="New cards today" value={today.data?.new ?? 0} icon={Sparkle} />
               <StatCard label="Answered today" value={today.data?.reviewed_today ?? 0} icon={CalendarCheck} tone="green" />
+              <StatCard label="Days studied in a row" value={streak?.days ?? 0} icon={Flame} tone="rose" />
             </div>
           )}
           <Groups decks={all} withClass={false}>
@@ -231,6 +233,8 @@ function ApiStudentDecks() {
                 <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
                   <span>{cardsText(d.counts.cards)}</span>
                   <span>{`${d.counts.known} known well`}</span>
+                  {d.counts.forgotten > 0 && <span className="text-amber-700 dark:text-amber-300">{`${d.counts.forgotten} often forgotten`}</span>}
+                  {d.counts.set_aside > 0 && <span>{`${d.counts.set_aside} set aside`}</span>}
                 </p>
                 {d.counts.cards > 0 && <MasteryBar mastery={masteryOf([d.counts])} />}
                 {editable && d.counts.cards > 0 && (

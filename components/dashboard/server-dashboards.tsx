@@ -14,7 +14,7 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { ActivityChart, UsageChart } from "@/components/dashboard/charts";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { SessionBanner } from "@/components/academic/session-banner";
-import { GradePill } from "@/components/assessment/gradebook";
+import { AverageMark, GradePill } from "@/components/assessment/gradebook";
 import { LatestAnnouncements } from "@/components/announcements/announcements";
 import { MasteryCard } from "@/components/flashcards/mastery";
 import { MoocRecommendationsCard, useMoocRecommendations } from "@/components/student/mooc-recommendations";
@@ -23,6 +23,7 @@ import { labelWord } from "@/lib/data/geography";
 import { loadState } from "@/lib/sources/load";
 import { useAnnouncements } from "@/lib/api/announcements";
 import { useApiDecks } from "@/lib/api/flashcards";
+import { myMarks, useApiGrades } from "@/lib/api/gradebook";
 import { useForums } from "@/lib/sources/forums";
 import { useLearningSource } from "@/lib/sources/learning";
 import { useStudentWork } from "@/lib/sources/student-work";
@@ -525,6 +526,7 @@ export function ServerStudentDashboard() {
   const { schoolId, school, sessionId } = useScope();
   const learning = useLearningSource();
   const work = useStudentWork();
+  const grades = useApiGrades(schoolId, sessionId);
   // Asked for now, not when their cards appear: that would be a second wait.
   useAnnouncements();
   useApiDecks();
@@ -544,6 +546,8 @@ export function ServerStudentDashboard() {
         <PageLoading state={learning.state} />
       </>
     );
+  // Marks from a class the student has left stay on the Grades page.
+  const marks = new Map(grades.data && schoolId && sessionId ? myMarks(grades.data, schoolId, sessionId).filter((x) => !x.r.until).map((x) => [x.r.course.id, x.perf.overall] as const) : []);
   const cont = learning.rows.filter((r) => r.progress.next).sort((a, b) => b.progress.percent - a.progress.percent)[0];
   const due = work.rows.filter((r) => r.state === "todo").sort((a, b) => a.a.dueDate.localeCompare(b.a.dueDate)).slice(0, 4);
   const graded = work.rows.filter((r) => r.score != null).sort((a, b) => b.a.dueDate.localeCompare(a.a.dueDate)).slice(0, 4);
@@ -556,7 +560,7 @@ export function ServerStudentDashboard() {
         <Card className="lg:col-span-2 lg:row-span-2">
           <CardHeader>
             <CardTitle>Learning Progress</CardTitle>
-            <CardDescription>Across all your subjects</CardDescription>
+            <CardDescription>Lessons you&apos;ve done, and your average mark in each subject</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="flex items-center gap-4">
@@ -587,6 +591,7 @@ export function ServerStudentDashboard() {
                     <span className="ml-auto text-xs text-muted-foreground tabular-nums">{r.progress.percent.toFixed(0)}%</span>
                   </div>
                   <Progress value={r.progress.percent} />
+                  <AverageMark percent={marks.get(r.id)} schoolId={schoolId ?? undefined} />
                 </Link>
               ))}
               {learning.waiting.slice(0, Math.max(0, 8 - learning.rows.length)).map((w) => (
