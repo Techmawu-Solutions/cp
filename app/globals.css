@@ -278,6 +278,12 @@
   white-space: nowrap;
 }
 
+/* Password boxes have their own show button (components/forms/password-input.tsx), so Edge's is hidden. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
 /* Sign-in slips (components/school/sign-in-slips.tsx): when a .print-root is on the page, only it prints. */
 .print-root {
   display: none;

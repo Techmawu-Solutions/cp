@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/forms/password-input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LinkButton } from "@/components/common/link-button";
@@ -77,12 +77,12 @@ function ResetForm() {
       <div className="mt-8 space-y-4">
         <div className="space-y-2">
           <Label htmlFor="password">New password</Label>
-          <Input id="password" type="password" className="h-10" {...form.register("password")} aria-invalid={!!form.formState.errors.password} />
+          <PasswordInput id="password" className="h-10" {...form.register("password")} aria-invalid={!!form.formState.errors.password} />
           {form.formState.errors.password && <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="confirm">Confirm new password</Label>
-          <Input id="confirm" type="password" className="h-10" {...form.register("confirm")} aria-invalid={!!form.formState.errors.confirm} />
+          <PasswordInput id="confirm" className="h-10" {...form.register("confirm")} aria-invalid={!!form.formState.errors.confirm} />
           {form.formState.errors.confirm && <p className="text-xs text-destructive">{form.formState.errors.confirm.message}</p>}
         </div>
       </div>

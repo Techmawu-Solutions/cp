@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/forms/password-input";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/page-header";
@@ -179,13 +180,13 @@ export default function ProfilePage() {
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-3">
                 <Field label="Current password" htmlFor="p-cur">
-                  <Input id="p-cur" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+                  <PasswordInput id="p-cur" value={current} onChange={(e) => setCurrent(e.target.value)} />
                 </Field>
                 <Field label="New password" htmlFor="p-new">
-                  <Input id="p-new" type="password" value={next} onChange={(e) => setNext(e.target.value)} />
+                  <PasswordInput id="p-new" value={next} onChange={(e) => setNext(e.target.value)} />
                 </Field>
                 <Field label="Confirm" htmlFor="p-con" error={confirm && confirm !== next ? "Doesn't match" : undefined}>
-                  <Input id="p-con" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                  <PasswordInput id="p-con" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
                 </Field>
               </CardContent>
               <CardFooter className="justify-end">

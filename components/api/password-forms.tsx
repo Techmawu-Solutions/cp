@@ -8,6 +8,7 @@ import { z } from "zod";
 import { ArrowLeft, Loader2, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/forms/password-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -142,12 +143,12 @@ export function ApiResetPassword() {
       <div className="mt-8 space-y-4">
         <div className="space-y-2">
           <Label htmlFor="password">{invited ? "Password" : "New password"}</Label>
-          <Input id="password" type="password" autoComplete="new-password" className="h-10" {...form.register("password")} aria-invalid={!!form.formState.errors.password} />
+          <PasswordInput id="password" autoComplete="new-password" className="h-10" {...form.register("password")} aria-invalid={!!form.formState.errors.password} />
           {form.formState.errors.password ? <p className="text-xs text-destructive">{form.formState.errors.password.message}</p> : <p className="text-xs text-muted-foreground">At least 8 characters, with a letter and a number.</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="confirm">{invited ? "Confirm password" : "Confirm new password"}</Label>
-          <Input id="confirm" type="password" autoComplete="new-password" className="h-10" {...form.register("confirm")} aria-invalid={!!form.formState.errors.confirm} />
+          <PasswordInput id="confirm" autoComplete="new-password" className="h-10" {...form.register("confirm")} aria-invalid={!!form.formState.errors.confirm} />
           {form.formState.errors.confirm && <p className="text-xs text-destructive">{form.formState.errors.confirm.message}</p>}
         </div>
       </div>

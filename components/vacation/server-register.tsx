@@ -11,6 +11,7 @@ import { errorText } from "@/lib/errors";
 import { LegalNotice } from "@/components/legal/legal-notice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PasswordInput } from "@/components/forms/password-input";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -541,7 +542,7 @@ function AccountStep({
               <Input id="ex-email" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => (setEmail(e.target.value), setErr(null))} />
             </Field>
             <Field label="Password" htmlFor="ex-pw">
-              <Input id="ex-pw" type="password" value={password} onChange={(e) => (setPassword(e.target.value), setErr(null))} />
+              <PasswordInput id="ex-pw" value={password} onChange={(e) => (setPassword(e.target.value), setErr(null))} />
             </Field>
             {/* A new tab, so this registration page is still here, as it was, after the reset. */}
             <p className="-mt-1 text-right text-xs">

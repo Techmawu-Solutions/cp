@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/forms/password-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LinkButton } from "@/components/common/link-button";
@@ -77,12 +78,12 @@ export default function ActivatePage() {
           {problem}
           <div className="space-y-2">
             <Label htmlFor="new-password">New password</Label>
-            <Input id="new-password" type="password" autoComplete="new-password" className="h-10" autoFocus value={password} onChange={(e) => (setPassword(e.target.value), setError(null))} />
+            <PasswordInput id="new-password" autoComplete="new-password" className="h-10" autoFocus value={password} onChange={(e) => (setPassword(e.target.value), setError(null))} />
             <p className="text-xs text-muted-foreground">{who.pin ? "At least 6 letters or numbers. A number only you know is fine." : "At least 8 characters, with a letter and a number."}</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirm-password">Type it again</Label>
-            <Input id="confirm-password" type="password" autoComplete="new-password" className="h-10" value={confirm} onChange={(e) => (setConfirm(e.target.value), setError(null))} />
+            <PasswordInput id="confirm-password" autoComplete="new-password" className="h-10" value={confirm} onChange={(e) => (setConfirm(e.target.value), setError(null))} />
           </div>
         </div>
         <Button type="submit" size="lg" className="mt-6 h-10 w-full" disabled={busy}>

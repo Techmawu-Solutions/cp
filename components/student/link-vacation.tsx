@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PasswordInput } from "@/components/forms/password-input";
 import { Input } from "@/components/ui/input";
 import { contactsMayInterrupt } from "@/lib/contact-prompt";
 import { useVacationLink, type LinkProblem } from "@/lib/sources/vacation-link";
@@ -50,7 +51,7 @@ function JoinForm({ onDone, onCancel, cancelLabel }: { onDone: () => void; onCan
         <Input id="lv-name" autoComplete="off" autoCapitalize="none" spellCheck={false} value={identifier} aria-invalid={problem?.field === "identifier"} onChange={(e) => (setIdentifier(e.target.value), setProblem(null))} />
       </Field>
       <Field label="Password of that account" htmlFor="lv-password" required hint="Forgot it? Sign out, choose a new one with Forgot password, then join the accounts from your profile." error={problem?.field === "password" ? problem.message : undefined}>
-        <Input id="lv-password" type="password" autoComplete="off" value={password} aria-invalid={problem?.field === "password"} onChange={(e) => (setPassword(e.target.value), setProblem(null))} />
+        <PasswordInput id="lv-password" autoComplete="off" value={password} aria-invalid={problem?.field === "password"} onChange={(e) => (setPassword(e.target.value), setProblem(null))} />
       </Field>
       <p className="text-sm text-muted-foreground">Afterwards, sign in with the password of your school account. The other password stops working.</p>
       <DialogFooter>

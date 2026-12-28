@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Eye, EyeOff, X } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Check, X } from "lucide-react";
+import { PasswordInput } from "@/components/forms/password-input";
 import { Field } from "@/components/forms/field";
 import { STRENGTH_LABEL, passwordChecks } from "@/lib/vacation-rules";
 import { cn } from "@/lib/utils";
@@ -38,15 +38,10 @@ export function NewPasswordFields({
   return (
     <div className={cn("grid gap-3 sm:grid-cols-2", className)}>
       <Field label="Create a password" htmlFor={`${id}-pw`} required>
-        <div className="relative">
-          <Input id={`${id}-pw`} type={show ? "text" : "password"} autoComplete="new-password" className="pr-10" value={password} onChange={(e) => onPassword(e.target.value)} aria-describedby={`${id}-rules`} />
-          <button type="button" onClick={() => setShow((s) => !s)} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground" aria-label={show ? "Hide password" : "Show password"}>
-            {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
-        </div>
+        <PasswordInput show={show} onShow={setShow} id={`${id}-pw`} autoComplete="new-password" value={password} onChange={(e) => onPassword(e.target.value)} aria-describedby={`${id}-rules`} />
       </Field>
       <Field label="Confirm the password" htmlFor={`${id}-pw2`} required error={mismatch ? "The passwords don't match." : undefined}>
-        <Input id={`${id}-pw2`} type={show ? "text" : "password"} autoComplete="new-password" value={confirm} onChange={(e) => onConfirm(e.target.value)} aria-invalid={mismatch} aria-describedby={`${id}-match`} className={cn(matches && "border-emerald-600 focus-visible:border-emerald-600 focus-visible:ring-emerald-600/30")} />
+        <PasswordInput show={show} onShow={setShow} id={`${id}-pw2`} autoComplete="new-password" value={confirm} onChange={(e) => onConfirm(e.target.value)} aria-invalid={mismatch} aria-describedby={`${id}-match`} className={cn(matches && "border-emerald-600 focus-visible:border-emerald-600 focus-visible:ring-emerald-600/30")} />
         {/* Said as they type, like the rules: the match as well as a mismatch. */}
         {!mismatch && (
           <p id={`${id}-match`} aria-live="polite" className="min-h-4 text-xs">

@@ -7,6 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { CheckCircle2, Copy, Download, Loader2, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/forms/password-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -143,7 +144,7 @@ function SetUp() {
         <form method="post" className="mt-8 space-y-4" noValidate onSubmit={(e) => (e.preventDefault(), run(async () => setSecret(await startTwoFactor(password))))}>
           <div className="space-y-2">
             <Label htmlFor="password">Your password</Label>
-            <Input id="password" type="password" autoComplete="current-password" className="h-10" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <PasswordInput id="password" autoComplete="current-password" className="h-10" value={password} onChange={(e) => setPassword(e.target.value)} />
             <p className="text-xs text-muted-foreground">To check it&apos;s you before the set-up starts.</p>
           </div>
           <Button type="submit" size="lg" className="h-10 w-full" disabled={busy || !password}>

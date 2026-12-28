@@ -6,8 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/forms/password-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,7 +39,6 @@ export function ApiSignInForm() {
   const next = useSearchParams().get("next");
   const remember = useRememberMe();
   const [error, setError] = useState<string | null>(null);
-  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [keep, setKeep] = useState(false);
   const [challenge, setChallenge] = useState<string | null>(null);
@@ -110,12 +110,7 @@ export function ApiSignInForm() {
               Forgot password?
             </Link>
           </div>
-          <div className="relative">
-            <Input id="password" type={show ? "text" : "password"} autoComplete="current-password" className="h-10 pr-10" aria-invalid={!!form.formState.errors.password} {...form.register("password")} />
-            <button type="button" onClick={() => setShow((s) => !s)} className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground" aria-label={show ? "Hide password" : "Show password"}>
-              {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-          </div>
+          <PasswordInput id="password" autoComplete="current-password" className="h-10" aria-invalid={!!form.formState.errors.password} {...form.register("password")} />
           {form.formState.errors.password && <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>}
         </div>
         <label className="flex items-center gap-2 text-sm">

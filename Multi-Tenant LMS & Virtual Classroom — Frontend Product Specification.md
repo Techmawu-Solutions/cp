@@ -959,6 +959,7 @@ Student opens /activate, types the username and code → chooses a new password
   - **After the reset** the student gets a notification naming the administrator who gave out the code, and is told to report it if it wasn't them.
   - The button is always on a current student's page, beside **Email a reset link** when there is an email.
   - Someone registered only for Vacation Classes uses the email they registered with.
+- **Show what was typed:** every password box, for signing in, choosing a new password or confirming an action, has a button that shows or hides the password.
 - **Invitations:** a new school administrator, country administrator, teacher or parent with an email gets an email with a link to choose their password. It works for 7 days and can be sent again; until then the account shows as *Invited*.
 - Emails come from the platform's own address. Accounts with made-up or example addresses are never emailed.
 
@@ -5633,3 +5634,4 @@ The prototype and this specification are updated together; each change to the pr
 | 28 Dec 2026 | **Flashcard mastery on the student's dashboard**: cards known well, still being learned and not studied yet, overall and in each subject; the same bar on each deck | 30.4 |
 | 28 Dec 2026 | **More on the student's dashboard and for flashcards**: average mark in each subject, days studied in a row, cards that keep being forgotten, setting a card aside, and study settings for each deck. New table `flashcard_set_aside` and columns on `flashcard_decks` and `flashcard_progress` | 30, 30.4 |
 | 28 Dec 2026 | **Markup on Vacation Classes fees, and what we receive**: a percentage added to every subject fee of a batch, shown to families only as the final fee; Vacation Payments shows Charges (was Partner fees) and We receive. New column `vacation_batches.markup_percent` | 49.1.3, 49.1.4.4 |
+| 28 Dec 2026 | **Show password everywhere**: every password box now has the show or hide button, not only the sign-in page | 10.1 |

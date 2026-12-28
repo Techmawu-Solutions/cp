@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PasswordInput } from "@/components/forms/password-input";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/client";
 import { useClearData, useClearPreview, useClearRoles, usePeopleSearch } from "@/lib/api/clear-data";
@@ -241,7 +242,7 @@ function PasswordDialog({ labels, accounts, schools, onClose, onDelete }: { labe
             </p>
           )}
           <Field label="Your password" htmlFor="clear-password" error={problem}>
-            <Input id="clear-password" type="password" autoComplete="off" autoFocus value={password} disabled={sending} aria-invalid={!!problem} onChange={(e) => (setPassword(e.target.value), setProblem(""))} />
+            <PasswordInput id="clear-password" autoComplete="off" autoFocus value={password} disabled={sending} aria-invalid={!!problem} onChange={(e) => (setPassword(e.target.value), setProblem(""))} />
           </Field>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={sending} onClick={onClose}>
