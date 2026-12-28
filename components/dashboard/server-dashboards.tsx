@@ -16,11 +16,13 @@ import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { GradePill } from "@/components/assessment/gradebook";
 import { LatestAnnouncements } from "@/components/announcements/announcements";
+import { MasteryCard } from "@/components/flashcards/mastery";
 import { MoocRecommendationsCard, useMoocRecommendations } from "@/components/student/mooc-recommendations";
 import { dayLabel, monthLabel, useApiPlatformOverview, useApiRecentActivity, useApiSchoolOverview, useApiTeaching, type ApiPlatformOverview } from "@/lib/api/dashboards";
 import { labelWord } from "@/lib/data/geography";
 import { loadState } from "@/lib/sources/load";
 import { useAnnouncements } from "@/lib/api/announcements";
+import { useApiDecks } from "@/lib/api/flashcards";
 import { useForums } from "@/lib/sources/forums";
 import { useLearningSource } from "@/lib/sources/learning";
 import { useStudentWork } from "@/lib/sources/student-work";
@@ -525,6 +527,7 @@ export function ServerStudentDashboard() {
   const work = useStudentWork();
   // Asked for now, not when their cards appear: that would be a second wait.
   useAnnouncements();
+  useApiDecks();
   useMoocRecommendations();
   const header = <PageHeader title={`Welcome Back, ${firstName(me?.user.name) || "Student"}`} />;
   if (school && !sessionId)
@@ -647,6 +650,7 @@ export function ServerStudentDashboard() {
           </CardContent>
         </Card>
         <LatestAnnouncements />
+        <MasteryCard className="lg:col-span-2" />
         <MoocRecommendationsCard className="lg:col-span-3" />
       </div>
     </>

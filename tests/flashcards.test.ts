@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { pageOnServer } from "@/lib/api/mode";
-import { addCards, afterAnswer, cardsToSave, gapText, MAX_CARDS, moveRow, rowProblem, toPicture, type CardRow } from "@/lib/flashcards";
+import { addCards, afterAnswer, cardsToSave, gapText, masteryBySubject, masteryOf, MAX_CARDS, moveRow, rowProblem, toPicture, type CardRow } from "@/lib/flashcards";
 
 const row = (key: string, front = "", back = "", hint = ""): CardRow => ({ key, id: null, front, back, hint, frontPicture: null, backPicture: null });
 
@@ -63,5 +63,15 @@ describe("flashcards (spec section 30.4)", () => {
       assert.equal(pageOnServer(p, school), true, p);
       assert.equal(pageOnServer(p, new Set(["identity"])), false, p);
     }
+  });
+
+  test("mastery adds up a subject's decks, and is 100% only when every card is known well", () => {
+    const deck = (id: string, subject: string, cards: number, known: number, fresh: number, due = 0) => ({ course: { id, subject, color: "#111" }, counts: { cards, known, new: fresh, due } });
+    const rows = masteryBySubject([deck("m", "Mathematics", 10, 4, 3, 2), deck("i", "ICT", 200, 199, 0), deck("m", "Mathematics", 10, 1, 9, 0), deck("e", "English", 0, 0, 0)]);
+    assert.deepEqual(rows.map((r) => [r.subject, r.cards, r.known, r.learning, r.due, r.percent]), [
+      ["ICT", 200, 199, 1, 0, 99],
+      ["Mathematics", 20, 5, 3, 2, 25],
+    ]);
+    assert.deepEqual(masteryOf([]), { cards: 0, known: 0, learning: 0, due: 0, percent: 0 });
   });
 });

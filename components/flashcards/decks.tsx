@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { DeckForm } from "@/components/flashcards/deck-form";
+import { MasteryBar } from "@/components/flashcards/mastery";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,6 +19,7 @@ import { useApiCourses } from "@/lib/api/courses";
 import { useApiDecks, useApiStudy, useDeckActions, type ApiDeck } from "@/lib/api/flashcards";
 import { useApiLearnCourses } from "@/lib/api/learn";
 import { usesApi } from "@/lib/api/mode";
+import { masteryOf } from "@/lib/flashcards";
 import { useCurrentUser, useScope } from "@/lib/session";
 import { loadState } from "@/lib/sources/load";
 import type { ID } from "@/lib/types";
@@ -230,6 +232,7 @@ function ApiStudentDecks() {
                   <span>{cardsText(d.counts.cards)}</span>
                   <span>{`${d.counts.known} known well`}</span>
                 </p>
+                {d.counts.cards > 0 && <MasteryBar mastery={masteryOf([d.counts])} />}
                 {editable && d.counts.cards > 0 && (
                   <div className="mt-auto">
                     <Link href={`/student/flashcards/study?deck=${d.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>

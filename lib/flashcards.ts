@@ -1,5 +1,7 @@
 /** Flashcards (spec section 30.4): the parts that don't touch the server or the page. */
 
+import type { ID } from "@/lib/types";
+
 export type Rating = "again" | "hard" | "good" | "easy";
 
 export const RATINGS: { rating: Rating; label: string }[] = [
@@ -70,4 +72,32 @@ export function moveRow(rows: CardRow[], index: number, by: -1 | 1): CardRow[] {
   const next = [...rows];
   [next[index], next[to]] = [next[to]!, next[index]!];
   return next;
+}
+
+/** How far a student has got with some cards. */
+export interface Mastery {
+  cards: number;
+  /** Cards that now come back after three weeks or more. */
+  known: number;
+  /** Seen at least once, and not known well yet. */
+  learning: number;
+  due: number;
+  /** Known well, as a share of all the cards. Never 100 before every card is. */
+  percent: number;
+}
+
+type Counts = { cards: number; known: number; new: number; due: number };
+
+export function masteryOf(counts: Counts[]): Mastery {
+  const sum = (of: (c: Counts) => number) => counts.reduce((n, c) => n + of(c), 0);
+  const cards = sum((c) => c.cards);
+  const known = sum((c) => c.known);
+  return { cards, known, learning: Math.max(0, cards - sum((c) => c.new) - known), due: sum((c) => c.due), percent: cards ? Math.floor((known / cards) * 100) : 0 };
+}
+
+/** A student's mastery in each subject that has cards, by name. */
+export function masteryBySubject<T extends { course: { id: ID; subject: string; color: string }; counts: Counts }>(decks: T[]): (Mastery & T["course"])[] {
+  const courses = new Map<ID, T[]>();
+  decks.filter((d) => d.counts.cards > 0).forEach((d) => courses.set(d.course.id, [...(courses.get(d.course.id) ?? []), d]));
+  return [...courses.values()].map((group) => ({ ...group[0]!.course, ...masteryOf(group.map((d) => d.counts)) })).sort((a, b) => a.subject.localeCompare(b.subject));
 }
