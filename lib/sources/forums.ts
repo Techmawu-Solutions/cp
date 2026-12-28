@@ -270,6 +270,8 @@ function useApiForums() {
     queryKey: [...FORUMS, "list", schoolId, sessionId],
     queryFn: async () => (await unwrap(api.GET("/v1/forums", { headers: scope(schoolId!, sessionId) }))).data,
     enabled: !!schoolId && !!sessionId,
+    // As with announcements: a dashboard asks before the card appears.
+    staleTime: 2_000,
     refetchInterval: POLL,
     retry: retryUnlessRefused,
   });

@@ -22,12 +22,16 @@ const guards = [
   { key: "X-Content-Type-Options", value: "nosniff" },
 ];
 
+/** The demo's schools and people stay out of what a live visitor downloads. */
+const withoutDemoData = { turbopack: { resolveAlias: { "@/lib/data/seed": "./lib/data/seed-live.ts" } } };
+
 const nextConfig: NextConfig = {
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // On the API only (cp spec section 26.2): a SCORM package finds its run-time
   // through window.parent, so its files must load from this origin. The API
   // serves them behind a signed path; the demo serves them from the browser.
+  ...(api ? withoutDemoData : {}),
   ...(api ? { rewrites: async () => [{ source: "/scorm-files/:path*", destination: `${api}/api/scorm-files/:path*` }], poweredByHeader: false, headers: async () => [{ source: "/:path*", headers: guards }] } : {}),
 };
 

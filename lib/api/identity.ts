@@ -3,9 +3,11 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useStore } from "@/lib/store";
 import type { components } from "@/lib/api/schema";
-import { api, ApiError, unwrap } from "@/lib/api/client";
+import { api, ApiError, sendScopeInAddress, unwrap } from "@/lib/api/client";
+import { takeEarlyStart } from "@/lib/api/early-start";
 import { API_MODE } from "@/lib/api/mode";
 import { forgetPushBeforeSignOut } from "@/lib/api/push";
+import { schoolKey, type ApiWorkspace, type ApiYear } from "@/lib/api/workspace";
 import { askContactsAgain } from "@/lib/contact-prompt";
 import type { Role, User } from "@/lib/types";
 import type { Portal } from "@/lib/session";
@@ -15,18 +17,59 @@ export type Me = components["schemas"]["MeResource"];
 
 export const ME_KEY = ["me"] as const;
 
+/** GET me/start: the account with its school and years, which every page would otherwise ask for one after the other. */
+export interface Start {
+  me: Me;
+  workspace: ApiWorkspace | null;
+  years: ApiYear[] | null;
+}
+
+const refused = (status: number) => status === 401 || status === 403;
+
+/** The answer to the request the page sent before the app had loaded; undefined when there is none to use. */
+async function earlyStart(): Promise<Start | null | undefined> {
+  try {
+    const res = await takeEarlyStart();
+    if (!res) return undefined;
+    if (refused(res.status)) return null;
+    return res.ok ? ((await res.json()) as { data: Start }).data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function readStart(): Promise<Start | null> {
+  try {
+    const early = await earlyStart();
+    if (early === null) return null;
+    const start = early ?? (await unwrap(api.GET("/v1/me/start"))).data;
+    // A server that knows this address also takes a read's school and session from its address.
+    sendScopeInAddress();
+    return start;
+  } catch (e) {
+    // Signed out, or the account or its school was closed: the server ended the session.
+    if (e instanceof ApiError && refused(e.status)) return null;
+    // A server from before me/start, for the minutes when the two are being updated: the pages ask for the rest themselves.
+    if (e instanceof ApiError && e.status === 404) return { me: (await unwrap(api.GET("/v1/me"))).data, workspace: null, years: null };
+    throw e;
+  }
+}
+
+/** Keeps the school and years where useApiWorkspace and useApiYears look for them. */
+export function keepStart(client: QueryClient, start: Start): Me {
+  const { me, workspace, years } = start;
+  if (me.school_id && workspace) client.setQueryData(schoolKey(me.school_id, "workspace"), workspace);
+  if (me.school_id && years) client.setQueryData(schoolKey(me.school_id, "years"), years);
+  return me;
+}
+
 /** The signed-in account, or null when nobody is signed in. Refreshed when the tab comes back, so a suspended school or a changed role shows up. */
 export function useMe() {
   return useQuery({
     queryKey: ME_KEY,
-    queryFn: async (): Promise<Me | null> => {
-      try {
-        return (await unwrap(api.GET("/v1/me"))).data;
-      } catch (e) {
-        // Signed out, or the account or its school was closed: the server ended the session.
-        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) return null;
-        throw e;
-      }
+    queryFn: async ({ client }): Promise<Me | null> => {
+      const start = await readStart();
+      return start && keepStart(client, start);
     },
     staleTime: 60_000,
     enabled: API_MODE,

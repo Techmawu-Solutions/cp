@@ -66,6 +66,28 @@ function ensureCsrfCookie(): Promise<void> {
   return csrf.finally(() => (csrf = null));
 }
 
+let scopeInAddress = false;
+/** The server said (by answering GET me/start) that reads may name their school and session in the address. */
+export function sendScopeInAddress(): void {
+  scopeInAddress = true;
+}
+
+/**
+ * A read's school and session, moved from its headers into its address. With
+ * headers of our own the browser first asks the server's permission, an extra
+ * round trip for every address it hasn't asked lately; without them it doesn't.
+ */
+export function withScopeInAddress(request: Request): Request {
+  const url = new URL(request.url);
+  const names = { "X-Workspace": "_workspace", "X-Academic-Session": "_session" };
+  const present = Object.entries(names).filter(([header]) => request.headers.get(header));
+  if (present.length === 0) return request;
+  for (const [header, name] of present) url.searchParams.set(name, request.headers.get(header)!);
+  const moved = new Request(url, request);
+  for (const [header] of present) moved.headers.delete(header);
+  return moved;
+}
+
 /** The web app signs in with the session cookie (cpback BACKEND_PLAN.md section 7), so every write carries the CSRF token. */
 const session: Middleware = {
   async onRequest({ request }) {
@@ -75,7 +97,7 @@ const session: Middleware = {
       const token = readCookie("XSRF-TOKEN");
       if (token) request.headers.set("X-XSRF-TOKEN", token);
     }
-    return request;
+    return request.method === "GET" && scopeInAddress ? withScopeInAddress(request) : request;
   },
 };
 

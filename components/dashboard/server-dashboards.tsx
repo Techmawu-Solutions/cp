@@ -16,10 +16,11 @@ import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { SessionBanner } from "@/components/academic/session-banner";
 import { GradePill } from "@/components/assessment/gradebook";
 import { LatestAnnouncements } from "@/components/announcements/announcements";
-import { MoocRecommendationsCard } from "@/components/student/mooc-recommendations";
+import { MoocRecommendationsCard, useMoocRecommendations } from "@/components/student/mooc-recommendations";
 import { dayLabel, monthLabel, useApiPlatformOverview, useApiRecentActivity, useApiSchoolOverview, useApiTeaching, type ApiPlatformOverview } from "@/lib/api/dashboards";
 import { labelWord } from "@/lib/data/geography";
 import { loadState } from "@/lib/sources/load";
+import { useAnnouncements } from "@/lib/api/announcements";
 import { useForums } from "@/lib/sources/forums";
 import { useLearningSource } from "@/lib/sources/learning";
 import { useStudentWork } from "@/lib/sources/student-work";
@@ -289,6 +290,8 @@ export function ServerSchoolDashboard() {
   const { schoolId, school, sessionId } = useScope();
   const q = useApiSchoolOverview(schoolId, sessionId);
   const activity = useApiRecentActivity(schoolId, !!schoolId);
+  // Asked for now, not when its card appears: that would be a second wait.
+  useAnnouncements();
   const o = q.data;
   const header = <PageHeader title="School Dashboard" description={`${greeting()}, ${firstName(me?.user.name)}. Here's ${school?.shortName ?? "your school"} at a glance.`} />;
   if (!o)
@@ -400,6 +403,9 @@ export function ServerTeacherDashboard() {
   const me = useCurrentUser();
   const { schoolId, school, sessionId } = useScope();
   const q = useApiTeaching(schoolId, sessionId);
+  // Asked for now, not when their cards appear: that would be a second wait.
+  useForums();
+  useAnnouncements();
   const o = q.data;
   const header = <PageHeader title={`${greeting()}, ${me?.user.name ?? ""}`} description={school?.name} />;
   if (!o)
@@ -517,6 +523,9 @@ export function ServerStudentDashboard() {
   const { schoolId, school, sessionId } = useScope();
   const learning = useLearningSource();
   const work = useStudentWork();
+  // Asked for now, not when their cards appear: that would be a second wait.
+  useAnnouncements();
+  useMoocRecommendations();
   const header = <PageHeader title={`Welcome Back, ${firstName(me?.user.name) || "Student"}`} />;
   if (school && !sessionId)
     return (

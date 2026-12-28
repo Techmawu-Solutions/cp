@@ -43,6 +43,8 @@ export function useAnnouncements(filters: AnnouncementFilters = NO_FILTERS) {
     // A new school with no session yet still reads the platform's.
     enabled: usesApi("school") && !!schoolId,
     placeholderData: keepPreviousData,
+    // A dashboard asks before its card appears; the card then uses that answer.
+    staleTime: 2_000,
     refetchInterval: POLL,
     retry: retryUnlessRefused,
   });

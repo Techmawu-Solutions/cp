@@ -3222,6 +3222,29 @@ export interface paths {
         patch: operations["me.update"];
         trace?: never;
     };
+    "/v1/me/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET me/start: what every page needs before it can ask for its own data,
+         *     in one answer: the account, its own school as GET workspace gives it,
+         *     and the years as GET academic-years does. `workspace` is null for an
+         *     account without a school of its own; `years`, also for people who may
+         *     not open the Academic Sessions page
+         */
+        get: operations["me.start"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/contacts": {
         parameters: {
             query?: never;
@@ -18807,6 +18830,31 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "me.start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            me: components["schemas"]["MeResource"];
+                            workspace: components["schemas"]["WorkspaceResource"] | null;
+                            years: components["schemas"]["AcademicYearResource"][] | null;
+                        };
+                    };
+                };
+            };
         };
     };
     "me.contacts": {

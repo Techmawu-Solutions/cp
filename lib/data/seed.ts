@@ -1,3 +1,4 @@
+import { emptyDb } from "@/lib/data/empty-db";
 import { seedLibrary } from "@/lib/data/seed-library";
 import { seedClassMaterials } from "@/lib/data/seed-class-materials";
 import { seedQuestionBank } from "@/lib/data/seed-question-bank";
@@ -84,12 +85,11 @@ import { seedInteractiveVideo } from "./seed-interactive-video";
 import { seedVacation } from "./seed-vacation";
 import { DEFAULT_ROLE_PERMISSIONS, ALL_PERMISSIONS } from "@/lib/permissions";
 import { parentAccessDefault } from "@/lib/school-meta";
-import { OUT_OF_20, WAEC } from "@/lib/grading";
 import { addDays, levelsOf } from "@/lib/promotion";
 import { AVATAR_COLORS, hashString, rng } from "@/lib/helpers";
 import { DISTRICTS, DISTRICT_TOWNS, REGIONS, countryById, regionById } from "./geography";
 import { structureFor } from "@/lib/academic-year";
-import { CATALOGUE_PROGRAMMES, CATALOGUE_SUBJECTS, catProgrammeId, catSubjectId } from "./catalogue";
+import { catProgrammeId, catSubjectId } from "./catalogue";
 import { ICT_CURRICULUM, ICT_INTERACTIVE_QUESTIONS, ICT_QUIZ_QUESTIONS, MATH_QUIZ_QUESTIONS, SAMPLE_VIDEO_URL, genericModules } from "./content-library";
 
 export interface DB {
@@ -328,96 +328,7 @@ export function createSeed(now = new Date()): DB {
     return d.toISOString();
   };
 
-  const db: DB = {
-    version: DB_VERSION,
-    seededAt: now.toISOString(),
-    settings: {
-      platformName: "Katon360 Classroom",
-      supportEmail: "info@katon360.com",
-      allowSelfRegistration: false,
-      maintenanceMode: false,
-      moocRecommendations: true,
-      vacationCountries: ["gh"],
-      maxUploadMb: 100,
-      maxClassCapacity: 200,
-      maxVacationClassCapacity: 1000,
-      recordingRetentionDays: 365,
-    },
-    schools: [],
-    academicYears: [],
-    academicSessions: [],
-    programmes: [],
-    classes: [],
-    subjects: [],
-    teachingAssignments: [],
-    roles: [],
-    users: [],
-    passwords: {},
-    activationCodes: [],
-    students: [],
-    placements: [],
-    teachers: [],
-    enrollments: [],
-    courses: [],
-    modules: [],
-    contents: [],
-    assessments: [],
-    submissions: [],
-    liveSessions: [],
-    recordings: [],
-    attendance: [],
-    notifications: [],
-    emails: [],
-    smsMessages: [],
-    bulkMessages: [],
-    messageTemplates: [],
-    guardianLinks: [],
-    flipCharts: [],
-    announcements: [],
-    events: [],
-    auditLogs: [],
-    progress: [],
-    scormAttempts: [],
-    libraryTopics: [],
-    libraryMaterials: [],
-    classMaterials: [],
-    questionBank: [],
-    gradingSchemes: [
-      { id: "grd_gh", countryId: "gh", ...WAEC },
-      { id: "grd_mz", countryId: "mz", ...OUT_OF_20 },
-    ],
-    conversations: [],
-    messages: [],
-    chatMeetings: [],
-    meetingHours: [],
-    forumThreads: [],
-    forumPosts: [],
-    catalogueProgrammes: CATALOGUE_PROGRAMMES.map((x) => ({ ...x })),
-    catalogueSubjects: CATALOGUE_SUBJECTS.map((x) => ({ ...x })),
-    catalogueRequests: [],
-    vacationPrices: [],
-    vacationBundles: [],
-    vacationRegistrations: [],
-    vacationIncentives: [],
-    vacationReferralCodes: [],
-    vacationIncentiveAwards: [],
-    vacationTeacherRates: [],
-    vacationTeacherPayouts: [],
-    videoAssets: [],
-    videoInteractionSets: [],
-    videoInteractions: [],
-    videoAttempts: [],
-    videoProgress: [],
-    videoAiSuggestions: [],
-    learningEvents: [],
-    promotionRuns: [],
-    classMoves: [],
-    pastEnrollments: [],
-    studentTransfers: [],
-    tutorChats: [],
-    tutorMessages: [],
-    tutorProfiles: [],
-  };
+  const db: DB = emptyDb(DB_VERSION, now);
 
   // ---------------------------------------------------------------- roles
   db.roles = [
