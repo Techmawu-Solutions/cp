@@ -15,7 +15,7 @@ import { PasswordInput } from "@/components/forms/password-input";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { shortText } from "@/lib/vacation-rules";
+import { bundleName, planFor, shortText } from "@/lib/vacation-rules";
 import { NewPasswordFields, newPasswordProblem } from "@/components/forms/new-password-fields";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -37,6 +37,7 @@ import { PayForm } from "@/components/vacation/pay-form";
 import { cn } from "@/lib/utils";
 import { MoreSubjects, SubjectList, YearGroupStep } from "@/components/vacation/registration-choices";
 import { BundleCard } from "@/components/vacation/bundle-card";
+import { BundleSizeStep, PricedLines, SubjectCost } from "@/components/vacation/bundle-size-step";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
 import { ReferralFields, ReferralShare } from "@/components/vacation/referral";
 import { cleanCode, type ReferralAnswers } from "@/lib/referrals";
@@ -70,9 +71,11 @@ function Register() {
   const [at, setStep] = useState(params.get("class") || (presetBundle && presetBundle.classIds.length === 1) ? 1 : 0);
   const [classId, setClassId] = useState(params.get("class") ?? presetBundle?.classIds[0] ?? "");
   const [programmeId, setProgrammeId] = useState("");
-  const [mode, setMode] = useState<"bundle" | "subjects">(params.get("mode") === "subjects" ? "subjects" : "bundle");
+  const [tab, setMode] = useState<"bundle" | "subjects">(params.get("mode") === "subjects" ? "subjects" : "bundle");
   const [bundleId, setBundleId] = useState(presetBundle?.id ?? "");
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  // How many subjects, in a batch that prices by the number of them.
+  const [size, setSize] = useState<number | null>(Number(params.get("size")) || null);
   // Subjects beside the bundle, each at its own fee.
   const [extras, setExtras] = useState<Set<string>>(new Set());
   const [reg, setReg] = useState<VacationRegistration | null>(null);
@@ -89,6 +92,8 @@ function Register() {
   const step = at === 1 && programmes.length > 0 && !programme ? 0 : at;
   const bundles = classId ? v.bundlesFor(classId) : [];
   const subjects = classId ? v.subjectsFor(classId) : [];
+  const plan = planFor(v.plans, classId);
+  const mode = plan ? "subjects" : tab;
   const bundle = mode === "bundle" ? bundles.find((b) => b.id === bundleId) : undefined;
   // Compulsory subjects are always in, and the batch may need a minimum number (spec section 49.1.3).
   const hasPick = mode === "bundle" ? !!bundle : picked.size > 0;
@@ -107,7 +112,7 @@ function Register() {
         <Card>
           <CardHeader>
             <CardTitle>{`You're already registered for ${v.session.name}`}</CardTitle>
-            <CardDescription>Your registration is paid. You can still add subjects from My Vacation Classes, at the full fee of each.</CardDescription>
+            <CardDescription>{v.plans.length ? "Your registration is paid. You can still add subjects from My Vacation Classes." : "Your registration is paid. You can still add subjects from My Vacation Classes, at the full fee of each."}</CardDescription>
           </CardHeader>
           <CardContent>
             <LinkButton href="/vacation/mine">
@@ -136,7 +141,7 @@ function Register() {
         <div>
           {step === 0 && (
             <YearGroupStep
-              groups={v.classes.map((c) => ({ id: c.id, name: c.name, subjects: v.subjectsFor(c.id).length, bundles: v.bundlesFor(c.id).length }))}
+              groups={v.classes.map((c) => ({ id: c.id, name: c.name, subjects: v.subjectsFor(c.id).length, bundles: planFor(v.plans, c.id)?.sizes.length ?? v.bundlesFor(c.id).length }))}
               value={classId}
               onChange={(id) => (setClassId(id), setBundleId(""), setPicked(new Set()), setExtras(new Set()))}
               programmes={programmes}
@@ -145,7 +150,23 @@ function Register() {
             />
           )}
 
-          {step === 1 && (
+          {step === 1 && plan && (
+            <BundleSizeStep
+              plan={plan}
+              subjects={subjects.map((s) => {
+                const p = v.prices.find((x) => x.subjectId === s.id);
+                return { ...s, compulsory: compulsory.has(s.id), free: !!p?.free, surcharge: p?.surcharge ?? 0 };
+              })}
+              programmeId={programme?.id ?? ""}
+              picked={picked}
+              onPicked={setPicked}
+              size={size}
+              onSize={setSize}
+              money={fmtGhs}
+            />
+          )}
+
+          {step === 1 && !plan && (
             <Tabs value={mode} onValueChange={(m) => setMode(m as "bundle" | "subjects")}>
               <TabsList className="mb-4">
                 <TabsTrigger value="bundle">Choose a bundle</TabsTrigger>
@@ -255,11 +276,12 @@ function Register() {
                       {v.subjects.find((x) => x.id === id)?.name}
                       {compulsory.has(id) && <span className="ml-1 text-xs text-muted-foreground">(compulsory)</span>}
                     </span>
-                    {(mode === "subjects" || q.extraIds.includes(id)) && <span className="tabular-nums">{fmtGhs(v.priceOf(id))}</span>}
+                    {plan ? <SubjectCost free={!!v.prices.find((p) => p.subjectId === id)?.free} surcharge={0} money={fmtGhs} /> : (mode === "subjects" || q.extraIds.includes(id)) && <span className="tabular-nums">{fmtGhs(v.priceOf(id))}</span>}
                   </li>
                 ))}
                 {chosenIds.length === 0 && <li className="text-muted-foreground">Nothing selected yet</li>}
               </ul>
+              {(step < 3 || reg?.amount === q.total) && q.priced && <PricedLines priced={q.priced} nameOf={(id) => v.subjects.find((x) => x.id === id)?.name ?? ""} money={fmtGhs} />}
               {step === 1 && q.short > 0 && (hasPick || compulsory.size > 0) && <p className="text-xs text-amber-700 dark:text-amber-400">{shortText(q.minSubjects, q.short)}</p>}
               <p className="flex justify-between border-t pt-3 text-lg font-bold">
                 <span>Total</span>
@@ -601,7 +623,7 @@ function Receipt({ reg, onGo }: { reg: VacationRegistration; onGo: () => void })
     payment: reg.payment,
     className: studentClassName(db.classes, reg.classId),
     programme: db.programmes.find((p) => p.id === reg.programmeId)?.name,
-    bundle: db.vacationBundles.find((b) => b.id === reg.bundleId)?.name,
+    bundle: db.vacationBundles.find((b) => b.id === reg.bundleId)?.name ?? bundleName(reg.bundleSize),
     subjects: firstChoice(reg).subjectIds.flatMap((id) => db.subjects.find((x) => x.id === id)?.name ?? []),
     amount: fmtGhs(firstChoice(reg).amount),
     additions: [],

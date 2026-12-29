@@ -140,7 +140,7 @@ erDiagram
 | Live classroom | `live_sessions`, `live_session_pauses`, `live_session_breakouts`, `live_session_removals`, `recordings`, `flip_charts`, `flip_chart_pages` |
 | Attendance | `attendance_records`, `attendance_segments` |
 | Communication | `notifications`, `notification_reads`, `email_outbox`, `sms_outbox`, `conversations`, `conversation_participants`, `messages`, `message_reads`, `message_attachments`, `message_reactions`, `chat_meetings`, `meeting_hours`, `meeting_hour_windows`, `forum_threads`, `forum_posts`, `forum_thread_reads`, `announcements`, `school_events` |
-| Vacation Classes | `vacation_prices`, `vacation_price_classes`, `vacation_bundles`, `vacation_bundle_classes`, `vacation_bundle_subjects`, `vacation_bulk_orders`, `vacation_registrations`, `vacation_registration_subjects`, `vacation_join_codes`, `vacation_incentives`, `vacation_incentive_awards`, `payments` |
+| Vacation Classes | `vacation_prices`, `vacation_price_classes`, `vacation_bundles`, `vacation_bundle_classes`, `vacation_bundle_subjects`, `vacation_bundle_plans`, `vacation_bundle_sizes`, `vacation_bulk_orders`, `vacation_registrations`, `vacation_registration_subjects`, `vacation_join_codes`, `vacation_incentives`, `vacation_incentive_awards`, `payments` |
 | Audit | `audit_logs` |
 
 ## From the prototype's store to tables
@@ -225,6 +225,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `flipCharts[].pages` | `flip_chart_pages` (strokes as JSON) |
 | `vacationPrices[].classIds` | `vacation_price_classes` |
 | `vacationBundles` (`classIds`, `subjectIds`) | `vacation_bundle_classes`, `vacation_bundle_subjects` |
+| `academicSessions[].batch.bundlePlans` (`sizes`) | `vacation_bundle_plans`, `vacation_bundle_sizes` |
 | `vacationRegistrations` (`subjectIds`, `payment`) | `vacation_registration_subjects`, `payments`; a personal join code is `vacation_join_codes` (spec section 49.1.4.2) |
 | `vacationIncentives`, `vacationIncentiveAwards` | `vacation_incentives`, `vacation_incentive_awards` (spec section 49.1.6) |
 | `users[].avatarUrl` | `users.avatar_file_id` |

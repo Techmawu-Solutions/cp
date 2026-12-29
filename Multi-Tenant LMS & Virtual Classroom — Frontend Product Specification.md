@@ -3700,6 +3700,20 @@ Students either:
 
 **A bundle costs what its subjects cost together**: its price is the sum of its subjects' fees, worked out by the server and changed whenever one of those fees changes. A subject without a fee can't go in a bundle. The bundle window shows the price read-only.
 
+**Prices by the number of subjects.** Under **How students pay**, the coordinator chooses for each batch between a fee **by subject** (above) and a price **by number of subjects**, for example 2 subjects for GHS 220, 3 for GHS 300, 4 for GHS 370. The student chooses which subjects.
+
+- **The prices** are for all year groups, and a year group can have its own instead. There can be up to 10 bundles of 1 to 20 subjects; a bigger one can't cost less than a smaller one. Each **extra subject** past the biggest bundle has one price, which must be given.
+- **Paid or free.** A paid subject takes a place in the bundle. A **free** one doesn't: it has its own section, and can always be ticked. A compulsory subject takes a place unless it is free.
+- **What a student pays.** The smallest bundle that holds the paid subjects they ticked, not the one they first chose; past the biggest bundle, its price and the extra price for each further subject. The page always says how many are chosen, what happens if they stop there, and that a bigger bundle is needed once the chosen one is full.
+- **Subjects that cost more** take a place like any other and have an **extra charge**, added to the bundle price. It shows beside the subject ("+ GHS 50.00 extra"), and ticking it asks the student first ("ICT costs more. It adds GHS 50.00 to the price of your bundle."). The selection lists the bundle, extra subjects and extra charges on their own lines.
+- **Added after paying** (section 49.1.4.8), subjects first fill the places left in the bundle at no cost, then cost the extra price each. A subject with an extra charge asks first here too.
+- **Groups** are priced the same way, student by student. The bundle column stays empty and the subject codes are given.
+- **Switching** applies to new registrations, also in a batch already taking them; students already registered keep what they paid. Bundle prices for all year groups are needed first. Bundles of set subjects are hidden meanwhile. After switching back, a paid subject without a fee isn't offered until it gets one, so it is never given away.
+- The minimum number of subjects and the markup work as below. The markup is added to each bundle price, the extra price and each extra charge.
+- Receipts and lists say "Bundle of 3 subjects". Copying prices to a new batch copies all of this.
+
+Schema: `vacation_batches.price_by`, `vacation_bundle_plans`, `vacation_bundle_sizes`, `vacation_prices.free` and `surcharge_minor`, `vacation_registrations.bundle_size`.
+
 **Markup.** The coordinator can add a percentage (0 to 100%, up to two decimals) to every subject fee of the batch, for example to cover the payment company's charges. The fees stay as typed on Bundles & Pricing, with "Students pay ..." under each; the public page, registration, groups and added subjects show and charge only the fee with the markup, and never mention it. It is added subject by subject, to the nearest pesewa, so a bundle still costs what its subjects cost together. It applies to new registrations and to subjects added from then on; amounts already set don't change. Copying prices to a new batch copies it.
 
 **Compulsory subjects.** On Bundles & Pricing the coordinator can mark a subject **compulsory**, fee and all. A compulsory subject is in every registration for the year groups it is offered to: ticked and locked on the subjects list, and added to any bundle a student picks (the bundle card shows "+ compulsory" and its cost).
@@ -3717,7 +3731,8 @@ Choose year group
         ↓
 Choose programme (SHS only)
         ↓
-Choose a bundle OR pick subjects (running total)
+Choose a bundle OR pick subjects (running total);
+or how many subjects, then which, when the batch prices by number (section 49.1.3)
         ↓
 Account — two clearly separate choices:
   ├── "I already have an account" → sign in; name, school (and its level) and class are picked up
@@ -3925,7 +3940,7 @@ A coordinator with the registrations permission writes what a student is told on
 
 A student whose registration is paid can add more subjects from **My Vacation Classes → Add subjects**, without registering again.
 
-- **What it costs.** Each added subject costs its **full fee**, whenever the student adds it: the recordings of the classes already held come with it, so nothing is taken off for joining late. The page says so when the batch has recordings.
+- **What it costs.** Each added subject costs its **full fee**, whenever the student adds it: the recordings of the classes already held come with it, so nothing is taken off for joining late. The page says so when the batch has recordings. In a batch that prices by the number of subjects (section 49.1.3), places left in the bundle are filled first at no cost, and each subject after that costs the extra price.
 - **What is offered.** The subjects of the student's year group that they don't have yet, whether they paid for them or the coordinator gave them.
 - **What stays.** The year group, class, bundle, first payment and subjects they have don't change. The added subjects open as soon as their payment is confirmed; a split subject goes to the teacher of the student's programme (section 49.1.5).
 - **Until when.** A student can add until the **last day of the batch**, also after registration has ended. A coordinator can add for a student until the batch is closed. Nothing can be added while a refund is asked for, or to an unpaid registration.
@@ -5668,3 +5683,4 @@ The prototype and this specification are updated together; each change to the pr
 | 29 Dec 2026 | **Every senior high applicant is asked for their programme**: year groups made for one programme before 26 December are now for every programme, so registration asks there too | 49.1.4 |
 | 29 Dec 2026 | **Live classes that survive a dropped connection**: recording starts when someone is in the room and starts again when people come back; the teacher is told when a class isn't being recorded; unfinished recordings are picked up by themselves; the whiteboard is kept while the teacher writes. New columns on `recordings`, `live_sessions`, `flip_charts` and `flip_chart_pages` | 32, 34 |
 | 29 Dec 2026 | **The dates of a batch can be changed after it is set up**: **Edit dates** on the Batches page, also while the batch runs, to extend or end registration or move the class dates | 49.1.7 |
+| 29 Dec 2026 | **Prices by the number of subjects**: a batch can charge one price for 2, 3 or 4 subjects of the student's choice, for all year groups or for one; free subjects don't count, dearer ones have an extra charge the student is asked about, and places left in the bundle can be filled later | 49.1.3, 49.1.4, 49.1.4.8 |

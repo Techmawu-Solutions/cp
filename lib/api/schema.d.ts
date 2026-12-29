@@ -7467,6 +7467,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vacation/bundle-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT vacation/bundle-plans: what a number of subjects costs, for every
+         *     year group or for one. No sizes takes a year group's own prices away
+         */
+        put: operations["vacationPricing.saveBundlePlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vacation/price-by": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT vacation/price-by: a fee for each subject, or a price for a number
+         *     of them. New registrations follow it; earlier ones keep their amount
+         */
+        put: operations["vacationPricing.savePriceBy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vacation/countries": {
         parameters: {
             query?: never;
@@ -9585,6 +9625,19 @@ export interface components {
             users_count?: number;
         };
         /**
+         * SaveBundlePlanRequest
+         * @description PUT vacation/bundle-plans (cp spec section 49.1.3).
+         */
+        SaveBundlePlanRequest: {
+            /** @description Empty for every year group without prices of its own. */
+            class_id?: string | null;
+            extra_minor?: number;
+            sizes: {
+                subjects: number;
+                price_minor: number;
+            }[];
+        };
+        /**
          * SaveBundleRequest
          * @description POST vacation/bundles and PATCH vacation/bundles/{bundle} (cp spec section 49.1.3).
          */
@@ -9710,7 +9763,10 @@ export interface components {
          * @description PUT vacation/prices/{subject} (cp spec section 49.1.3).
          */
         SavePriceRequest: {
-            fee_minor: number;
+            /** @description Not needed when the batch prices by the number of subjects (SavePrice). */
+            fee_minor?: number;
+            free?: boolean;
+            surcharge_minor?: number;
             class_ids?: string[];
             compulsory?: boolean;
         };
@@ -27335,11 +27391,17 @@ export interface operations {
                                 card_checkout: "form" | "hosted";
                                 test_phone: string | null;
                             };
+                            bundle: {
+                                places_left: number;
+                                extra_minor: number;
+                            } | null;
                             subjects: {
                                 id: string;
                                 name: string;
                                 color: string | null;
                                 fee_minor: number;
+                                free: boolean;
+                                surcharge_minor: number;
                             }[];
                         };
                     };
@@ -27410,11 +27472,17 @@ export interface operations {
                                 card_checkout: "form" | "hosted";
                                 test_phone: string | null;
                             };
+                            bundle: {
+                                places_left: number;
+                                extra_minor: number;
+                            } | null;
                             subjects: {
                                 id: string;
                                 name: string;
                                 color: string | null;
                                 fee_minor: number;
+                                free: boolean;
+                                surcharge_minor: number;
                             }[];
                         };
                     };
@@ -29394,10 +29462,22 @@ export interface operations {
                                 subject_id: string;
                                 fee_minor: number;
                                 compulsory: boolean;
+                                free: boolean;
+                                surcharge_minor: number;
                                 class_ids: string[];
                             }[];
                             min_subjects: number;
                             markup_percent: number;
+                            /** @enum {string} */
+                            price_by: "subject" | "bundle";
+                            bundle_plans: {
+                                class_id: string | null;
+                                extra_minor: number;
+                                sizes: {
+                                    subjects: number;
+                                    price_minor: number;
+                                }[];
+                            }[];
                             bundles: {
                                 id: string;
                                 name: string;
@@ -29424,7 +29504,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["SavePriceRequest"];
             };
@@ -29441,6 +29521,8 @@ export interface operations {
                             subject_id: string;
                             fee_minor: number;
                             compulsory: boolean;
+                            free: boolean;
+                            surcharge_minor: number;
                             class_ids: string[];
                         };
                     };
@@ -29584,6 +29666,71 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "vacationPricing.saveBundlePlan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBundlePlanRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            class_id: string | null;
+                            extra_minor: number;
+                            sizes: {
+                                subjects: number;
+                                price_minor: number;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPricing.savePriceBy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    price_by: "subject" | "bundle";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            price_by: "subject" | "bundle";
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "vacationPublic.countries": {
         parameters: {
             query?: never;
@@ -29688,9 +29835,21 @@ export interface operations {
                                 subject_id: string;
                                 fee_minor: number;
                                 compulsory: boolean;
+                                free: boolean;
+                                surcharge_minor: number;
                                 class_ids: string[];
                             }[];
                             min_subjects: number;
+                            /** @enum {string} */
+                            price_by: "subject" | "bundle";
+                            bundle_plans: {
+                                class_id: string | null;
+                                extra_minor: number;
+                                sizes: {
+                                    subjects: number;
+                                    price_minor: number;
+                                }[];
+                            }[];
                             bundles: {
                                 id: string;
                                 name: string;

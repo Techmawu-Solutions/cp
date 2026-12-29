@@ -1,5 +1,6 @@
 "use client";
 
+import { bundleName } from "@/lib/vacation-rules";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -89,7 +90,7 @@ function DemoMine() {
           <Card key={r.id}>
             <CardHeader>
               <CardTitle className="flex items-center justify-between gap-2">
-                <span>{r.subjectIds.length} subjects</span>
+                <span>{bundleName(r.bundleSize) ?? `${r.subjectIds.length} subjects`}</span>
                 <StatusBadge status={st[0]}>{st[1]}</StatusBadge>
               </CardTitle>
               <CardDescription>

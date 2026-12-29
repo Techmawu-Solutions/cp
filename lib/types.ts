@@ -226,6 +226,9 @@ export interface VacationBatch {
   minSubjects?: number;
   /** A percentage added to every subject fee (spec section 49.1.3); unset = none. Families see only the fee with it. */
   markupPercent?: number;
+  /** A price for a number of subjects instead of a fee for each (spec section 49.1.3), and those prices without the markup. */
+  priceBy?: "subject" | "bundle";
+  bundlePlans?: { classId: ID | null; extra: number; sizes: { subjects: number; price: number }[] }[];
   /** WhatsApp and Katon Chat groups students join once registered (spec section 49.1.4.5). */
   groupLinks?: import("@/lib/group-links").BatchGroupLink[];
 }
@@ -1289,6 +1292,10 @@ export interface VacationPrice {
   classIds: ID[];
   /** Every registration in those classes includes it, at this fee, whatever bundle or subjects they pick (spec section 49.1.3). */
   compulsory?: boolean;
+  /** Set when the batch prices by the number of subjects: true takes no place in a bundle; false with no fee isn't on offer by subject. */
+  free?: boolean;
+  /** What a dearer subject adds to the price of a bundle. */
+  surcharge?: number;
 }
 
 /** A set of subjects sold together. Its price is the sum of its subjects' fees (spec section 49.1.3). */
@@ -1388,6 +1395,8 @@ export interface VacationRegistration {
   /** The student's own programme, when their year group has programmes (spec section 49.1.4). */
   programmeId?: ID;
   bundleId?: ID;
+  /** How many subjects were paid for as a bundle, in a batch that prices by the number of subjects. */
+  bundleSize?: number;
   subjectIds: ID[];
   amount: number;
   status: "awaiting_payment" | "paid" | "cancelled" | "refunded";

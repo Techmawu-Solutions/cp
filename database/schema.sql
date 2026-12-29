@@ -504,6 +504,9 @@ CREATE TABLE vacation_batches (
   -- A percentage added to every subject fee (Section 49.1.3). vacation_prices and
   -- vacation_bundles keep the fees without it; registrations keep the amount with it.
   markup_percent        DECIMAL(5,2) UNSIGNED NOT NULL DEFAULT 0,
+  -- A fee for each subject, or a price for a number of them (vacation_bundle_plans).
+  -- New registrations follow it; earlier ones keep their amount.
+  price_by              ENUM('subject','bundle') NOT NULL DEFAULT 'subject',
   CONSTRAINT vacation_batches_session FOREIGN KEY (session_id)            REFERENCES academic_sessions (id) ON DELETE CASCADE,
   CONSTRAINT vacation_batches_closer  FOREIGN KEY (closed_by)             REFERENCES users (id),
   CONSTRAINT vacation_batches_invited FOREIGN KEY (invited_to_session_id) REFERENCES academic_sessions (id)
@@ -2407,6 +2410,11 @@ CREATE TABLE vacation_prices (
   -- Every registration in the classes it is offered to includes it, at this fee,
   -- whatever subjects or bundle they pick (spec section 49.1.3).
   compulsory BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Costs nothing and takes no place in a bundle; its fee is 0 too. A paid subject
+  -- without a fee isn't on offer while the batch charges by subject.
+  free       BOOLEAN NOT NULL DEFAULT FALSE,
+  -- What a dearer subject adds to the price of a number of subjects.
+  surcharge_minor BIGINT UNSIGNED NOT NULL DEFAULT 0,
   UNIQUE KEY vacation_prices_session_subject (session_id, subject_id),
   CONSTRAINT vacation_prices_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id),
   CONSTRAINT vacation_prices_subject FOREIGN KEY (subject_id) REFERENCES subjects (id)
@@ -2418,6 +2426,30 @@ CREATE TABLE vacation_price_classes (
   PRIMARY KEY (vacation_price_id, class_id),
   CONSTRAINT vpc_price FOREIGN KEY (vacation_price_id) REFERENCES vacation_prices (id) ON DELETE CASCADE,
   CONSTRAINT vpc_class FOREIGN KEY (class_id)          REFERENCES classes (id)         ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- What a number of subjects costs (spec section 49.1.3), when the batch's price_by
+-- is 'bundle': one plan for every year group (class_id NULL, one per batch), and one
+-- for each year group with prices of its own. Prices are without the markup.
+CREATE TABLE vacation_bundle_plans (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  session_id  BIGINT UNSIGNED NOT NULL,
+  class_id    BIGINT UNSIGNED NULL,
+  -- Each subject past the biggest bundle, and each added after paying once the bundle is full.
+  extra_minor BIGINT UNSIGNED NOT NULL,
+  UNIQUE KEY vacation_bundle_plans_class (class_id),
+  KEY vacation_bundle_plans_session_idx (session_id),
+  CONSTRAINT vbp_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id),
+  CONSTRAINT vbp_class   FOREIGN KEY (class_id)   REFERENCES classes (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The price of up to this many subjects. A student with fewer pays the smallest that fits.
+CREATE TABLE vacation_bundle_sizes (
+  plan_id     BIGINT UNSIGNED NOT NULL,
+  subjects    TINYINT UNSIGNED NOT NULL,
+  price_minor BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (plan_id, subjects),
+  CONSTRAINT vbz_plan FOREIGN KEY (plan_id) REFERENCES vacation_bundle_plans (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Subjects sold together. No class rows = open to any level. Its price is
@@ -2557,6 +2589,8 @@ CREATE TABLE vacation_registrations (
   -- The programme the student does, asked of SHS students (spec section 49.1.4).
   programme_id     BIGINT UNSIGNED NULL,
   bundle_id        BIGINT UNSIGNED NULL,
+  -- How many subjects were paid for as a bundle (vacation_bundle_sizes); NULL = priced by subject, or all free.
+  bundle_size      TINYINT UNSIGNED NULL,
   amount_minor     BIGINT UNSIGNED NOT NULL,   -- in minor units of currency
   currency         CHAR(3) NOT NULL,
   status           ENUM('awaiting_payment','paid','cancelled','refunded') NOT NULL DEFAULT 'awaiting_payment',

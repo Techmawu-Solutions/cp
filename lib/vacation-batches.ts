@@ -228,6 +228,9 @@ export function setupBatch(input: SetupInput): AcademicSession | null {
     if (input.copy.pricing && input.copy.subjects) {
       const prices: VacationPrice[] = s.vacationPrices.filter((p) => p.sessionId === from && subjectMap.has(p.subjectId)).map((p) => ({ ...p, id: uid("vp"), sessionId: session.id, subjectId: subjectMap.get(p.subjectId)!, classIds: p.classIds.map((c) => classMap.get(c)).filter((c): c is ID => !!c) }));
       s.insertMany("vacationPrices", prices);
+      const rules = s.academicSessions.find((x) => x.id === from)?.batch;
+      const bundlePlans = rules?.bundlePlans?.flatMap((p) => (p.classId === null ? [p] : classMap.has(p.classId) ? [{ ...p, classId: classMap.get(p.classId)! }] : []));
+      s.update("academicSessions", session.id, { batch: { ...existing?.batch, ...batch, minSubjects: rules?.minSubjects, markupPercent: rules?.markupPercent, priceBy: rules?.priceBy, bundlePlans } });
     }
     if (input.copy.bundles && input.copy.subjects) {
       const bundles: VacationBundle[] = s.vacationBundles.filter((b) => b.sessionId === from).map((b) => ({ ...b, id: uid("vb"), sessionId: session.id, classIds: b.classIds.map((c) => classMap.get(c)).filter((c): c is ID => !!c), subjectIds: b.subjectIds.map((x) => subjectMap.get(x)).filter((x): x is ID => !!x) }));

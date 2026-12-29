@@ -10,6 +10,7 @@ import { retryUnlessRefused } from "@/lib/api/workspace";
 import type { GroupLink } from "@/lib/group-links";
 import type { HeardFrom } from "@/lib/referrals";
 import type { PaymentMethod } from "@/lib/types";
+import type { BundlePlan } from "@/lib/vacation-rules";
 
 /** Public Vacation Classes catalogue, registration and payment (spec sections 49.1.0 and 49.1.4). */
 
@@ -34,7 +35,10 @@ export type VacationCataloguePage = {
   /** programme_id: null for core subjects. */
   subjects: { id: string; name: string; code: string; color: string | null; programme_id?: string | null }[];
   /** compulsory: in every registration for its classes (spec section 49.1.3). Older servers leave it out. */
-  prices: { subject_id: string; fee_minor: number; compulsory?: boolean; class_ids: string[] }[];
+  prices: { subject_id: string; fee_minor: number; compulsory?: boolean; free?: boolean; surcharge_minor?: number; class_ids: string[] }[];
+  /** "bundle": a price for a number of subjects (spec section 49.1.3), given in bundle_plans with the markup. Older servers leave both out. */
+  price_by?: "subject" | "bundle";
+  bundle_plans?: { class_id: string | null; extra_minor: number; sizes: { subjects: number; price_minor: number }[] }[];
   /** The fewest subjects a registration needs, compulsory ones included. Older servers leave it out (1). */
   min_subjects?: number;
   bundles: { id: string; name: string; description: string; price_minor: number; class_ids: string[]; subject_ids: string[]; active: boolean; featured: boolean }[];
@@ -137,8 +141,14 @@ export type VacationAddable = {
   /** Some classes of the batch were recorded already. */
   recordings: boolean;
   payment: { country: string; methods: string[]; driver: string; card_checkout: "form" | "hosted"; test_phone: string | null };
-  subjects: { id: string; name: string; color: string | null; fee_minor: number }[];
+  /** In a batch that prices by the number of subjects: places already paid for, and the price of each subject after them. */
+  bundle?: { places_left: number; extra_minor: number } | null;
+  subjects: { id: string; name: string; color: string | null; fee_minor: number; free?: boolean; surcharge_minor?: number }[];
 };
+
+/** The bundle prices in minor units, or none when the batch charges by subject. */
+export const plansOf = (page: Pick<VacationCataloguePage, "price_by" | "bundle_plans">): BundlePlan[] =>
+  page.price_by === "bundle" ? (page.bundle_plans ?? []).map((p) => ({ classId: p.class_id, extra: p.extra_minor, sizes: p.sizes.map((s) => ({ subjects: s.subjects, price: s.price_minor })) })) : [];
 
 const COUNTRY_KEY = "vacation-country";
 

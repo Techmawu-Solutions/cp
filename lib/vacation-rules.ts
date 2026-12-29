@@ -7,6 +7,9 @@
  * - a registration needs at least the batch's minimum number of subjects,
  *   compulsory ones included, before it can be paid for.
  * - the batch's markup is added to each fee first (`charged`, cpback VacationMarkup).
+ * A batch can price by the number of subjects instead (`pricedByNumber`, cpback
+ * BundlePrice): the smallest bundle that holds the paid subjects, then the extra
+ * price for each one past the biggest; dearer subjects add their extra charge.
  * Fees are in whatever unit the caller uses (GHS in demo mode, minor units from the API).
  */
 
@@ -14,6 +17,10 @@ export interface FeeRule {
   subjectId: string;
   fee: number;
   compulsory?: boolean;
+  /** Takes no place in a bundle. Only looked at when the batch prices by the number of subjects, like the next. */
+  free?: boolean;
+  /** What a dearer subject adds to the price of a bundle. */
+  surcharge?: number;
   /** Classes it is offered to; empty = every class. */
   classIds: string[];
 }
@@ -43,6 +50,50 @@ export function feesOf(prices: FeeRule[], subjectIds: string[]) {
   return subjectIds.reduce((sum, id) => sum + (prices.find((p) => p.subjectId === id)?.fee ?? 0), 0);
 }
 
+/** What a number of subjects costs, for one year group or (classId null) for all without their own. */
+export interface BundlePlan {
+  classId: string | null;
+  /** Each subject past the biggest bundle, and each added after paying once the bundle is full. */
+  extra: number;
+  sizes: { subjects: number; price: number }[];
+}
+
+export const planFor = (plans: BundlePlan[], classId: string) => plans.find((p) => p.classId === classId) ?? plans.find((p) => p.classId === null);
+
+export interface Priced {
+  /** Paid subjects, the free ones left out. */
+  count: number;
+  /** The bundle they are in; null when everything is free. */
+  size: number | null;
+  bundlePrice: number;
+  /** Subjects past the biggest bundle. */
+  extraCount: number;
+  extraEach: number;
+  /** Subjects with an extra charge. */
+  dearer: { subjectId: string; amount: number }[];
+  total: number;
+}
+
+export function pricedByNumber(plan: BundlePlan, prices: FeeRule[], subjectIds: string[]): Priced {
+  const paid = prices.filter((p) => subjectIds.includes(p.subjectId) && !p.free);
+  const sizes = [...plan.sizes].sort((a, b) => a.subjects - b.subjects);
+  const count = paid.length;
+  const size = count === 0 ? undefined : (sizes.find((x) => x.subjects >= count) ?? sizes.at(-1));
+  const extraCount = size ? Math.max(0, count - size.subjects) : 0;
+  const dearer = paid.flatMap((p) => (p.surcharge ? [{ subjectId: p.subjectId, amount: p.surcharge }] : []));
+  const total = (size?.price ?? 0) + extraCount * plan.extra + dearer.reduce((sum, d) => sum + d.amount, 0);
+  return { count, size: size?.subjects ?? null, bundlePrice: size?.price ?? 0, extraCount, extraEach: plan.extra, dearer, total };
+}
+
+/** What subjects added to a paid registration cost: places left in its bundle are filled first (cpback BundlePrice::added). */
+export function addedTotal(bundle: { placesLeft: number; extra: number }, added: { free?: boolean; surcharge?: number }[]) {
+  const paid = added.filter((s) => !s.free);
+  return Math.max(0, paid.length - bundle.placesLeft) * bundle.extra + paid.reduce((sum, s) => sum + (s.surcharge ?? 0), 0);
+}
+
+/** One subject is no bundle. The same words as cpback's receipts. */
+export const bundleName = (size: number | null | undefined) => (size && size > 1 ? `Bundle of ${size} subjects` : undefined);
+
 export interface Selection {
   /** Everything the registration includes: the bundle or the picked subjects, plus compulsory ones. */
   subjectIds: string[];
@@ -53,11 +104,13 @@ export interface Selection {
   /** The bundle's own price, when a bundle is chosen. */
   bundleTotal: number | null;
   total: number;
+  /** How the total is made up, when the batch prices by the number of subjects. */
+  priced: Priced | null;
   /** How many more subjects are needed to reach the minimum (0 = enough). */
   short: number;
 }
 
-export function selection(input: { prices: FeeRule[]; classId: string; bundleSubjectIds?: string[] | null; picked?: string[]; minSubjects?: number; skip?: Set<string> }): Selection {
+export function selection(input: { prices: FeeRule[]; classId: string; bundleSubjectIds?: string[] | null; picked?: string[]; minSubjects?: number; skip?: Set<string>; plan?: BundlePlan | null }): Selection {
   const skip = input.skip ?? new Set<string>();
   const compulsory = input.classId ? compulsoryIds(input.prices, input.classId).filter((id) => !skip.has(id)) : [];
   const picked = (input.picked ?? []).filter((id) => !skip.has(id));
@@ -65,9 +118,10 @@ export function selection(input: { prices: FeeRule[]; classId: string; bundleSub
   const extraIds = [...new Set([...(input.bundleSubjectIds ? picked : []), ...compulsory])].filter((id) => !base.includes(id));
   const subjectIds = [...base, ...extraIds];
   const bundleTotal = input.bundleSubjectIds ? feesOf(input.prices, input.bundleSubjectIds) : null;
-  const total = bundleTotal !== null ? bundleTotal + feesOf(input.prices, extraIds) : feesOf(input.prices, subjectIds);
+  const priced = input.plan ? pricedByNumber(input.plan, input.prices, subjectIds) : null;
+  const total = priced ? priced.total : bundleTotal !== null ? bundleTotal + feesOf(input.prices, extraIds) : feesOf(input.prices, subjectIds);
   const min = Math.max(1, input.minSubjects ?? 1);
-  return { subjectIds, compulsoryIds: compulsory, extraIds, bundleTotal, total, short: Math.max(0, min - subjectIds.length) };
+  return { subjectIds, compulsoryIds: compulsory, extraIds, bundleTotal, total, priced, short: Math.max(0, min - subjectIds.length) };
 }
 
 /** The sentence for a selection that is short of the minimum. */

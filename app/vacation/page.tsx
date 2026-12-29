@@ -12,15 +12,17 @@ import { PAYMENT_LABEL, paymentMethodsFor, quote, useVacationCatalogue, useVacat
 import { VacationCountryPicker } from "@/components/vacation/country-picker";
 import { ServerVacationLanding } from "@/components/vacation/server-landing";
 import { VacationTeachers } from "@/components/vacation/vacation-teachers";
+import { BundlePrices, SubjectCost } from "@/components/vacation/bundle-size-step";
+import { planFor } from "@/lib/vacation-rules";
 import { API_MODE } from "@/lib/api/mode";
 import { fmtDateLong } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 
-const faq = (payWith: string) => [
+const faq = (payWith: string, byNumber: boolean) => [
   ["Who can join?", "Any student — whether or not your school uses Katon360 Classroom. If you already have an account from your school, sign in and your details are picked up; you only pay the vacation fee."],
   ["How are classes delivered?", "Live online classes with experienced teachers, plus recordings, notes, quizzes and assignments you can access any time during the vacation."],
   ["How do I pay?", `${payWith}. You're enrolled as soon as your payment is confirmed.`],
-  ["Can I choose only some subjects?", "Yes. Pick a bundle for the best value, or choose individual subjects and pay for just those."],
+  ["Can I choose only some subjects?", byNumber ? "Yes. Choose how many subjects you want, then tick them. Free subjects don't count." : "Yes. Pick a bundle for the best value, or choose individual subjects and pay for just those."],
   ["What if I miss a live class?", "Every live class is recorded and added to your course so you can watch it later — including in picture-in-picture while you take notes."],
 ];
 
@@ -83,7 +85,7 @@ function DemoVacationLanding() {
                 <div key={c.id} className="flex items-center gap-3 rounded-lg bg-[#eef3ff] p-2.5">
                   <GraduationCap className="size-5 text-primary" />
                   <span className="flex-1 text-sm font-medium">{c.name}</span>
-                  <span className="text-xs text-slate-500">from {fmtGhs(Math.min(...v.subjectsFor(c.id).map((s) => v.priceOf(s.id))))}/subject</span>
+                  <span className="text-xs text-slate-500">from {v.plans.length ? fmtGhs(Math.min(...(planFor(v.plans, c.id)?.sizes ?? []).map((s) => s.price))) : `${fmtGhs(Math.min(...v.subjectsFor(c.id).map((s) => v.priceOf(s.id))))}/subject`}</span>
                 </div>
               ))}
             </CardContent>
@@ -97,7 +99,7 @@ function DemoVacationLanding() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: GraduationCap, title: "Choose your year group", text: country.bece ? "JHS 3 BECE prep through SHS 3 WASSCE prep." : "Pick the year group you are in or going into." },
-            { icon: Star, title: "Pick a bundle or subjects", text: "Bundles save you money; or pay only for the subjects you need." },
+            v.plans.length ? { icon: Star, title: "Choose your subjects", text: "Choose how many subjects you want, then tick them. Free subjects cost nothing." } : { icon: Star, title: "Pick a bundle or subjects", text: "Bundles save you money; or pay only for the subjects you need." },
             { icon: CreditCard, title: "Pay securely", text: paymentMethodsFor(country.id).length > 1 ? "Mobile money or card. Enrolled the moment payment is confirmed." : "By card. Enrolled the moment payment is confirmed." },
             { icon: MonitorPlay, title: "Start learning", text: "Live classes, recordings, notes, quizzes and a class forum." },
           ].map((s, i) => (
@@ -119,7 +121,8 @@ function DemoVacationLanding() {
       <section id="bundles" className="scroll-mt-16 bg-muted/40 py-14">
         <div className="mx-auto max-w-6xl px-4">
           <h2 className="text-2xl font-bold">Subject bundles</h2>
-          <p className="mt-1 text-muted-foreground">Everything you need for your exam in one choice. A bundle costs what its subjects cost together.</p>
+          <p className="mt-1 text-muted-foreground">{v.plans.length ? "One price for the number of subjects you want. You choose the subjects." : "Everything you need for your exam in one choice. A bundle costs what its subjects cost together."}</p>
+          {v.plans.length > 0 && <BundlePrices plans={v.plans} classes={v.classes} money={fmtGhs} ended={false} />}
           <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {bundles.map((b) => {
               const q = quote(db, { bundleId: b.id, subjectIds: [] });
@@ -164,8 +167,8 @@ function DemoVacationLanding() {
 
       {/* Subjects */}
       <section id="subjects" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-14">
-        <h2 className="text-2xl font-bold">Individual subjects</h2>
-        <p className="mt-1 text-muted-foreground">Prefer to choose? Pay only for the subjects you want.</p>
+        <h2 className="text-2xl font-bold">{v.plans.length ? "Subjects" : "Individual subjects"}</h2>
+        <p className="mt-1 text-muted-foreground">{v.plans.length ? "What you can choose from. Free subjects don't count in your bundle." : "Prefer to choose? Pay only for the subjects you want."}</p>
         <div className="mt-6 overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[560px] text-sm">
             <thead className="bg-muted/50 text-xs text-muted-foreground uppercase">
@@ -191,7 +194,7 @@ function DemoVacationLanding() {
                       {v.subjectsFor(c.id).some((x) => x.id === s.id) ? <CheckCircle2 className="mx-auto size-4 text-emerald-600" /> : <span className="text-muted-foreground">—</span>}
                     </td>
                   ))}
-                  <td className="px-4 py-2 text-right font-semibold tabular-nums">{fmtGhs(v.priceOf(s.id))}</td>
+                  <td className="px-4 py-2 text-right font-semibold tabular-nums">{v.plans.length ? <SubjectCost free={!!v.prices.find((p) => p.subjectId === s.id)?.free} surcharge={v.prices.find((p) => p.subjectId === s.id)?.surcharge ?? 0} money={fmtGhs} plain="In a bundle" /> : fmtGhs(v.priceOf(s.id))}</td>
                 </tr>
               ))}
             </tbody>
@@ -215,7 +218,7 @@ function DemoVacationLanding() {
       <section id="faq" className="mx-auto max-w-3xl scroll-mt-16 px-4 py-14">
         <h2 className="mb-6 text-2xl font-bold">Frequently asked questions</h2>
         <div className="space-y-2">
-          {faq(payWith).map(([q, a]) => (
+          {faq(payWith, v.plans.length > 0).map(([q, a]) => (
             <Collapsible key={q} className="rounded-lg border">
               <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left font-medium">
                 {q}

@@ -10,18 +10,20 @@ import { PageLoading } from "@/components/api/load-state";
 import { endedText, registrationEnded } from "@/lib/vacation-registration";
 import { ServerCountryPicker, useServerVacationCountry } from "@/components/vacation/server-country";
 import { VacationTeachers } from "@/components/vacation/vacation-teachers";
-import { useVacationCatalogue } from "@/lib/api/vacation-public";
+import { BundlePrices, SubjectCost } from "@/components/vacation/bundle-size-step";
+import { plansOf, useVacationCatalogue } from "@/lib/api/vacation-public";
+import { planFor } from "@/lib/vacation-rules";
 import { PAYMENT_LABEL, fmtMoney } from "@/lib/vacation";
 import { fmtDateLong } from "@/lib/helpers";
 import { loadState } from "@/lib/sources/load";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod } from "@/lib/types";
 
-const faq = (payWith: string) => [
+const faq = (payWith: string, byNumber: boolean) => [
   ["Who can join?", "Any student — whether or not your school uses Katon360 Classroom. If you already have an account from your school, sign in and your details are picked up; you only pay the vacation fee."],
   ["How are classes delivered?", "Live online classes with experienced teachers, plus recordings, notes, quizzes and assignments you can access any time during the vacation."],
   ["How do I pay?", `${payWith}. You're enrolled as soon as your payment is confirmed. If the class you chose is full, you're placed in the next one for the same year group.`],
-  ["Can I choose only some subjects?", "Yes. Pick a bundle for the best value, or choose individual subjects and pay for just those."],
+  ["Can I choose only some subjects?", byNumber ? "Yes. Choose how many subjects you want, then tick them. Free subjects don't count." : "Yes. Pick a bundle for the best value, or choose individual subjects and pay for just those."],
   ["What if I miss a live class?", "Every live class is recorded and added to your course so you can watch it later — including in picture-in-picture while you take notes."],
 ];
 
@@ -48,6 +50,7 @@ export function ServerVacationLanding() {
   const subjectsFor = (classId: string) => page.subjects.filter((s) => page.prices.some((p) => p.subject_id === s.id && (p.class_ids.length === 0 || p.class_ids.includes(classId))));
   const priceOf = (subjectId: string) => page.prices.find((p) => p.subject_id === subjectId)?.fee_minor ?? 0;
   const bundles = [...page.bundles].sort((a, b) => Number(b.featured) - Number(a.featured));
+  const plans = plansOf(page);
   const levelName = (ids: string[]) => (ids.length === 0 ? "All year groups" : ids.map((id) => page.classes.find((c) => c.id === id)?.name).join(", "));
 
   return (
@@ -93,12 +96,14 @@ export function ServerVacationLanding() {
             <CardContent className="space-y-3">
               <p className="text-sm font-semibold">Year groups</p>
               {page.classes.map((c) => {
+                const plan = planFor(plans, c.id);
                 const fees = subjectsFor(c.id).map((s) => priceOf(s.id)).filter((n) => n > 0);
                 return (
                   <div key={c.id} className="flex items-center gap-3 rounded-lg bg-[#eef3ff] p-2.5">
                     <GraduationCap className="size-5 text-primary" />
                     <span className="flex-1 text-sm font-medium">{c.name}</span>
-                    {fees.length > 0 && <span className="text-xs text-slate-500">from {money(Math.min(...fees))}/subject</span>}
+                    {plan && <span className="text-xs text-slate-500">from {money(Math.min(...plan.sizes.map((s) => s.price)))}</span>}
+                    {!plan && fees.length > 0 && <span className="text-xs text-slate-500">from {money(Math.min(...fees))}/subject</span>}
                   </div>
                 );
               })}
@@ -112,7 +117,7 @@ export function ServerVacationLanding() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: GraduationCap, title: "Choose your year group", text: country.bece ? "JHS 3 BECE prep through SHS 3 WASSCE prep." : "Pick the year group you are in or going into." },
-            { icon: Star, title: "Pick a bundle or subjects", text: "Bundles save you money; or pay only for the subjects you need." },
+            plans.length ? { icon: Star, title: "Choose your subjects", text: "Choose how many subjects you want, then tick them. Free subjects cost nothing." } : { icon: Star, title: "Pick a bundle or subjects", text: "Bundles save you money; or pay only for the subjects you need." },
             { icon: CreditCard, title: "Pay securely", text: page.payment_methods.length > 1 ? "Mobile money or card. You're in class as soon as the payment is confirmed." : "By card. You're in class as soon as the payment is confirmed." },
             { icon: MonitorPlay, title: "Start learning", text: "Live classes, recordings, notes, quizzes and a class forum." },
           ].map((s, i) => (
@@ -133,7 +138,8 @@ export function ServerVacationLanding() {
       <section id="bundles" className="scroll-mt-16 bg-muted/40 py-14">
         <div className="mx-auto max-w-6xl px-4">
           <h2 className="text-2xl font-bold">Subject bundles</h2>
-          <p className="mt-1 text-muted-foreground">Everything you need for your exam in one choice. A bundle costs what its subjects cost together.</p>
+          <p className="mt-1 text-muted-foreground">{plans.length ? "One price for the number of subjects you want. You choose the subjects." : "Everything you need for your exam in one choice. A bundle costs what its subjects cost together."}</p>
+          {plans.length > 0 && <BundlePrices plans={plans} classes={page.classes} money={money} ended={ended} />}
           <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {bundles.map((b) => {
               return (
@@ -174,8 +180,8 @@ export function ServerVacationLanding() {
       </section>
 
       <section id="subjects" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-14">
-        <h2 className="text-2xl font-bold">Individual subjects</h2>
-        <p className="mt-1 text-muted-foreground">Prefer to choose? Pay only for the subjects you want.</p>
+        <h2 className="text-2xl font-bold">{plans.length ? "Subjects" : "Individual subjects"}</h2>
+        <p className="mt-1 text-muted-foreground">{plans.length ? "What you can choose from. Free subjects don't count in your bundle." : "Prefer to choose? Pay only for the subjects you want."}</p>
         <div className="mt-6 overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[560px] text-sm">
             <thead className="bg-muted/50 text-xs text-muted-foreground uppercase">
@@ -201,7 +207,7 @@ export function ServerVacationLanding() {
                       {subjectsFor(c.id).some((x) => x.id === s.id) ? <CheckCircle2 className="mx-auto size-4 text-emerald-600" /> : <span className="text-muted-foreground">—</span>}
                     </td>
                   ))}
-                  <td className="px-4 py-2 text-right font-semibold tabular-nums">{money(priceOf(s.id))}</td>
+                  <td className="px-4 py-2 text-right font-semibold tabular-nums">{plans.length ? <SubjectCost free={!!page.prices.find((p) => p.subject_id === s.id)?.free} surcharge={page.prices.find((p) => p.subject_id === s.id)?.surcharge_minor ?? 0} money={money} plain="In a bundle" /> : money(priceOf(s.id))}</td>
                 </tr>
               ))}
             </tbody>
@@ -221,7 +227,7 @@ export function ServerVacationLanding() {
       <section id="faq" className="mx-auto max-w-3xl scroll-mt-16 px-4 py-14">
         <h2 className="mb-6 text-2xl font-bold">Frequently asked questions</h2>
         <div className="space-y-2">
-          {faq(payWith).map(([q, a]) => (
+          {faq(payWith, plans.length > 0).map(([q, a]) => (
             <Collapsible key={q} className="rounded-lg border">
               <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left font-medium">
                 {q}

@@ -16,7 +16,7 @@ import { examAnswers, nextStudentNumbers } from "@/lib/students";
 import type { DB } from "@/lib/data/seed";
 import { categoryOfLevel } from "@/lib/promotion";
 import { classWithRoom, firstClasses } from "@/lib/vacation-overflow";
-import { chargedMajor, selection, shortText } from "@/lib/vacation-rules";
+import { addedTotal, chargedMajor, planFor, selection, shortText, type BundlePlan } from "@/lib/vacation-rules";
 import { chooseCountry, countryOfTimeZone, visitorTimeZone } from "@/lib/visitor-country";
 import { cleanCode, randomCode, type ReferralAnswers } from "@/lib/referrals";
 import type { AcademicSession, Country, Gender, ID, PaymentMethod, PlatformSettings, Programme, School, SchoolClass, SchoolType, Student, VacationReferralCode, VacationRegistration } from "@/lib/types";
@@ -201,8 +201,23 @@ export function setRegistrationProgramme(regId: ID, programmeId: ID | undefined)
 
 /** A batch's subject fees as families pay them: with its markup (spec section 49.1.3). */
 function chargedPrices(db: Pick<DB, "vacationPrices" | "academicSessions">, sessionId: ID | undefined): DB["vacationPrices"] {
-  const markup = db.academicSessions.find((x) => x.id === sessionId)?.batch?.markupPercent ?? 0;
-  return db.vacationPrices.filter((p) => p.sessionId === sessionId).map((p) => ({ ...p, fee: chargedMajor(p.fee, markup) }));
+  const batch = db.academicSessions.find((x) => x.id === sessionId)?.batch;
+  const markup = batch?.markupPercent ?? 0;
+  return offeredPrices(
+    db.vacationPrices.filter((p) => p.sessionId === sessionId),
+    batch?.priceBy === "bundle",
+  ).map((p) => ({ ...p, fee: chargedMajor(p.fee, markup), surcharge: chargedMajor(p.surcharge ?? 0, markup) }));
+}
+
+/** A paid subject without a fee isn't on offer while the batch charges by subject (cpback VacationPrice::offered). */
+export const offeredPrices = (prices: DB["vacationPrices"], byNumber: boolean) => prices.filter((p) => byNumber || p.free !== false || p.fee > 0);
+
+/** The prices by number of subjects as families pay them, or none when the batch charges by subject (spec section 49.1.3). */
+export function chargedPlans(db: Pick<DB, "academicSessions">, sessionId: ID | undefined): BundlePlan[] {
+  const batch = db.academicSessions.find((x) => x.id === sessionId)?.batch;
+  if (batch?.priceBy !== "bundle") return [];
+  const pay = (n: number) => chargedMajor(n, batch.markupPercent ?? 0);
+  return (batch.bundlePlans ?? []).map((p) => ({ ...p, extra: pay(p.extra), sizes: p.sizes.map((x) => ({ ...x, price: pay(x.price) })) }));
 }
 
 /** Everything the landing page and registration flow need about the open vacation session. */
@@ -215,12 +230,14 @@ export function useVacationCatalogue(countryId: ID | undefined, preferSessionId?
     const classes = firstClasses(db.classes).filter((c) => c.sessionId === session?.id).sort((a, b) => a.name.localeCompare(b.name));
     const subjects = db.subjects.filter((x) => x.sessionId === session?.id);
     const prices = chargedPrices(db, session?.id);
-    const bundles = db.vacationBundles.filter((b) => b.sessionId === session?.id && b.active);
+    // Priced by the number of subjects, there are no set bundles.
+    const plans = chargedPlans(db, session?.id);
+    const bundles = plans.length ? [] : db.vacationBundles.filter((b) => b.sessionId === session?.id && b.active);
     const priceOf = (subjectId: ID) => prices.find((p) => p.subjectId === subjectId)?.fee ?? 0;
     const subjectsFor = (classId: ID) => subjects.filter((x) => prices.some((p) => p.subjectId === x.id && (p.classIds.length === 0 || p.classIds.includes(classId))));
     const bundlesFor = (classId: ID) => bundles.filter((b) => b.classIds.length === 0 || b.classIds.includes(classId));
     const teachers = batchTeachers(db, school?.id, session);
-    return { school, session, sessions, classes, subjects, prices, bundles, priceOf, subjectsFor, bundlesFor, programmesFor: (c: SchoolClass) => programmesFor(db, c), money: moneyOf(school), teachers };
+    return { school, session, sessions, classes, subjects, prices, plans, bundles, priceOf, subjectsFor, bundlesFor, programmesFor: (c: SchoolClass) => programmesFor(db, c), money: moneyOf(school), teachers };
   }, [db, countryId, preferSessionId]);
 }
 
@@ -244,8 +261,10 @@ export function quote(db: Pick<DB, "vacationBundles" | "vacationPrices" | "acade
   const sessionId = bundle?.sessionId ?? db.classes.find((c) => c.id === pick.classId)?.sessionId ?? db.vacationPrices.find((p) => pick.subjectIds.includes(p.subjectId))?.sessionId;
   const prices = chargedPrices(db, sessionId);
   const minSubjects = db.academicSessions.find((x) => x.id === sessionId)?.batch?.minSubjects ?? 1;
-  const sel = selection({ prices, classId: pick.classId ?? "", bundleSubjectIds: bundle ? bundle.subjectIds : null, picked: pick.subjectIds, minSubjects, skip: pick.skip });
-  return { total: sel.total, full: sel.total, saving: 0, subjectIds: sel.subjectIds, extraIds: sel.extraIds, compulsoryIds: sel.compulsoryIds, bundleTotal: sel.bundleTotal, short: sel.short, minSubjects };
+  const cls = db.classes.find((c) => c.id === pick.classId);
+  const plan = bundle ? undefined : planFor(chargedPlans(db, sessionId), cls?.overflowOf ?? cls?.id ?? "");
+  const sel = selection({ prices, classId: pick.classId ?? "", bundleSubjectIds: bundle ? bundle.subjectIds : null, picked: pick.subjectIds, minSubjects, skip: pick.skip, plan });
+  return { total: sel.total, full: sel.total, saving: 0, subjectIds: sel.subjectIds, extraIds: sel.extraIds, compulsoryIds: sel.compulsoryIds, bundleTotal: sel.bundleTotal, priced: sel.priced, short: sel.short, minSubjects };
 }
 
 /** The student's home record (from their school) used to prefill registration for existing users. */
@@ -356,7 +375,7 @@ export function startRegistration(input: { sessionId: ID; classId: ID; programme
   }
   const q = quote(S(), { bundleId: input.bundleId, subjectIds: input.subjectIds, classId: input.classId });
   if (q.short > 0) throw new Error(shortText(q.minSubjects, q.short));
-  const reg: VacationRegistration = { id: uid("vreg"), sessionId: input.sessionId, userId: userId!, studentId: student.id, classId: input.classId, programmeId, bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, status: "awaiting_payment", source, homeSchoolId, homeSchoolName, homeSchoolType, referralCodeId: referral?.id, heardFrom: input.referral?.heardFrom || undefined, heardFromOther: (input.referral?.heardFrom === "other" && input.referral.other.trim()) || undefined, createdAt: new Date().toISOString() };
+  const reg: VacationRegistration = { id: uid("vreg"), sessionId: input.sessionId, userId: userId!, studentId: student.id, classId: input.classId, programmeId, bundleId: input.bundleId, bundleSize: q.priced?.size ?? undefined, subjectIds: q.subjectIds, amount: q.total, status: "awaiting_payment", source, homeSchoolId, homeSchoolName, homeSchoolType, referralCodeId: referral?.id, heardFrom: input.referral?.heardFrom || undefined, heardFromOther: (input.referral?.heardFrom === "other" && input.referral.other.trim()) || undefined, createdAt: new Date().toISOString() };
   S().insert("vacationRegistrations", reg);
   S().audit({ schoolId: school.id, action: "Vacation registration started", target: `${user.name} · ${money(q.total)}`, category: "user" });
   return reg;
@@ -439,7 +458,7 @@ export function changeRegistrationChoice(regId: ID, input: { classId: ID; progra
   if (!reg || reg.status !== "awaiting_payment") throw new Error("This registration can't be changed.");
   const q = quote(s, { bundleId: input.bundleId, subjectIds: input.subjectIds, classId: input.classId });
   if (q.short > 0) throw new Error(shortText(q.minSubjects, q.short));
-  s.update("vacationRegistrations", regId, { classId: input.classId, programmeId: chosenProgramme(s, input.classId, input.programmeId), bundleId: input.bundleId, subjectIds: q.subjectIds, amount: q.total, createdAt: new Date().toISOString() });
+  s.update("vacationRegistrations", regId, { classId: input.classId, programmeId: chosenProgramme(s, input.classId, input.programmeId), bundleId: input.bundleId, bundleSize: q.priced?.size ?? undefined, subjectIds: q.subjectIds, amount: q.total, createdAt: new Date().toISOString() });
   s.audit({ schoolId: vacationSchoolOfSession(s, reg.sessionId)?.id ?? null, action: "Vacation registration changed", target: s.users.find((u) => u.id === reg.userId)?.name ?? regId, category: "user" });
   return placeFree(regId) ?? S().vacationRegistrations.find((r) => r.id === regId)!;
 }
@@ -459,9 +478,13 @@ export function addableSubjects(db: Pick<DB, "academicSessions" | "classes" | "v
           : null;
   const has = new Set([...reg.subjectIds, ...db.enrollments.filter((e) => e.sessionId === reg.sessionId && e.studentId === reg.studentId).map((e) => e.subjectId)]);
   const offered = cls?.overflowOf ?? reg.classId;
+  const plan = planFor(chargedPlans(db, reg.sessionId), offered);
+  const free = new Set(db.vacationPrices.filter((p) => p.sessionId === reg.sessionId && p.free).map((p) => p.subjectId));
   return {
     reason,
     until,
+    /** Places already paid for; a subject's fee below is what it costs after them. */
+    bundle: plan ? { placesLeft: Math.max(0, (reg.bundleSize ?? 0) - reg.subjectIds.filter((id) => !free.has(id)).length), extra: plan.extra } : null,
     recordings: db.recordings.some((r) => r.sessionId === reg.sessionId && r.status === "ready"),
     subjects: reason
       ? []
@@ -469,7 +492,7 @@ export function addableSubjects(db: Pick<DB, "academicSessions" | "classes" | "v
           .filter((p) => !has.has(p.subjectId) && (p.classIds.length === 0 || p.classIds.includes(offered)))
           .flatMap((p) => {
             const subject = db.subjects.find((x) => x.id === p.subjectId);
-            return subject ? [{ id: subject.id, name: subject.name, color: subject.color, fee: p.fee }] : [];
+            return subject ? [{ id: subject.id, name: subject.name, color: subject.color, fee: !plan ? p.fee : p.free ? 0 : plan.extra + (p.surcharge ?? 0), free: p.free, surcharge: plan ? p.surcharge : 0 }] : [];
           })
           .sort((a, b) => a.name.localeCompare(b.name)),
   };
@@ -485,7 +508,7 @@ export function addSubjects(regId: ID, subjectIds: ID[], payment?: { method: Pay
   const chosen = offer.subjects.filter((x) => subjectIds.includes(x.id));
   if (chosen.length === 0 || chosen.length !== subjectIds.length) throw new Error("One of those subjects can't be added: it isn't offered to this year group, or the student already has it.");
   const school = vacationSchoolOfSession(s, reg.sessionId)!;
-  const amount = chosen.reduce((sum, x) => sum + x.fee, 0);
+  const amount = offer.bundle ? addedTotal(offer.bundle, chosen) : chosen.reduce((sum, x) => sum + x.fee, 0);
   const now = new Date().toISOString();
   const paid = amount > 0 && payment ? { ...payment, reference: `EVC${Date.now().toString(36).toUpperCase().slice(-7)}`, paidAt: now } : undefined;
   s.update("vacationRegistrations", regId, { subjectIds: [...reg.subjectIds, ...subjectIds], amount: reg.amount + amount, additions: [...(reg.additions ?? []), { id: uid("vadd"), subjectIds, amount, addedAt: now, payment: paid }] });

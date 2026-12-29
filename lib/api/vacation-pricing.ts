@@ -28,7 +28,7 @@ export function useServerVacationPricing(schoolId: ID | null, sessionId: ID | nu
     }
   };
   const savePrice = useMutation({
-    mutationFn: async ({ subjectId, body }: { subjectId: string; body: Paths["/v1/vacation/prices/{subject}"]["put"]["requestBody"]["content"]["application/json"] }) =>
+    mutationFn: async ({ subjectId, body }: { subjectId: string; body: NonNullable<Paths["/v1/vacation/prices/{subject}"]["put"]["requestBody"]>["content"]["application/json"] }) =>
       (await unwrap(api.PUT("/v1/vacation/prices/{subject}", { params: { path: { subject: subjectId } }, headers: scope(schoolId!, sessionId), body }))).data,
     onSuccess: refresh,
   });
@@ -50,5 +50,13 @@ export function useServerVacationPricing(schoolId: ID | null, sessionId: ID | nu
     mutationFn: async (markup_percent: number) => (await unwrap(api.PUT("/v1/vacation/markup", { headers: scope(schoolId!, sessionId), body: { markup_percent } }))).data,
     onSuccess: refresh,
   });
-  return { query, savePrice, createBundle, updateBundle, saveRules, saveMarkup };
+  const saveBundlePlan = useMutation({
+    mutationFn: async (body: Paths["/v1/vacation/bundle-plans"]["put"]["requestBody"]["content"]["application/json"]) => (await unwrap(api.PUT("/v1/vacation/bundle-plans", { headers: scope(schoolId!, sessionId), body }))).data,
+    onSuccess: refresh,
+  });
+  const savePriceBy = useMutation({
+    mutationFn: async (price_by: "subject" | "bundle") => (await unwrap(api.PUT("/v1/vacation/price-by", { headers: scope(schoolId!, sessionId), body: { price_by } }))).data,
+    onSuccess: refresh,
+  });
+  return { query, savePrice, createBundle, updateBundle, saveRules, saveMarkup, saveBundlePlan, savePriceBy };
 }

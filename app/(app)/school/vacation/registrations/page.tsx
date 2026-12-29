@@ -27,6 +27,7 @@ import { useSessionEditable } from "@/components/academic/session-banner";
 import { ProgrammeDialog, YearGroupCell, type ProgrammeRow } from "@/components/vacation/programme-dialog";
 import { studentClassName } from "@/lib/vacation-overflow";
 import { ReceiptActions, ReceiptDocument } from "@/components/vacation/receipt";
+import { bundleName } from "@/lib/vacation-rules";
 import { DemoAddSubjects } from "@/components/vacation/add-subjects";
 import { usePlatformInfo } from "@/lib/sources/platform";
 import { demoReceipt } from "@/lib/vacation-receipt";
@@ -73,7 +74,7 @@ function Registrations() {
       payment: r.payment,
       className: studentClassName(d.classes, r.classId),
       programme: programmeOf(r),
-      bundle: bundles.find((b) => b.id === r.bundleId)?.name,
+      bundle: bundles.find((b) => b.id === r.bundleId)?.name ?? bundleName(r.bundleSize),
       subjects: subjectNames(firstChoice(r).subjectIds),
       amount: money(firstChoice(r).amount),
       additions: (r.additions ?? []).map((a) => ({ subjects: subjectNames(a.subjectIds), amount: money(a.amount), addedAt: a.addedAt, payment: a.payment })),
@@ -94,7 +95,7 @@ function Registrations() {
     const cls = d.byId.class.get(r.classId);
     return editable && !!cls && (r.status === "paid" || r.status === "awaiting_payment") && programmesFor({ programmes: allProgrammes, schools }, cls).length > 0;
   };
-  const pick = (r: VacationRegistration) => (r.bundleId ? bundles.find((b) => b.id === r.bundleId)?.name ?? "Bundle" : `${r.subjectIds.length} subjects`);
+  const pick = (r: VacationRegistration) => (r.bundleId ? bundles.find((b) => b.id === r.bundleId)?.name ?? "Bundle" : (bundleName(r.bundleSize) ?? `${r.subjectIds.length} subjects`));
 
   return (
     <>

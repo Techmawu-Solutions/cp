@@ -154,7 +154,7 @@ function BulkRegister({ school }: { school: boolean }) {
         <CardHeader>
           <CardTitle>1. Download the template and choose your file</CardTitle>
           <CardDescription>
-            {school ? "Each row is one of this school's students, by username, with the year group, their programme (SHS) and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."} The referral code and how they heard about us can be left empty. Only the template downloaded from this page can be uploaded. Keep its headings as they are. Phone numbers are digits only, with the country code. If any row has a mistake, the whole list is refused and the mistakes are listed.
+            {school ? "Each row is one of this school's students, by username, with the year group, their programme (SHS) and a bundle or subject codes." : "Each row is an existing student by username, or a new student with their details. No password is needed."} {page.price_by === "bundle" ? "This batch is priced by the number of subjects, so leave the bundle column empty and give the subject codes." : ""} The referral code and how they heard about us can be left empty. Only the template downloaded from this page can be uploaded. Keep its headings as they are. Phone numbers are digits only, with the country code. If any row has a mistake, the whole list is refused and the mistakes are listed.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">

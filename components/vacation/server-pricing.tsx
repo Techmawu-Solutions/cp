@@ -21,7 +21,8 @@ import { ApiError } from "@/lib/api/client";
 import { useServerVacationPricing, type VacationBundleRow, type VacationPricingPage } from "@/lib/api/vacation-pricing";
 import { useScope } from "@/lib/session";
 import { fmtMoney } from "@/lib/vacation";
-import { MAX_MARKUP, charged, chargedMajor } from "@/lib/vacation-rules";
+import { MAX_MARKUP, charged, chargedMajor, type BundlePlan } from "@/lib/vacation-rules";
+import { BundlePlansCard, BundleSubjectsCard, PriceByCard } from "@/components/vacation/bundle-plans";
 import { loadState } from "@/lib/sources/load";
 import { cn } from "@/lib/utils";
 
@@ -32,11 +33,16 @@ const minor = (amount: number) => Math.round(amount * 100);
 export function ServerPricing() {
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
-  const { query, savePrice, createBundle, updateBundle, saveRules, saveMarkup } = useServerVacationPricing(schoolId, sessionId);
+  const { query, savePrice, createBundle, updateBundle, saveRules, saveMarkup, saveBundlePlan, savePriceBy } = useServerVacationPricing(schoolId, sessionId);
   const state = loadState(true, query);
   const [editing, setEditing] = useState<VacationBundleRow | "new" | null>(null);
   const [search, setSearch] = useState("");
-  const page = query.data;
+  // Prices by the number of subjects are being entered, and used once they are saved.
+  const [starting, setStarting] = useState(false);
+  const loaded = query.data;
+  const byNumber = loaded?.price_by === "bundle";
+  // A paid subject without a fee isn't on offer while the batch charges by subject (spec section 49.1.3).
+  const page = loaded && { ...loaded, prices: loaded.prices.filter((p) => byNumber || p.free || p.fee_minor > 0) };
   const money = (n: number) => fmtMoney(n, page?.currency ?? "GHS");
 
   if (schoolId && !sessionId) return <NoBatch />;
@@ -74,10 +80,48 @@ export function ServerPricing() {
     }
   };
 
+  const attempt = async (work: () => Promise<unknown>, done: string, failed: string) => {
+    try {
+      await work();
+      toast.success(done);
+      return true;
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : failed);
+      return false;
+    }
+  };
+  const plans: BundlePlan[] = page.bundle_plans.map((p) => ({ classId: p.class_id, extra: major(p.extra_minor), sizes: p.sizes.map((s) => ({ subjects: s.subjects, price: major(s.price_minor) })) }));
+  const priceBy = (by: "subject" | "bundle") => attempt(() => savePriceBy.mutateAsync(by), by === "bundle" ? "Students now pay by the number of subjects" : "Students now pay by subject", "The change couldn't be saved.");
+
   return (
     <>
       <SessionBanner />
       <PageHeader title="Bundles & Pricing" description={"What students pay. Subjects come from the catalogue — add more on the Subjects page."} breadcrumbs={[{ label: "Vacation Classes", href: "/school/vacation" }, { label: "Bundles & Pricing" }]} />
+
+      <PriceByCard
+        priceBy={byNumber ? "bundle" : "subject"}
+        ready={plans.some((p) => p.classId === null)}
+        editable={editable}
+        pending={savePriceBy.isPending}
+        onChange={(by) => (by === "bundle" && !plans.some((p) => p.classId === null) ? setStarting(true) : void priceBy(by))}
+      />
+      {(byNumber || starting) && (
+        <BundlePlansCard
+          plans={plans}
+          classes={page.classes}
+          currency={page.currency}
+          percent={markup}
+          money={money}
+          editable={editable}
+          pending={saveBundlePlan.isPending || savePriceBy.isPending}
+          firstTime={!byNumber}
+          onSave={async (plan) => {
+            const saved = await attempt(() => saveBundlePlan.mutateAsync({ class_id: plan.classId, extra_minor: minor(plan.extra), sizes: plan.sizes.map((s) => ({ subjects: s.subjects, price_minor: minor(s.price) })) }), "Bundle prices saved", "The bundle prices couldn't be saved.");
+            if (saved && !byNumber && (await priceBy("bundle"))) setStarting(false);
+          }}
+          onRemove={async (classId) => void (await attempt(() => saveBundlePlan.mutateAsync({ class_id: classId, sizes: [] }), "This year group now uses the prices for all year groups", "The bundle prices couldn't be saved."))}
+        />
+      )}
 
       <RulesCard
         key={page.min_subjects}
@@ -112,112 +156,135 @@ export function ServerPricing() {
         }}
       />
 
-      <Card className="mb-4">
-        <CardHeader>
-          <CardTitle>Subject fees</CardTitle>
-          <CardDescription>Fee per subject and the year groups it&apos;s offered to. A compulsory subject is in every registration for those year groups, bundles included. Changes apply to new registrations.</CardDescription>
-          <div className="relative mt-2 max-w-sm">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search subjects" aria-label="Search subjects" className="pl-8" />
-          </div>
-        </CardHeader>
-        <CardContent className="overflow-x-auto p-0">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-muted/40 text-xs text-muted-foreground uppercase">
-              <tr>
-                <th className="px-4 py-2 text-left font-medium">Subject</th>
-                <th className="px-4 py-2 text-left font-medium">{`Fee (${page.currency})`}</th>
-                <th className="px-2 py-2 text-center font-medium">Compulsory</th>
-                {page.classes.map((c) => (
-                  <th key={c.id} className="px-2 py-2 text-center font-medium">
-                    {c.level}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shownSubjects.length === 0 && (
-                <tr>
-                  <td colSpan={page.classes.length + 3} className="px-4 py-6 text-center text-muted-foreground">
-                    {page.subjects.length ? "No subject matches your search." : "No subjects yet. Add them on the Subjects page."}
-                  </td>
-                </tr>
-              )}
-              {shownSubjects.map((s) => {
-                const p = page.prices.find((x) => x.subject_id === s.id);
-                return (
-                  <tr key={s.id} className="border-t">
-                    <td className="px-4 py-2 font-medium" data-no-translate>
-                      {s.name}
-                    </td>
-                    <td className="px-4 py-2">
-                      <Input
-                        key={`${s.id}-${p?.fee_minor ?? ""}`}
-                        type="number"
-                        min={0}
-                        className="h-8 w-28"
-                        disabled={!editable}
-                        defaultValue={p ? major(p.fee_minor) : ""}
-                        placeholder="Not offered"
-                        onBlur={(e) => e.target.value && Number(e.target.value) !== (p ? major(p.fee_minor) : undefined) && void setFee(s.id, s.name, Number(e.target.value))}
-                      />
-                      <StudentsPay fee={p && major(p.fee_minor)} percent={markup} money={money} />
-                    </td>
-                    <td className="px-2 py-2 text-center">
-                      <Switch disabled={!editable || !p} checked={!!p?.compulsory} onCheckedChange={(on) => void setCompulsory(s.id, s.name, on)} aria-label={`${s.name} is compulsory`} />
-                    </td>
+      {byNumber ? (
+        <BundleSubjectsCard
+          subjects={page.subjects.map((s) => {
+            const p = page.prices.find((x) => x.subject_id === s.id);
+            return { id: s.id, name: s.name, price: p && { free: p.free, surcharge: major(p.surcharge_minor), compulsory: p.compulsory, classIds: p.class_ids } };
+          })}
+          classes={page.classes}
+          currency={page.currency}
+          percent={markup}
+          money={money}
+          editable={editable}
+          onSave={(s, patch) =>
+            void attempt(
+              () => savePrice.mutateAsync({ subjectId: s.id, body: { free: patch.free, surcharge_minor: patch.surcharge === undefined ? undefined : minor(patch.surcharge), compulsory: patch.compulsory, class_ids: patch.classIds } }),
+              `${s.name} saved`,
+              "The subject couldn't be saved.",
+            )
+          }
+        />
+      ) : (
+        <>
+          <Card className="mb-4">
+            <CardHeader>
+              <CardTitle>Subject fees</CardTitle>
+              <CardDescription>Fee per subject and the year groups it&apos;s offered to. A compulsory subject is in every registration for those year groups, bundles included. Changes apply to new registrations.</CardDescription>
+              <div className="relative mt-2 max-w-sm">
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search subjects" aria-label="Search subjects" className="pl-8" />
+              </div>
+            </CardHeader>
+            <CardContent className="overflow-x-auto p-0">
+              <table className="w-full min-w-[640px] text-sm">
+                <thead className="bg-muted/40 text-xs text-muted-foreground uppercase">
+                  <tr>
+                    <th className="px-4 py-2 text-left font-medium">Subject</th>
+                    <th className="px-4 py-2 text-left font-medium">{`Fee (${page.currency})`}</th>
+                    <th className="px-2 py-2 text-center font-medium">Compulsory</th>
                     {page.classes.map((c) => (
-                      <td key={c.id} className="px-2 py-2 text-center">
-                        <Checkbox disabled={!editable || !p} checked={!!p?.class_ids.includes(c.id)} onCheckedChange={(on) => void toggleClass(s.id, c.id, !!on)} aria-label={`${s.name} for ${c.name}`} />
-                      </td>
+                      <th key={c.id} className="px-2 py-2 text-center font-medium">
+                        {c.level}
+                      </th>
                     ))}
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
-
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Bundles</h2>
-        {editable && (
-          <Button onClick={() => setEditing("new")}>
-            <Plus /> New bundle
-          </Button>
-        )}
-      </div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {page.bundles.map((b) => {
-          return (
-            <Card key={b.id} className={b.active ? "" : "opacity-60"}>
-              <CardContent className="space-y-2">
-                <div className="flex items-start gap-2">
-                  <p className="flex-1 font-semibold" data-no-translate>
-                    {b.name}
-                  </p>
-                  {b.featured && <Star className="size-4 fill-primary/60 text-primary/60" />}
-                  {!b.active && <Badge variant="outline">Hidden</Badge>}
-                </div>
-                <p className="text-xs text-muted-foreground">{b.class_ids.length ? b.class_ids.map((id) => page.classes.find((c) => c.id === id)?.name).join(", ") : "All year groups"}</p>
-                <p className="text-sm" data-no-translate>
-                  {b.subject_ids.map((id) => page.subjects.find((s) => s.id === id)?.name).join(" · ")}
-                </p>
-                <div className="flex items-end justify-between border-t pt-2">
-                  <span>
-                    <span className="text-xl font-bold">{money(major(b.subject_ids.every((id) => page.prices.some((p) => p.subject_id === id)) ? b.subject_ids.reduce((t, id) => t + charged(page.prices.find((p) => p.subject_id === id)!.fee_minor, markup), 0) : charged(b.price_minor, markup)))}</span>
-                  </span>
-                  {editable && (
-                    <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
-                      <Pencil /> Edit
-                    </Button>
+                </thead>
+                <tbody>
+                  {shownSubjects.length === 0 && (
+                    <tr>
+                      <td colSpan={page.classes.length + 3} className="px-4 py-6 text-center text-muted-foreground">
+                        {page.subjects.length ? "No subject matches your search." : "No subjects yet. Add them on the Subjects page."}
+                      </td>
+                    </tr>
                   )}
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+                  {shownSubjects.map((s) => {
+                    const p = page.prices.find((x) => x.subject_id === s.id);
+                    return (
+                      <tr key={s.id} className="border-t">
+                        <td className="px-4 py-2 font-medium" data-no-translate>
+                          {s.name}
+                        </td>
+                        <td className="px-4 py-2">
+                          <Input
+                            key={`${s.id}-${p?.fee_minor ?? ""}`}
+                            type="number"
+                            min={0}
+                            className="h-8 w-28"
+                            disabled={!editable}
+                            defaultValue={p ? major(p.fee_minor) : ""}
+                            placeholder="Not offered"
+                            onBlur={(e) => e.target.value && Number(e.target.value) !== (p ? major(p.fee_minor) : undefined) && void setFee(s.id, s.name, Number(e.target.value))}
+                          />
+                          <StudentsPay fee={p && major(p.fee_minor)} percent={markup} money={money} />
+                        </td>
+                        <td className="px-2 py-2 text-center">
+                          <Switch disabled={!editable || !p} checked={!!p?.compulsory} onCheckedChange={(on) => void setCompulsory(s.id, s.name, on)} aria-label={`${s.name} is compulsory`} />
+                        </td>
+                        {page.classes.map((c) => (
+                          <td key={c.id} className="px-2 py-2 text-center">
+                            <Checkbox disabled={!editable || !p} checked={!!p?.class_ids.includes(c.id)} onCheckedChange={(on) => void toggleClass(s.id, c.id, !!on)} aria-label={`${s.name} for ${c.name}`} />
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
+
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Bundles</h2>
+            {editable && (
+              <Button onClick={() => setEditing("new")}>
+                <Plus /> New bundle
+              </Button>
+            )}
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {page.bundles.map((b) => {
+              return (
+                <Card key={b.id} className={b.active ? "" : "opacity-60"}>
+                  <CardContent className="space-y-2">
+                    <div className="flex items-start gap-2">
+                      <p className="flex-1 font-semibold" data-no-translate>
+                        {b.name}
+                      </p>
+                      {b.featured && <Star className="size-4 fill-primary/60 text-primary/60" />}
+                      {!b.active && <Badge variant="outline">Hidden</Badge>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{b.class_ids.length ? b.class_ids.map((id) => page.classes.find((c) => c.id === id)?.name).join(", ") : "All year groups"}</p>
+                    <p className="text-sm" data-no-translate>
+                      {b.subject_ids.map((id) => page.subjects.find((s) => s.id === id)?.name).join(" · ")}
+                    </p>
+                    <div className="flex items-end justify-between border-t pt-2">
+                      <span>
+                        <span className="text-xl font-bold">{money(major(b.subject_ids.every((id) => page.prices.some((p) => p.subject_id === id)) ? b.subject_ids.reduce((t, id) => t + charged(page.prices.find((p) => p.subject_id === id)!.fee_minor, markup), 0) : charged(b.price_minor, markup)))}</span>
+                      </span>
+                      {editable && (
+                        <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
+                          <Pencil /> Edit
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </>
+      )}
       <BundleDialog
         value={editing}
         page={page}
@@ -248,7 +315,7 @@ export function RulesCard({ min, offered, compulsory, editable, pending, onSave 
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap items-end gap-3">
-        <Field label="Fewest subjects a student takes" htmlFor="min-subjects" hint={offered > 0 ? `Up to ${Math.min(20, offered)}: ${offered} ${offered === 1 ? "subject has" : "subjects have"} a fee.` : undefined} error={value !== "" && !valid ? "Enter a whole number the subjects on offer can reach." : undefined}>
+        <Field label="Fewest subjects a student takes" htmlFor="min-subjects" hint={offered > 0 ? `Up to ${Math.min(20, offered)}: ${offered} ${offered === 1 ? "subject is" : "subjects are"} on offer.` : undefined} error={value !== "" && !valid ? "Enter a whole number the subjects on offer can reach." : undefined}>
           <Input id="min-subjects" type="number" min={1} max={20} className="w-28" disabled={!editable} value={value} onChange={(e) => setValue(e.target.value)} />
         </Field>
         {editable && (

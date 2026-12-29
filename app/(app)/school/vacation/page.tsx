@@ -16,6 +16,7 @@ import { usesApi } from "@/lib/api/mode";
 import { useSchoolData } from "@/lib/queries";
 import { useStore } from "@/lib/store";
 import { PAYMENT_LABEL, useVacationMoney } from "@/lib/vacation";
+import { bundleName } from "@/lib/vacation-rules";
 import { fmtAgo } from "@/lib/helpers";
 
 /** Vacation coordinator overview (spec section 49.1.6). */
@@ -131,9 +132,18 @@ function Overview() {
                 </div>
               );
             })}
+            {[...new Set(paid.map((r) => r.bundleSize ?? 0))]
+              .filter((n) => n > 1)
+              .sort((a, b) => a - b)
+              .map((n) => (
+                <div key={n} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="truncate">{bundleName(n)}</span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">{paid.filter((r) => r.bundleSize === n).length} sold</span>
+                </div>
+              ))}
             <div className="flex items-center justify-between gap-2 border-t pt-2 text-sm">
               <span>Individual subjects</span>
-              <span className="text-muted-foreground tabular-nums">{paid.filter((r) => !r.bundleId).length} sold</span>
+              <span className="text-muted-foreground tabular-nums">{paid.filter((r) => !r.bundleId && !bundleName(r.bundleSize)).length} sold</span>
             </div>
           </CardContent>
         </Card>
