@@ -7077,5 +7077,8 @@
 "Students pay {0}": "Los alumnos pagan {0}",
 "Markup removed": "Recargo eliminado",
 "The markup couldn't be saved.": "No se pudo guardar el recargo.",
-"Vacation markup set": "Recargo de las clases de vacaciones definido"
+"Vacation markup set": "Recargo de las clases de vacaciones definido",
+"This class isn't being recorded right now. You can go on teaching. We keep trying to start the recording.": "Esta clase no se está grabando en este momento. Puedes seguir enseñando. Seguimos intentando iniciar la grabación.",
+"Your whiteboard is back": "Tu pizarra ha vuelto",
+"Everything you wrote earlier in this class is on it. Open the whiteboard to carry on.": "Todo lo que escribiste antes en esta clase está en ella. Abre la pizarra para continuar."
 }

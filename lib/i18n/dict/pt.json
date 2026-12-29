@@ -7077,5 +7077,8 @@
 "Students pay {0}": "Os alunos pagam {0}",
 "Markup removed": "Acréscimo removido",
 "The markup couldn't be saved.": "Não foi possível guardar o acréscimo.",
-"Vacation markup set": "Acréscimo das aulas de férias definido"
+"Vacation markup set": "Acréscimo das aulas de férias definido",
+"This class isn't being recorded right now. You can go on teaching. We keep trying to start the recording.": "Esta aula não está a ser gravada neste momento. Pode continuar a ensinar. Continuamos a tentar iniciar a gravação.",
+"Your whiteboard is back": "O seu quadro branco está de volta",
+"Everything you wrote earlier in this class is on it. Open the whiteboard to carry on.": "Tudo o que escreveu antes nesta aula está lá. Abra o quadro branco para continuar."
 }

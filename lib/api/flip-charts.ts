@@ -137,10 +137,15 @@ async function pictureId(schoolId: ID, src: string): Promise<ID> {
   const had = known.get(src);
   if (had) return had;
   const dataUrl = await shrink(src.startsWith("data:") ? src : await asDataUrl(src));
-  const { data } = await unwrap(api.POST("/v1/board-pictures", { headers: scope(schoolId), body: { data_url: dataUrl } }));
-  known.set(src, data.id);
-  known.set(dataUrl, data.id);
-  return data.id;
+  const id = await uploadBoardPicture(schoolId, dataUrl);
+  known.set(src, id);
+  known.set(dataUrl, id);
+  return id;
+}
+
+/** Uploads a picture (a data URL, 2 MB at most) for the teacher's board and answers with its file id. */
+export async function uploadBoardPicture(schoolId: ID, dataUrl: string): Promise<ID> {
+  return (await unwrap(api.POST("/v1/board-pictures", { headers: scope(schoolId), body: { data_url: dataUrl } }))).data.id;
 }
 
 /** Fetches a picture as a data URL; when it can't be fetched, the address itself. */

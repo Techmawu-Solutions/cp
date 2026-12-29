@@ -2785,6 +2785,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/live-classes/{live}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET live-classes/{live}/board: the board as last kept (the host), to carry on after a closed browser. Null when there is none */
+        get: operations["liveBoard.show"];
+        /** PUT live-classes/{live}/board: keeps the board (the host). `missing` names pages sent without content that aren't kept yet */
+        put: operations["liveBoard.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/live-classes": {
         parameters: {
             query?: never;
@@ -2938,7 +2956,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** POST live-classes/{live}/end: ends the class; attendance is summed up */
+        /** POST live-classes/{live}/end: ends the class; attendance is summed up. `board_saved`: the host's screen has saved the whiteboard, so the copy kept during the class goes */
         post: operations["liveClass.end"];
         delete?: never;
         options?: never;
@@ -9155,6 +9173,26 @@ export interface components {
             user_id: string;
         };
         /**
+         * LiveBoardRequest
+         * @description PUT live-classes/{live}/board: the running class's whiteboard. Every page
+         *     with something on it, in order; only new and changed pages carry content.
+         *     Pictures are uploaded first (POST board-pictures).
+         */
+        LiveBoardRequest: {
+            /** @description The browser tab writing it, so a tab that reloads knows whether what is kept is its own. */
+            writer: string;
+            pages: {
+                key: string;
+                image_file_id?: string | null;
+                background?: {
+                    file_id?: string;
+                    width?: number;
+                    height?: number;
+                    label?: string | null;
+                } | null;
+            }[];
+        };
+        /**
          * LoginRequest
          * @description POST auth/login
          */
@@ -9202,6 +9240,8 @@ export interface components {
                 name: string;
                 short_name: string;
                 kind: string;
+                country: string;
+                logo_color: string;
                 home: boolean;
             }[];
             two_factor: {
@@ -9240,8 +9280,6 @@ export interface components {
         };
         /**
          * OnboardSchoolRequest
-                country: string;
-                logo_color: string;
          * @description POST schools (cp spec section 61).
          */
         OnboardSchoolRequest: {
@@ -17923,6 +17961,94 @@ export interface operations {
             };
         };
     };
+    "liveBoard.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The live ID */
+                live: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            writer: string;
+                            pages: {
+                                key: string;
+                                id: string;
+                                strokes: {
+                                    [key: string]: unknown;
+                                }[];
+                                background: {
+                                    file_id: string;
+                                    url: string | null;
+                                    width: number;
+                                    height: number;
+                                    label: string | null;
+                                } | null;
+                                pictures: {
+                                    [key: string]: string;
+                                };
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "liveBoard.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The live ID */
+                live: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveBoardRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            missing: string[];
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "liveClass.index": {
         parameters: {
             query?: {
@@ -17974,6 +18100,7 @@ export interface operations {
                                 id: string;
                                 status: string;
                             } | null;
+                            recording_failed: boolean;
                         }[];
                         meta: {
                             now: string;
@@ -18086,6 +18213,7 @@ export interface operations {
                                 id: string;
                                 status: string;
                             } | null;
+                            recording_failed: boolean;
                         };
                         meta: {
                             now: string;
@@ -18297,7 +18425,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    board_saved?: boolean;
+                };
+            };
+        };
         responses: {
             /** @description No content */
             204: {
@@ -18307,6 +18441,7 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "liveClass.continueLater": {
@@ -18325,6 +18460,7 @@ export interface operations {
                     /** Format: date-time */
                     scheduled_at: string;
                     duration_minutes: number;
+                    board_saved?: boolean;
                 };
             };
         };

@@ -7077,5 +7077,8 @@
 "Students pay {0}": "Les élèves paient {0}",
 "Markup removed": "Majoration supprimée",
 "The markup couldn't be saved.": "La majoration n'a pas pu être enregistrée.",
-"Vacation markup set": "Majoration des cours de vacances définie"
+"Vacation markup set": "Majoration des cours de vacances définie",
+"This class isn't being recorded right now. You can go on teaching. We keep trying to start the recording.": "Ce cours n'est pas enregistré pour le moment. Vous pouvez continuer à enseigner. Nous essayons toujours de démarrer l'enregistrement.",
+"Your whiteboard is back": "Votre tableau blanc est de retour",
+"Everything you wrote earlier in this class is on it. Open the whiteboard to carry on.": "Tout ce que vous avez écrit plus tôt dans ce cours y est. Ouvrez le tableau blanc pour continuer."
 }

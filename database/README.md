@@ -106,7 +106,7 @@ erDiagram
   submissions ||--o{ submission_answers : has
   submissions ||--o{ submission_marks : "marked on the document"
   courses ||--o{ live_sessions : has
-  live_sessions ||--o| recordings : produces
+  live_sessions ||--o{ recordings : produces
   live_sessions ||--o{ attendance_records : records
   attendance_records ||--o{ attendance_segments : "stretches in the room"
   courses ||--o{ forum_threads : "forum"
@@ -238,6 +238,6 @@ The prototype keeps lists inside records (for example, who has read a notificati
 **Not stored in the database:**
 - `schools[].stats`: headline counts for schools the prototype doesn't load in full. The API computes them.
 - The teacher's camera background: remembered on the teacher's own device.
-- The live room's moment-to-moment state (who's on stage, hands raised, the laser pointer): it travels through the live video provider. The whiteboard is saved to `flip_chart_pages` when the teacher saves it.
+- The live room's moment-to-moment state (who's on stage, hands raised, the laser pointer): it travels through the live video provider. The whiteboard is the exception: it is kept in `flip_charts` (as the class's draft, `draft_live_session_id`) and `flip_chart_pages` while the teacher writes.
 - Katon360 Classroom Open course recommendations: they come from Open's partner API, cached for 24 hours (spec section 49.2). Katon360 Classroom Open has **its own, separate database**, in `database/` of the [cpopen repository](https://github.com/Techmawu-Solutions/cpopen).
 - The one-session-per-person rule: the video provider enforces it, because a second connection with the same identity replaces the first.

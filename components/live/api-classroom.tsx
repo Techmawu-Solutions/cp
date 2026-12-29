@@ -321,13 +321,28 @@ export function ApiRoom({ id }: { id: string }) {
           <Coffee className="size-4" /> {breakLeft > 0 ? `The class is on a break — back in ${fmtClock(breakLeft)}.` : "The class is on a break."}
         </p>
       )}
+      {live.recording_failed && (
+        <p className="flex items-center justify-center gap-2 bg-red-500/15 px-4 py-2 text-center text-sm text-red-200">
+          <ShieldAlert className="size-4 shrink-0" /> This class isn&apos;t being recorded right now. You can go on teaching. We keep trying to start the recording.
+        </p>
+      )}
       {answer?.token && answer.url ? (
         <ConnectedRoom key={`${answer.token.slice(-12)}-${attempt}`} id={id} live={live} url={answer.url} token={answer.token} onRejoin={() => setAttempt((n) => n + 1)} back={back} />
       ) : (
         <div className="grid flex-1 gap-4 p-4 lg:grid-cols-[1fr_22rem]">
           <div className="flex min-h-72 flex-col items-center justify-center gap-3 rounded-2xl bg-slate-900 p-6 text-center ring-1 ring-white/10">
-            <VideoOff className="size-10 text-slate-500" />
-            <p className="max-w-md text-sm text-slate-400">Video for live classes isn&apos;t set up on this platform yet. The class runs on time, and its teacher can manage it here, but there is no video or audio until the platform administrator adds the video service.</p>
+            {answer ? (
+              <>
+                <VideoOff className="size-10 text-slate-500" />
+                <p className="max-w-md text-sm text-slate-400">Video for live classes isn&apos;t set up on this platform yet. The class runs on time, and its teacher can manage it here, but there is no video or audio until the platform administrator adds the video service.</p>
+              </>
+            ) : (
+              // No answer yet, which on a slow connection says nothing about the video service.
+              <>
+                <Loader2 className="size-10 animate-spin text-slate-400" />
+                <p className="text-sm text-slate-400">Opening the class…</p>
+              </>
+            )}
           </div>
           {host && <HostPanel live={live} />}
         </div>
@@ -525,10 +540,10 @@ function EndClassDialog({ live, board, onClose }: { live: LiveRow; board: BoardS
   const saved = useRef(false);
   const end = async () => {
     setBusy(true);
-    if (!saved.current) await board?.save(keep);
-    saved.current = true;
+    if (!saved.current) saved.current = (await board?.save(keep)) ?? false;
     try {
-      await actions.end(live.id);
+      await actions.end(live.id, saved.current);
+      if (saved.current) board?.done();
       router.push(`/classroom/${live.id}/ended`);
     } catch (e) {
       refused(e, "The class couldn't end.");
@@ -572,10 +587,10 @@ function ContinueLaterDialog({ live, board, onClose }: { live: LiveRow; board: B
     const at = new Date(`${date}T${time}`);
     if (Number.isNaN(at.getTime()) || at.getTime() < Date.now()) return toast.error("Pick a time in the future");
     setBusy(true);
-    if (!saved.current) await board?.save(keep);
-    saved.current = true;
+    if (!saved.current) saved.current = (await board?.save(keep)) ?? false;
     try {
-      await actions.continueLater(live.id, at.toISOString(), length);
+      await actions.continueLater(live.id, at.toISOString(), length, saved.current);
+      if (saved.current) board?.done();
       toast.success("The next part is scheduled", { description: "Students have been told when it is." });
       router.push(`/classroom/${live.id}/ended`);
     } catch (e) {

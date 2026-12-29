@@ -5,6 +5,7 @@ import { uid } from "@/lib/helpers";
 import type { BoardPage, Stroke } from "@/lib/types";
 import type { SharedVideo } from "@/lib/shared-video";
 import { addInk } from "@/lib/live/ink";
+import { mergedBoard, writerKey } from "@/lib/live/board-keeper";
 import type { StageTransport } from "@/lib/live/stage-transport";
 import type { Sender } from "@/lib/live/use-livekit-room";
 
@@ -175,7 +176,7 @@ export function useStageSync({ liveId, selfId, isHost, lesson, transport, hostId
     } catch {
       /* ignore */
     }
-    return EMPTY;
+    return { ...EMPTY, pages: [newPage()] };
   });
   const [frame, setFrame] = useState<string | null>(null);
   const [laser, setLaser] = useState<Laser | null>(null);
@@ -195,10 +196,16 @@ export function useStageSync({ liveId, selfId, isHost, lesson, transport, hostId
       try {
         sessionStorage.setItem(storeKey, JSON.stringify({ ...state, presentation: undefined }));
       } catch {
-        /* quota or blocked storage: the board just won't survive a reload */
+        // Quota or blocked storage: what is stored is an older board. Without the name this tab saves
+        // under (lib/api/live-board.ts), a reload is given the server's copy instead.
+        try {
+          sessionStorage.removeItem(writerKey(liveId));
+        } catch {
+          /* the board just won't survive a reload */
+        }
       }
     }
-  }, [state, isHost, storeKey]);
+  }, [state, isHost, storeKey, liveId]);
 
   const post = useCallback((m: Msg) => sendRef.current?.(m), []);
 
@@ -384,6 +391,16 @@ export function useStageSync({ liveId, selfId, isHost, lesson, transport, hostId
       }),
     [commit],
   );
+  /** The board the server kept of this class, on the teacher's return; pages only this screen has follow it. */
+  const restorePages = useCallback(
+    (kept: BoardPage[]) =>
+      commit((s) => {
+        const pages = mergedBoard(kept, s.pages);
+        const here = s.pages[s.page];
+        return { ...s, pages, page: Math.max(0, here && here.strokes.length ? pages.findIndex((p) => p.id === here.id) : 0) };
+      }),
+    [commit],
+  );
   const setChart = useCallback((chart: { id: string; title: string } | null) => commit((s) => ({ ...s, chart })), [commit]);
   const clearPage = useCallback(() => commit((s) => ({ ...s, pages: s.pages.map((p, i) => (i === s.page ? { ...p, strokes: [] } : p)) })), [commit]);
   const setDrawers = useCallback((drawers: Drawers) => commit((s) => ({ ...s, drawers })), [commit]);
@@ -500,7 +517,7 @@ export function useStageSync({ liveId, selfId, isHost, lesson, transport, hostId
     return () => clearInterval(timer);
   }, [simulated, isHost, lesson]);
 
-  return { state, frame, laser, sendLaser, handOver, simulated, hostConnected, hostLeft, ended, announceEnded, setMode, setPage, addPage, duplicatePage, movePage, deletePage, pinPage, loadPages, setChart, clearPage, setDrawers, playMedia, updateMedia, stopMedia, drawStroke, undo, removeItem, sendFrame, pause, extendPause, resume, setBreakout, request };
+  return { state, frame, laser, sendLaser, handOver, simulated, hostConnected, hostLeft, ended, announceEnded, setMode, setPage, addPage, duplicatePage, movePage, deletePage, pinPage, loadPages, restorePages, setChart, clearPage, setDrawers, playMedia, updateMedia, stopMedia, drawStroke, undo, removeItem, sendFrame, pause, extendPause, resume, setBreakout, request };
 }
 
 function applyStroke(s: StageState, pageId: string | undefined, stroke: Stroke, room?: string): StageState {

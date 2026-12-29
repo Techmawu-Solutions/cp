@@ -158,9 +158,10 @@ export function useLiveActions() {
       );
       void refresh();
     },
-    end: (id: ID) => done(unwrap(api.POST("/v1/live-classes/{live}/end", { headers: headers(), ...path(id) }))),
-    continueLater: (id: ID, scheduledAt: string, minutes: number) =>
-      done(unwrap(api.POST("/v1/live-classes/{live}/continue-later", { headers: headers(), ...path(id), body: { scheduled_at: scheduledAt, duration_minutes: minutes } }))),
+    /** `boardSaved`: this screen has saved the whiteboard; otherwise the server saves what it kept of it. */
+    end: (id: ID, boardSaved = false) => done(unwrap(api.POST("/v1/live-classes/{live}/end", { headers: headers(), ...path(id), body: { board_saved: boardSaved } }))),
+    continueLater: (id: ID, scheduledAt: string, minutes: number, boardSaved = false) =>
+      done(unwrap(api.POST("/v1/live-classes/{live}/continue-later", { headers: headers(), ...path(id), body: { scheduled_at: scheduledAt, duration_minutes: minutes, board_saved: boardSaved } }))),
     controls: (id: ID, changes: { allow_video?: boolean; allow_unmute?: boolean }) => done(unwrap(api.PUT("/v1/live-classes/{live}/controls", { headers: headers(), ...path(id), body: changes }))),
     join: async (id: ID): Promise<JoinAnswer> => (await unwrap(api.POST("/v1/live-classes/{live}/join", { headers: headers(), ...path(id) }))).data,
     admit: (id: ID, userIds?: ID[]) => done(unwrap(api.POST("/v1/live-classes/{live}/admit", { headers: headers(), ...path(id), body: userIds ? { user_ids: userIds } : {} }))),

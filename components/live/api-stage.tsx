@@ -20,6 +20,7 @@ import { useApiCourse } from "@/lib/api/courses";
 import { thumbPage, titledPages, useFlipChartActions, useFlipCharts } from "@/lib/api/flip-charts";
 import { pageHasContent } from "@/lib/board";
 import { useLiveActions, type LiveRow } from "@/lib/api/live";
+import { useLiveBoard } from "@/lib/api/live-board";
 import { scope } from "@/lib/api/workspace";
 import { liveKitStageTransport } from "@/lib/live/stage-transport";
 import type { LiveKitRoom, Sender } from "@/lib/live/use-livekit-room";
@@ -108,6 +109,7 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
   const hostId = room.people.find((p) => p.role === "host")?.identity;
   const stage = useStageSync({ liveId: live.id, selfId: me, isHost: host, transport, hostId });
   const polls = useLivePolls(room, host);
+  const boardDone = useLiveBoard({ liveId: live.id, on: host && connected, pages: stage.state.pages, current: stage.state.pages[stage.state.page]?.id, restore: stage.restorePages });
   const actions = useLiveActions();
   const savedCharts = useFlipCharts(host);
   const downloadPdf = useFlipChartPdf();
@@ -329,15 +331,19 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
         toast.success(`Downloaded ${n} page${n === 1 ? "" : "s"} as PDF`, { id });
       }),
   };
-  /** At the end of class: the board's pages go to the course, and to its flip chart when the teacher keeps it. */
+  /**
+   * At the end of class: the board's pages go to the course, and to its flip chart when the teacher keeps it.
+   * Answers whether it was saved; if not, the server saves what it kept of the board, to both.
+   */
   const saveBoard = async (keepChart: boolean) => {
-    if (!stage.state.pages.some(pageHasContent)) return;
+    if (!stage.state.pages.some(pageHasContent)) return true;
     if (keepChart) {
       try {
         const saved = await saveChart(chartTitle);
         toast.success(`Flip chart “${saved.title}” saved`, { description: "Open it from the whiteboard in any class." });
       } catch (e) {
         refused(e, "The flip chart couldn't be saved.");
+        return false;
       }
     }
     try {
@@ -345,7 +351,9 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
       if (n) toast.success("Whiteboard saved to the course", { description: `${n} page${n === 1 ? "" : "s"} added for students to look back at.` });
     } catch (e) {
       refused(e, "The whiteboard couldn't be saved to the course.");
+      return false;
     }
+    return true;
   };
 
   const board = activeRoom && bo ? (
@@ -483,7 +491,7 @@ export function useApiStage(live: LiveRow, room: LiveKitRoom) {
     playVideo,
     stopVideo,
     /** What the end of class saves: whether the board has pages, its flip chart, and the save itself. */
-    boardSave: { hasContent: stage.state.pages.some(pageHasContent), chartTitle: stage.state.chart?.title ?? null, save: saveBoard } satisfies BoardSave,
+    boardSave: { hasContent: stage.state.pages.some(pageHasContent), chartTitle: stage.state.chart?.title ?? null, save: saveBoard, done: boardDone } satisfies BoardSave,
   };
 }
 
@@ -492,7 +500,10 @@ export interface BoardSave {
   hasContent: boolean;
   /** The flip chart the board was opened from, if any. */
   chartTitle: string | null;
-  save: (keepChart: boolean) => Promise<void>;
+  /** Answers whether it was saved. */
+  save: (keepChart: boolean) => Promise<boolean>;
+  /** The class ended with its board saved: nothing more of it is sent. */
+  done: () => void;
 }
 
 export const BoardSaveContext = createContext<BoardSave | null>(null);

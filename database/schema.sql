@@ -1734,6 +1734,8 @@ CREATE TABLE live_sessions (
   continuation_of     BIGINT UNSIGNED NULL,
   -- Room name at the video provider (LiveKit).
   provider_room       VARCHAR(120) NULL UNIQUE,
+  -- Since when its recording couldn't be started (spec section 34); null while it is recorded.
+  recording_failed_at DATETIME NULL,
   created_at          DATETIME NULL,
   updated_at          DATETIME NULL,
   KEY live_sessions_course_idx (course_id, scheduled_at),
@@ -1798,7 +1800,9 @@ CREATE TABLE recordings (
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   school_id        BIGINT UNSIGNED NOT NULL,
   session_id       BIGINT UNSIGNED NOT NULL,
-  live_session_id  BIGINT UNSIGNED NOT NULL UNIQUE,
+  live_session_id  BIGINT UNSIGNED NOT NULL,
+  -- A class has one more recording each time everyone left and people came back.
+  number           SMALLINT UNSIGNED NOT NULL DEFAULT 1,
   course_id        BIGINT UNSIGNED NOT NULL,
   class_id         BIGINT UNSIGNED NOT NULL,
   subject_id       BIGINT UNSIGNED NOT NULL,
@@ -1808,10 +1812,15 @@ CREATE TABLE recordings (
   duration_seconds INT UNSIGNED NOT NULL DEFAULT 0,
   size_mb          DECIMAL(10,2) NOT NULL DEFAULT 0,
   status           ENUM('processing','ready') NOT NULL DEFAULT 'processing',
+  -- The video provider's id for it, and where its file is written, to finish one whose "done" message was lost.
+  egress_id        VARCHAR(64) NULL,
+  storage_path     VARCHAR(255) NULL,
   views            INT UNSIGNED NOT NULL DEFAULT 0,
   file_id          BIGINT UNSIGNED NULL,
   created_at       DATETIME NULL,
   updated_at       DATETIME NULL,
+  UNIQUE KEY recordings_live_number_unique (live_session_id, number),
+  UNIQUE KEY recordings_egress_unique (egress_id),
   KEY recordings_course_idx (course_id),
   KEY recordings_school_idx (school_id),
   CONSTRAINT recordings_school  FOREIGN KEY (school_id)       REFERENCES schools (id),
@@ -1832,13 +1841,18 @@ CREATE TABLE flip_charts (
   title                  VARCHAR(190) NOT NULL,
   subject_id             BIGINT UNSIGNED NULL,
   source_live_session_id BIGINT UNSIGNED NULL,
+  -- The board of a class that is running, kept as the teacher writes; not a saved flip chart yet.
+  draft_live_session_id  BIGINT UNSIGNED NULL,
+  draft_writer           VARCHAR(40) NULL,     -- the browser tab that wrote it
   created_at             DATETIME NULL,
   updated_at             DATETIME NULL,
+  UNIQUE KEY flip_charts_draft_unique (draft_live_session_id),
   KEY flip_charts_owner_idx (owner_user_id),
   CONSTRAINT flip_charts_school  FOREIGN KEY (school_id)              REFERENCES schools (id),
   CONSTRAINT flip_charts_owner   FOREIGN KEY (owner_user_id)          REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT flip_charts_subject FOREIGN KEY (subject_id)             REFERENCES subjects (id) ON DELETE SET NULL,
-  CONSTRAINT flip_charts_live    FOREIGN KEY (source_live_session_id) REFERENCES live_sessions (id) ON DELETE SET NULL
+  CONSTRAINT flip_charts_live    FOREIGN KEY (source_live_session_id) REFERENCES live_sessions (id) ON DELETE SET NULL,
+  CONSTRAINT flip_charts_draft   FOREIGN KEY (draft_live_session_id)  REFERENCES live_sessions (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Strokes are the whiteboard's own editable items (pen, shapes, text, maths,
@@ -1851,14 +1865,17 @@ CREATE TABLE flip_chart_pages (
   id                 BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   flip_chart_id      BIGINT UNSIGNED NOT NULL,
   position           INT UNSIGNED NOT NULL,
+  page_key           VARCHAR(40) NULL,         -- the page's key on the teacher's screen (a running class's board)
   strokes            JSON NOT NULL,
   background_file_id BIGINT UNSIGNED NULL,
   background_width   INT UNSIGNED NULL,
   background_height  INT UNSIGNED NULL,
   background_label   VARCHAR(255) NULL,     -- "worksheet.pdf · page 3"
+  image_file_id      BIGINT UNSIGNED NULL,     -- a picture of the whole page (a running class's board)
   KEY flip_chart_pages_chart_idx (flip_chart_id, position),
   CONSTRAINT fcp_chart      FOREIGN KEY (flip_chart_id)      REFERENCES flip_charts (id) ON DELETE CASCADE,
-  CONSTRAINT fcp_background FOREIGN KEY (background_file_id) REFERENCES files (id)       ON DELETE SET NULL
+  CONSTRAINT fcp_background FOREIGN KEY (background_file_id) REFERENCES files (id)       ON DELETE SET NULL,
+  CONSTRAINT fcp_image      FOREIGN KEY (image_file_id)      REFERENCES files (id)       ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- The pictures a flip chart page's items show, so a file stays while a page uses it.
