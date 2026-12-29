@@ -3667,7 +3667,6 @@ Students and teachers who also belong to a school get a **workspace switcher** i
 
 The switcher appears **only for someone who is currently in both**: a teacher with an active teacher record, or a student with an active student record, in their school and in Vacation Classes. Everyone else has one workspace and sees no switcher at all. Records left behind by a closed batch don't count: teachers released at close-out and withdrawn students no longer get it.
 
-Vacation Classes coordinators work in a **Vacation Classes portal**, separate from a school's School Administration portal. After sign-in the sidebar is labelled Vacation Classes and lists the coordinator tools in section 49.1.6. The workspace is how the records are kept apart; people never meet it as a school (section 49.1.0).
 Switching works on real data as it does in the demo:
 
 - **They start in their own school** after signing in. Switching opens the other workspace's dashboard, and everything on screen is that workspace's. A refresh keeps it. Each browser tab has its own choice, and signing out returns to the school.
@@ -3676,6 +3675,7 @@ Switching works on real data as it does in the demo:
 - **After paying, or joining with a code**, the student goes straight into Vacation Classes.
 - When the batch closes and the place ends, the person is back in their own school at the next page.
 
+Vacation Classes coordinators work in a **Vacation Classes portal**, separate from a school's School Administration portal. After sign-in the sidebar is labelled Vacation Classes and lists the coordinator tools in section 49.1.6. The workspace is how the records are kept apart; people never meet it as a school (section 49.1.0).
 
 A workspace teaches **Basic school, JHS and SHS** (Basic 1 to SHS 3): students join from any school in the country, at any of those year groups. It has no WAEC or ministry code, ownership, region or district, so its Settings page shows **Vacation Classes details** (name, country, email, phone and the year groups taught) instead of a school profile. Under **Who signs your documents** there is no head of school to choose from staff: the signer's name and title are typed (titles such as Vacation Classes Coordinator or Programme Director are suggested), and the Vacation Classes logo is uploaded where a school uploads its stamp. It prints at the top of Vacation Classes report cards, certificates and receipts (there is no stamp); with none, the logo under Branding is used.
 
