@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { paths } from "@/lib/api/schema";
 import { api, unwrap } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
@@ -59,6 +59,23 @@ export function useLiveRunning(enabled: boolean) {
     retry: retryUnlessRefused,
   });
 }
+
+/** The same in the workspaces a student isn't in at the moment, less often. One with no session open (between batches) has none, and isn't asked again. */
+export function useLiveRunningElsewhere(schoolIds: ID[]) {
+  return useQueries({
+    queries: schoolIds.map((id) => ({
+      queryKey: [...key(id), "running", null],
+      queryFn: async () => (await unwrap(api.GET("/v1/live-classes", { headers: scope(id), params: { query: { status: "live" } } }))).data,
+      enabled: usesApi("school"),
+      refetchInterval: (q: { state: { status: string } }) => (q.state.status === "error" ? (false as const) : 60_000),
+      retry: retryUnlessRefused,
+    })),
+    combine: runningElsewhere,
+  });
+}
+
+/** Kept outside the hook, so the combined answer only changes when an answer does. */
+const runningElsewhere = (answers: { data?: LiveRow[] }[]) => answers.map((a) => a.data ?? []);
 
 /** How many classes run now in every school, for the Super Administrator's menu. */
 export function useLiveRunningEverywhere(enabled: boolean) {

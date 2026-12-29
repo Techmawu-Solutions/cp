@@ -28,7 +28,7 @@ import { myMarks, useApiGrades } from "@/lib/api/gradebook";
 import { useForums } from "@/lib/sources/forums";
 import { useLearningSource } from "@/lib/sources/learning";
 import { useStudentWork } from "@/lib/sources/student-work";
-import { useCurrentUser, useScope } from "@/lib/session";
+import { useCurrentUser, useScope, useTenant } from "@/lib/session";
 import { fmtAgo, fmtBytes, fmtCompact, fmtNumber, greeting, plural } from "@/lib/helpers";
 
 /**
@@ -46,6 +46,8 @@ type PendingSchool = ApiPlatformOverview["pending"][number];
 
 /** A school with no academic session yet has nothing to show: say so instead of loading for ever. */
 function NoSession({ admin }: { admin?: boolean }) {
+  const { school } = useTenant();
+  if (!admin && school?.kind === "vacation") return <EmptyState title="No batch yet" description="Your vacation classes show here once a batch starts." />;
   return (
     <EmptyState
       title="No academic session yet"

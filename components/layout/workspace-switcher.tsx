@@ -5,7 +5,8 @@ import { Check, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { SchoolLogo } from "@/components/common/user-avatar";
-import { useStore } from "@/lib/store";
+import { useUi } from "@/lib/ui-store";
+import { chooseWorkspace } from "@/lib/workspace-choice";
 import { vacationLabel } from "@/lib/vacation";
 import { PORTAL_HOME, useCurrentUser, useTenant } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -34,8 +35,11 @@ export function WorkspaceMenuItems() {
               className={cn(current && "font-medium")}
               onClick={() => {
                 if (current) return;
-                useStore.getState().setWorkspace(w.id === me.user.schoolId ? null : w.id);
-                router.push(PORTAL_HOME[me.portal]);
+                const home = PORTAL_HOME[me.portal];
+                // The page on screen belongs to the other workspace, so it goes first.
+                useUi.getState().setNavigatingTo(home);
+                chooseWorkspace(w.id === me.user.schoolId ? null : w.id);
+                router.push(home);
                 toast.message(`Switched to ${name}`);
               }}
             >

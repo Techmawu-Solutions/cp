@@ -3,9 +3,10 @@
 import { useEffect, useMemo } from "react";
 import { endOverdueLiveClasses } from "@/lib/actions";
 import { useStore } from "@/lib/store";
-import { teacherName, useCurrentUser, useMyStudent, useMyTeacher, useTenant } from "@/lib/session";
+import { teacherName, useCurrentUser, useMyStudent, useMyTeacher, useTenant, type Workspace } from "@/lib/session";
 import { API_MODE } from "@/lib/api/mode";
-import { useLiveRunning, useLiveRunningEverywhere } from "@/lib/api/live";
+import { useLiveRunning, useLiveRunningElsewhere, useLiveRunningEverywhere, type LiveRow } from "@/lib/api/live";
+import { vacationLabel } from "@/lib/vacation";
 import type { ID } from "@/lib/types";
 
 /** A class running now, as the indicators show it. */
@@ -15,16 +16,24 @@ export interface RunningClass {
   title: string;
   subject: string;
   teacher: string;
+  /** Set when it runs in the student's other workspace (spec section 49.1.1): joining switches to it. */
+  elsewhere?: { id: ID; name: string };
 }
 
 export interface LiveNow {
   sessions: RunningClass[];
+  /** By course, in the workspace on screen. */
   byCourse: Map<ID, RunningClass>;
-  /** Shown in the menu. More than `sessions` holds for the Super Administrator on the server, who only needs the number. */
+  /** Shown in the menu: those in the workspace on screen, or in every school for the Super Administrator. */
   count: number;
 }
 
-const liveNow = (sessions: RunningClass[], count = sessions.length): LiveNow => ({ sessions, count, byCourse: new Map(sessions.map((l) => [l.courseId, l])) });
+const liveNow = (here: RunningClass[], elsewhere: RunningClass[] = [], count = here.length): LiveNow => ({ sessions: [...here, ...elsewhere], count, byCourse: new Map(here.map((l) => [l.courseId, l])) });
+
+const running = (rows: LiveRow[] | undefined, elsewhere?: RunningClass["elsewhere"]) =>
+  (rows ?? []).filter((l) => l.status === "live").map((l): RunningClass => ({ id: l.id, courseId: l.course.id, title: l.title, subject: l.subject, teacher: l.teacher, ...(elsewhere ? { elsewhere } : {}) }));
+
+const NONE: Workspace[] = [];
 
 /**
  * Live classes in progress right now that the signed-in user can join or
@@ -38,15 +47,17 @@ export const useLiveNow: () => LiveNow = API_MODE ? useApiLiveNow : useDemoLiveN
 /** The server decides which classes someone sees. Parents have none, and platform-wide pages are closed to country administrators. */
 function useApiLiveNow(): LiveNow {
   const me = useCurrentUser();
-  const { schoolId } = useTenant();
-  const running = useLiveRunning(!!me && me.portal !== "parent");
+  const { schoolId, workspaces } = useTenant();
+  const here = useLiveRunning(!!me && me.portal !== "parent").data;
+  // A student starts in their own school, so a class in Vacation Classes must show there too.
+  const others = useMemo(() => (me?.portal === "student" ? workspaces.filter((w) => w.id !== schoolId) : NONE), [me?.portal, workspaces, schoolId]);
+  const elsewhere = useLiveRunningElsewhere(others.map((w) => w.id));
   const everywhere = useLiveRunningEverywhere(me?.portal === "super-admin" && !me.countryScope && !schoolId && me.can("live_classes.view"));
-  const rows = running.data;
   const total = schoolId ? undefined : everywhere.data;
   return useMemo(() => {
-    const sessions = (rows ?? []).filter((l) => l.status === "live").map((l): RunningClass => ({ id: l.id, courseId: l.course.id, title: l.title, subject: l.subject, teacher: l.teacher }));
-    return liveNow(sessions, total);
-  }, [rows, total]);
+    const away = others.flatMap((w, i) => running(elsewhere[i], { id: w.id, name: w.kind === "vacation" ? vacationLabel(w) : w.name }));
+    return liveNow(running(here), away, total);
+  }, [here, others, elsewhere, total]);
 }
 
 function useDemoLiveNow(): LiveNow {

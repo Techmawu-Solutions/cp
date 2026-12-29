@@ -16,10 +16,15 @@ self.addEventListener("push", (event) => {
       icon: "/icon-192.png",
       badge: "/icon-192.png",
       tag: data.tag,
-      data: { href: data.href || "/" },
+      data: { href: withWorkspace(data.href || "/") },
     }),
   );
 });
+
+// Someone in both a school and Vacation Classes may have the other one open: a link that names no workspace is about their own school.
+function withWorkspace(href) {
+  return /[?&]workspace=/.test(href) ? href : href + (href.includes("?") ? "&" : "?") + "workspace=home";
+}
 
 // Tapping a notification focuses an open Katon360 Classroom window (or opens one) on the linked page.
 self.addEventListener("notificationclick", (event) => {

@@ -10,6 +10,7 @@ import { fmtAgo } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 import { NOTIFICATION_META } from "@/components/layout/notification-meta";
 import { useNotifications } from "@/lib/sources/notifications";
+import { openInWorkspace } from "@/lib/workspace-choice";
 
 export function NotificationBell() {
   const { items, unread, markRead, remove } = useNotifications("all", 8);
@@ -57,7 +58,7 @@ export function NotificationBell() {
                     className="flex min-w-0 flex-1 gap-3 py-2.5 pl-3 text-left"
                     onClick={() => {
                       markRead([n.id]);
-                      if (n.href) router.push(n.href);
+                      if (n.href) openInWorkspace(n.href, router.push);
                     }}
                   >
                     <span className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full", meta.bg)}>

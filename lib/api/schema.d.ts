@@ -9240,6 +9240,8 @@ export interface components {
         };
         /**
          * OnboardSchoolRequest
+                country: string;
+                logo_color: string;
          * @description POST schools (cp spec section 61).
          */
         OnboardSchoolRequest: {

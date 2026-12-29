@@ -2264,6 +2264,7 @@ When a live class is running, a pulsing **LIVE** badge shows on the subject's ca
 - **At the top of the student's dashboard**, a red panel names each running class (subject, topic, teacher) with a **Join class** button. It is there as soon as the student signs in, before the rest of the dashboard has loaded, and goes when the class ends.
 - **On phones**, where the side menu is out of sight, the menu button carries the same red mark.
 - **On any other page**, a student gets one short message per class with a **Join** button.
+- **A student in both a school and Vacation Classes** sees a class running in either one, whichever is open (section 49.1.1).
 - Teachers see the mark for their own classes, school staff for every class in the school, and the Super Administrator for every school. Parents see none.
 - On the server, open pages ask for the running classes every half minute (`GET live-classes?status=live`), so a class shows within about 30 seconds of starting.
 
@@ -3666,6 +3667,14 @@ Students and teachers who also belong to a school get a **workspace switcher** i
 The switcher appears **only for someone who is currently in both**: a teacher with an active teacher record, or a student with an active student record, in their school and in Vacation Classes. Everyone else has one workspace and sees no switcher at all. Records left behind by a closed batch don't count: teachers released at close-out and withdrawn students no longer get it.
 
 Vacation Classes coordinators work in a **Vacation Classes portal**, separate from a school's School Administration portal. After sign-in the sidebar is labelled Vacation Classes and lists the coordinator tools in section 49.1.6. The workspace is how the records are kept apart; people never meet it as a school (section 49.1.0).
+Switching works on real data as it does in the demo:
+
+- **They start in their own school** after signing in. Switching opens the other workspace's dashboard, and everything on screen is that workspace's. A refresh keeps it. Each browser tab has its own choice, and signing out returns to the school.
+- **A class running in the other workspace shows too**: the red panel on the student's dashboard and the short message on other pages name the workspace, and **Join class** switches to it and opens the class. The mark in the side menu counts the workspace on screen only.
+- **A notification opens in the workspace it is about**, from the bell, the Notifications page, an email or the device.
+- **After paying, or joining with a code**, the student goes straight into Vacation Classes.
+- When the batch closes and the place ends, the person is back in their own school at the next page.
+
 
 A workspace teaches **Basic school, JHS and SHS** (Basic 1 to SHS 3): students join from any school in the country, at any of those year groups. It has no WAEC or ministry code, ownership, region or district, so its Settings page shows **Vacation Classes details** (name, country, email, phone and the year groups taught) instead of a school profile. Under **Who signs your documents** there is no head of school to choose from staff: the signer's name and title are typed (titles such as Vacation Classes Coordinator or Programme Director are suggested), and the Vacation Classes logo is uploaded where a school uploads its stamp. It prints at the top of Vacation Classes report cards, certificates and receipts (there is no stamp); with none, the logo under Branding is used.
 
@@ -3723,7 +3732,7 @@ Receipt + "Go to Vacation Classes"
 
 **Year group and programme.** In Vacation Classes the class **is** the year group (SHS 1, SHS 2, JHS 3), for students of every programme. The coordinator's page is called **Year Groups**, and the coordinator ticks the **programmes** each SHS year group is for (all of them at first). Applicants choose from the ticked ones only, and so do group lists. With one ticked, the year group is kept for that programme and nobody is asked. Taking a programme off later leaves the students who already have it as they are; it is refused while a subject of that year group is split by programme (section 49.1.5). A further group of a full year group has the same programmes.
 
-- An SHS student must say which **programme** they do (for example Home Economics), from the batch's programmes. Basic and JHS pupils aren't asked, nor is anyone when the batch has no programmes or the year group is kept for one programme.
+- An SHS student must say which **programme** they do (for example Home Economics), from the batch's programmes. Basic and JHS pupils aren't asked, nor is anyone when the batch has no programmes or the coordinator ticked only one for the year group (the form says so). Year groups made before 26 December 2026 belonged to one programme; they are now for every programme, and the students already in them keep that programme until the coordinator corrects it.
 - The subject list then shows core subjects and the programme's own first, and the rest under **Subjects of other programmes**. The student may take any of them. Fees and bundles don't depend on the programme.
 - The programme shows on the receipt, the registrations list (with a filter and in the export), the student's page and group lists. The coordinator can set or correct it from the registrations list; subjects and payment stay the same. Registrations made before this have none until the coordinator fills it in.
 - A message to a programme in the Message Center reaches the registered students who do it, and a programme's group link is shown to them (section 49.1.4.5).
@@ -5644,3 +5653,5 @@ The prototype and this specification are updated together; each change to the pr
 | 28 Dec 2026 | **Markup on Vacation Classes fees, and what we receive**: a percentage added to every subject fee of a batch, shown to families only as the final fee; Vacation Payments shows Charges (was Partner fees) and We receive. New column `vacation_batches.markup_percent` | 49.1.3, 49.1.4.4 |
 | 28 Dec 2026 | **Show password everywhere**: every password box now has the show or hide button, not only the sign-in page | 10.1 |
 | 28 Dec 2026 | **Running classes are shown on real data**: the red mark in the side menu, on subject cards and on the phone's menu button now works on the server, and the student's dashboard opens with a **Join class** panel | 30.2 |
+| 28 Dec 2026 | **Switching between a school and Vacation Classes works on real data**: the workspace switcher shows for students and teachers in both; classes running in the other workspace, and notifications about it, open there | 30.2, 49.1.1 |
+| 29 Dec 2026 | **Every senior high applicant is asked for their programme**: year groups made for one programme before 26 December are now for every programme, so registration asks there too | 49.1.4 |

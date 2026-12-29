@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useLiveNow } from "@/lib/live";
 import { useUi } from "@/lib/ui-store";
+import { chooseWorkspace } from "@/lib/workspace-choice";
 import { PORTAL_HOME, useCurrentUser } from "@/lib/session";
 import { API_MODE } from "@/lib/api/mode";
 import { registerServiceWorker, showDeviceNotification } from "@/lib/device-notifications";
@@ -47,7 +48,7 @@ export function LiveClassAlerts() {
     for (const l of fresh) {
       const href = `/classroom/${l.id}/lobby`;
       const body = `${l.subject || "Your class"}: ${l.title}`;
-      if (!onDashboard) toast("Live class in progress", { description: body, duration: 15_000, action: { label: "Join", onClick: () => router.push(href) } });
+      if (!onDashboard) toast("Live class in progress", { description: body, duration: 15_000, action: { label: "Join", onClick: () => (l.elsewhere && chooseWorkspace(l.elsewhere.id), router.push(href)) } });
       if (!API_MODE && deviceAlerts) void showDeviceNotification({ title: "Live class started", body: `${body}. Tap to join.`, href, tag: `live-${l.id}` });
     }
     // Remember only classes that are still live so the list doesn't grow forever.

@@ -5,6 +5,7 @@ import { useHydrated, useStore } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
 import { API_MODE, usesApi } from "@/lib/api/mode";
 import { currentUserFrom, useMe } from "@/lib/api/identity";
+import { useChosenWorkspace } from "@/lib/workspace-choice";
 import { sessionsOf, toWorkspaceSchool, useApiWorkspace, useApiYears } from "@/lib/api/workspace";
 import type { AcademicSession, AcademicYear, ID, Role, School, Student, Teacher, User } from "@/lib/types";
 import { countryScopeOf } from "@/lib/country-scope";
@@ -52,7 +53,12 @@ export interface CurrentUser {
   can: (perm: string | string[]) => boolean;
   /** Two-step sign-in, from the server; the demo has none. */
   twoFactor?: { enabled: boolean; required: boolean };
+  /** Where a student or teacher works, from the server: their own school, and Vacation Classes while they are in it. The demo's come from useTenant. */
+  workspaces?: Workspace[];
 }
+
+/** A workspace as the switcher shows it (spec section 49.1.1). */
+export type Workspace = Pick<School, "id" | "kind" | "name" | "logoColor" | "logoUrl" | "countryId" | "regionId">;
 
 /** The signed-in account. Chosen once, at build time: the server's account in API mode, the demo store's otherwise. */
 export const useCurrentUser: () => CurrentUser | null = API_MODE ? useApiCurrentUser : useDemoCurrentUser;
@@ -102,27 +108,31 @@ function useDemoCurrentUser(): CurrentUser | null {
  * The tenant the current user is working in. School users are pinned to their
  * own school; the Super Admin only has a tenant while "entered" into one.
  */
-type Tenant = { schoolId: ID | null; school: School | null; isImpersonating: boolean; workspaces: School[] };
+type Tenant = { schoolId: ID | null; school: School | null; isImpersonating: boolean; workspaces: Workspace[] };
 
 export const useTenant: () => Tenant = API_MODE ? useApiTenant : useDemoTenant;
 
-/** On the server: a school user's own school, or the one the Super Administrator has opened. The server decides who may open which. */
+/** On the server: a school user's own school or the workspace they switched to, or the school the Super Administrator has opened. The server decides who may open which. */
 function useApiSchoolId(): ID | null {
   const me = useCurrentUser();
   const opened = useStore((s) => s.actingSchoolId);
-  if (me?.user.schoolId) return me.user.schoolId;
+  const chosen = useChosenWorkspace((s) => s.id);
+  // A choice the person has since left (their batch closed) is no longer in the list, so they are back in their own school.
+  if (me?.user.schoolId) return me.workspaces?.some((w) => w.id === chosen) ? chosen : me.user.schoolId;
   return usesApi("school") && me?.portal === "super-admin" && !me.countryScope ? opened : null;
 }
 
 function useApiTenant(): Tenant {
-  const own = !!useCurrentUser()?.user.schoolId;
+  const me = useCurrentUser();
+  const own = !!me?.user.schoolId;
+  const choices = me?.workspaces;
   const schoolId = useApiSchoolId();
   const { data } = useApiWorkspace(schoolId);
   return useMemo(() => {
     const school = data ? toWorkspaceSchool(data) : null;
     // A school that couldn't be opened isn't "entered": its pages are refused instead of showing empty.
-    return { schoolId, school, isImpersonating: !own && !!school, workspaces: own && school ? [school] : [] };
-  }, [own, schoolId, data]);
+    return { schoolId, school, isImpersonating: !own && !!school, workspaces: own && school ? (choices?.length ? choices.map((w) => (w.id === school.id ? school : w)) : [school]) : [] };
+  }, [own, choices, schoolId, data]);
 }
 
 function useDemoTenant(): Tenant {

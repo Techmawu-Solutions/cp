@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { API_MODE } from "@/lib/api/mode";
-import { ME_KEY } from "@/lib/api/identity";
+import { ME_KEY, type Me } from "@/lib/api/identity";
+import { chooseWorkspace } from "@/lib/workspace-choice";
 import { retryUnlessRefused } from "@/lib/api/workspace";
 import type { GroupLink } from "@/lib/group-links";
 import type { HeardFrom } from "@/lib/referrals";
@@ -285,6 +286,16 @@ export async function requestVacationRefund(id: string, reason?: string): Promis
 export function useRefreshMe() {
   const client = useQueryClient();
   return () => client.invalidateQueries({ queryKey: ME_KEY });
+}
+
+/** After a place is confirmed: works in Vacation Classes from now on, also for a student whose own school is on the platform (spec section 49.1.1). */
+export function useOpenVacationClasses() {
+  const client = useQueryClient();
+  return async () => {
+    await client.invalidateQueries({ queryKey: ME_KEY });
+    const me = client.getQueryData<Me | null>(ME_KEY);
+    chooseWorkspace(me?.workspaces.find((w) => w.kind === "vacation" && !w.home)?.id ?? null);
+  };
 }
 
 export function usePayVacation() {

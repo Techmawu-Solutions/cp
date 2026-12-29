@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PageLoading } from "@/components/api/load-state";
 import { NOTIFICATION_META } from "@/components/layout/notification-meta";
 import { useNotifications, type NotificationFilter } from "@/lib/sources/notifications";
+import { openInWorkspace } from "@/lib/workspace-choice";
 import { fmtAgo, fmtDateTime } from "@/lib/helpers";
 import { cn } from "@/lib/utils";
 
@@ -75,7 +76,7 @@ export default function NotificationsPage() {
                 <button
                   onClick={() => {
                     markRead([n.id]);
-                    if (n.href) router.push(n.href);
+                    if (n.href) openInWorkspace(n.href, router.push);
                   }}
                   className="flex min-w-0 flex-1 gap-3 py-3 pl-4 text-left"
                 >

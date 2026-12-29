@@ -10,13 +10,13 @@ import { Field } from "@/components/forms/field";
 import { LinkButton } from "@/components/common/link-button";
 import { useCurrentUser } from "@/lib/session";
 import { ApiError } from "@/lib/api/client";
-import { joinVacationWithCode, useRefreshMe } from "@/lib/api/vacation-public";
+import { joinVacationWithCode, useOpenVacationClasses } from "@/lib/api/vacation-public";
 
 /** A paid student enters the personal join code for their registration (spec section 49.1.4.2). */
 export function ServerVacationJoin() {
   const me = useCurrentUser();
   const router = useRouter();
-  const refreshMe = useRefreshMe();
+  const openVacation = useOpenVacationClasses();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export function ServerVacationJoin() {
               setBusy(true);
               try {
                 const row = await joinVacationWithCode(code.trim());
-                await refreshMe();
+                await openVacation();
                 toast.success(row.class_name ? `You're in ${row.class_name}` : "You're in your class");
                 router.push("/student/dashboard");
               } catch (e) {

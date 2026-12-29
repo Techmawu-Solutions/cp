@@ -4,6 +4,7 @@ import { Video } from "lucide-react";
 import { LiveDot } from "@/components/classroom/live-badge";
 import { LinkButton } from "@/components/common/link-button";
 import { useLiveNow } from "@/lib/live";
+import { chooseWorkspace } from "@/lib/workspace-choice";
 
 /**
  * The student's classes running right now, at the top of the dashboard with a
@@ -24,10 +25,10 @@ export function LiveNowBanner() {
               {l.subject}: {l.title}
             </p>
             <p className="text-sm text-muted-foreground" data-no-translate>
-              {l.teacher}
+              {[l.teacher, l.elsewhere?.name].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <LinkButton href={`/classroom/${l.id}/lobby`} className="bg-red-600 text-white hover:bg-red-500 max-sm:w-full">
+          <LinkButton href={`/classroom/${l.id}/lobby`} onClick={() => l.elsewhere && chooseWorkspace(l.elsewhere.id)} className="bg-red-600 text-white hover:bg-red-500 max-sm:w-full">
             <Video /> Join class
           </LinkButton>
         </div>

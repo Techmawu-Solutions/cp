@@ -9,6 +9,8 @@ import { API_MODE } from "@/lib/api/mode";
 import { forgetPushBeforeSignOut } from "@/lib/api/push";
 import { schoolKey, type ApiWorkspace, type ApiYear } from "@/lib/api/workspace";
 import { askContactsAgain } from "@/lib/contact-prompt";
+import { chooseWorkspace } from "@/lib/workspace-choice";
+import { COUNTRIES } from "@/lib/data/geography";
 import type { Role, User } from "@/lib/types";
 import type { Portal } from "@/lib/session";
 
@@ -100,6 +102,7 @@ export async function signOut(client: QueryClient): Promise<void> {
   } finally {
     // The next person to sign in here doesn't start inside the school this one had open.
     useStore.getState().setActingSchool(null);
+    chooseWorkspace(null);
     client.setQueryData(ME_KEY, null);
     client.removeQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] });
   }
@@ -172,5 +175,14 @@ export function currentUserFrom(me: Me) {
     countryScope,
     can: (perm: string | string[]) => (Array.isArray(perm) ? perm.some((p) => permissions.has(p)) : permissions.has(perm)),
     twoFactor: me.two_factor,
+    // A student or teacher works in each; anyone else, in their own school alone.
+    workspaces: (me.portal === "student" || me.portal === "teacher" ? me.workspaces : []).map((w) => ({
+      id: w.id,
+      kind: w.kind as "school" | "vacation",
+      name: w.name,
+      logoColor: w.logo_color,
+      countryId: COUNTRIES.find((c) => c.code === w.country)?.id ?? w.country.toLowerCase(),
+      regionId: "",
+    })),
   };
 }

@@ -226,7 +226,7 @@ export function ClassForm({ initial, levels, programmes, teachers, takenNames, o
         </Field>
       )}
       {byProgramme && (
-        <Field label="Programmes" required error={noneTicked ? "Tick at least one programme" : undefined} hint="Students choose from the ones you tick when they register." className="sm:col-span-2">
+        <Field label="Programmes" required error={noneTicked ? "Tick at least one programme" : undefined} hint="Students choose from the ones you tick when they register. With only one ticked, they are not asked." className="sm:col-span-2">
           <div className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2" role="group" aria-label="Programmes">
             {programmes.map((p) => (
               <label key={p.id} className="flex items-center gap-2 text-sm">

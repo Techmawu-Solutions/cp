@@ -35,7 +35,7 @@ import { useServerVacationCountry } from "@/components/vacation/server-country";
 import { useCurrentUser } from "@/lib/session";
 import { signIn, signOut, useRememberMe } from "@/lib/api/identity";
 import { ApiError } from "@/lib/api/client";
-import { changeVacationChoice, getVacationRegistration, payVacationRegistration, startVacationRegistration, useMyVacationRegistrations, useVacationEmailTaken, useRefreshMe, useVacationCatalogue, useVacationSchools, type VacationCataloguePage, type VacationRegistrationRow } from "@/lib/api/vacation-public";
+import { changeVacationChoice, getVacationRegistration, payVacationRegistration, startVacationRegistration, useMyVacationRegistrations, useVacationEmailTaken, useOpenVacationClasses, useRefreshMe, useVacationCatalogue, useVacationSchools, type VacationCataloguePage, type VacationRegistrationRow } from "@/lib/api/vacation-public";
 import { fmtMoney } from "@/lib/vacation";
 import { loadState } from "@/lib/sources/load";
 import { usePlatformInfo, useSupportEmail } from "@/lib/sources/platform";
@@ -82,6 +82,7 @@ export function ServerVacationRegister() {
 function Register() {
   const params = useSearchParams();
   const router = useRouter();
+  const openVacation = useOpenVacationClasses();
   const { country, pending } = useServerVacationCountry();
   const catalogue = useVacationCatalogue(country?.code ?? null);
   const me = useCurrentUser();
@@ -350,7 +351,11 @@ function Register() {
             />
           )}
 
-          {step === 4 && reg && <Receipt reg={reg} money={money} onGo={() => router.push(reg.join_code_waiting || reg.join_code ? "/vacation/join" : "/student/dashboard")} />}
+          {step === 4 && reg && <Receipt reg={reg} money={money} onGo={async () => {
+            if (reg.join_code_waiting || reg.join_code) return router.push("/vacation/join");
+            await openVacation();
+            router.push("/student/dashboard");
+          }} />}
         </div>
 
         {step < 4 && (
