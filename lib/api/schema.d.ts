@@ -27530,6 +27530,7 @@ export interface operations {
                                 teachers: number;
                                 classes_held: number;
                                 classes_scheduled_after_end: number;
+                                last_class_on: string | null;
                                 ungraded: number;
                                 attendance_rate: number | null;
                                 average_score: number | null;
@@ -27596,6 +27597,7 @@ export interface operations {
                                 teachers: number;
                                 classes_held: number;
                                 classes_scheduled_after_end: number;
+                                last_class_on: string | null;
                                 ungraded: number;
                                 attendance_rate: number | null;
                                 average_score: number | null;
@@ -27653,6 +27655,7 @@ export interface operations {
                                 teachers: number;
                                 classes_held: number;
                                 classes_scheduled_after_end: number;
+                                last_class_on: string | null;
                                 ungraded: number;
                                 attendance_rate: number | null;
                                 average_score: number | null;
@@ -27724,6 +27727,7 @@ export interface operations {
                                 teachers: number;
                                 classes_held: number;
                                 classes_scheduled_after_end: number;
+                                last_class_on: string | null;
                                 ungraded: number;
                                 attendance_rate: number | null;
                                 average_score: number | null;

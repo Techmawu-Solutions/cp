@@ -7080,5 +7080,15 @@
 "Vacation markup set": "Recargo de las clases de vacaciones definido",
 "This class isn't being recorded right now. You can go on teaching. We keep trying to start the recording.": "Esta clase no se está grabando en este momento. Puedes seguir enseñando. Seguimos intentando iniciar la grabación.",
 "Your whiteboard is back": "Tu pizarra ha vuelto",
-"Everything you wrote earlier in this class is on it. Open the whiteboard to carry on.": "Todo lo que escribiste antes en esta clase está en ella. Abre la pizarra para continuar."
+"Everything you wrote earlier in this class is on it. Open the whiteboard to carry on.": "Todo lo que escribiste antes en esta clase está en ella. Abre la pizarra para continuar.",
+"Dates saved": "Fechas guardadas",
+"Edit dates": "Editar fechas",
+"Save dates": "Guardar fechas",
+"With these dates, registration is over and nobody can register.": "Con estas fechas, las inscripciones han terminado y nadie puede inscribirse.",
+"With these dates, registration opens on {0}.": "Con estas fechas, las inscripciones abren el {0}.",
+"With these dates, students can register now. The last day is {0}.": "Con estas fechas, los alumnos pueden inscribirse ahora. El último día es el {0}.",
+"Live classes are still scheduled up to {0}, after this end date. Any left when you close the batch are cancelled.": "Todavía hay clases en vivo programadas hasta el {0}, después de esta fecha de fin. Las que queden cuando cierres la tanda se cancelan.",
+"Changes show on the Vacation Classes page straight away. Students, classes and payments stay as they are.": "Los cambios aparecen de inmediato en la página de las clases de vacaciones. Los alumnos, las clases y los pagos no cambian.",
+"Set the dates registration opens and closes.": "Indica las fechas de apertura y de cierre de las inscripciones.",
+"The dates couldn't be saved.": "No se pudieron guardar las fechas."
 }

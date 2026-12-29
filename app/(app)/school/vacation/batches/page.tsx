@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { AppSelect } from "@/components/common/app-select";
 import { PageHeader } from "@/components/common/page-header";
 import { StatusBadge, type Tone } from "@/components/common/status-badge";
+import { BatchDatesDialog } from "@/components/vacation/batch-dates-dialog";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
 import { ServerBatches } from "@/components/vacation/server-batches";
 import { usesApi } from "@/lib/api/mode";
@@ -20,7 +21,8 @@ import { useStore } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
 import { downloadBlob, fmtDate } from "@/lib/helpers";
 import { useVacationMoney } from "@/lib/vacation";
-import { BATCH_STATE_LABEL, batchRecord, batchState, batchSummary, closeBatch, setupBatch, type BatchState } from "@/lib/vacation-batches";
+import { batchProblem } from "@/lib/vacation-batch-dates";
+import { BATCH_STATE_LABEL, batchRecord, batchState, batchSummary, closeBatch, lastClassOn, setupBatch, type BatchState } from "@/lib/vacation-batches";
 import type { AcademicSession } from "@/lib/types";
 
 const STATE_TONE: Record<BatchState, Tone> = { upcoming: "blue", registration: "violet", running: "green", ended: "amber", closed: "gray" };
@@ -51,6 +53,7 @@ function Batches() {
   const withPay = !!useCurrentUser()?.can("vacation.pay");
   const [closing, setClosing] = useState<AcademicSession | null>(null);
   const [setup, setSetup] = useState<{ existing?: AcademicSession } | null>(null);
+  const [editing, setEditing] = useState<AcademicSession | null>(null);
   const batches = db.academicSessions.filter((s) => s.schoolId === schoolId).sort((a, b) => b.startDate.localeCompare(a.startDate));
   const needsClosing = batches.filter((b) => batchState(b, now) === "ended");
 
@@ -132,7 +135,7 @@ function Batches() {
                   )}
                 </CardDescription>
                 <CardAction className="hidden sm:block">
-                  <BatchActions b={b} state={state} empty={empty} onView={() => setSession(schoolId!, b.id)} onDownload={() => download(b)} onClose={() => setClosing(b)} onSetup={() => setSetup({ existing: b })} />
+                  <BatchActions b={b} state={state} empty={empty} onView={() => setSession(schoolId!, b.id)} onDownload={() => download(b)} onClose={() => setClosing(b)} onSetup={() => setSetup({ existing: b })} onEdit={() => setEditing(b)} />
                 </CardAction>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -166,7 +169,7 @@ function Batches() {
                   </div>
                 )}
                 <div className="sm:hidden">
-                  <BatchActions b={b} state={state} empty={empty} onView={() => setSession(schoolId!, b.id)} onDownload={() => download(b)} onClose={() => setClosing(b)} onSetup={() => setSetup({ existing: b })} />
+                  <BatchActions b={b} state={state} empty={empty} onView={() => setSession(schoolId!, b.id)} onDownload={() => download(b)} onClose={() => setClosing(b)} onSetup={() => setSetup({ existing: b })} onEdit={() => setEditing(b)} />
                 </div>
               </CardContent>
             </Card>
@@ -175,6 +178,21 @@ function Batches() {
       </div>
 
       {closing && <CloseDialog batch={closing} batches={batches} now={now} onDone={() => setClosing(null)} />}
+      {editing && schoolId && (
+        <BatchDatesDialog
+          key={editing.id}
+          batch={{ name: editing.name, startDate: editing.startDate, endDate: editing.endDate, opens: editing.batch?.registrationOpens ?? "", closes: editing.batch?.registrationCloses ?? "" }}
+          others={batches.filter((b) => b.id !== editing.id)}
+          active={editing.status === "active"}
+          lastClassOn={lastClassOn(db, editing.id)}
+          onSave={(d) => {
+            setupBatch({ schoolId, name: d.name, startDate: d.startDate, endDate: d.endDate, registrationOpens: d.opens, registrationCloses: d.closes, copy: { classes: false, subjects: false, pricing: false, bundles: false }, existingSessionId: editing.id });
+            toast.success("Dates saved");
+            setEditing(null);
+          }}
+          onDone={() => setEditing(null)}
+        />
+      )}
       {setup && schoolId && <SetupDialog schoolId={schoolId} existing={setup.existing} batches={batches} onDone={() => setSetup(null)} />}
     </>
   );
@@ -190,7 +208,7 @@ function Stat({ label, value, hint }: { label: string; value: React.ReactNode; h
   );
 }
 
-function BatchActions({ b, state, empty, onView, onDownload, onClose, onSetup }: { b: AcademicSession; state: BatchState; empty: boolean; onView: () => void; onDownload: () => void; onClose: () => void; onSetup: () => void }) {
+function BatchActions({ b, state, empty, onView, onDownload, onClose, onSetup, onEdit }: { b: AcademicSession; state: BatchState; empty: boolean; onView: () => void; onDownload: () => void; onClose: () => void; onSetup: () => void; onEdit: () => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       {empty && state !== "closed" ? (
@@ -206,6 +224,11 @@ function BatchActions({ b, state, empty, onView, onDownload, onClose, onSetup }:
             <Download /> Batch record
           </Button>
         </>
+      )}
+      {state !== "closed" && !empty && (
+        <Button size="sm" variant="outline" onClick={onEdit}>
+          <CalendarRange /> Edit dates
+        </Button>
       )}
       {state !== "closed" && !empty && (
         <Button size="sm" variant={state === "ended" ? "default" : "outline"} onClick={onClose}>
@@ -310,19 +333,10 @@ function SetupDialog({ schoolId, existing, batches, onDone }: { schoolId: string
   const [closes, setCloses] = useState(existing?.batch?.registrationCloses ?? "");
   const [from, setFrom] = useState(sources[0]?.id ?? "none");
   const [copy, setCopy] = useState({ classes: true, subjects: true, pricing: true, bundles: true });
-  const problem = !name.trim()
-    ? "Give the batch a name."
-    : !startDate || !endDate
-      ? "Set the start and end dates."
-      : endDate < startDate
-        ? "The batch must end after it starts."
-        : opens && closes && closes < opens
-          ? "Registration must close after it opens."
-          : closes && closes > endDate
-            ? "Registration should close before the batch ends."
-            : batches.some((b) => b.id !== existing?.id && b.startDate <= endDate && startDate <= b.endDate)
-              ? `These dates overlap ${batches.find((b) => b.id !== existing?.id && b.startDate <= endDate && startDate <= b.endDate)!.name}.`
-              : null;
+  const problem = batchProblem(
+    { name, startDate, endDate, opens, closes },
+    batches.filter((b) => b.id !== existing?.id),
+  );
 
   const save = () => {
     if (problem) return;

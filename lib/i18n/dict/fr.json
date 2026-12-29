@@ -7080,5 +7080,15 @@
 "Vacation markup set": "Majoration des cours de vacances définie",
 "This class isn't being recorded right now. You can go on teaching. We keep trying to start the recording.": "Ce cours n'est pas enregistré pour le moment. Vous pouvez continuer à enseigner. Nous essayons toujours de démarrer l'enregistrement.",
 "Your whiteboard is back": "Votre tableau blanc est de retour",
-"Everything you wrote earlier in this class is on it. Open the whiteboard to carry on.": "Tout ce que vous avez écrit plus tôt dans ce cours y est. Ouvrez le tableau blanc pour continuer."
+"Everything you wrote earlier in this class is on it. Open the whiteboard to carry on.": "Tout ce que vous avez écrit plus tôt dans ce cours y est. Ouvrez le tableau blanc pour continuer.",
+"Dates saved": "Dates enregistrées",
+"Edit dates": "Modifier les dates",
+"Save dates": "Enregistrer les dates",
+"With these dates, registration is over and nobody can register.": "Avec ces dates, les inscriptions sont terminées et personne ne peut s'inscrire.",
+"With these dates, registration opens on {0}.": "Avec ces dates, les inscriptions ouvrent le {0}.",
+"With these dates, students can register now. The last day is {0}.": "Avec ces dates, les élèves peuvent s'inscrire maintenant. Le dernier jour est le {0}.",
+"Live classes are still scheduled up to {0}, after this end date. Any left when you close the batch are cancelled.": "Des cours en direct sont encore prévus jusqu'au {0}, après cette date de fin. Ceux qui restent quand vous clôturez la promotion sont annulés.",
+"Changes show on the Vacation Classes page straight away. Students, classes and payments stay as they are.": "Les changements apparaissent tout de suite sur la page des cours de vacances. Les élèves, les classes et les paiements ne changent pas.",
+"Set the dates registration opens and closes.": "Indiquez les dates d'ouverture et de fin des inscriptions.",
+"The dates couldn't be saved.": "Les dates n'ont pas pu être enregistrées."
 }

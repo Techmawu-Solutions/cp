@@ -1,5 +1,6 @@
 "use client";
 
+import { format } from "date-fns";
 import { firstClasses } from "@/lib/vacation-overflow";
 import { useStore } from "@/lib/store";
 import { uid } from "@/lib/helpers";
@@ -157,6 +158,12 @@ export function closeBatch(sessionId: ID, opts: CloseOptions): BatchCloseout | n
   return closeout;
 }
 
+/** The day of the batch's last live class still to come, or null. */
+export function lastClassOn(db: DB, sessionId: ID): string | null {
+  const times = db.liveSessions.filter((l) => l.sessionId === sessionId && l.status === "scheduled").map((l) => Date.parse(l.scheduledAt));
+  return times.length ? format(Math.max(...times), "yyyy-MM-dd") : null;
+}
+
 export interface SetupInput {
   /** The vacation workspace (one per country). */
   schoolId: ID;
@@ -227,7 +234,7 @@ export function setupBatch(input: SetupInput): AcademicSession | null {
       s.insertMany("vacationBundles", bundles);
     }
   }
-  s.audit({ schoolId: school.id, action: existing ? "Batch set up" : "Batch created", target: `${session.name} (batch ${session.batch?.number ?? batch.number})${from ? ` from ${s.academicSessions.find((x) => x.id === from)?.name}` : ""}`, category: "academic" });
+  s.audit({ schoolId: school.id, action: existing ? (from || !s.classes.some((c) => c.sessionId === existing.id) ? "Batch set up" : "Batch dates changed") : "Batch created", target: `${session.name} (batch ${session.batch?.number ?? batch.number})${from ? ` from ${s.academicSessions.find((x) => x.id === from)?.name}` : ""}`, category: "academic" });
   return session;
 }
 

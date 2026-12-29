@@ -4006,6 +4006,16 @@ Set up → Registration open → Running → Ended (needs closing) → Closed (r
 
 **Batches → Set up next batch** takes a name, class dates and registration window, and copies the structure of an earlier batch: **classes, subjects, subject prices and bundles** (each optional). Students, enrolments, teacher assignments and results are **never copied** — every batch starts with no students. Overlapping batch dates are rejected.
 
+### Changing a batch's dates
+
+**Batches → Edit dates** changes the name, class dates and registration dates of any batch that isn't closed, also while it runs or after it has ended.
+
+- The change shows on the public page at once. A later closing date opens registration again, also while classes run; an earlier one ends it. The closing day itself still counts. The form says what the dates mean for registration before they are saved.
+- Registration must close after it opens, and no later than the batch's last day. The dates can't overlap another batch.
+- If live classes are still scheduled after the new end date, the form warns about it. They stay scheduled until the batch is closed.
+- A batch that had ended is running again when its end date is moved forward.
+- Students, classes, prices and payments stay as they are. The audit log keeps the old and new dates.
+
 ### Closing a batch — what happens to the data
 
 Closing a batch **never deletes anything**. The close dialog first shows pre-checks (dates passed, submissions still ungraded, report cards not yet published, unpaid registrations, live classes still scheduled), then:
@@ -5657,3 +5667,4 @@ The prototype and this specification are updated together; each change to the pr
 | 28 Dec 2026 | **Switching between a school and Vacation Classes works on real data**: the workspace switcher shows for students and teachers in both; classes running in the other workspace, and notifications about it, open there | 30.2, 49.1.1 |
 | 29 Dec 2026 | **Every senior high applicant is asked for their programme**: year groups made for one programme before 26 December are now for every programme, so registration asks there too | 49.1.4 |
 | 29 Dec 2026 | **Live classes that survive a dropped connection**: recording starts when someone is in the room and starts again when people come back; the teacher is told when a class isn't being recorded; unfinished recordings are picked up by themselves; the whiteboard is kept while the teacher writes. New columns on `recordings`, `live_sessions`, `flip_charts` and `flip_chart_pages` | 32, 34 |
+| 29 Dec 2026 | **The dates of a batch can be changed after it is set up**: **Edit dates** on the Batches page, also while the batch runs, to extend or end registration or move the class dates | 49.1.7 |

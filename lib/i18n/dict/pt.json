@@ -7080,5 +7080,15 @@
 "Vacation markup set": "Acréscimo das aulas de férias definido",
 "This class isn't being recorded right now. You can go on teaching. We keep trying to start the recording.": "Esta aula não está a ser gravada neste momento. Pode continuar a ensinar. Continuamos a tentar iniciar a gravação.",
 "Your whiteboard is back": "O seu quadro branco está de volta",
-"Everything you wrote earlier in this class is on it. Open the whiteboard to carry on.": "Tudo o que escreveu antes nesta aula está lá. Abra o quadro branco para continuar."
+"Everything you wrote earlier in this class is on it. Open the whiteboard to carry on.": "Tudo o que escreveu antes nesta aula está lá. Abra o quadro branco para continuar.",
+"Dates saved": "Datas guardadas",
+"Edit dates": "Editar datas",
+"Save dates": "Guardar datas",
+"With these dates, registration is over and nobody can register.": "Com estas datas, as inscrições terminaram e ninguém se pode inscrever.",
+"With these dates, registration opens on {0}.": "Com estas datas, as inscrições abrem a {0}.",
+"With these dates, students can register now. The last day is {0}.": "Com estas datas, os alunos podem inscrever-se agora. O último dia é {0}.",
+"Live classes are still scheduled up to {0}, after this end date. Any left when you close the batch are cancelled.": "Ainda há aulas ao vivo marcadas até {0}, depois desta data de fim. As que restarem quando fechar o lote são canceladas.",
+"Changes show on the Vacation Classes page straight away. Students, classes and payments stay as they are.": "As alterações aparecem de imediato na página das aulas de férias. Os alunos, as turmas e os pagamentos ficam como estão.",
+"Set the dates registration opens and closes.": "Indique as datas de abertura e de fim das inscrições.",
+"The dates couldn't be saved.": "Não foi possível guardar as datas."
 }
