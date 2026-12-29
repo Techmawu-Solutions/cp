@@ -224,7 +224,7 @@ The prototype keeps lists inside records (for example, who has read a notificati
 | `students[].moocInterests`, `students[].moocHidden` | `student_subject_interests` (`kind` = interest / hidden) |
 | `flipCharts[].pages` | `flip_chart_pages` (strokes as JSON) |
 | `vacationPrices[].classIds` | `vacation_price_classes` |
-| `vacationBundles` (`classIds`, `subjectIds`) | `vacation_bundle_classes`, `vacation_bundle_subjects` |
+| `vacationBundles` (`classIds`, `subjectIds`, `deletedAt`) | `vacation_bundle_classes`, `vacation_bundle_subjects`, `vacation_bundles.deleted_at` |
 | `academicSessions[].batch.bundlePlans` (`sizes`) | `vacation_bundle_plans`, `vacation_bundle_sizes` |
 | `vacationRegistrations` (`subjectIds`, `payment`) | `vacation_registration_subjects`, `payments`; a personal join code is `vacation_join_codes` (spec section 49.1.4.2) |
 | `vacationIncentives`, `vacationIncentiveAwards` | `vacation_incentives`, `vacation_incentive_awards` (spec section 49.1.6) |

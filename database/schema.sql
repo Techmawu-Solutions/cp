@@ -2465,6 +2465,8 @@ CREATE TABLE vacation_bundles (
   featured    BOOLEAN NOT NULL DEFAULT FALSE,
   created_at  DATETIME NULL,
   updated_at  DATETIME NULL,
+  -- Deleted by the coordinator: never offered again. The row stays, so students who chose it still have its name.
+  deleted_at  DATETIME NULL,
   KEY vacation_bundles_session_idx (session_id, active),
   CONSTRAINT vacation_bundles_session FOREIGN KEY (session_id) REFERENCES academic_sessions (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

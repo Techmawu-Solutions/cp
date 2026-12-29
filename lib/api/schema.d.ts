@@ -7423,7 +7423,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** DELETE vacation/bundles/{bundle}: students who already chose it keep it */
+        delete: operations["vacationPricing.destroyBundle"];
         options?: never;
         head?: never;
         /** PATCH vacation/bundles/{bundle}: change a bundle, including hiding it from the landing page */
@@ -29565,6 +29566,28 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "vacationPricing.destroyBundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The bundle ID */
+                bundle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "vacationPricing.updateBundle": {

@@ -7176,5 +7176,10 @@
   "There is room for {0} more subjects in the bundle, already paid for. After that, each costs {1}.": "Quedan {0} plazas en el paquete, ya pagadas. Después, cada asignatura cuesta {1}.",
   "There is room for 1 more subject in the bundle, already paid for. After that, each costs {0}.": "Queda 1 plaza en el paquete, ya pagada. Después, cada asignatura cuesta {0}.",
   "Tick up to {0}.": "Marca hasta {0}.",
-  "Up to {0}: {1} {2} on offer.": "Hasta {0}: {1} {2} disponibles."
+  "Up to {0}: {1} {2} on offer.": "Hasta {0}: {1} {2} disponibles.",
+  "Delete this bundle?": "¿Eliminar este paquete?",
+  "Students can't choose it any more. Those who already registered with it keep it. This can't be undone.": "Los estudiantes ya no podrán elegirlo. Quienes ya se inscribieron con él lo conservan. Esta acción no se puede deshacer.",
+  "Bundle deleted": "Paquete eliminado",
+  "The bundle couldn't be deleted.": "No se pudo eliminar el paquete.",
+  "Vacation bundle deleted": "Paquete de vacaciones eliminado"
 }

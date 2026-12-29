@@ -226,13 +226,13 @@ export function useVacationCatalogue(countryId: ID | undefined, preferSessionId?
   return useMemo(() => {
     const school = countryId && vacationRunsIn(db.settings, countryId) ? vacationSchool(db, countryId) : undefined;
     const sessions = db.academicSessions.filter((s) => s.schoolId === school?.id && s.status !== "closed").sort((a, b) => a.startDate.localeCompare(b.startDate));
-    const session = sessions.find((s) => s.id === preferSessionId) ?? sessions.find((s) => db.vacationBundles.some((b) => b.sessionId === s.id)) ?? sessions[0];
+    const session = sessions.find((s) => s.id === preferSessionId) ?? sessions.find((s) => db.vacationBundles.some((b) => b.sessionId === s.id && !b.deletedAt)) ?? sessions[0];
     const classes = firstClasses(db.classes).filter((c) => c.sessionId === session?.id).sort((a, b) => a.name.localeCompare(b.name));
     const subjects = db.subjects.filter((x) => x.sessionId === session?.id);
     const prices = chargedPrices(db, session?.id);
     // Priced by the number of subjects, there are no set bundles.
     const plans = chargedPlans(db, session?.id);
-    const bundles = plans.length ? [] : db.vacationBundles.filter((b) => b.sessionId === session?.id && b.active);
+    const bundles = plans.length ? [] : db.vacationBundles.filter((b) => b.sessionId === session?.id && b.active && !b.deletedAt);
     const priceOf = (subjectId: ID) => prices.find((p) => p.subjectId === subjectId)?.fee ?? 0;
     const subjectsFor = (classId: ID) => subjects.filter((x) => prices.some((p) => p.subjectId === x.id && (p.classIds.length === 0 || p.classIds.includes(classId))));
     const bundlesFor = (classId: ID) => bundles.filter((b) => b.classIds.length === 0 || b.classIds.includes(classId));

@@ -2,7 +2,7 @@
 
 import { firstClasses } from "@/lib/vacation-overflow";
 import { useState } from "react";
-import { Pencil, Plus, Search, Star } from "lucide-react";
+import { Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PageHeader } from "@/components/common/page-header";
 import { Field } from "@/components/forms/field";
 import { VacationGuard } from "@/components/vacation/vacation-guard";
-import { MarkupCard, RulesCard, ServerPricing, StudentsPay } from "@/components/vacation/server-pricing";
+import { DeleteBundleDialog, MarkupCard, RulesCard, ServerPricing, StudentsPay } from "@/components/vacation/server-pricing";
 import { chargedMajor } from "@/lib/vacation-rules";
 import { usesApi } from "@/lib/api/mode";
 import { useSchoolData } from "@/lib/queries";
@@ -40,7 +40,7 @@ function Pricing() {
   const d = useSchoolData();
   const classes = firstClasses(d.classes);
   const all = useStore((s) => s.vacationPrices).filter((p) => p.sessionId === d.sessionId);
-  const bundles = useStore((s) => s.vacationBundles).filter((b) => b.sessionId === d.sessionId);
+  const bundles = useStore((s) => s.vacationBundles).filter((b) => b.sessionId === d.sessionId && !b.deletedAt);
   const db = useStore();
   const session = db.academicSessions.find((x) => x.id === d.sessionId);
   const byNumber = session?.batch?.priceBy === "bundle";
@@ -49,6 +49,7 @@ function Pricing() {
   // Prices by the number of subjects are being entered, and used once they are saved.
   const [starting, setStarting] = useState(false);
   const [editing, setEditing] = useState<VacationBundle | "new" | null>(null);
+  const [deleting, setDeleting] = useState<VacationBundle | null>(null);
   const [search, setSearch] = useState("");
   const shownSubjects = d.subjects.filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase()));
 
@@ -254,9 +255,14 @@ function Pricing() {
                       <span>
                         <span className="text-xl font-bold">{money(q.total)}</span>
                       </span>
-                      <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
-                        <Pencil /> Edit
-                      </Button>
+                      <span className="flex gap-1.5">
+                        <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
+                          <Pencil /> Edit
+                        </Button>
+                        <Button size="sm" variant="outline" className="text-destructive" onClick={() => setDeleting(b)}>
+                          <Trash2 /> Delete
+                        </Button>
+                      </span>
                     </div>
                   </CardContent>
                 </Card>
@@ -265,6 +271,17 @@ function Pricing() {
           </div>
         </>
       )}
+      <DeleteBundleDialog
+        name={deleting?.name}
+        onClose={() => setDeleting(null)}
+        onDelete={() => {
+          if (!deleting) return;
+          const st = useStore.getState();
+          st.update("vacationBundles", deleting.id, { deletedAt: new Date().toISOString() });
+          st.audit({ schoolId: d.schoolId, action: "Vacation bundle deleted", target: deleting.name, category: "academic" });
+          toast.success("Bundle deleted");
+        }}
+      />
       <BundleDialog value={editing} onClose={() => setEditing(null)} />
     </>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -165,7 +165,7 @@ function PlanForm({ plan, isNew, currency, percent, money, editable, pending, sa
             <Input type="number" min={0} step="0.01" className="w-20 sm:w-28" disabled={!editable} value={r.price} onChange={(e) => set(i, { price: e.target.value })} aria-label={`Price for ${r.subjects || "?"} subjects`} />
             {editable && rows.length > 1 && (
               <Button size="icon" variant="ghost" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label="Remove this bundle" title="Remove this bundle">
-                <X />
+                <Trash2 />
               </Button>
             )}
             {pays(r.price) && <span className="w-full text-xs text-muted-foreground tabular-nums sm:w-auto">{pays(r.price)}</span>}

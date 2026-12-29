@@ -53,7 +53,7 @@ function Overview() {
   const byMethod = Object.entries(paid.reduce<Record<string, number>>((acc, r) => ((acc[r.payment!.method] = (acc[r.payment!.method] ?? 0) + r.amount), acc), {})).map(([k, v]) => ({ name: PAYMENT_LABEL[k as keyof typeof PAYMENT_LABEL], value: v }));
   const pairs = new Set(d.enrollments.map((e) => `${e.classId}:${e.subjectId}`));
   const unmatched = [...pairs].filter((p) => !d.teachingAssignments.some((t) => `${t.classId}:${t.subjectId}` === p));
-  const sessionBundles = bundles.filter((b) => b.sessionId === d.sessionId);
+  const sessionBundles = bundles.filter((b) => b.sessionId === d.sessionId && (!b.deletedAt || paid.some((r) => r.bundleId === b.id)));
 
   return (
     <>

@@ -135,10 +135,10 @@ function Register() {
                 title="Add or change subjects. You pay only for subjects with a fee."
                 onClick={() => {
                   setClassId(existing.choice_class_id ?? existing.class_id ?? "");
-                  setMode(existing.bundle_id ? "bundle" : "subjects");
+                  setMode(bundleOnOffer(page, existing) ? "bundle" : "subjects");
                   setBundleId(existing.bundle_id ?? "");
                   setProgrammeId(existing.programme_id ?? "");
-                  setPicked(new Set(existing.bundle_id && page.price_by !== "bundle" ? [] : existing.subject_ids));
+                  setPicked(new Set(bundleOnOffer(page, existing) ? [] : existing.subject_ids));
                   setExtras(besideBundle(page, existing));
                   setReg(existing);
                   setStep(1);
@@ -166,10 +166,10 @@ function Register() {
           title="Go back to the subjects and change what you chose. You pay for the new choice."
           onClick={() => {
             setClassId(resuming.choice_class_id ?? resuming.class_id ?? "");
-            setMode(resuming.bundle_id ? "bundle" : "subjects");
+            setMode(bundleOnOffer(page, resuming) ? "bundle" : "subjects");
             setBundleId(resuming.bundle_id ?? "");
             setProgrammeId(resuming.programme_id ?? "");
-            setPicked(new Set(resuming.bundle_id && page.price_by !== "bundle" ? [] : resuming.subject_ids));
+            setPicked(new Set(bundleOnOffer(page, resuming) ? [] : resuming.subject_ids));
             setExtras(besideBundle(page, resuming));
             setReg(resuming);
             setStep(1);
@@ -445,9 +445,14 @@ function subjectsFor(page: VacationCataloguePage, classId: string) {
   return page.subjects.filter((s) => page.prices.some((p) => p.subject_id === s.id && (p.class_ids.length === 0 || p.class_ids.includes(classId))));
 }
 
+/** The registration's bundle, while it can still be chosen; not once it is hidden or deleted, or the batch prices by number. */
+function bundleOnOffer(page: VacationCataloguePage, reg: VacationRegistrationRow) {
+  return page.bundles.find((b) => b.id === reg.bundle_id);
+}
+
 /** The subjects a registration has beside its bundle. */
 function besideBundle(page: VacationCataloguePage, reg: VacationRegistrationRow): Set<string> {
-  const bundle = page.bundles.find((b) => b.id === reg.bundle_id);
+  const bundle = bundleOnOffer(page, reg);
   return new Set(bundle ? reg.subject_ids.filter((id) => !bundle.subject_ids.includes(id)) : []);
 }
 

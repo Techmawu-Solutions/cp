@@ -1311,6 +1311,8 @@ export interface VacationBundle {
   price: number; // GHS
   active: boolean;
   featured: boolean;
+  /** Deleted by the coordinator; kept so students who chose it still have its name. */
+  deletedAt?: string;
 }
 
 /** Mobile money differs by country (spec section 49.1.3): MTN, Telecel and AirtelTigo in Ghana; M-Pesa, e-Mola and mKesh in Mozambique. */

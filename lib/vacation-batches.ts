@@ -233,7 +233,7 @@ export function setupBatch(input: SetupInput): AcademicSession | null {
       s.update("academicSessions", session.id, { batch: { ...existing?.batch, ...batch, minSubjects: rules?.minSubjects, markupPercent: rules?.markupPercent, priceBy: rules?.priceBy, bundlePlans } });
     }
     if (input.copy.bundles && input.copy.subjects) {
-      const bundles: VacationBundle[] = s.vacationBundles.filter((b) => b.sessionId === from).map((b) => ({ ...b, id: uid("vb"), sessionId: session.id, classIds: b.classIds.map((c) => classMap.get(c)).filter((c): c is ID => !!c), subjectIds: b.subjectIds.map((x) => subjectMap.get(x)).filter((x): x is ID => !!x) }));
+      const bundles: VacationBundle[] = s.vacationBundles.filter((b) => b.sessionId === from && !b.deletedAt).map((b) => ({ ...b, id: uid("vb"), sessionId: session.id, classIds: b.classIds.map((c) => classMap.get(c)).filter((c): c is ID => !!c), subjectIds: b.subjectIds.map((x) => subjectMap.get(x)).filter((x): x is ID => !!x) }));
       s.insertMany("vacationBundles", bundles);
     }
   }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Pencil, Plus, Search, Star } from "lucide-react";
+import { Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/common/page-header";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Field } from "@/components/forms/field";
 import { PageLoading } from "@/components/api/load-state";
 import { NoBatch } from "@/components/vacation/no-batch";
@@ -33,9 +34,10 @@ const minor = (amount: number) => Math.round(amount * 100);
 export function ServerPricing() {
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
-  const { query, savePrice, createBundle, updateBundle, saveRules, saveMarkup, saveBundlePlan, savePriceBy } = useServerVacationPricing(schoolId, sessionId);
+  const { query, savePrice, createBundle, updateBundle, deleteBundle, saveRules, saveMarkup, saveBundlePlan, savePriceBy } = useServerVacationPricing(schoolId, sessionId);
   const state = loadState(true, query);
   const [editing, setEditing] = useState<VacationBundleRow | "new" | null>(null);
+  const [deleting, setDeleting] = useState<VacationBundleRow | null>(null);
   const [search, setSearch] = useState("");
   // Prices by the number of subjects are being entered, and used once they are saved.
   const [starting, setStarting] = useState(false);
@@ -273,9 +275,14 @@ export function ServerPricing() {
                         <span className="text-xl font-bold">{money(major(b.subject_ids.every((id) => page.prices.some((p) => p.subject_id === id)) ? b.subject_ids.reduce((t, id) => t + charged(page.prices.find((p) => p.subject_id === id)!.fee_minor, markup), 0) : charged(b.price_minor, markup)))}</span>
                       </span>
                       {editable && (
-                        <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
-                          <Pencil /> Edit
-                        </Button>
+                        <span className="flex gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => setEditing(b)}>
+                            <Pencil /> Edit
+                          </Button>
+                          <Button size="sm" variant="outline" className="text-destructive" disabled={deleteBundle.isPending} onClick={() => setDeleting(b)}>
+                            <Trash2 /> Delete
+                          </Button>
+                        </span>
                       )}
                     </div>
                   </CardContent>
@@ -285,6 +292,7 @@ export function ServerPricing() {
           </div>
         </>
       )}
+      <DeleteBundleDialog name={deleting?.name} onClose={() => setDeleting(null)} onDelete={() => deleting && void attempt(() => deleteBundle.mutateAsync(deleting.id), "Bundle deleted", "The bundle couldn't be deleted.")} />
       <BundleDialog
         value={editing}
         page={page}
@@ -297,6 +305,28 @@ export function ServerPricing() {
         onClose={() => setEditing(null)}
       />
     </>
+  );
+}
+
+/** Asks before a bundle is deleted for good (spec section 49.1.3). */
+export function DeleteBundleDialog({ name, onClose, onDelete }: { name: string | undefined; onClose: () => void; onDelete: () => void }) {
+  return (
+    <ConfirmDialog
+      open={name !== undefined}
+      onOpenChange={(o) => !o && onClose()}
+      title="Delete this bundle?"
+      description={
+        <>
+          <span className="block font-medium text-foreground" data-no-translate>
+            {name}
+          </span>
+          <span className="block">Students can&apos;t choose it any more. Those who already registered with it keep it. This can&apos;t be undone.</span>
+        </>
+      }
+      confirmLabel="Delete"
+      destructive
+      onConfirm={onDelete}
+    />
   );
 }
 
