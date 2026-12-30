@@ -9,18 +9,23 @@ import { Input } from "@/components/ui/input";
 import { Field } from "@/components/forms/field";
 import { LinkButton } from "@/components/common/link-button";
 import { useCurrentUser } from "@/lib/session";
+import { useMe } from "@/lib/api/identity";
+import { PageSkeleton } from "@/components/common/loading";
 import { ApiError } from "@/lib/api/client";
 import { joinVacationWithCode, useOpenVacationClasses } from "@/lib/api/vacation-public";
 
 /** A paid student enters the personal join code for their registration (spec section 49.1.4.2). */
 export function ServerVacationJoin() {
   const me = useCurrentUser();
+  const account = useMe();
   const router = useRouter();
   const openVacation = useOpenVacationClasses();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // Who is signed in isn't known yet: no "Sign in" for someone who already has.
+  if (account.isPending) return <main className="mx-auto max-w-md px-4 py-12"><PageSkeleton figures={false} /></main>;
   if (!me)
     return (
       <main className="mx-auto max-w-md px-4 py-12">

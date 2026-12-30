@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { MathText } from "@/components/common/math-text";
+import { MathText } from "@/components/common/math-parts";
 import { mathAt } from "@/lib/math-syntax";
 
 export { plainText } from "@/lib/plain-text";

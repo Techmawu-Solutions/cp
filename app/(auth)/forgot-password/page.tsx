@@ -10,6 +10,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LinkButton } from "@/components/common/link-button";
 import { ForgotPasswordChoice } from "@/components/common/password-help";
 import { useStore } from "@/lib/store";
+import { useReady } from "@/lib/use-ready";
+import { useTypedEarly } from "@/lib/use-typed-early";
 import { API_MODE } from "@/lib/api/mode";
 import { ApiForgotPassword } from "@/components/api/password-forms";
 
@@ -22,6 +24,8 @@ function DemoForgotPassword() {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<{ email: string; token: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const loaded = useReady();
+  useTypedEarly(["email"], ([typed]) => setEmail(typed!));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +70,7 @@ function DemoForgotPassword() {
             <Input id="email" type="email" className="h-10" value={email} onChange={(e) => (setEmail(e.target.value), setError(null))} aria-invalid={!!error} />
             {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
-          <Button type="submit" size="lg" className="mt-4 h-10 w-full">
+          <Button type="submit" size="lg" className="mt-4 h-10 w-full" disabled={!loaded}>
             Send reset link
           </Button>
         </form>

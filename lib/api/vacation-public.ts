@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap } from "@/lib/api/client";
 import { API_MODE } from "@/lib/api/mode";
+import { takeEarlyVacation } from "@/lib/api/early-start";
 import { ME_KEY, type Me } from "@/lib/api/identity";
 import { chooseWorkspace } from "@/lib/workspace-choice";
 import { retryUnlessRefused } from "@/lib/api/workspace";
@@ -165,7 +166,8 @@ export function useVacationCountries() {
   return useQuery({
     queryKey: ["vacation-countries"],
     queryFn: async () => {
-      const res = await unwrap(api.GET("/v1/vacation/countries"));
+      const ask = () => unwrap(api.GET("/v1/vacation/countries"));
+      const res = (await takeEarlyVacation<Awaited<ReturnType<typeof ask>>>("countries")) ?? (await ask());
       // Older servers don't send the country of the visitor's connection.
       return { countries: res.data as VacationCountryRow[], detected: res.meta?.detected_country ?? null };
     },
@@ -178,6 +180,8 @@ export function useVacationCatalogue(country: string | null) {
   return useQuery({
     queryKey: ["vacation-catalogue", country],
     queryFn: async () => {
+      const early = await takeEarlyVacation<{ data: VacationCataloguePage }>(`catalogue ${country!.toUpperCase()}`);
+      if (early) return early.data;
       try {
         return (await unwrap(api.GET("/v1/vacation/catalogue", { params: { query: { country: country! } } }))).data as VacationCataloguePage;
       } catch (e) {

@@ -1,6 +1,5 @@
 "use client";
 
-import { Suspense } from "react";
 import { ArrowRight, CalendarDays, CheckCircle2, ChevronDown, CreditCard, GraduationCap, MonitorPlay, Package, Star, UserPlus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,13 +26,7 @@ const faq = (payWith: string, byNumber: boolean) => [
 ];
 
 export default function VacationLandingPage() {
-  return API_MODE ? (
-    <Suspense>
-      <ServerVacationLanding />
-    </Suspense>
-  ) : (
-    <DemoVacationLanding />
-  );
+  return API_MODE ? <ServerVacationLanding /> : <DemoVacationLanding />;
 }
 
 function DemoVacationLanding() {

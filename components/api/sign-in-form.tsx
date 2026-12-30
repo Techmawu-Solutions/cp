@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { destinationAfterSignIn, requestedPage, useCurrentUser, useSessionReady } from "@/lib/session";
+import { destinationAfterSignIn, lastPortal, rememberPortal, requestedPage, useCurrentUser, useSessionReady } from "@/lib/session";
 import { useReady } from "@/lib/use-ready";
 import { answerChallenge, signIn, useRememberMe, type Me } from "@/lib/api/identity";
 import { ApiError } from "@/lib/api/client";
@@ -50,8 +50,14 @@ export function ApiSignInForm() {
     if (ready && me) router.replace(destinationAfterSignIn(requestedPage(), me.portal));
   }, [ready, me, router]);
 
+  // The code of the page that opens next, fetched while the name and password are typed.
+  useEffect(() => {
+    router.prefetch(destinationAfterSignIn(requestedPage(), lastPortal()));
+  }, [router]);
+
   const signedIn = (account: Me) => {
     remember(account);
+    rememberPortal(account.portal);
     router.replace(destinationAfterSignIn(requestedPage(), account.portal));
   };
 

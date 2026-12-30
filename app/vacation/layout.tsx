@@ -1,6 +1,5 @@
 "use client";
 
-import { Suspense } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/common/logo";
 import { LinkButton } from "@/components/common/link-button";
@@ -21,9 +20,7 @@ import { useVacationCatalogue } from "@/lib/api/vacation-public";
 /** Public Vacation Classes site (spec section 49.1.2) — no sign-in required. */
 export default function VacationLayout({ children }: { children: React.ReactNode }) {
   return API_MODE ? (
-    <Suspense fallback={<FullPageLoader />}>
-      <ServerVacationLayout>{children}</ServerVacationLayout>
-    </Suspense>
+    <ServerVacationLayout>{children}</ServerVacationLayout>
   ) : (
     <DemoVacationLayout>{children}</DemoVacationLayout>
   );

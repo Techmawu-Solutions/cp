@@ -7205,5 +7205,6 @@
   "Your school has used all its file space ({0} MB). Delete files you don't need, or ask support for more.": "A sua escola usou todo o espaço para ficheiros ({0} MB). Elimine os ficheiros de que não precisa ou peça mais espaço ao suporte.",
   "Files can't be uploaded right now. Tell support.": "Neste momento não é possível enviar ficheiros. Avise o suporte.",
   "This file is too big once unpacked ({0} MB at most).": "Este ficheiro é demasiado grande depois de descomprimido (no máximo {0} MB).",
-  "This package is too big once unpacked ({0} MB at most).": "Este pacote é demasiado grande depois de descomprimido (no máximo {0} MB)."
+  "This package is too big once unpacked ({0} MB at most).": "Este pacote é demasiado grande depois de descomprimido (no máximo {0} MB).",
+  "Live online classes with experienced teachers during the school vacation.": "Aulas online em direto com professores experientes durante as férias escolares."
 }

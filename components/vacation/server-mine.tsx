@@ -11,6 +11,8 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { PageLoading } from "@/components/api/load-state";
 import { LinkButton } from "@/components/common/link-button";
 import { useCurrentUser } from "@/lib/session";
+import { useMe } from "@/lib/api/identity";
+import { PageSkeleton } from "@/components/common/loading";
 import { ApiError } from "@/lib/api/client";
 import { requestVacationRefund, useMyVacationRegistrations, type VacationRegistrationRow } from "@/lib/api/vacation-public";
 import { GroupLinkButtons } from "@/components/vacation/group-links";
@@ -31,6 +33,7 @@ const STATUS = { paid: ["active", "Paid"], awaiting_payment: ["pending", "Awaiti
 /** The signed-in student's vacation registrations, with a refund request (spec section 49.1.4.3). */
 export function ServerVacationMine() {
   const me = useCurrentUser();
+  const account = useMe();
   const query = useMyVacationRegistrations(!!me && me.portal === "student");
   const incentives = useMyIncentives(!!me && me.portal === "student");
   const state = loadState(true, query);
@@ -38,6 +41,8 @@ export function ServerVacationMine() {
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState<VacationRegistrationRow | null>(null);
 
+  // Who is signed in isn't known yet: no "Sign in" for someone who already has.
+  if (account.isPending) return <main className="mx-auto max-w-3xl px-4 py-8"><PageSkeleton figures={false} /></main>;
   if (!me)
     return (
       <main className="mx-auto max-w-lg px-4 py-12">

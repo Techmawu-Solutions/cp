@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/forms/password-input";
@@ -13,6 +13,7 @@ import { CodeInput } from "@/components/forms/code-input";
 import { newPasswordProblem, typedCode } from "@/lib/activation";
 import { useActivationSource } from "@/lib/sources/activation";
 import { useHydrated } from "@/lib/store";
+import { useTypedEarly } from "@/lib/use-typed-early";
 
 /**
  * First sign-in, or a new password, with a code from the school (spec section 10.1): username and one-time
@@ -29,6 +30,11 @@ export default function ActivatePage() {
   const [confirm, setConfirm] = useState("");
   const [who, setWho] = useState<{ firstName: string; pin: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useTypedEarly(["slip-username", "slip-code"], ([name, slip]) => {
+    setUsername(name!);
+    setCode(typedCode(slip!));
+  });
 
   // The slip's QR code carries both after the "#"; they are cleared from the address bar once read.
   useEffect(() => {
@@ -108,6 +114,7 @@ export default function ActivatePage() {
         </div>
       </div>
       <Button type="submit" size="lg" className="mt-6 h-10 w-full" disabled={!hydrated || busy}>
+        {!hydrated || busy ? <Loader2 className="animate-spin" /> : null}
         Continue
       </Button>
       <LinkButton href="/login" variant="ghost" className="mt-3 w-full">

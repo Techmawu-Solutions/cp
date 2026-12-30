@@ -43,14 +43,17 @@ async function earlyStart(): Promise<Start | null | undefined> {
 async function readStart(): Promise<Start | null> {
   try {
     const early = await earlyStart();
-    if (early === null) return null;
-    const start = early ?? (await unwrap(api.GET("/v1/me/start"))).data;
+    const start = early !== undefined ? early : (await unwrap(api.GET("/v1/me/start"))).data;
     // A server that knows this address also takes a read's school and session from its address.
     sendScopeInAddress();
     return start;
   } catch (e) {
     // Signed out, or the account or its school was closed: the server ended the session.
-    if (e instanceof ApiError && refused(e.status)) return null;
+    if (e instanceof ApiError && refused(e.status)) {
+      // Refused, not unknown (404): the server has the address, so what is read after signing in needs no permission trips either.
+      sendScopeInAddress();
+      return null;
+    }
     // A server from before me/start, for the minutes when the two are being updated: the pages ask for the rest themselves.
     if (e instanceof ApiError && e.status === 404) return { me: (await unwrap(api.GET("/v1/me"))).data, workspace: null, years: null };
     throw e;

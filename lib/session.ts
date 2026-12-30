@@ -38,6 +38,26 @@ export function destinationAfterSignIn(next: string | null, portal: Portal): str
  */
 export const requestedPage = (): string | null => new URLSearchParams(window.location.search).get("next");
 
+const PORTAL_KEPT = "katon360-portal";
+
+/** The portal last signed in to in this browser, so the sign-in page can fetch its code ahead; a student's until known. Only which portal, never who. */
+export function lastPortal(): Portal {
+  try {
+    const kept = localStorage.getItem(PORTAL_KEPT);
+    return kept && kept in PORTAL_HOME ? (kept as Portal) : "student";
+  } catch {
+    return "student";
+  }
+}
+
+export function rememberPortal(portal: Portal): void {
+  try {
+    localStorage.setItem(PORTAL_KEPT, portal);
+  } catch {
+    // A browser that keeps nothing only fetches the student's page ahead.
+  }
+}
+
 /** Built-in roles map to their portal; custom roles fall back on scope (spec section 9). A Vacation Classes coordinator uses the vacation portal. */
 export function portalFor(roles: Role[], schoolKind?: string | null): Portal {
   const keys = roles.map((r) => r.key);

@@ -24,6 +24,7 @@ import { NAME_KEYS, NameFields } from "@/components/forms/name-fields";
 import { NewPasswordFields, newPasswordProblem } from "@/components/forms/new-password-fields";
 import { planFor, selection, shortText, type FeeRule } from "@/lib/vacation-rules";
 import { PageLoading } from "@/components/api/load-state";
+import { PageSkeleton } from "@/components/common/loading";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkButton } from "@/components/common/link-button";
 import { examNumberOf } from "@/lib/exam-number";
@@ -74,7 +75,7 @@ type NewStudent = {
 
 export function ServerVacationRegister() {
   return (
-    <Suspense>
+    <Suspense fallback={<div className="p-8"><PageSkeleton /></div>}>
       <Register />
     </Suspense>
   );

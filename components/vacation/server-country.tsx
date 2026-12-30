@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { useSearchParams } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { countryById } from "@/lib/data/geography";
 import { storedVacationCountry, storeVacationCountry, useVacationCountries } from "@/lib/api/vacation-public";
 import { useApiWorkspace } from "@/lib/api/workspace";
 import { useCurrentUser } from "@/lib/session";
+import { addressChanged, useAddressQuery } from "@/lib/use-address";
 import { chooseCountry, countryOfTimeZone, visitorTimeZone } from "@/lib/visitor-country";
 import type { Country } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -27,8 +27,6 @@ function subscribe(onStoreChange: () => void) {
   };
 }
 
-const never = () => () => {};
-
 function pick(code: string) {
   storeVacationCountry(code);
   // The visitor's own choice replaces the country of the link they came by.
@@ -37,6 +35,7 @@ function pick(code: string) {
   if (link && link.toUpperCase() !== code) {
     url.searchParams.delete("country");
     window.history.replaceState(null, "", url);
+    addressChanged();
   }
   window.dispatchEvent(new Event(EVENT));
 }
@@ -49,21 +48,20 @@ function pick(code: string) {
 export function useServerVacationCountry(): { country: Country | undefined; countries: Country[]; pick: (code: string) => void; pending: boolean } {
   const query = useVacationCountries();
   // The header may have the answers before a page is ready; the first paint must still match the server's (loading).
-  const ready = useSyncExternalStore(never, () => true, () => false);
-  const params = useSearchParams();
+  const params = useAddressQuery();
   const stored = useSyncExternalStore(subscribe, storedVacationCountry, () => null);
   const me = useCurrentUser();
   const home = useApiWorkspace(me?.user.schoolId || null);
   const countries = useMemo(() => (query.data?.countries ?? []).map((c) => countryById(c.code.toLowerCase())).filter((c): c is Country => !!c), [query.data]);
-  const link = params.get("country");
+  const link = params?.get("country");
   const country = chooseCountry(countries, [link, stored, home.data?.country.code, query.data?.detected, countryOfTimeZone(visitorTimeZone())]);
-  return { country, countries, pick, pending: !ready || query.isPending || home.isLoading };
+  return { country, countries, pick, pending: !params || query.isPending || home.isLoading };
 }
 
 /** Keeps the country of a shared link such as /vacation?country=mz for the pages opened from it. */
 export function useServerCountryFromLink() {
   const { countries } = useServerVacationCountry();
-  const link = useSearchParams().get("country")?.toUpperCase();
+  const link = useAddressQuery()?.get("country")?.toUpperCase();
   const known = !!link && countries.some((c) => c.code === link);
   useEffect(() => {
     if (known && storedVacationCountry() !== link) pick(link);

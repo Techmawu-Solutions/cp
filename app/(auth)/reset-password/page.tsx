@@ -23,8 +23,12 @@ const schema = z
   .refine((v) => v.password === v.confirm, { message: "Passwords don't match", path: ["confirm"] });
 
 export default function ResetPasswordPage() {
-  return (
-    <Suspense>{API_MODE ? <ApiResetPassword /> : <ResetForm />}</Suspense>
+  return API_MODE ? (
+    <ApiResetPassword />
+  ) : (
+    <Suspense>
+      <ResetForm />
+    </Suspense>
   );
 }
 

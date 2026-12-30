@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { QueryClient } from "@tanstack/react-query";
 import { withScopeInAddress } from "@/lib/api/client";
-import { earlyStartScript, takeEarlyStart } from "@/lib/api/early-start";
+import { earlyStartScript, takeEarlyStart, takeEarlyVacation } from "@/lib/api/early-start";
 import { keepStart, type Start } from "@/lib/api/identity";
 import { schoolKey } from "@/lib/api/workspace";
 import { createSeed as demoSeed, DB_VERSION as DEMO_VERSION } from "@/lib/data/seed";
@@ -50,6 +50,52 @@ describe("the request sent before the app loads", () => {
       delete g.window;
     }
     assert.equal(takeEarlyStart(), null);
+  });
+});
+
+describe("the classes asked for early on the Vacation Classes pages", () => {
+  const COUNTRIES = { data: [{ code: "GH" }, { code: "MZ" }], meta: { detected_country: null as string | null } };
+
+  /** What the script asks for at this address, with these countries on offer and this one picked before. */
+  async function askedAt(path: string, countries: unknown = COUNTRIES, stored: string | null = null, status = 200): Promise<string[]> {
+    const { hostname, pathname, search } = new URL(path, "https://classroom.techmawu.com");
+    const asked: string[] = [];
+    const fetch = (url: string) => {
+      asked.push(url.split("/api/v1/")[1]!);
+      return Promise.resolve(new Response(JSON.stringify(countries), { status }));
+    };
+    new Function("location", "window", "fetch", "localStorage", earlyStartScript("https://classapi.techmawu.com", undefined))({ hostname, pathname, search }, {}, fetch, { getItem: () => stored });
+    await new Promise((r) => setTimeout(r, 10));
+    return asked.filter((a) => a !== "me/start");
+  }
+
+  test("are those of the link's country, then the one picked before, then where the visitor is", async () => {
+    const detected = { ...COUNTRIES, meta: { detected_country: "gh" } };
+    assert.deepEqual(await askedAt("/vacation?country=mz", detected, "GH"), ["vacation/countries", "vacation/catalogue?country=MZ"]);
+    assert.deepEqual(await askedAt("/vacation/register", detected, "MZ"), ["vacation/countries", "vacation/catalogue?country=MZ"]);
+    assert.deepEqual(await askedAt("/vacation", detected), ["vacation/countries", "vacation/catalogue?country=GH"]);
+    assert.deepEqual(await askedAt("/vacation", { data: [{ code: "GH" }] }), ["vacation/countries", "vacation/catalogue?country=GH"]);
+  });
+
+  test("aren't guessed when nothing says which country, or the server didn't answer", async () => {
+    assert.deepEqual(await askedAt("/vacation"), ["vacation/countries"]);
+    assert.deepEqual(await askedAt("/vacation?country=fr"), ["vacation/countries"]);
+    assert.deepEqual(await askedAt("/vacation", COUNTRIES, "GH", 503), ["vacation/countries"]);
+    assert.deepEqual(await askedAt("/login", COUNTRIES, "GH"), []);
+    assert.deepEqual(await askedAt("/vacations", COUNTRIES, "GH"), []);
+  });
+
+  test("are used once, and a failed answer leaves the page to ask itself", async () => {
+    const g = globalThis as { window?: unknown };
+    g.window = { katonVacation: { countries: Promise.resolve(new Response('{"data":[]}')), "catalogue GH": Promise.resolve(new Response("{}", { status: 404 })), "catalogue MZ": Promise.reject(new Error("offline")) } };
+    try {
+      assert.deepEqual(await takeEarlyVacation("countries"), { data: [] });
+      assert.equal(await takeEarlyVacation("countries"), null);
+      assert.equal(await takeEarlyVacation("catalogue GH"), null);
+      assert.equal(await takeEarlyVacation("catalogue MZ"), null);
+    } finally {
+      delete g.window;
+    }
   });
 });
 

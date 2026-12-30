@@ -7,6 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { LinkButton } from "@/components/common/link-button";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageLoading } from "@/components/api/load-state";
+import { PageSkeleton } from "@/components/common/loading";
 import { endedText, registrationEnded } from "@/lib/vacation-registration";
 import { ServerCountryPicker, useServerVacationCountry } from "@/components/vacation/server-country";
 import { VacationTeachers } from "@/components/vacation/vacation-teachers";
@@ -27,12 +28,34 @@ const faq = (payWith: string, byNumber: boolean) => [
   ["What if I miss a live class?", "Every live class is recorded and added to your course so you can watch it later — including in picture-in-picture while you take notes."],
 ];
 
+/**
+ * What the page the server sends already says, before the classes and prices are
+ * known. Nothing here promises that a batch is open. The heading uses the reading
+ * font: the heading font would hold back the app's code on a weak connection.
+ */
+function Opening() {
+  return (
+    <main>
+      <section className="bg-katon-navy text-white">
+        <div className="mx-auto max-w-6xl px-4 py-14 md:py-20">
+          <h1 className="font-sans text-3xl leading-tight font-bold sm:text-5xl">Vacation Classes</h1>
+          <p className="mt-4 max-w-xl text-lg text-white/90">Live online classes with experienced teachers during the school vacation.</p>
+        </div>
+      </section>
+      <div className="mx-auto max-w-6xl px-4 py-10">
+        <PageSkeleton figures={false} />
+      </div>
+    </main>
+  );
+}
+
 /** Public Vacation Classes landing page on the server (spec section 49.1.2). */
 export function ServerVacationLanding() {
   const { country, countries, pending } = useServerVacationCountry();
   const catalogue = useVacationCatalogue(country?.code ?? null);
   const state = loadState(true, { isPending: pending || catalogue.isPending, data: catalogue.data, error: catalogue.error, refetch: catalogue.refetch });
-  if (state.pending || state.error) return <PageLoading state={state} />;
+  if (state.pending) return <Opening />;
+  if (state.error) return <main className="mx-auto max-w-6xl px-4 py-10"><PageLoading state={state} /></main>;
   if (!country) return <EmptyState title="Vacation Classes isn't running right now" description="Check back before the next school vacation." className="m-8" />;
   const page = catalogue.data;
   if (!page)
