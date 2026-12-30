@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { documentKind } from "@/lib/document-kind";
+import { restrictElement } from "@/lib/safe-document";
 
 export { documentKind };
 
@@ -268,7 +269,15 @@ function DocxView({ url }: { url: string }) {
     if (!file.data || !body.current) return;
     const el = body.current;
     import("docx-preview")
-      .then(({ renderAsync }) => renderAsync(file.data, el, undefined, { inWrapper: true, ignoreLastRenderedPageBreak: true, className: "docx" }))
+      .then(({ renderAsync, defaultOptions }) => {
+        // Before anything the file made is on the page.
+        const h = (made: Parameters<typeof defaultOptions.h>[0]) => {
+          const node = defaultOptions.h(made);
+          restrictElement(node);
+          return node;
+        };
+        return renderAsync(file.data, el, undefined, { inWrapper: true, ignoreLastRenderedPageBreak: true, className: "docx", h });
+      })
       .catch(() => setError(true));
     return () => {
       el.innerHTML = "";

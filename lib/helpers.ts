@@ -132,13 +132,24 @@ export function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/**
+ * What someone typed (a name, a message) must not run as a formula when the file is opened in Excel or
+ * Sheets, so a cell that starts like one gets a leading apostrophe. Numbers, phone numbers and a lone
+ * dash are left as they are.
+ */
+function safeCell(cell: string | number | null | undefined): string {
+  if (cell == null) return "";
+  if (typeof cell === "number") return String(cell);
+  return /^\s*[=@]|^[\t\r]|^\s*[+-](?![\d\s().,%-]*$)/.test(cell) ? `'${cell}` : cell;
+}
+
 export function toCsv(rows: (string | number | null | undefined)[][]): string {
   return rows
     .map((r) =>
       r
         .map((cell) => {
-          const s = cell == null ? "" : String(cell);
-          return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+          const s = safeCell(cell);
+          return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
         })
         .join(","),
     )

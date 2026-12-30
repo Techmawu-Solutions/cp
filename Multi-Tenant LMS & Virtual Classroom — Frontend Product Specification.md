@@ -1962,6 +1962,18 @@ The file picker offers only formats the platform's viewer can show, and other fi
 
 On real data the file goes straight to storage, with its progress shown while it uploads. The platform then checks it: what the file really is (from its contents, not its name), its size against the platform's upload limit and, where scanning is switched on, viruses. Until the checks pass nobody can open it, and a refused file is deleted. Files open through short-lived links, so a copied link stops working after a few minutes.
 
+**What is refused or cleaned** (every upload on real data: documents, class materials, submissions, chat and live class files, photos, logos and question pictures):
+- a file that isn't what its name says, is empty, damaged or didn't arrive complete;
+- Word, Excel and PowerPoint files with macros or another program inside, or that unpack to an unreasonable size;
+- SVG pictures that contain a program or load something from elsewhere;
+- pictures that are damaged or have more than 50 million pixels.
+
+A photo is written again before it is kept, so the place and the phone it was taken with are never passed on. An animated GIF or WebP is kept as it was sent. The person is told in a plain sentence why a file was refused.
+
+**Opening a document never runs code in it.** A Word file can carry a whole web page or a link that runs code. The viewer still shows the page, but nothing in it can run or act as the reader, and only web and email links work.
+
+**How much can be sent.** One person can have 30 uploads under way and send 5 GB a day; the platform's own staff have no daily limit. A school can be given a total amount of space (no limit unless one is set): when it is full, new files are refused with a message, and nothing already kept is lost. Uploads that were never finished are cleared after a day. A file that was sent but never used is cleared when the same person uploads again, a day or more later. A class recording is never cleared either way.
+
 **Video or External link?**
 - A **Video** plays in the platform's video player (an MP4 link, YouTube or Vimeo), can carry interactive questions (section 26.3), has an estimated duration, and counts as complete when watched.
 - An **External link** shows any web page inside the classroom (with "Open in new tab" when the site blocks that) and counts as complete once opened.
@@ -1991,7 +2003,7 @@ The platform **always follows SCORM**: it is a SCORM-conformant LMS for **SCORM 
   - see its Learner results and grades.
 - The platform reads the package's **`imsmanifest.xml`** (at the root, or inside a single top folder): the SCORM version, the default organization, and every launchable lesson (**SCO**, or asset) with its launch file, `xml:base` paths and parameters.
 - Per-SCO settings are honoured: **mastery score** (1.2 `adlcp:masteryscore`), **completion threshold** and **scaled passing score** (2004), and **launch data** (`adlcp:datafromlms`).
-- The upload is rejected with a clear message if the file isn't a zip, has no manifest, has no launchable lessons, or a launch file is missing.
+- The upload is rejected with a clear message if the file isn't a zip, has no manifest, has no launchable lessons, or a launch file is missing. It is also rejected when it unpacks to an unreasonable size. Programs for a computer or a server found in a package (such as .exe or .php) are left out; lessons never need them.
 - **A package can't be replaced**, by anyone. To use a newer version, add it as a new item, then delete the old one. Its title, visibility, section and gradebook switch can still be changed.
 - On real data the package is unpacked in the background after the upload; until that finishes, a learner who opens it sees that the lesson is being prepared, and the player opens it on its own when it's ready. Package files are served from the platform's own address through a link that expires, so packages run in the player without a separate content server.
 
@@ -5687,3 +5699,4 @@ The prototype and this specification are updated together; each change to the pr
 | 29 Dec 2026 | **The dates of a batch can be changed after it is set up**: **Edit dates** on the Batches page, also while the batch runs, to extend or end registration or move the class dates | 49.1.7 |
 | 29 Dec 2026 | **Prices by the number of subjects**: a batch can charge one price for 2, 3 or 4 subjects of the student's choice, for all year groups or for one; free subjects don't count, dearer ones have an extra charge the student is asked about, and places left in the bundle can be filled later | 49.1.3, 49.1.4, 49.1.4.8 |
 | 29 Dec 2026 | **A bundle can be deleted** on Bundles & Pricing: nobody can choose it any more, and students who registered with it keep it | 49.1.3 |
+| 30 Dec 2026 | **Safer files**: every upload is checked for what it really is; macros, damaged files and SVG pictures with programs are refused; photos lose their hidden place and phone details; limits per person and per school; unfinished uploads are cleared daily, and class recordings are never cleared with a teacher's unused files; a Word file can no longer run code as the person who opens it; CSV exports can't run as formulas in Excel. New columns on `files` and `schools` | 26, 26.2 |

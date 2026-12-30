@@ -174,6 +174,8 @@ CREATE TABLE schools (
   student_recording_downloads  BOOLEAN NOT NULL DEFAULT FALSE,
   teacher_recording_downloads  BOOLEAN NOT NULL DEFAULT FALSE,
   student_document_downloads   BOOLEAN NOT NULL DEFAULT TRUE,
+  -- How much the school may keep in files, in MB; NULL = the platform's usual limit, 0 = no limit (spec section 26).
+  storage_quota_mb             INT UNSIGNED NULL,
   session_structure            ENUM('semester','term','vacation') NOT NULL DEFAULT 'semester',
   -- Vacation Classes: text a student's guardian when they miss or leave a live class (spec section 49.1.8).
   guardian_alerts_enabled      BOOLEAN NOT NULL DEFAULT TRUE,
@@ -964,6 +966,11 @@ CREATE TABLE files (
   -- Announced, then arrived and being checked for viruses, then openable. Only
   -- a 'ready' file can be opened.
   status      ENUM('uploading','checking','ready','refused') NOT NULL DEFAULT 'uploading',
+  sha256          CHAR(64) NULL,              -- of the bytes kept; NULL = kept before this was recorded
+  received_sha256 CHAR(64) NULL,              -- of the bytes sent: a photo is written again without its hidden details
+  -- NULL = no virus scanner has looked at it, which never means it is clean.
+  scan_result ENUM('clean','infected','failed') NULL,
+  scanned_at  DATETIME NULL,
   created_at  DATETIME NULL,
   KEY files_school_idx (school_id),
   CONSTRAINT files_school   FOREIGN KEY (school_id)   REFERENCES schools (id),
