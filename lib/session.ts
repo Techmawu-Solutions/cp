@@ -31,6 +31,13 @@ export function destinationAfterSignIn(next: string | null, portal: Portal): str
   return other ? PORTAL_HOME[portal] : next;
 }
 
+/**
+ * The page asked for before sign-in (?next=). Read when it is needed, not with
+ * useSearchParams: that hook would leave the whole sign-in form out of the page
+ * the server sends, so nobody could see it until all the code had arrived.
+ */
+export const requestedPage = (): string | null => new URLSearchParams(window.location.search).get("next");
+
 /** Built-in roles map to their portal; custom roles fall back on scope (spec section 9). A Vacation Classes coordinator uses the vacation portal. */
 export function portalFor(roles: Role[], schoolKind?: string | null): Portal {
   const keys = roles.map((r) => r.key);

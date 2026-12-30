@@ -7,9 +7,9 @@ import { usePlatformInfo } from "@/lib/sources/platform";
 /** The platform name the wordmark spells out; a renamed platform shows its own name beside the emblem. */
 const WORDMARK_NAME = "Katon360 Classroom";
 
-/** The book in a ring, in its own colours. */
+/** The book in a ring, in its own colours. It never shows wider than 40 pixels; 64 leaves room for sharp screens. */
 function Emblem({ className }: { className?: string }) {
-  return <Image src="/brand/classroom-mark.png" alt="" width={256} height={256} className={className} priority />;
+  return <Image src="/brand/classroom-mark.png" alt="" width={64} height={64} className={className} priority />;
 }
 
 /**

@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,7 +15,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { LinkButton } from "@/components/common/link-button";
 import { useHydrated, useStore } from "@/lib/store";
-import { destinationAfterSignIn, portalFor, useCurrentUser } from "@/lib/session";
+import { destinationAfterSignIn, portalFor, requestedPage, useCurrentUser } from "@/lib/session";
+import { useReady } from "@/lib/use-ready";
 import { API_MODE } from "@/lib/api/mode";
 import { ApiSignInForm } from "@/components/api/sign-in-form";
 import { DEMO_ACCOUNTS } from "@/lib/demo-accounts";
@@ -32,22 +33,23 @@ type Values = z.infer<typeof schema>;
 const destination = destinationAfterSignIn;
 
 export default function LoginPage() {
-  return <Suspense>{API_MODE ? <ApiSignInForm /> : <LoginForm />}</Suspense>;
+  return API_MODE ? <ApiSignInForm /> : <LoginForm />;
 }
 
 function LoginForm() {
   const hydrated = useHydrated();
   const me = useCurrentUser();
   const router = useRouter();
-  const next = useSearchParams().get("next");
+  const loaded = useReady();
   const login = useStore((s) => s.login);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { identifier: "", password: "" } });
+  // No default values: an empty one would erase what was typed or filled in before the page's code arrived.
+  const form = useForm<Values>({ resolver: zodResolver(schema) });
 
   useEffect(() => {
-    if (hydrated && me) router.replace(destination(next, me.portal));
-  }, [hydrated, me, next, router]);
+    if (hydrated && me) router.replace(destination(requestedPage(), me.portal));
+  }, [hydrated, me, router]);
 
   const submit = (v: Values) => {
     setBusy(true);
@@ -60,7 +62,7 @@ function LoginForm() {
       const st = useStore.getState();
       const u = st.users.find((x) => x.id === res.userId)!;
       const portal = portalFor(st.roles.filter((r) => u.roleId === r.id));
-      router.replace(destination(next, portal));
+      router.replace(destination(requestedPage(), portal));
     }, 450);
   };
 
@@ -94,8 +96,8 @@ function LoginForm() {
           <PasswordInput id="password" autoComplete="current-password" className="h-10" aria-invalid={!!form.formState.errors.password} {...form.register("password")} />
           {form.formState.errors.password && <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>}
         </div>
-        <Button type="submit" size="lg" className="h-10 w-full" disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" /> : null}
+        <Button type="submit" size="lg" className="h-10 w-full" disabled={busy || !loaded}>
+          {busy || !loaded ? <Loader2 className="animate-spin" /> : null}
           Sign in
         </Button>
         <LinkButton href="/activate" variant="outline" className="h-auto min-h-10 w-full whitespace-normal">

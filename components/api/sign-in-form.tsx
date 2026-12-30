@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { destinationAfterSignIn, useCurrentUser, useSessionReady } from "@/lib/session";
+import { destinationAfterSignIn, requestedPage, useCurrentUser, useSessionReady } from "@/lib/session";
+import { useReady } from "@/lib/use-ready";
 import { answerChallenge, signIn, useRememberMe, type Me } from "@/lib/api/identity";
 import { ApiError } from "@/lib/api/client";
 import { usesApi } from "@/lib/api/mode";
@@ -36,21 +37,22 @@ export function ApiSignInForm() {
   const ready = useSessionReady();
   const me = useCurrentUser();
   const router = useRouter();
-  const next = useSearchParams().get("next");
+  const loaded = useReady();
   const remember = useRememberMe();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [keep, setKeep] = useState(false);
   const [challenge, setChallenge] = useState<string | null>(null);
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { identifier: "", password: "" } });
+  // No default values: an empty one would erase what was typed or filled in before the page's code arrived.
+  const form = useForm<Values>({ resolver: zodResolver(schema) });
 
   useEffect(() => {
-    if (ready && me) router.replace(destinationAfterSignIn(next, me.portal));
-  }, [ready, me, next, router]);
+    if (ready && me) router.replace(destinationAfterSignIn(requestedPage(), me.portal));
+  }, [ready, me, router]);
 
   const signedIn = (account: Me) => {
     remember(account);
-    router.replace(destinationAfterSignIn(next, account.portal));
+    router.replace(destinationAfterSignIn(requestedPage(), account.portal));
   };
 
   const submit = async (v: Values) => {
@@ -114,11 +116,11 @@ export function ApiSignInForm() {
           {form.formState.errors.password && <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>}
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={keep} onCheckedChange={(on) => setKeep(on === true)} />
+          <Checkbox disabled={!loaded} checked={keep} onCheckedChange={(on) => setKeep(on === true)} />
           Keep me signed in on this device
         </label>
-        <Button type="submit" size="lg" className="h-10 w-full" disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" /> : null}
+        <Button type="submit" size="lg" className="h-10 w-full" disabled={busy || !loaded}>
+          {busy || !loaded ? <Loader2 className="animate-spin" /> : null}
           Sign in
         </Button>
         {usesApi("school") && (
