@@ -118,10 +118,14 @@ function packedBytes(e: ZipEntry, part: Uint8Array): Uint8Array {
 
 /** One file from the zip, unpacked. */
 export async function readEntry(source: PartSource, e: ZipEntry): Promise<Uint8Array> {
-  const packed = packedBytes(e, await source.read(e.from, e.to));
-  if (e.method === 0) return packed;
+  return unpack({ ...e, data: packedBytes(e, await source.read(e.from, e.to)) });
+}
+
+/** A stored file's own bytes. */
+export async function unpack(file: Pick<StoredFile, "method" | "size" | "data">): Promise<Uint8Array> {
+  if (file.method === 0) return file.data;
   const { inflateSync } = await import("fflate");
-  return inflateSync(packed, { out: new Uint8Array(e.size) });
+  return inflateSync(file.data, { out: new Uint8Array(file.size) });
 }
 
 export interface StoredFile {

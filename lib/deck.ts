@@ -1,4 +1,4 @@
-import { openSource, readEntry, storedFiles, writeZip, zipEntries, type PartSource, type StoredFile, type ZipEntry } from "@/lib/zip-parts";
+import { openSource, readEntry, storedFiles, unpack, writeZip, zipEntries, type PartSource, type StoredFile, type ZipEntry } from "@/lib/zip-parts";
 
 /*
  * A PowerPoint file, opened without its pictures. pptx-preview reads a whole file and puts every picture
@@ -45,6 +45,33 @@ export function standsFor(address: string | null | undefined): string | null {
   return new TextDecoder().decode(Uint8Array.from(atob(text.slice(CLEAR.length)), (c) => c.charCodeAt(0)));
 }
 
+/** How wide a deck's slides are for their height, from its ppt/presentation.xml; 16:9 when it doesn't say. */
+export function slideRatio(xml: string): number {
+  const size = /<p:sldSz\b[^>]*>/.exec(xml)?.[0] ?? "";
+  const of = (name: string) => Number(new RegExp(`\\b${name}="(\\d+)"`).exec(size)?.[1]);
+  const ratio = of("cx") / of("cy");
+  return ratio > 0 && Number.isFinite(ratio) ? ratio : 16 / 9;
+}
+
+/** The list of a file's parts, without those that aren't in it: some programs list more than they write, and pptx-preview then opens nothing. */
+export function onlyParts(contentTypes: string, names: Set<string>): string {
+  return contentTypes.replace(/<Override\b[^>]*?\bPartName="\/([^"]+)"[^>]*?(?:\/>|>\s*<\/Override>)/g, (all, name: string) => (names.has(name) ? all : ""));
+}
+
+/** pptx-preview writes "Chart title" in Chinese over a chart with no title words. It gets its one series' name, as PowerPoint does, or nothing to see. */
+export function chartTitle(xml: string): string {
+  const plot = xml.indexOf("<c:plotArea");
+  const head = xml.slice(0, plot);
+  if (plot < 0 || head.includes("<a:t>")) return xml;
+  const own = /<c:title\b[^>]*?(?:\/>|>[\s\S]*?<\/c:title>)/;
+  const series = xml.match(/<c:ser>[\s\S]*?<\/c:ser>/g) ?? [];
+  const name = own.test(head) && series.length === 1 ? /<c:tx>[\s\S]*?<c:v>([^<]+)<\/c:v>[\s\S]*?<\/c:tx>/.exec(series[0]!)?.[1] : undefined;
+  const title = `<c:title><c:tx><c:rich><a:p><a:r><a:t>${name ?? "\u200b"}</a:t></a:r></a:p></c:rich></c:tx></c:title>`;
+  return head.replace(own, "").replace(/<c:chart>/, (chart) => chart + title) + xml.slice(plot);
+}
+
+const wordsOf = async (file: StoredFile) => new TextDecoder().decode(await unpack(file));
+
 export class Deck {
   private readonly made = new Map<string, string>();
   private readonly waiting = new Map<string, { promise: Promise<string>; done: (url: string) => void; fail: (e: unknown) => void }>();
@@ -54,11 +81,14 @@ export class Deck {
 
   /** The file to draw, with stand-ins for its pictures. */
   readonly file: ArrayBuffer;
+  /** How wide its slides are for their height. */
+  readonly ratio: number;
   private readonly source: PartSource;
   private readonly media: Map<string, ZipEntry>;
 
-  private constructor(file: ArrayBuffer, source: PartSource, media: Map<string, ZipEntry>) {
+  private constructor(file: ArrayBuffer, ratio: number, source: PartSource, media: Map<string, ZipEntry>) {
     this.file = file;
+    this.ratio = ratio;
     this.source = source;
     this.media = media;
   }
@@ -66,14 +96,24 @@ export class Deck {
   static async open(url: string): Promise<Deck> {
     const source = await openSource(url);
     const entries = await zipEntries(source);
-    const media = new Map(entries.filter((e) => e.name.startsWith(MEDIA)).map((e) => [e.name, e]));
+    const media = new Map(entries.filter((e) => e.name.startsWith(MEDIA) && !e.name.endsWith("/")).map((e) => [e.name, e]));
     // Its text, layouts, colours and charts. Fonts, embedded workbooks and the thumbnail aren't drawn.
     const files = await storedFiles(source, entries.filter((e) => /\.(xml|rels)$/i.test(e.name)));
     const clear = [...media.keys()].map((name): StoredFile => {
       const data = standIn(name);
       return { name, method: 0, crc: 0, size: data.length, data };
     });
-    return new Deck(writeZip([...files, ...clear]).buffer, source, media);
+    const about = files.find((f) => f.name === "ppt/presentation.xml");
+    const ratio = slideRatio(about ? await wordsOf(about) : "");
+    const names = new Set(entries.map((e) => e.name));
+    for (const f of files) {
+      const parts = f.name === "[Content_Types].xml";
+      if (!parts && !/^ppt\/charts\/chart[^/]*\.xml$/.test(f.name)) continue;
+      const xml = await wordsOf(f);
+      const data = new TextEncoder().encode(parts ? onlyParts(xml, names) : chartTitle(xml));
+      Object.assign(f, { method: 0, crc: 0, size: data.length, data });
+    }
+    return new Deck(writeZip([...files, ...clear]).buffer, ratio, source, media);
   }
 
   /** How large a picture, video or sound is; null when the browser can't show its kind (.emf, .wmf, .tiff). */

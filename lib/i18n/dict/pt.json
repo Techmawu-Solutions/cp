@@ -7212,5 +7212,11 @@
   "Play the video ({0})": "Reproduzir o vídeo ({0})",
   "Play the sound ({0})": "Ouvir o som ({0})",
   "1 material": "1 material",
-  "{0} materials": "{0} materiais"
+  "{0} materials": "{0} materiais",
+  "Show all slides": "Mostrar todos os diapositivos",
+  "One slide at a time": "Um diapositivo de cada vez",
+  "Previous slide": "Diapositivo anterior",
+  "Next slide": "Diapositivo seguinte",
+  "All slides": "Todos os diapositivos",
+  "One slide": "Um diapositivo"
 }

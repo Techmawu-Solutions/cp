@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FileWarning, Loader2, Maximize, Minimize, Smartphone, ZoomIn, ZoomOut } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FileWarning, Loader2, Maximize, Minimize, Presentation, Rows3, Smartphone, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -62,11 +62,12 @@ export function DocumentViewer({ url, fileName, allowDownload, className, action
         <PdfView url={url} extras={extras} />
       ) : kind === "docx" ? (
         <DocxView url={url} fileName={fileName} extras={extras} />
+      ) : kind === "pptx" ? (
+        <PptxView key={url} url={url} fileName={fileName} canDownload={!!allowDownload} extras={extras} />
       ) : (
         <>
           <NameBar fileName={fileName}>{extras}</NameBar>
           <div className="min-h-0 flex-1 overflow-auto">
-            {kind === "pptx" && <PptxView key={url} url={url} canDownload={!!allowDownload} />}
             {(kind === "sheet" || kind === "csv") && <SheetView url={url} csv={kind === "csv"} />}
             {kind === "image" && (
               // eslint-disable-next-line @next/next/no-img-element -- user-uploaded file
@@ -393,27 +394,44 @@ function useDeck(url: string) {
   return state.url === url ? state : { url };
 }
 
+/** Space around the slides. */
+const SLIDE_EDGE = 8;
+
+/** What uses the arrow keys itself. */
+const OWN_ARROWS = "input, textarea, select, [contenteditable=true], video, audio, [role=slider], [role=tab], [role=menu], [role=radio], [role=listbox]";
+
 /**
- * PowerPoint slides drawn in the browser (pptx-preview), one under another,
- * as Word and Excel files are: nothing to install and no download needed.
+ * PowerPoint slides drawn in the browser (pptx-preview), one at a time as in a slide show, or all of them
+ * one under another: nothing to install and no download needed.
  */
-function PptxView({ url, canDownload }: { url: string; canDownload: boolean }) {
+function PptxView({ url, fileName, canDownload, extras }: { url: string; fileName: string; canDownload: boolean; extras: React.ReactNode }) {
   const { deck, error } = useDeck(url);
+  const id = useId();
+  const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   // Kept per file, so a deck that failed doesn't block the next one opened in the same viewer.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const [drawn, setDrawn] = useState(false);
+  const [count, setCount] = useState(0);
+  const [all, setAll] = useState(false);
+  /** The slide shown, or at the top of the list: kept when the view or its size changes. */
+  const [at, setAt] = useState(0);
+  const place = useRef(0);
+  const drawing = useRef<{ host: HTMLElement; show: (slide: number) => void; end: () => void } | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const failed = error || failedUrl === url;
+  const ratio = deck?.ratio ?? 16 / 9;
 
-  // Slides fill the width of the viewer, and are drawn again when it changes (full screen).
+  // A slide on its own fits the viewer; in the list slides fill its width. Drawn again when the size changes (full screen).
   useEffect(() => {
-    const el = body.current;
+    const el = scroller.current;
     if (!el) return;
-    // Only a real change redraws: a scrollbar appearing as the slides draw would otherwise loop.
     const measure = () => {
-      const next = Math.max(280, Math.floor(el.clientWidth - 32));
-      setWidth((w) => (Math.abs(next - w) > 48 ? next : w));
+      const next = all
+        ? Math.max(200, Math.floor(el.clientWidth - SLIDE_EDGE * 2))
+        : Math.max(200, Math.floor(Math.min(el.clientWidth - SLIDE_EDGE * 2, (el.clientHeight - SLIDE_EDGE * 2) * ratio)));
+      // A little more room isn't worth drawing them again; any less would cut them off.
+      setWidth((w) => (next < w || next - w > 48 ? next : w));
     };
     measure();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -426,53 +444,175 @@ function PptxView({ url, canDownload }: { url: string; canDownload: boolean }) {
       clearTimeout(timer);
       watch.disconnect();
     };
+  }, [all, ratio]);
+
+  /** Scrolls the list to the slide kept in `place`. */
+  const toPlace = useCallback(() => {
+    const el = scroller.current;
+    const slide = drawing.current && slidesIn(drawing.current.host)[place.current];
+    if (el && slide) el.scrollTop += slide.getBoundingClientRect().top - el.getBoundingClientRect().top - SLIDE_EDGE;
   }, []);
 
   useEffect(() => {
     if (!deck || !body.current || width === 0) return;
-    const el = body.current;
+    // Drawn out of sight: the slides already shown stay until the new ones are ready.
     const host = document.createElement("div");
-    el.appendChild(host);
+    host.className = "invisible absolute inset-0 overflow-hidden";
+    body.current.appendChild(host);
     let viewer: { destroy: () => void } | null = null;
-    let stopPictures: (() => void) | undefined;
+    let pictures: ReturnType<typeof fillPictures> | undefined;
     let live = true;
+    const end = () => {
+      pictures?.stop();
+      viewer?.destroy();
+      host.remove();
+    };
     import("pptx-preview")
       .then(({ init }) => {
         if (!live) return;
-        const v = init(host, { width, height: Math.round((width * 9) / 16), mode: "list" });
+        const v = init(host, { width, height: Math.round(width / deck.ratio), mode: "list" });
         viewer = v;
         return v.preview(deck.file.slice(0)).then((read) => {
           if (!live) return;
           // Some decks parse to nothing without an error; say so rather than show a blank page.
           if (!(read as { slides?: unknown[] } | undefined)?.slides?.length) return setFailedUrl(url);
-          stopPictures = fillPictures(host, deck, (read as { medias?: Record<string, string> }).medias ?? {});
-          setDrawn(true);
+          pictures = fillPictures(host, deck, (read as { medias?: Record<string, string> }).medias ?? {});
+          drawing.current?.end();
+          host.className = "";
+          drawing.current = { host, show: pictures.show, end };
+          setCount(slidesIn(host).length);
+          pictures.show(place.current);
+          toPlace();
         });
       })
       .catch(() => live && setFailedUrl(url));
     return () => {
       live = false;
-      stopPictures?.();
-      viewer?.destroy();
-      host.remove();
+      if (drawing.current?.host !== host) end();
     };
-  }, [deck, width, url]);
+  }, [deck, width, url, toPlace]);
 
-  // The slide area stays mounted (only hidden), so its size watcher keeps working after a failure.
+  useEffect(
+    () => () => {
+      drawing.current?.end();
+      drawing.current = null;
+    },
+    [],
+  );
+
+  useLayoutEffect(() => {
+    if (all) toPlace();
+  }, [all, toPlace]);
+
+  const go = useCallback(
+    (by: 1 | -1) => {
+      const next = place.current + by;
+      if (!drawing.current || next < 0 || next >= count) return;
+      slidesIn(drawing.current.host)[place.current]?.querySelectorAll<HTMLMediaElement>("video, audio").forEach((player) => player.pause());
+      place.current = next;
+      setAt(next);
+      drawing.current.show(next);
+    },
+    [count],
+  );
+
+  // Arrow keys, and Page Up and Page Down, which a presenter's remote sends.
+  useEffect(() => {
+    if (all || !count) return;
+    const onKey = (e: KeyboardEvent) => {
+      const by = e.key === "ArrowRight" || e.key === "PageDown" ? 1 : e.key === "ArrowLeft" || e.key === "PageUp" ? -1 : 0;
+      if (!by || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !(e.target instanceof Element)) return;
+      const around = scroller.current?.closest("[role=dialog]") ?? scroller.current?.parentElement;
+      if (e.target !== document.body && (!around?.contains(e.target) || e.target.closest(OWN_ARROWS))) return;
+      e.preventDefault();
+      go(by);
+    };
+    // On the way down: a dialog keeps the arrow keys pressed inside it to itself.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [all, count, go]);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    const finger = e.touches[0]!;
+    // Two fingers zoom, and on a zoomed page one finger moves around it.
+    const swipes = !all && e.touches.length === 1 && (window.visualViewport?.scale ?? 1) < 1.05 && !(e.target as Element).closest(OWN_ARROWS);
+    touch.current = swipes ? { x: finger.clientX, y: finger.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const from = touch.current;
+    const finger = e.changedTouches[0];
+    touch.current = null;
+    if (!from || !finger) return;
+    const x = finger.clientX - from.x;
+    if (Math.abs(x) > 50 && Math.abs(x) > 1.5 * Math.abs(finger.clientY - from.y)) go(x < 0 ? 1 : -1);
+  };
+
+  const onScroll = () => {
+    const el = scroller.current;
+    if (!all || !el || !drawing.current) return;
+    const top = el.getBoundingClientRect().top;
+    const first = slidesIn(drawing.current.host).findIndex((slide) => slide.getBoundingClientRect().bottom > top + 40);
+    if (first < 0) return;
+    place.current = first;
+    setAt(first);
+  };
+
+  const steps = (small: boolean) => (
+    <>
+      <Button type="button" variant={small ? "ghost" : "outline"} size={small ? "icon-xs" : "default"} disabled={at <= 0} onClick={() => go(-1)} aria-label="Previous slide" title="Previous slide" className={small ? undefined : "h-9 w-16"}>
+        <ChevronLeft />
+      </Button>
+      <span className="min-w-14 shrink-0 text-center text-sm tabular-nums">{count ? `${at + 1} / ${count}` : "…"}</span>
+      <Button type="button" variant={small ? "ghost" : "outline"} size={small ? "icon-xs" : "default"} disabled={at >= count - 1} onClick={() => go(1)} aria-label="Next slide" title="Next slide" className={small ? undefined : "h-9 w-16"}>
+        <ChevronRight />
+      </Button>
+    </>
+  );
+
   return (
     <>
-      {failed && <Failed message={`This presentation couldn't be opened.${canDownload ? " You can still download it." : ""}`} />}
-      {!failed && !drawn && <Loading />}
-      <div ref={body} hidden={failed} className="pptx-host p-4 select-none [&_.pptx-preview-wrapper]:mx-auto [&_.pptx-preview-wrapper]:!h-auto [&_.pptx-preview-wrapper]:!bg-transparent" />
+      <NameBar fileName={fileName}>
+        {/* A phone on its side has no height to spare for the bar below. */}
+        {!all && !failed && <div className="hidden items-center [@media(max-height:500px)]:flex">{steps(true)}</div>}
+        {count > 1 && !failed && (
+          <Button type="button" variant="ghost" size="xs" className="h-7 gap-1 px-2 max-sm:w-7 max-sm:px-0" onClick={() => setAll((a) => !a)} aria-label={all ? "One slide at a time" : "Show all slides"} title={all ? "One slide at a time" : "Show all slides"}>
+            {all ? <Presentation className="size-3.5" /> : <Rows3 className="size-3.5" />} <span className="hidden sm:inline">{all ? "One slide" : "All slides"}</span>
+          </Button>
+        )}
+        {extras}
+      </NameBar>
+      <div ref={scroller} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={cn("relative min-h-0 flex-1", all ? "overflow-x-hidden overflow-y-scroll" : "overflow-auto")}>
+        {/* The list always has its scrollbar, so the slides are measured with it there. */}
+        {failed && <Failed message={`This presentation couldn't be opened.${canDownload ? " You can still download it." : ""}`} />}
+        {!failed && !count && (
+          <div className="absolute inset-0">
+            <Loading />
+          </div>
+        )}
+        {!all && <style>{`[data-deck="${id}"] .pptx-preview-wrapper > :not(:nth-child(${at + 1})) { display: none }`}</style>}
+        <div
+          ref={body}
+          data-deck={id}
+          hidden={failed}
+          style={{ padding: SLIDE_EDGE }}
+          className={cn(
+            "pptx-host relative select-none [&_.pptx-preview-wrapper]:mx-auto [&_.pptx-preview-wrapper]:!h-auto [&_.pptx-preview-wrapper]:!bg-transparent",
+            !all && !failed && "flex min-h-full items-center justify-center [&_.pptx-preview-slide-wrapper]:!my-0",
+          )}
+        />
+      </div>
+      {!all && !failed && <div className="flex h-13 shrink-0 items-center justify-center gap-3 border-t bg-card [@media(max-height:500px)]:hidden">{steps(false)}</div>}
     </>
   );
 }
 
+const slidesIn = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>(".pptx-preview-wrapper > *")];
+
 /** Puts the real pictures in the drawn slides: those on screen first, then the rest in order. Videos and sounds wait to be asked for. */
-function fillPictures(host: HTMLElement, deck: Deck, medias: Record<string, string>): () => void {
+function fillPictures(host: HTMLElement, deck: Deck, medias: Record<string, string>): { stop: () => void; show: (slide: number) => void } {
   let live = true;
   const slides = new Map<Element, { name: string; show: (address: string) => void; box?: HTMLElement }[]>();
-  for (const slide of host.querySelectorAll(".pptx-preview-wrapper > *")) {
+  for (const slide of slidesIn(host)) {
     const pictures: { name: string; show: (address: string) => void; box?: HTMLElement }[] = [];
     for (const el of slide.querySelectorAll<HTMLElement | SVGImageElement>("img, image, .slide-background")) {
       const isImg = el instanceof HTMLImageElement;
@@ -506,10 +646,17 @@ function fillPictures(host: HTMLElement, deck: Deck, medias: Record<string, stri
   slides.forEach((_, slide) => near.observe(slide));
   // After the slides on screen have asked, so theirs come first.
   const rest = setTimeout(() => slides.forEach((_, slide) => fill(slide, false)), 1000);
-  return () => {
-    live = false;
-    clearTimeout(rest);
-    near.disconnect();
+  return {
+    stop: () => {
+      live = false;
+      clearTimeout(rest);
+      near.disconnect();
+    },
+    // The one after it is fetched next, so it is ready when they move on.
+    show: (at) => {
+      const order = [...slides.keys()];
+      for (const slide of [order[at + 1], order[at]]) if (slide) fill(slide, true);
+    },
   };
 }
 

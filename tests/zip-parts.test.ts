@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { strToU8, unzipSync, zipSync } from "fflate";
-import { Deck, standIn, standsFor } from "@/lib/deck";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { chartTitle, Deck, onlyParts, slideRatio, standIn, standsFor } from "@/lib/deck";
 import { openSource, readEntry, sourceOfBytes, storedFiles, writeZip, zipEntries } from "@/lib/zip-parts";
 
 const noise = (n: number) => Uint8Array.from({ length: n }, (_, i) => (i * 7919 + (i >> 3) * 31) % 251);
 const photo = noise(900_000);
 const slide = strToU8("<p:sld>Fashion promotion</p:sld>".repeat(200));
 const deck = zipSync({
-  "[Content_Types].xml": strToU8("<Types/>"),
+  "[Content_Types].xml": strToU8('<Types><Override PartName="/ppt/slides/slide1.xml" ContentType="a"/><Override PartName="/ppt/slideMasters/slideMaster2.xml" ContentType="b"/></Types>'),
+  "ppt/media/": new Uint8Array(),
+  "ppt/presentation.xml": strToU8('<p:presentation><p:sldSz cx="9144000" cy="6858000" type="screen4x3"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>'),
   "ppt/slides/slide1.xml": slide,
   "ppt/media/image1.jpeg": [photo, { level: 0 }],
   "ppt/media/image2.png": noise(5000),
@@ -40,7 +42,7 @@ describe("reading a presentation in parts (spec section 27.1)", () => {
     const { get, sent } = server(deck);
     const source = await openSource("x", get);
     const entries = await zipEntries(source);
-    assert.equal(entries.length, 8);
+    assert.equal(entries.length, 10);
     const one = entries.find((e) => e.name === "ppt/slides/slide1.xml")!;
     assert.deepEqual(await readEntry(source, one), slide);
     assert.ok(sent.bytes < 400_000, `${sent.bytes} of ${deck.length}`);
@@ -51,7 +53,7 @@ describe("reading a presentation in parts (spec section 27.1)", () => {
     for (const opts of [{ parts: false }, { says: false }]) {
       const source = await openSource("x", server(deck, opts).get);
       assert.equal(source.size, deck.length);
-      assert.equal((await zipEntries(source)).length, 8);
+      assert.equal((await zipEntries(source)).length, 10);
     }
   });
 
@@ -59,7 +61,7 @@ describe("reading a presentation in parts (spec section 27.1)", () => {
     const { get } = server(deck);
     let asked = 0;
     const source = await openSource("x", ((url: string, init?: RequestInit) => (++asked === 2 ? Promise.reject(new TypeError("Failed to fetch")) : get(url, init))) as typeof fetch);
-    assert.equal((await zipEntries(source)).length, 8);
+    assert.equal((await zipEntries(source)).length, 10);
     assert.equal(asked, 3);
   });
 
@@ -87,6 +89,29 @@ describe("reading a presentation in parts (spec section 27.1)", () => {
     assert.equal(standsFor(null), null);
   });
 
+  test("knows the shape of the slides, and takes 16:9 when the file doesn't say", () => {
+    assert.equal(slideRatio('<p:notesSz cx="1" cy="2"/><p:sldSz cy="900" cx="1600"/>'), 16 / 9);
+    assert.equal(slideRatio('<p:sldSz cx="7560000" cy="10692000"/>'), 7560000 / 10692000);
+    for (const xml of ["", "<p:sldSz/>", '<p:sldSz cx="0" cy="0"/>', '<p:sldSz cx="5" cy="0"/>']) assert.equal(slideRatio(xml), 16 / 9);
+  });
+
+  test("lists only the parts a file has", () => {
+    const listed = '<Default Extension="xml" ContentType="x"/><Override ContentType="a" PartName="/a.xml"></Override><Override PartName="/b.xml" ContentType="b"/>';
+    assert.equal(onlyParts(listed, new Set(["b.xml"])), '<Default Extension="xml" ContentType="x"/><Override PartName="/b.xml" ContentType="b"/>');
+  });
+
+  test("a chart without a title gets its one series' name, or nothing to see", () => {
+    const chart = (title: string, series: number) => `<c:chartSpace><c:chart>${title}<c:plotArea><c:barChart>${"<c:ser><c:tx><c:strRef><c:v>Marks</c:v></c:strRef></c:tx></c:ser>".repeat(series)}</c:barChart><c:catAx><c:title><a:t>Term</a:t></c:title></c:catAx></c:plotArea></c:chart></c:chartSpace>`;
+    const titleOf = (xml: string) => /<c:chart><c:title>[\s\S]*?<a:t>([^<]*)</.exec(xml)?.[1];
+    assert.equal(titleOf(chartTitle(chart("", 1))), "\u200b");
+    assert.equal(titleOf(chartTitle(chart("<c:title><c:overlay/></c:title>", 1))), "Marks");
+    assert.equal(titleOf(chartTitle(chart("<c:title><c:overlay/></c:title>", 2))), "\u200b");
+    assert.equal(chartTitle(chart("<c:title/>", 2)).match(/<c:title/g)?.length, 2);
+    const own = chart("<c:title><a:t>Results</a:t></c:title>", 1);
+    assert.equal(chartTitle(own), own);
+    assert.equal(chartTitle("<c:chartSpace/>"), "<c:chartSpace/>");
+  });
+
   test("a deck opens with stand-ins, and gives each real picture once", async (t) => {
     const { get, sent } = server(deck);
     t.mock.method(globalThis, "fetch", get);
@@ -98,6 +123,10 @@ describe("reading a presentation in parts (spec section 27.1)", () => {
     assert.equal(files["docProps/thumbnail.jpeg"], undefined);
     assert.equal(opened.sizeOf("ppt/media/image1.jpeg"), photo.length);
     assert.equal(opened.sizeOf("ppt/media/image3.emf"), null);
+    assert.equal(opened.ratio, 4 / 3);
+    // A part it lists but doesn't have is left out, and a folder isn't a picture.
+    assert.equal(strFromU8(files["[Content_Types].xml"]!), '<Types><Override PartName="/ppt/slides/slide1.xml" ContentType="a"/></Types>');
+    assert.equal(files["ppt/media/"], undefined);
     const before = sent.requests;
     const [a, b] = await Promise.all([opened.address("ppt/media/image1.jpeg"), opened.address("ppt/media/image1.jpeg", true)]);
     assert.equal(a, b);
