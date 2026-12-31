@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { FolderOpen, Landmark, MoreHorizontal, Pencil, Plus, School, Search, Trash2, Users } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, FolderOpen, Landmark, MoreHorizontal, Pencil, Plus, School, Search, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +23,7 @@ import { DocumentViewer } from "@/components/media/document-viewer";
 import { VideoPlayer } from "@/components/media/video-player";
 import { DOCUMENT_ACCEPT } from "@/lib/document-kind";
 import { fmtBytes, fmtDate } from "@/lib/helpers";
+import { GENERAL, groupBySubject } from "@/lib/material-groups";
 import { useRun } from "@/lib/use-run";
 import {
   useCountryClasses,
@@ -101,7 +104,7 @@ function classSummary(classes: MaterialClass[], withSchool: boolean): string {
   return withSchool && classes[0] ? `${classes[0].schoolName} · ${names}` : names;
 }
 
-function MaterialRow({ m, showFrom, onOpen, actions }: { m: ClassMaterialView; showFrom: boolean; onOpen: () => void; actions?: React.ReactNode }) {
+function MaterialRow({ m, showFrom, showSubject = true, onOpen, actions }: { m: ClassMaterialView; showFrom: boolean; showSubject?: boolean; onOpen: () => void; actions?: React.ReactNode }) {
   const M = metaOf(m);
   return (
     <Card className="gap-0 p-0">
@@ -115,7 +118,7 @@ function MaterialRow({ m, showFrom, onOpen, actions }: { m: ClassMaterialView; s
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <span>{M.label}</span>
             {m.fileSize ? <span>· {fmtBytes(m.fileSize)}</span> : null}
-            {m.subject && <Badge variant="outline">{m.subject.name}</Badge>}
+            {showSubject && m.subject && <Badge variant="outline">{m.subject.name}</Badge>}
             {showFrom && <FromBadge m={m} />}
             {m.classes.length > 0 && (
               <span className="flex items-center gap-1">
@@ -155,7 +158,7 @@ function useFiltered(materials: ClassMaterialView[]) {
 }
 
 // ---------------------------------------------------------------------------
-// In a school: students, teachers and administrators
+// In a school: teachers and administrators have one list, students their subjects first
 // ---------------------------------------------------------------------------
 
 export function SchoolClassMaterials() {
@@ -280,6 +283,86 @@ export function SchoolClassMaterials() {
         }
       />
     </div>
+  );
+}
+
+/**
+ * A student's materials: their subjects first, then the materials of the one they open. The open subject is in
+ * the address, so the phone's Back button returns to the subjects. A search looks through every subject.
+ */
+export function StudentClassMaterials() {
+  const src = useSchoolMaterials();
+  const subjectId = useSearchParams().get("subject");
+  const groups = useMemo(() => groupBySubject(src.materials), [src.materials]);
+  if (src.state.pending || src.state.error) return <PageLoading state={src.state} />;
+  if (!src.materials.length) return <EmptyState icon={FolderOpen} title="No class materials yet" description="Videos, documents and links for your classes will appear here." />;
+  const group = groups.find((g) => g.id === subjectId);
+  // Its own search for each: what was typed for one subject says nothing about the next.
+  if (group) return <SubjectMaterials key={group.id} name={group.name} materials={group.materials} />;
+  return <MaterialSubjects groups={groups} materials={src.materials} />;
+}
+
+function MaterialSubjects({ groups, materials }: { groups: ReturnType<typeof groupBySubject<ClassMaterialView>>; materials: ClassMaterialView[] }) {
+  const { shown, bar, filtered } = useFiltered(materials);
+  const pathname = usePathname();
+  // Without a single subject there is nothing to choose from.
+  const list = filtered || groups.every((g) => g.id === GENERAL);
+  return (
+    <div className="space-y-4">
+      {bar}
+      {list ? (
+        <MaterialList materials={shown} showSubject />
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {groups.map((g) => {
+            const Icon = g.id === GENERAL ? FolderOpen : BookOpen;
+            return (
+              <li key={g.id}>
+                <Link href={`${pathname}?subject=${encodeURIComponent(g.id)}`} className="flex h-full items-center gap-3 rounded-xl border bg-card px-4 py-3 outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Icon className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{g.name}</span>
+                    <span className="block text-sm text-muted-foreground">{g.materials.length === 1 ? "1 material" : `${g.materials.length} materials`}</span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function SubjectMaterials({ name, materials }: { name: string; materials: ClassMaterialView[] }) {
+  const { shown, bar } = useFiltered(materials);
+  return (
+    <div className="space-y-4">
+      <Link href={usePathname()} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+        <ArrowLeft className="size-4" /> All subjects
+      </Link>
+      <h2 className="text-lg font-semibold">{name}</h2>
+      {bar}
+      <MaterialList materials={shown} showSubject={false} />
+    </div>
+  );
+}
+
+function MaterialList({ materials, showSubject }: { materials: ClassMaterialView[]; showSubject: boolean }) {
+  const [open, setOpen] = useState<ClassMaterialView | null>(null);
+  return (
+    <>
+      {materials.length === 0 && <p className="text-sm text-muted-foreground">No materials match your search.</p>}
+      <div className="space-y-2">
+        {materials.map((m) => (
+          <MaterialRow key={m.id} m={m} showFrom showSubject={showSubject} onOpen={() => setOpen(m)} />
+        ))}
+      </div>
+      <MaterialViewer material={open} where="school" onClose={() => setOpen(null)} />
+    </>
   );
 }
 

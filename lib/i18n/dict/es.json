@@ -7210,5 +7210,7 @@
   "Fit the text to the screen": "Ajustar el texto a la pantalla",
   "Show whole pages": "Mostrar páginas completas",
   "Play the video ({0})": "Reproducir el vídeo ({0})",
-  "Play the sound ({0})": "Escuchar el sonido ({0})"
+  "Play the sound ({0})": "Escuchar el sonido ({0})",
+  "1 material": "1 material",
+  "{0} materials": "{0} materiales"
 }
