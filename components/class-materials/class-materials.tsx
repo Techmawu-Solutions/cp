@@ -72,7 +72,7 @@ function MaterialBody({ material: m, where }: { material: ClassMaterialView; whe
         {m.type === "link" && m.url && <ResourceViewer url={m.url} title={m.title} />}
         {m.type === "document" &&
           (file.url ? (
-            <DocumentViewer url={file.url} fileName={m.fileName ?? m.title} allowDownload={file.canDownload} />
+            <DocumentViewer url={file.url} fileName={m.fileName ?? m.title} allowDownload={file.canDownload} className="h-[75vh]" />
           ) : (
             <p className="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">{file.problem ?? "Opening the file…"}</p>
           ))}

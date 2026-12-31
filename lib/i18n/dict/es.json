@@ -7206,5 +7206,9 @@
   "Files can't be uploaded right now. Tell support.": "Ahora mismo no se pueden subir archivos. Avise a soporte.",
   "This file is too big once unpacked ({0} MB at most).": "Este archivo es demasiado grande una vez descomprimido ({0} MB como máximo).",
   "This package is too big once unpacked ({0} MB at most).": "Este paquete es demasiado grande una vez descomprimido ({0} MB como máximo).",
-  "Live online classes with experienced teachers during the school vacation.": "Clases en línea en directo con profesores con experiencia durante las vacaciones escolares."
+  "Live online classes with experienced teachers during the school vacation.": "Clases en línea en directo con profesores con experiencia durante las vacaciones escolares.",
+  "Fit the text to the screen": "Ajustar el texto a la pantalla",
+  "Show whole pages": "Mostrar páginas completas",
+  "Play the video ({0})": "Reproducir el vídeo ({0})",
+  "Play the sound ({0})": "Escuchar el sonido ({0})"
 }

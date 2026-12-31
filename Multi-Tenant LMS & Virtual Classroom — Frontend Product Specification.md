@@ -2178,10 +2178,10 @@ The platform keeps the link exactly as typed and builds the player address when 
 Every file opens **inside the platform by default** — lesson files, assignment submissions (when a teacher grades them, or a student views their own), and any other attachment. Clicking a file never jumps straight to a new browser tab or a download. From the viewer's toolbar the user can **choose** to open it in a new browser tab, or download it to open in another app (Word, Acrobat, Excel…).
 
 - **PDF** — page by page, zoom, page navigation (rendered with pdf.js)
-- **Word (.docx)** — laid out as a document
+- **Word (.docx)** — laid out as a document. A page a little wider than the viewer is made smaller to fit. On a phone the text is laid out again to the width of the screen, so nothing is cut off, and a button shows whole pages instead
 - **Excel / CSV** — as a table, with sheet tabs
 - **Images** and **plain text**
-- **PowerPoint** — shown with a message asking the teacher to upload it as PDF (slides are converted to PDF for reliable viewing)
+- **PowerPoint (.pptx)** — slides one under another. The slides' words show first and each picture fills in as it arrives, those on screen first, so a large file doesn't have to finish downloading before it opens. A video or sound in a slide is downloaded only when someone presses its button, which says how large it is
 
 These are also the only formats a teacher can upload as a **Document** (section 26); other files are refused, so every document opens here.
 
@@ -5705,3 +5705,4 @@ The prototype and this specification are updated together; each change to the pr
 | 29 Dec 2026 | **A bundle can be deleted** on Bundles & Pricing: nobody can choose it any more, and students who registered with it keep it | 49.1.3 |
 | 30 Dec 2026 | **Safer files**: every upload is checked for what it really is; macros, damaged files and SVG pictures with programs are refused; photos lose their hidden place and phone details; limits per person and per school; unfinished uploads are cleared daily, and class recordings are never cleared with a teacher's unused files; a Word file can no longer run code as the person who opens it; CSV exports can't run as formulas in Excel. New columns on `files` and `schools` | 26, 26.2 |
 | 30 Dec 2026 | **Pages open sooner on a weak connection**: the sign-in, activation and password forms show with the page instead of after all the app's code, and what is typed early is kept; the first page's code is fetched during sign-in, and reads after signing in need no extra permission trip; the Vacation Classes pages show their opening at once; dashboards no longer download the text editor and the equation code; fewer fonts and smaller icons at the start | 2.1, 10.1, 49.1.2, 65.2.1 |
+| 31 Dec 2026 | **Documents on phones**: Word files fit the screen instead of being cut off on the left, with a button for whole pages; large PowerPoint files open with their words first, and pictures fill in slide by slide | 27.1 |
