@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FileWarning, Loader2, Maximize, Minimize, Presentation, Rows3, Smartphone, ZoomIn, ZoomOut } from "lucide-react";
+import { useZoom } from "@/components/media/use-zoom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -64,15 +65,13 @@ export function DocumentViewer({ url, fileName, allowDownload, className, action
         <DocxView url={url} fileName={fileName} extras={extras} />
       ) : kind === "pptx" ? (
         <PptxView key={url} url={url} fileName={fileName} canDownload={!!allowDownload} extras={extras} />
+      ) : kind === "image" ? (
+        <ImageView key={url} url={url} fileName={fileName} extras={extras} />
       ) : (
         <>
           <NameBar fileName={fileName}>{extras}</NameBar>
           <div className="min-h-0 flex-1 overflow-auto">
             {(kind === "sheet" || kind === "csv") && <SheetView url={url} csv={kind === "csv"} />}
-            {kind === "image" && (
-              // eslint-disable-next-line @next/next/no-img-element -- user-uploaded file
-              <img src={url} alt={fileName} draggable={false} className="mx-auto max-h-full max-w-full object-contain p-4" />
-            )}
             {kind === "text" && <TextView url={url} />}
             {kind === "unsupported" && <Unsupported fileName={fileName} canDownload={!!allowDownload} />}
           </div>
@@ -88,6 +87,72 @@ function NameBar({ fileName, children }: { fileName: string; children: React.Rea
       <span className="min-w-0 flex-1 truncate font-medium">{fileName}</span>
       {children}
     </div>
+  );
+}
+
+type Zoom = ReturnType<typeof useZoom>;
+
+/** Two fingers zoom the document, not the page around it (use-zoom.ts). */
+const PINCH = "touch-pan-x touch-pan-y";
+
+/** For those who can't pinch. On a phone the minus sign waits until there is something to undo. */
+function ZoomButtons({ zoom, zoomTo }: Pick<Zoom, "zoom" | "zoomTo">) {
+  return (
+    <div className="flex shrink-0 items-center">
+      <Button type="button" variant="ghost" size="icon-xs" disabled={zoom <= 1} onClick={() => zoomTo(zoom - 0.5)} aria-label="Zoom out" title="Zoom out" className={zoom <= 1 ? "max-sm:hidden" : undefined}>
+        <ZoomOut />
+      </Button>
+      <span className="hidden min-w-11 text-center text-xs tabular-nums sm:inline">{Math.round(zoom * 100)}%</span>
+      <Button type="button" variant="ghost" size="icon-xs" disabled={zoom >= 4} onClick={() => zoomTo(zoom + 0.5)} aria-label="Zoom in" title="Zoom in">
+        <ZoomIn />
+      </Button>
+    </div>
+  );
+}
+
+/** What is in it, laid out `width` wide and shown at `scale`: enlarging doesn't lay it out again. */
+function Scaled({ area, body, width, scale, hidden, className, ...rest }: { area: RefObject<HTMLDivElement | null>; body: RefObject<HTMLDivElement | null>; width: number; scale: number } & React.ComponentProps<"div">) {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => setHeight(el.offsetHeight));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [body]);
+  return (
+    <div ref={area} hidden={hidden} className="relative m-auto shrink-0" style={{ width: width * scale, height: height * scale }}>
+      <div ref={body} {...rest} className={cn("absolute top-0 left-0 origin-top-left select-none", className)} style={{ width, transform: scale === 1 ? undefined : `scale(${scale})` }} />
+    </div>
+  );
+}
+
+function ImageView({ url, fileName, extras }: { url: string; fileName: string; extras: React.ReactNode }) {
+  const { scroller, area, zoom, zoomTo } = useZoom();
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [room, setRoom] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    // With the scrollbars, which come and go with the zoom.
+    const watch = new ResizeObserver(() => setRoom({ width: el.offsetWidth - 32, height: el.offsetHeight - 32 }));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [scroller]);
+  const fits = size ? Math.min(1, room.width / size.width, room.height / size.height) : 1;
+  return (
+    <>
+      <NameBar fileName={fileName}>
+        <ZoomButtons zoom={zoom} zoomTo={zoomTo} />
+        {extras}
+      </NameBar>
+      <div ref={scroller} className={cn("flex min-h-0 flex-1 overflow-auto", PINCH)}>
+        <div ref={area} className="m-auto shrink-0" style={size ? { width: size.width * fits * zoom, height: size.height * fits * zoom } : undefined}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- user-uploaded file */}
+          <img src={url} alt={fileName} draggable={false} className={size ? "block size-full" : "invisible"} onLoad={(e) => setSize({ width: e.currentTarget.naturalWidth || 300, height: e.currentTarget.naturalHeight || 150 })} />
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -134,9 +199,8 @@ type PdfDoc = import("pdfjs-dist").PDFDocumentProxy;
 
 function PdfView({ url, extras }: { url: string; extras: React.ReactNode }) {
   const [doc, setDoc] = useState<{ url: string; pdf?: PdfDoc; error?: boolean }>({ url });
-  const [zoom, setZoom] = useState(1);
   const [page, setPage] = useState(1);
-  const scroller = useRef<HTMLDivElement>(null);
+  const { scroller, area, zoom, zoomTo } = useZoom({ min: 0.5, max: 3 });
   const [width, setWidth] = useState(0);
 
   useEffect(() => {
@@ -165,7 +229,7 @@ function PdfView({ url, extras }: { url: string; extras: React.ReactNode }) {
     const ro = new ResizeObserver(() => setWidth(el.clientWidth));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [scroller]);
 
   const pdf = doc.url === url ? doc.pdf : undefined;
   const pages = pdf?.numPages ?? 0;
@@ -193,25 +257,25 @@ function PdfView({ url, extras }: { url: string; extras: React.ReactNode }) {
           <ChevronRight />
         </Button>
         <span className="mx-1 h-5 w-px bg-border" />
-        <Button type="button" variant="ghost" size="icon-xs" disabled={zoom <= 0.5} onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} aria-label="Zoom out">
+        <Button type="button" variant="ghost" size="icon-xs" disabled={zoom <= 0.5} onClick={() => zoomTo(zoom - 0.25)} aria-label="Zoom out">
           <ZoomOut />
         </Button>
-        <button type="button" className="min-w-11 shrink-0 rounded px-1 text-xs tabular-nums hover:bg-muted" onClick={() => setZoom(1)} title="Fit to width">
+        <button type="button" className="min-w-11 shrink-0 rounded px-1 text-xs tabular-nums hover:bg-muted" onClick={() => zoomTo(1)} title="Fit to width">
           {Math.round(zoom * 100)}%
         </button>
-        <Button type="button" variant="ghost" size="icon-xs" disabled={zoom >= 3} onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} aria-label="Zoom in">
+        <Button type="button" variant="ghost" size="icon-xs" disabled={zoom >= 3} onClick={() => zoomTo(zoom + 0.25)} aria-label="Zoom in">
           <ZoomIn />
         </Button>
         <span className="flex-1" />
         {extras}
       </div>
-      <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-auto">
+      <div ref={scroller} onScroll={onScroll} className={cn("min-h-0 flex-1 overflow-auto", PINCH)}>
         {doc.url === url && doc.error ? (
           <Failed message="This PDF couldn't be opened." />
         ) : !pdf || !width ? (
           <Loading />
         ) : (
-          <div className="flex flex-col items-center gap-3 p-3">
+          <div ref={area} className="mx-auto flex w-fit flex-col items-center gap-3 p-3">
             {Array.from({ length: pages }, (_, i) => (
               <PdfPage key={i} pdf={pdf} n={i + 1} width={Math.max(200, (width - 24) * zoom)} />
             ))}
@@ -280,12 +344,12 @@ const READABLE = 0.7;
  */
 function DocxView({ url, fileName, extras }: { url: string; fileName: string; extras: React.ReactNode }) {
   const file = useFileBytes(url);
-  const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const [error, setError] = useState(false);
   const [width, setWidth] = useState(0);
   const [pageWidth, setPageWidth] = useState(0);
   const [wholePages, setWholePages] = useState(false);
+  const { scroller, area, zoom, zoomTo, resetZoom } = useZoom();
 
   useEffect(() => {
     const el = scroller.current;
@@ -293,7 +357,7 @@ function DocxView({ url, fileName, extras }: { url: string; fileName: string; ex
     const watch = new ResizeObserver(() => setWidth(el.clientWidth));
     watch.observe(el);
     return () => watch.disconnect();
-  }, []);
+  }, [scroller]);
 
   useEffect(() => {
     if (!file.data || !body.current) return;
@@ -328,27 +392,33 @@ function DocxView({ url, fileName, extras }: { url: string; fileName: string; ex
             type="button"
             variant="ghost"
             size="icon-xs"
-            onClick={() => setWholePages((w) => !w)}
+            onClick={() => {
+              setWholePages((w) => !w);
+              resetZoom();
+            }}
             aria-label={wholePages ? "Fit the text to the screen" : "Show whole pages"}
             title={wholePages ? "Fit the text to the screen" : "Show whole pages"}
           >
             {wholePages ? <Smartphone /> : <FileText />}
           </Button>
         )}
+        {!error && <ZoomButtons zoom={zoom} zoomTo={zoomTo} />}
         {extras}
       </NameBar>
-      <div ref={scroller} className="min-h-0 flex-1 overflow-auto">
+      <div ref={scroller} className={cn("min-h-0 flex-1 overflow-auto", PINCH)}>
         {file.error || error ? (
           <Failed message="This Word document couldn't be opened." />
         ) : (
           <>
             {!pageWidth && <Loading />}
-            <div
-              ref={body}
+            <Scaled
+              area={area}
+              body={body}
+              width={reading || !pageWidth ? width : pageWidth + PAGE_EDGE * 2}
+              scale={(reading ? 1 : Math.min(1, fits)) * zoom}
               data-reading={reading || undefined}
-              style={{ zoom: reading || fits >= 1 ? undefined : fits }}
               className={cn(
-                "docx-host select-none [&_.docx-wrapper]:bg-transparent! [&_.docx-wrapper]:p-4!",
+                "docx-host [&_.docx-wrapper]:bg-transparent! [&_.docx-wrapper]:p-4!",
                 // "!" because the library's own styles come after ours. Centred with margins: centring in the wrapper would push a wide page off the left edge, where nobody can scroll to it.
                 "[&_.docx-wrapper]:items-stretch! [&_.docx-wrapper>section.docx]:mx-auto!",
                 reading &&
@@ -394,7 +464,7 @@ function useDeck(url: string) {
   return state.url === url ? state : { url };
 }
 
-/** Space around the slides. */
+/** Space around the slides (`p-2` below). */
 const SLIDE_EDGE = 8;
 
 /** What uses the arrow keys itself. */
@@ -407,7 +477,6 @@ const OWN_ARROWS = "input, textarea, select, [contenteditable=true], video, audi
 function PptxView({ url, fileName, canDownload, extras }: { url: string; fileName: string; canDownload: boolean; extras: React.ReactNode }) {
   const { deck, error } = useDeck(url);
   const id = useId();
-  const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   // Kept per file, so a deck that failed doesn't block the next one opened in the same viewer.
@@ -419,6 +488,7 @@ function PptxView({ url, fileName, canDownload, extras }: { url: string; fileNam
   const place = useRef(0);
   const drawing = useRef<{ host: HTMLElement; show: (slide: number) => void; end: () => void } | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const { scroller, area, zoom, zoomTo, resetZoom } = useZoom();
   const failed = error || failedUrl === url;
   const ratio = deck?.ratio ?? 16 / 9;
 
@@ -427,9 +497,10 @@ function PptxView({ url, fileName, canDownload, extras }: { url: string; fileNam
     const el = scroller.current;
     if (!el) return;
     const measure = () => {
+      // The list always has its scrollbar. A slide on its own has one only when it is zoomed, which mustn't draw it again.
       const next = all
         ? Math.max(200, Math.floor(el.clientWidth - SLIDE_EDGE * 2))
-        : Math.max(200, Math.floor(Math.min(el.clientWidth - SLIDE_EDGE * 2, (el.clientHeight - SLIDE_EDGE * 2) * ratio)));
+        : Math.max(200, Math.floor(Math.min(el.offsetWidth - SLIDE_EDGE * 2, (el.offsetHeight - SLIDE_EDGE * 2) * ratio)));
       // A little more room isn't worth drawing them again; any less would cut them off.
       setWidth((w) => (next < w || next - w > 48 ? next : w));
     };
@@ -444,14 +515,14 @@ function PptxView({ url, fileName, canDownload, extras }: { url: string; fileNam
       clearTimeout(timer);
       watch.disconnect();
     };
-  }, [all, ratio]);
+  }, [all, ratio, scroller]);
 
   /** Scrolls the list to the slide kept in `place`. */
   const toPlace = useCallback(() => {
     const el = scroller.current;
     const slide = drawing.current && slidesIn(drawing.current.host)[place.current];
-    if (el && slide) el.scrollTop += slide.getBoundingClientRect().top - el.getBoundingClientRect().top - SLIDE_EDGE;
-  }, []);
+    if (el && slide) el.scrollBy(0, slide.getBoundingClientRect().top - el.getBoundingClientRect().top - SLIDE_EDGE);
+  }, [scroller]);
 
   useEffect(() => {
     if (!deck || !body.current || width === 0) return;
@@ -511,9 +582,10 @@ function PptxView({ url, fileName, canDownload, extras }: { url: string; fileNam
       slidesIn(drawing.current.host)[place.current]?.querySelectorAll<HTMLMediaElement>("video, audio").forEach((player) => player.pause());
       place.current = next;
       setAt(next);
+      resetZoom();
       drawing.current.show(next);
     },
-    [count],
+    [count, resetZoom],
   );
 
   // Arrow keys, and Page Up and Page Down, which a presenter's remote sends.
@@ -530,12 +602,12 @@ function PptxView({ url, fileName, canDownload, extras }: { url: string; fileNam
     // On the way down: a dialog keeps the arrow keys pressed inside it to itself.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [all, count, go]);
+  }, [all, count, go, scroller]);
 
   const onTouchStart = (e: React.TouchEvent) => {
     const finger = e.touches[0]!;
-    // Two fingers zoom, and on a zoomed page one finger moves around it.
-    const swipes = !all && e.touches.length === 1 && (window.visualViewport?.scale ?? 1) < 1.05 && !(e.target as Element).closest(OWN_ARROWS);
+    // Two fingers zoom, and on a zoomed slide one finger moves around it.
+    const swipes = !all && zoom === 1 && e.touches.length === 1 && (window.visualViewport?.scale ?? 1) < 1.05 && !(e.target as Element).closest(OWN_ARROWS);
     touch.current = swipes ? { x: finger.clientX, y: finger.clientY } : null;
   };
   const onTouchEnd = (e: React.TouchEvent) => {
@@ -575,14 +647,17 @@ function PptxView({ url, fileName, canDownload, extras }: { url: string; fileNam
         {/* A phone on its side has no height to spare for the bar below. */}
         {!all && !failed && <div className="hidden items-center [@media(max-height:500px)]:flex">{steps(true)}</div>}
         {count > 1 && !failed && (
-          <Button type="button" variant="ghost" size="xs" className="h-7 gap-1 px-2 max-sm:w-7 max-sm:px-0" onClick={() => setAll((a) => !a)} aria-label={all ? "One slide at a time" : "Show all slides"} title={all ? "One slide at a time" : "Show all slides"}>
+          <Button type="button" variant="ghost" size="xs" className="h-7 gap-1 px-2 max-sm:w-7 max-sm:px-0" onClick={() => {
+              setAll((a) => !a);
+              resetZoom();
+            }} aria-label={all ? "One slide at a time" : "Show all slides"} title={all ? "One slide at a time" : "Show all slides"}>
             {all ? <Presentation className="size-3.5" /> : <Rows3 className="size-3.5" />} <span className="hidden sm:inline">{all ? "One slide" : "All slides"}</span>
           </Button>
         )}
+        {!failed && <ZoomButtons zoom={zoom} zoomTo={zoomTo} />}
         {extras}
       </NameBar>
-      <div ref={scroller} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={cn("relative min-h-0 flex-1", all ? "overflow-x-hidden overflow-y-scroll" : "overflow-auto")}>
-        {/* The list always has its scrollbar, so the slides are measured with it there. */}
+      <div ref={scroller} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={cn("relative min-h-0 flex-1", PINCH, !failed && "flex", all ? "overflow-x-auto overflow-y-scroll" : "overflow-auto")}>
         {failed && <Failed message={`This presentation couldn't be opened.${canDownload ? " You can still download it." : ""}`} />}
         {!failed && !count && (
           <div className="absolute inset-0">
@@ -590,14 +665,16 @@ function PptxView({ url, fileName, canDownload, extras }: { url: string; fileNam
           </div>
         )}
         {!all && <style>{`[data-deck="${id}"] .pptx-preview-wrapper > :not(:nth-child(${at + 1})) { display: none }`}</style>}
-        <div
-          ref={body}
+        <Scaled
+          area={area}
+          body={body}
+          width={width + SLIDE_EDGE * 2}
+          scale={zoom}
           data-deck={id}
           hidden={failed}
-          style={{ padding: SLIDE_EDGE }}
           className={cn(
-            "pptx-host relative select-none [&_.pptx-preview-wrapper]:mx-auto [&_.pptx-preview-wrapper]:!h-auto [&_.pptx-preview-wrapper]:!bg-transparent",
-            !all && !failed && "flex min-h-full items-center justify-center [&_.pptx-preview-slide-wrapper]:!my-0",
+            "pptx-host p-2 [&_.pptx-preview-wrapper]:mx-auto [&_.pptx-preview-wrapper]:!h-auto [&_.pptx-preview-wrapper]:!bg-transparent",
+            !all && "[&_.pptx-preview-slide-wrapper]:!my-0",
           )}
         />
       </div>

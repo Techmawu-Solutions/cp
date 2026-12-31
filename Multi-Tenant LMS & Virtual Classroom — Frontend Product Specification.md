@@ -2183,6 +2183,8 @@ Every file opens **inside the platform by default** — lesson files, assignment
 - **Images** and **plain text**
 - **PowerPoint (.pptx)** — opens **one slide at a time**, as in a slide show: the slide fits the viewer (and the screen, in full screen), with Previous and Next buttons and the slide's number, swiping on a phone, and the arrow keys (or Page Up and Page Down) on a computer. A button shows **all slides** one under another, and back; both keep the slide the person was on. The slides' words show first and each picture fills in as it arrives, those of the slide on screen first and then the next one's, so a large file doesn't have to finish downloading before it opens. A video or sound in a slide is downloaded only when someone presses its button, which says how large it is. Files that other programs make and that list parts they don't have open too, and a chart without a title shows none
 
+PDF, Word, PowerPoint and image files can be **zoomed** in the viewer: two fingers on a phone, the zoom buttons, or Ctrl and the mouse wheel. Only the document grows, not the page around it, and what was under the fingers stays there. On a zoomed slide one finger moves around the slide; the next slide opens at its normal size.
+
 These are also the only formats a teacher can upload as a **Document** (section 26); other files are refused, so every document opens here.
 
 "New tab" and "Download" appear only when the school allows document downloads (Section 5.3); teachers and administrators always have them. Files that aren't lessons (e.g. a submitted assignment) open in a large in-app viewer window over the current page, so the teacher can read the work and go straight back to grading.
@@ -5708,3 +5710,4 @@ The prototype and this specification are updated together; each change to the pr
 | 31 Dec 2026 | **Documents on phones**: Word files fit the screen instead of being cut off on the left, with a button for whole pages; large PowerPoint files open with their words first, and pictures fill in slide by slide | 27.1 |
 | 31 Dec 2026 | **Students' Class Materials are grouped by subject**: they open a subject to see its materials, and those of no subject are under General. Teachers and administrators keep one list | 25.4 |
 | 31 Dec 2026 | **PowerPoint files open one slide at a time**, with Previous and Next, swiping and arrow keys; a button shows all slides one under another. Presentations made by some other programs, which said they couldn't be opened, now open | 27.1 |
+| 31 Dec 2026 | **Zoom in the document viewer**: Word files, slides and pictures can be zoomed with two fingers or buttons, and PDF files with two fingers as well as their buttons | 27.1 |
