@@ -1101,7 +1101,7 @@ export function changeClass(studentId: ID, sessionId: ID, toClassId: ID, opts: {
     ...(move ? { classMoves: [...db.classMoves, move], pastEnrollments: [...db.pastEnrollments, ...old.map((e) => ({ ...e, until: movedOn, moveId: move.id }))] } : {}),
   }));
   settleGroups(sessionId, [studentId]);
-  s.notify({ userId: student.userId, schoolId: student.schoolId, kind: "system", title: "You've moved class", body: `You're now in ${to.name}${started ? ` from ${new Date(`${movedOn}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}. Your subjects and timetable follow your new class.`, href: "/student/classes" });
+  s.notify({ userId: student.userId, schoolId: student.schoolId, kind: "system", title: "You've moved class", body: `You're now in ${to.name}${started ? ` from ${new Date(`${movedOn}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}. Your subjects and timetable follow your new class.`, href: "/student/subjects" });
   s.audit({ schoolId: student.schoolId, action: "Student changed class", target: `${student.firstName} ${student.lastName}: ${from?.name ?? "?"} → ${to.name}${started ? ` from ${movedOn}` : ""}`, category: "academic" });
   return { ok: true, move };
 }

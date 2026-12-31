@@ -15,7 +15,7 @@ import type { LearningSource, WaitingRow } from "@/lib/sources/learning";
 import { Cover } from "@/components/academic/thumbnail";
 
 /** The student's subjects with their progress; the page passes its source so it reads them once. */
-export function StudentCourseGrid({ source, showContinue }: { source: LearningSource; showContinue?: boolean }) {
+export function StudentCourseGrid({ source }: { source: LearningSource }) {
   const { byCourse } = useLiveNow();
   const { school } = useTenant();
   if (source.state.pending || source.state.error) return <PageLoading state={source.state} />;
@@ -51,13 +51,13 @@ export function StudentCourseGrid({ source, showContinue }: { source: LearningSo
                   </div>
                   <Progress value={p.percent} />
                 </div>
-                {showContinue && p.next && (
+                {p.next && (
                   <Link href={`/learn/${c.id}/${p.next.id}`} className="flex items-center gap-1 text-sm text-primary hover:underline">
                     <span className="truncate">Next: {p.next.title}</span> <ArrowRight className="size-3.5 shrink-0" />
                   </Link>
                 )}
                 {school?.aiTutor && (
-                  <Link href={`/student/tutor?course=${c.id}`} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary hover:underline">
+                  <Link href={`/student/tutor?course=${c.id}&ask=1`} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary hover:underline">
                     <Sparkles className="size-3.5 shrink-0" /> Ask Katon AI Tutor
                   </Link>
                 )}

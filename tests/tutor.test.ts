@@ -2,6 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import type { Assessment, ContentItem, Course, CourseModule, Submission } from "@/lib/types";
 import { buildTutorContext } from "@/lib/tutor/context";
+import { firstQuestion } from "@/lib/tutor/first-question";
 import { standInReply } from "@/lib/tutor/stand-in";
 import { htmlStringsIn, packageText } from "@/lib/tutor/package-text";
 import { readFileSync } from "node:fs";
@@ -125,6 +126,20 @@ describe("Katon AI Tutor stand-in", () => {
 
   test("says hello and what it can do", () => {
     assert.equal(ask("Hi").kind, "help");
+  });
+});
+
+describe("Ask Katon AI Tutor on a subject asks the first question (spec section 30.3)", () => {
+  test("about the lesson they have reached", () => {
+    const r = ask(firstQuestion("ICT", "Computer networks"));
+    assert.equal(r.kind, "explain");
+    assert.match(r.text, /connects two or more computers/);
+    assert.match(r.text, /Check yourself/);
+  });
+
+  test("for a practice question when no lesson is left", () => {
+    assert.equal(firstQuestion("ICT"), "Quiz me on ICT");
+    assert.equal(ask(firstQuestion("ICT")).kind, "quiz");
   });
 });
 

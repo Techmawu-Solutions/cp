@@ -17,23 +17,23 @@ export default function StudentTutorPage() {
 }
 
 function ApiTutor() {
-  const course = useSearchParams().get("course") ?? undefined;
+  const query = useSearchParams();
   return (
     <>
       <PageHeader title="Katon AI Tutor" description={"Help with the subjects you're registered for."} />
       <SessionBanner />
-      <ApiTutorChat initialCourseId={course} />
+      <ApiTutorChat initialCourseId={query.get("course") ?? undefined} ask={query.has("ask")} />
     </>
   );
 }
 
 function Tutor() {
-  const course = useSearchParams().get("course") ?? undefined;
+  const query = useSearchParams();
   return (
     <>
       <PageHeader title="Katon AI Tutor" description={"Help with the subjects you're registered for."} />
       <SessionBanner />
-      <TutorChat initialCourseId={course} />
+      <TutorChat initialCourseId={query.get("course") ?? undefined} ask={query.has("ask")} />
     </>
   );
 }

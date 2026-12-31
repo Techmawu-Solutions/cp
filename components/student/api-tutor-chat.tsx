@@ -11,22 +11,24 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageLoading } from "@/components/api/load-state";
 import { useSessionEditable } from "@/components/academic/session-banner";
-import { Bubble, IntakeCard, STARTERS } from "@/components/student/tutor-chat";
+import { Bubble, IntakeCard, STARTERS, useAskFirst } from "@/components/student/tutor-chat";
 import { useApiLearnCourses } from "@/lib/api/learn";
 import { useApiTutorChat, useAskTutor, useClearTutorChat, useSaveTutorIntake, type ApiTutorChat } from "@/lib/api/tutor";
 import { loadState } from "@/lib/sources/load";
 import { useScope, useTenant } from "@/lib/session";
+import { firstQuestion } from "@/lib/tutor/first-question";
 import type { TutorIntake } from "@/lib/tutor/context";
 import type { TutorLearner } from "@/lib/tutor/types";
 import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/errors";
 
 /** Katon AI Tutor on the server (spec section 30.3). The browser never sends the tutor's knowledge. */
-export function ApiTutorChat({ initialCourseId }: { initialCourseId?: string }) {
+export function ApiTutorChat({ initialCourseId, ask }: { initialCourseId?: string; ask?: boolean }) {
   const { schoolId, school, sessionId } = useScope();
   const { school: tenant } = useTenant();
   const courses = useApiLearnCourses(schoolId, sessionId);
   const [picked, setPicked] = useState<string | undefined>(initialCourseId);
+  const [asking, setAsking] = useState(!!ask);
   const rows = courses.data ?? [];
   const course = rows.find((c) => c.id === picked) ?? rows[0];
   const state = loadState(true, courses);
@@ -55,7 +57,13 @@ export function ApiTutorChat({ initialCourseId }: { initialCourseId?: string }) 
           </button>
         ))}
       </nav>
-      <ApiConversation key={course.id} courseId={course.id} subject={course.subject.name} />
+      <ApiConversation
+        key={course.id}
+        courseId={course.id}
+        subject={course.subject.name}
+        question={asking && course.id === initialCourseId ? firstQuestion(course.subject.name, course.progress.next?.title) : undefined}
+        onAsked={() => setAsking(false)}
+      />
     </div>
   );
 }
@@ -77,7 +85,7 @@ function learnerOf(data: ApiTutorChat): TutorLearner {
   };
 }
 
-function ApiConversation({ courseId, subject }: { courseId: string; subject: string }) {
+function ApiConversation({ courseId, subject, question, onAsked }: { courseId: string; subject: string; question?: string; onAsked: () => void }) {
   const { schoolId, sessionId } = useScope();
   const editable = useSessionEditable();
   const chat = useApiTutorChat(schoolId, sessionId, courseId);
@@ -92,6 +100,7 @@ function ApiConversation({ courseId, subject }: { courseId: string; subject: str
   const data = chat.data;
   const messages = data?.messages ?? [];
   const busy = ask.isPending;
+  const asking = ask.variables?.message;
   const intake: TutorIntake = { style: data?.profile?.style, goal: data?.profile?.goal, confidence: data?.chat?.confidence ?? undefined, struggles: data?.chat?.struggles ?? undefined };
   const askIntake = !!data && editable && (aboutMe || !data.profile || !data.chat?.confidence);
   const state = loadState(true, chat);
@@ -111,6 +120,7 @@ function ApiConversation({ courseId, subject }: { courseId: string; subject: str
     }
     box.current?.focus();
   };
+  useAskFirst({ question, ready: !!data && editable && !askIntake && !busy, asked: messages.findLast((m) => m.role === "student")?.text, send: (text) => void send(text), done: onAsked });
 
   if (state.pending || state.error) return <PageLoading state={state} />;
   if (!data) return null;
@@ -151,6 +161,7 @@ function ApiConversation({ courseId, subject }: { courseId: string; subject: str
               try {
                 await saveIntake.mutateAsync({ courseId, ...v });
                 setAboutMe(false);
+                if (question) return;
                 if (messages.length === 0) void send("", true);
                 else toast.success("Saved. The tutor will use this from your next message.");
               } catch (e) {
@@ -187,6 +198,8 @@ function ApiConversation({ courseId, subject }: { courseId: string; subject: str
           messages.map((m) => (
             <Bubble key={m.id} m={{ role: m.role, text: m.text, refs: m.refs }} />
           ))}
+        {/* Theirs at once; the server's copy comes back with the answer. */}
+        {busy && asking && messages.at(-1)?.text !== asking && <Bubble m={{ role: "student", text: asking }} />}
         {busy && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Sparkles className="size-4 animate-pulse text-primary" /> Katon AI Tutor is thinking…

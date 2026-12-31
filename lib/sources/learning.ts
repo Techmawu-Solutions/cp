@@ -2,6 +2,7 @@
 
 import { useApiLearnCourses, useApiLearnWaiting } from "@/lib/api/learn";
 import { usesApi } from "@/lib/api/mode";
+import { useStudentClass } from "@/lib/api/remaining";
 import { loadState, READY, type LoadState } from "@/lib/sources/load";
 import { teacherName, useScope } from "@/lib/session";
 import { useStudentData } from "@/lib/student";
@@ -76,3 +77,27 @@ function useApiLearningSource(): LearningSource {
 }
 
 export const useLearningSource: () => LearningSource = usesApi("school") ? useApiLearningSource : useDemoLearningSource;
+
+/** The student's own class this session, for the top of My Subjects. */
+export interface MyClass {
+  name: string;
+  programme?: string;
+  classTeacher?: string;
+  students: number;
+}
+
+function useDemoMyClass(): MyClass | null {
+  const { d, classId } = useStudentData();
+  const cls = d.byId.class.get(classId ?? "");
+  if (!cls) return null;
+  const teacher = d.byId.teacher.get(cls.classTeacherId ?? "");
+  return { name: cls.name, programme: d.byId.programme.get(cls.programmeId)?.name, classTeacher: teacher && teacherName(teacher), students: d.placements.filter((p) => p.classId === cls.id).length };
+}
+
+function useApiMyClass(): MyClass | null {
+  const { schoolId, sessionId } = useScope();
+  const cls = useStudentClass(schoolId, sessionId).data?.class;
+  return cls ? { name: cls.name, programme: cls.programme ?? undefined, classTeacher: cls.class_teacher ?? undefined, students: cls.students } : null;
+}
+
+export const useMyClass: () => MyClass | null = usesApi("school") ? useApiMyClass : useDemoMyClass;

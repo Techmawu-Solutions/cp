@@ -7218,5 +7218,14 @@
   "Previous slide": "Diapositivo anterior",
   "Next slide": "Diapositivo seguinte",
   "All slides": "Todos os diapositivos",
-  "One slide": "Um diapositivo"
+  "One slide": "Um diapositivo",
+  "Videos": "Vídeos",
+  "PDF files": "Ficheiros PDF",
+  "PowerPoint slides": "Diapositivos PowerPoint",
+  "Word documents": "Documentos Word",
+  "Excel sheets": "Folhas Excel",
+  "Text files": "Ficheiros de texto",
+  "Other files": "Outros ficheiros",
+  "Explain \"{0}\" to me, then check that I understood it.": "Explica-me \"{0}\" e depois verifica se compreendi.",
+  "Quiz me on {0}": "Faz-me perguntas sobre {0}"
 }

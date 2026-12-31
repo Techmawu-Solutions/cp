@@ -4,7 +4,7 @@ import { NamedStudent } from "@/components/common/student-name";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Circle, MessageSquare, UserCheck, UserX, Users, UserSquare2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, MessageSquare, UserCheck, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,6 @@ import { ApiError, api, unwrap } from "@/lib/api/client";
 import { useApiClasses } from "@/lib/api/academic";
 import { useApiTeaching } from "@/lib/api/dashboards";
 import { gradeAssessment, gradeSubmission, useApiGradebook } from "@/lib/api/gradebook";
-import { useApiLearnCourses } from "@/lib/api/learn";
 import { useLiveClasses } from "@/lib/api/live";
 import {
   registerSubjects,
@@ -46,7 +45,6 @@ import {
   usePlatformStudentReports,
   usePlatformTeacherReports,
   useSetupGuide,
-  useStudentClass,
   useTeachingStudents,
   useRefreshSchool,
 } from "@/lib/api/remaining";
@@ -460,64 +458,6 @@ export function ServerTeacherStudentsPage() {
 }
 
 type TeachingStudent = NonNullable<ReturnType<typeof useTeachingStudents>["data"]>["students"][number];
-
-export function ServerStudentClassesPage() {
-  const { schoolId, sessionId } = useScope();
-  const mine = useStudentClass(schoolId, sessionId);
-  const courses = useApiLearnCourses(schoolId, sessionId);
-  const live = useLiveClasses();
-  const state = loadState(!!sessionId, mine, courses);
-  if (state.pending || state.error) return <PageLoading state={state} />;
-  const cls = mine.data?.class;
-  if (!cls)
-    return (
-      <>
-        <PageHeader title="My Classes" />
-        <SessionBanner />
-        <EmptyState title="You're not in a class this session" description="Your school administrator places you in a class." />
-      </>
-    );
-  const byCourse = new Set(live.rows.filter((l) => l.status === "live").map((l) => l.course.id));
-  return (
-    <>
-      <PageHeader title="My Classes" />
-      <SessionBanner />
-      <Card className="mb-4">
-        <CardHeader>
-          <CardTitle className="text-xl">{cls.name}</CardTitle>
-          <CardDescription>{cls.programme}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-6 text-sm">
-          <span className="flex items-center gap-2">
-            <UserSquare2 className="size-4 text-muted-foreground" /> Class teacher: {cls.class_teacher ?? "Unassigned"}
-          </span>
-          <span className="flex items-center gap-2">
-            <Users className="size-4 text-muted-foreground" /> {cls.students} students
-          </span>
-        </CardContent>
-      </Card>
-      <h2 className="mb-2 font-semibold">Subjects in {cls.name}</h2>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {(courses.data ?? []).map((c) => (
-          <Link key={c.id} href={`/learn/${c.id}`}>
-            <Card className={cn("h-full hover:shadow-md hover:ring-primary/30", byCourse.has(c.id) && "ring-2 ring-red-500/60")}>
-              <CardContent className="flex items-center gap-3">
-                <span className="h-10 w-1.5 rounded-full" style={{ background: c.subject.color }} />
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {c.subject.name} — {cls.name}
-                  </p>
-                  <p className="text-sm text-muted-foreground">{c.teacher.name}</p>
-                </div>
-                {byCourse.has(c.id) && <LiveBadge className="ml-auto" />}
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-      </div>
-    </>
-  );
-}
 
 export function ServerPlatformLivePage() {
   return (

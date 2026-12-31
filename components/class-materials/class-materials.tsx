@@ -23,7 +23,7 @@ import { DocumentViewer } from "@/components/media/document-viewer";
 import { VideoPlayer } from "@/components/media/video-player";
 import { DOCUMENT_ACCEPT } from "@/lib/document-kind";
 import { fmtBytes, fmtDate } from "@/lib/helpers";
-import { GENERAL, groupBySubject } from "@/lib/material-groups";
+import { GENERAL, groupBySubject, groupByType, type MaterialGroup } from "@/lib/material-groups";
 import { useRun } from "@/lib/use-run";
 import {
   useCountryClasses,
@@ -137,8 +137,8 @@ function MaterialRow({ m, showFrom, showSubject = true, onOpen, actions }: { m: 
   );
 }
 
-/** Search and a type filter over a list of materials. */
-function useFiltered(materials: ClassMaterialView[]) {
+/** Search and a type filter over a list of materials; inside a subject its folders are the types. */
+function useFiltered(materials: ClassMaterialView[], byType = true) {
   const [q, setQ] = useState("");
   const [type, setType] = useState<"all" | ClassMaterialType>("all");
   const shown = useMemo(() => {
@@ -151,7 +151,7 @@ function useFiltered(materials: ClassMaterialView[]) {
         <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search materials" className="pl-8" aria-label="Search materials" />
       </div>
-      <AppSelect className="w-40" value={type} onChange={(v) => setType(v as typeof type)} options={[{ value: "all", label: "All types" }, ...TYPES.map((t) => ({ value: t.type, label: t.label }))]} />
+      {byType && <AppSelect className="w-40" value={type} onChange={(v) => setType(v as typeof type)} options={[{ value: "all", label: "All types" }, ...TYPES.map((t) => ({ value: t.type, label: t.label }))]} />}
     </div>
   );
   return { shown, bar, filtered: q.trim() !== "" || type !== "all" };
@@ -292,17 +292,22 @@ export function SchoolClassMaterials() {
  */
 export function StudentClassMaterials() {
   const src = useSchoolMaterials();
-  const subjectId = useSearchParams().get("subject");
+  const query = useSearchParams();
   const groups = useMemo(() => groupBySubject(src.materials), [src.materials]);
   if (src.state.pending || src.state.error) return <PageLoading state={src.state} />;
   if (!src.materials.length) return <EmptyState icon={FolderOpen} title="No class materials yet" description="Videos, documents and links for your classes will appear here." />;
-  const group = groups.find((g) => g.id === subjectId);
-  // Its own search for each: what was typed for one subject says nothing about the next.
-  if (group) return <SubjectMaterials key={group.id} name={group.name} materials={group.materials} />;
+  const group = groups.find((g) => g.id === query.get("subject"));
+  if (group) {
+    const folder = groupByType(group.materials).find((f) => f.id === query.get("type"));
+    // Its own search for each: what was typed for one says nothing about the next.
+    return folder ? <TypeMaterials key={`${group.id}:${folder.id}`} subject={group} folder={folder} /> : <SubjectMaterials key={group.id} subject={group} />;
+  }
   return <MaterialSubjects groups={groups} materials={src.materials} />;
 }
 
-function MaterialSubjects({ groups, materials }: { groups: ReturnType<typeof groupBySubject<ClassMaterialView>>; materials: ClassMaterialView[] }) {
+type Group = MaterialGroup<ClassMaterialView>;
+
+function MaterialSubjects({ groups, materials }: { groups: Group[]; materials: ClassMaterialView[] }) {
   const { shown, bar, filtered } = useFiltered(materials);
   const pathname = usePathname();
   // Without a single subject there is nothing to choose from.
@@ -313,38 +318,75 @@ function MaterialSubjects({ groups, materials }: { groups: ReturnType<typeof gro
       {list ? (
         <MaterialList materials={shown} showSubject />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {groups.map((g) => {
+        <Folders
+          folders={groups.map((g) => {
             const Icon = g.id === GENERAL ? FolderOpen : BookOpen;
-            return (
-              <li key={g.id}>
-                <Link href={`${pathname}?subject=${encodeURIComponent(g.id)}`} className="flex h-full items-center gap-3 rounded-xl border bg-card px-4 py-3 outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Icon className="size-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{g.name}</span>
-                    <span className="block text-sm text-muted-foreground">{g.materials.length === 1 ? "1 material" : `${g.materials.length} materials`}</span>
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                </Link>
-              </li>
-            );
+            return { ...g, href: subjectHref(pathname, g), icon: <Icon className="size-5 text-primary" /> };
           })}
-        </ul>
+        />
       )}
     </div>
   );
 }
 
-function SubjectMaterials({ name, materials }: { name: string; materials: ClassMaterialView[] }) {
-  const { shown, bar } = useFiltered(materials);
+const subjectHref = (pathname: string, subject: Group) => `${pathname}?subject=${encodeURIComponent(subject.id)}`;
+
+/** What can be opened, each with how many materials are inside: the subjects, then a subject's types. */
+function Folders({ folders }: { folders: (Group & { href: string; icon: React.ReactNode })[] }) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {folders.map((f) => (
+        <li key={f.id}>
+          <Link href={f.href} className="flex h-full items-center gap-3 rounded-xl border bg-card px-4 py-3 outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">{f.icon}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{f.name}</span>
+              <span className="block text-sm text-muted-foreground">{f.materials.length === 1 ? "1 material" : `${f.materials.length} materials`}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+      <ArrowLeft className="size-4 shrink-0" /> {children}
+    </Link>
+  );
+}
+
+function SubjectMaterials({ subject }: { subject: Group }) {
+  const { shown, bar, filtered } = useFiltered(subject.materials, false);
+  const pathname = usePathname();
   return (
     <div className="space-y-4">
-      <Link href={usePathname()} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
-        <ArrowLeft className="size-4" /> All subjects
-      </Link>
-      <h2 className="text-lg font-semibold">{name}</h2>
+      <BackLink href={pathname}>All subjects</BackLink>
+      <h2 className="text-lg font-semibold">{subject.name}</h2>
+      {bar}
+      {filtered ? (
+        <MaterialList materials={shown} showSubject={false} />
+      ) : (
+        <Folders
+          folders={groupByType(subject.materials).map((f) => {
+            const M = metaOf(f.materials[0]!);
+            return { ...f, href: `${subjectHref(pathname, subject)}&type=${f.id}`, icon: <M.icon className={cn("size-5", M.color)} /> };
+          })}
+        />
+      )}
+    </div>
+  );
+}
+
+function TypeMaterials({ subject, folder }: { subject: Group; folder: Group }) {
+  const { shown, bar } = useFiltered(folder.materials, false);
+  return (
+    <div className="space-y-4">
+      <BackLink href={subjectHref(usePathname(), subject)}>{subject.name}</BackLink>
+      <h2 className="text-lg font-semibold">{folder.name}</h2>
       {bar}
       <MaterialList materials={shown} showSubject={false} />
     </div>

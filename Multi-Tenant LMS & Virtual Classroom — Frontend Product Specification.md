@@ -669,9 +669,9 @@ Removing (or adding) a permission changes what every user with that role can do,
 
 | Page | Needs |
 |---|---|
-| Teacher / student classes | `classes.view` |
-| Teacher / student subjects | `subjects.view` (the teacher's My Subjects also opens with `courses.view`) |
-| Teacher courses, analytics; student learning and courses; the learning area | `courses.view` |
+| Teacher's classes | `classes.view` |
+| Teacher / student subjects | `subjects.view` or `courses.view`; the class at the top of a student's My Subjects needs `classes.view` |
+| Teacher courses, analytics; student courses; the learning area | `courses.view` |
 | Live classes (teacher and student), the live classroom, class reports | `live_classes.view` |
 | Recordings | `live_classes.recordings` |
 | Assessments, quizzes, assignments and grades (teacher and student) | `assessments.view` |
@@ -1904,7 +1904,7 @@ School administrators, and country administrators for many schools at once, give
 
 **Who sees them**
 
-- **Students** see the materials of the class they're in, on a **Class Materials** page in their menu. It opens on their **subjects**, each with how many materials it has; only subjects with materials are listed, and materials of no subject, such as a timetable, are under **General** at the end. Opening a subject shows its materials, newest first, and the phone's Back button returns to the subjects. A search and a filter by type look through every subject from the first screen, or through one subject inside it. When no material has a subject, they are listed at once. Each opens in the platform's viewer (section 27): videos play in the page, documents open in the document viewer and follow the school's document download setting (section 5.3), links open in the external resource viewer.
+- **Students** see the materials of the class they're in, on a **Class Materials** page in their menu. It opens on their **subjects**, each with how many materials it has; only subjects with materials are listed, and materials of no subject, such as a timetable, are under **General** at the end. Opening a subject shows a **folder for each type** it has: Videos, PDF files, PowerPoint slides, Word documents, Excel sheets, Images, Text files, Other files and Links, each with how many are inside. Opening a folder shows its materials, newest first, and the phone's Back button goes back one step. The first screen has a search and a filter by type through every subject; inside a subject or a folder the search looks through that one only. When no material has a subject, they are listed at once. Each opens in the platform's viewer (section 27): videos play in the page, documents open in the document viewer and follow the school's document download setting (section 5.3), links open in the external resource viewer.
 - **Teachers** see the materials of the classes they teach or are class teacher of, on a page of the same name: one list, newest first, with a search, a filter by type and each material's classes shown.
 - When a material has a subject, students and teachers also find it in that subject's course, under a **Class materials** heading after the course's own sections. Class materials don't count towards course progress.
 - **School administrators** see every material for their school's classes: their own and the country's.
@@ -2267,6 +2267,13 @@ Today — 2:00 PM
 
 **In each subject** the dashboard shows two figures side by side: how much of its lessons the student has done, and their **average mark** with its grade. The average is the same one as on the Grades page (section 39), and appears once some work is marked. Lessons done, marks and flashcard mastery (section 30.4) are three separate measures and are never added into one.
 
+### 30.0 My Subjects
+
+**My Subjects** is the one page for a student's class, subjects and progress; there is no separate My Classes or Learning page in their menu, and those old addresses (`/student/classes`, `/student/learning`) open it.
+
+- At the top: their **class**, its programme, the class teacher and how many students it has, with their **overall progress** across all subjects.
+- Then a card for each subject they are registered for: the picture, the teacher, how much is completed, a link to the **next lesson**, and **Ask Katon AI Tutor** where the school has it. A class that is live shows on its card with a button to join. A subject still waiting for a teacher says so.
+
 ### 30.1 Learning area
 
 Opening a subject takes the student to a **focused learning area** (`/learn/…`) **without the app sidebar**: the course's sections and their content, a progress bar, and previous/next navigation between items, with a way back to the dashboard. Only released content appears (Section 25).
@@ -2286,7 +2293,7 @@ Upcoming lists show only classes that are live or still to come — a class whos
 
 ### 30.3 Katon AI Tutor
 
-Students get a tutor for **each subject they are registered for** in the session: **Katon AI Tutor** in the student menu (`/student/tutor`), and **Ask Katon AI Tutor** on each subject card. There is one chat per subject. The student picks a subject from the list (a menu on phones), and the tutor answers about that subject only.
+Students get a tutor for **each subject they are registered for** in the session: **Katon AI Tutor** in the student menu (`/student/tutor`), and **Ask Katon AI Tutor** on each subject card. There is one chat per subject. **Ask Katon AI Tutor** also asks the first question for them, so nobody faces an empty chat: to explain the lesson they have reached and check that they understood it or, with no lesson left to do, for a practice question. A student new to the tutor answers its first questions (section 30.3.1) before it is asked. It is asked once for each press, not when the page is loaded again, and not when it is already the last thing they asked. The student picks a subject from the list (a menu on phones), and the tutor answers about that subject only.
 
 **Who has it.** The Super Administrator turns it on per school, on the school's page under Schools (**Katon AI Tutor** switch, next to Parent access). The school can't change it. When it's off, students don't see it, and their chats are kept.
 
@@ -4197,7 +4204,7 @@ All portals share the same shell:
   - School Administration: Classes & Content (Academic, Courses, Class Materials, Learning Outcomes) · People (Students, Teachers) · Teaching & Assessment (Live Classes, Assessments, Question Bank, Grades, Attendance) · Communication (Forums, Announcements, Calendar) · Reports & Records (Analytics, Audit Logs) · Settings (School Settings, Setup Guide).
   - Vacation Classes: Vacation Classes (Registrations & Payments, Batches & Pricing, Guardian Alerts, Public Page) · Classes & Content · People · Teaching & Assessment · Communication · Reports & Records, as for a school · Settings.
   - Teacher: My Teaching (My Classes, My Subjects, Students, Class Materials, Flashcards, Live Classes, Academic Sessions) · Assessment & Reports (Assessments, Grades, Report Cards, Certificates, Analytics) · Communication (Forums, Announcements, Calendar).
-  - Student: Learning (My Classes, My Subjects, Learning, Class Materials, Flashcards, Live Classes, Katon AI Tutor, Explore Beyond Class, Academic Sessions) · Assessment (Assessments, Grades, Certificates) · Communication (Forums, Announcements, Calendar, Notifications).
+  - Student: Learning (My Subjects, Class Materials, Flashcards, Live Classes, Katon AI Tutor, Explore Beyond Class, Academic Sessions) · Assessment (Assessments, Grades, Certificates) · Communication (Forums, Announcements, Calendar, Notifications).
   - Parent: Communication (Announcements, Notifications).
 - **No Messages in the menu:** the message button in the top bar opens messages from every page, so no menu lists them.
 - **A–Z order:** inside each section, menu items and their sub-items are sorted alphabetically. The order follows the language on screen, so a French menu is A–Z in French.
@@ -4399,11 +4406,7 @@ Analytics
 ```text
 Dashboard
 
-My Classes
-
 My Subjects
-
-Learning
 
 Live Classes
 
@@ -4877,7 +4880,6 @@ Begin Teaching
 ## Phase 5 — Student Experience
 
 - Student Dashboard
-- My Classes
 - My Subjects
 - Course Workspace
 - Lesson Viewer
@@ -4965,7 +4967,7 @@ Begin Teaching
 ## Student
 
 34. Student Dashboard
-35. My Classes
+35. My Subjects
 36. Course Workspace
 37. Lesson Viewer
 38. Assignment
@@ -5711,3 +5713,6 @@ The prototype and this specification are updated together; each change to the pr
 | 31 Dec 2026 | **Students' Class Materials are grouped by subject**: they open a subject to see its materials, and those of no subject are under General. Teachers and administrators keep one list | 25.4 |
 | 31 Dec 2026 | **PowerPoint files open one slide at a time**, with Previous and Next, swiping and arrow keys; a button shows all slides one under another. Presentations made by some other programs, which said they couldn't be opened, now open | 27.1 |
 | 31 Dec 2026 | **Zoom in the document viewer**: Word files, slides and pictures can be zoomed with two fingers or buttons, and PDF files with two fingers as well as their buttons | 27.1 |
+| 31 Dec 2026 | **My Classes and Learning are part of My Subjects** in a student's account: the class, overall progress and each subject's next lesson are on one page, and the old addresses open it | 30.0, 54, menu |
+| 31 Dec 2026 | **Ask Katon AI Tutor asks the first question** on the subject, about the lesson the student has reached | 30.3 |
+| 31 Dec 2026 | **Folders by type in students' Class Materials**: inside a subject, videos, PDF files, slides, Word documents and the rest each have a folder | 25.4 |

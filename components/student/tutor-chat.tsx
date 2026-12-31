@@ -2,7 +2,7 @@
 
 import { RichText } from "@/components/common/rich-text";
 import { replyParts } from "@/lib/tutor/markdown";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, ClipboardList, Lightbulb, RotateCcw, SendHorizontal, Sparkles, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +20,8 @@ import { useStore } from "@/lib/store";
 import { useTenant } from "@/lib/session";
 import { buildLearner, buildTutorContext, type TutorIntake } from "@/lib/tutor/context";
 import { TUTOR_CONNECTED } from "@/lib/tutor";
+import { firstQuestion } from "@/lib/tutor/first-question";
+import { translateText } from "@/lib/i18n/dom-translator";
 import { scormLessonText } from "@/lib/tutor/scorm";
 import type { Course, TutorMessage } from "@/lib/types";
 import type { TutorConfidence, TutorGoal, TutorStyle } from "@/lib/tutor/types";
@@ -31,13 +33,36 @@ export const STARTERS = [
   { icon: ClipboardList, label: "Quiz me", text: "Quiz me" },
 ];
 
+/**
+ * Asks `question` once, as soon as the chat is ready for it (spec section 30.3): after the first questions about
+ * the student, and not again when it is the last thing they asked. The address loses its `ask`, so going back
+ * to it or loading it again doesn't ask once more.
+ */
+export function useAskFirst({ question, ready, asked, send, done }: { question?: string; ready: boolean; asked?: string; send: (text: string) => void; done: () => void }) {
+  const act = useEffectEvent(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("ask");
+    window.history.replaceState(null, "", url);
+    done();
+    const text = translateText(question!);
+    if (text !== asked) send(text);
+  });
+  const due = !!question && ready;
+  useEffect(() => {
+    if (!due) return;
+    const timer = setTimeout(() => act(), 0);
+    return () => clearTimeout(timer);
+  }, [due]);
+}
+
 /** Katon AI Tutor (spec section 30.3): one chat per subject the student is registered in. */
-export function TutorChat({ initialCourseId }: { initialCourseId?: string }) {
+export function TutorChat({ initialCourseId, ask }: { initialCourseId?: string; ask?: boolean }) {
   const s = useStudentData();
   const { school } = useTenant();
   const editable = useSessionEditable();
   const { d, student } = s;
   const [picked, setPicked] = useState<string | undefined>(initialCourseId);
+  const [asking, setAsking] = useState(!!ask);
   const course: Course | undefined = s.courses.find((c) => c.id === picked) ?? s.courses[0];
   const subjectOf = (c: Course) => d.byId.subject.get(c.subjectId);
 
@@ -67,12 +92,18 @@ export function TutorChat({ initialCourseId }: { initialCourseId?: string }) {
           );
         })}
       </nav>
-      <Conversation key={course.id} course={course} editable={editable} />
+      <Conversation
+        key={course.id}
+        course={course}
+        editable={editable}
+        question={asking && course.id === initialCourseId ? firstQuestion(subjectOf(course)?.name ?? course.title, s.progressOf(course.id).next?.title) : undefined}
+        onAsked={() => setAsking(false)}
+      />
     </div>
   );
 }
 
-function Conversation({ course, editable }: { course: Course; editable: boolean }) {
+function Conversation({ course, editable, question, onAsked }: { course: Course; editable: boolean; question?: string; onAsked: () => void }) {
   const s = useStudentData();
   const { d, student } = s;
   const subject = d.byId.subject.get(course.subjectId);
@@ -128,6 +159,7 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
     }
     box.current?.focus();
   };
+  useAskFirst({ question, ready: editable && !askIntake && !!student && !busy, asked: messages.findLast((m) => m.role === "student")?.text, send: (text) => void send(text), done: onAsked });
 
   return (
     <Card className="flex min-h-[32rem] flex-col gap-0 py-0 md:h-[calc(100dvh-13rem)]">
@@ -165,6 +197,7 @@ function Conversation({ course, editable }: { course: Course; editable: boolean 
               saveTutorIntake({ schoolId: student.schoolId, sessionId: course.sessionId, studentId: student.id, courseId: course.id, ...v });
               setAboutMe(false);
               // A new chat starts with the tutor, from what it now knows.
+              if (question) return;
               if (messages.length === 0) void send("", true, v);
               else toast.success("Saved. The tutor will use this from your next message.");
             }}

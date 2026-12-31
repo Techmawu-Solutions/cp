@@ -30,7 +30,6 @@ import {
   UserCog,
   Users,
   Video,
-  Layers,
   BookMarked,
   Presentation,
   Rocket,
@@ -422,9 +421,7 @@ export const NAV: Record<Portal, NavItem[]> = {
   ],
   student: [
     { label: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
-    { label: "My Classes", href: "/student/classes", icon: Presentation },
     { label: "My Subjects", href: "/student/subjects", icon: BookMarked },
-    { label: "Learning", href: "/student/learning", icon: Layers },
     { label: "Class Materials", href: "/student/class-materials", icon: FolderOpen },
     ...(API_MODE ? [{ label: "Flashcards", href: "/student/flashcards", icon: WalletCards }] : []),
     { label: "Live Classes", href: "/student/live", icon: PlayCircle, live: true },
@@ -520,7 +517,7 @@ export const SECTIONS: Record<Portal, [title: string, labels: string[]][]> = {
     ["Communication", ["Forums", "Announcements", "Calendar"]],
   ],
   student: [
-    ["Learning", ["My Classes", "My Subjects", "Learning", "Class Materials", "Flashcards", "Live Classes", "Katon AI Tutor", "Explore Beyond Class", "Academic Sessions"]],
+    ["Learning", ["My Subjects", "Class Materials", "Flashcards", "Live Classes", "Katon AI Tutor", "Explore Beyond Class", "Academic Sessions"]],
     ["Assessment", ["Assessments", "Grades", "Badges", "Certificates"]],
     ["Communication", ["Forums", "Announcements", "Calendar", "Notifications"]],
   ],
